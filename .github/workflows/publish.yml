@@ -30,7 +30,7 @@ jobs:
           token: ${{secrets.PUBLISH_TOKEN}}
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           registry-url: 'https://registry.npmjs.org'
           cache: npm
       - run: git config --global user.email "129169430+motion-canvas-bot@users.noreply.github.com"
