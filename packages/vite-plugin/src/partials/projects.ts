@@ -78,6 +78,22 @@ import {MetaFile} from '@motion-canvas/core';
     },
 
     config(config) {
+      // Vite 8 bundles with Rolldown and transforms with Oxc: it renamed
+      // `rollupOptions` to `rolldownOptions` and warns when a plugin sets
+      // `esbuild`. `rolldownVersion` is only set when Vite runs on Rolldown, and
+      // `this` is undefined in this hook before Vite 7.
+      const usesRolldown = !!this?.meta?.rolldownVersion;
+      const bundlerOptions = {
+        preserveEntrySignatures: 'strict' as const,
+        input: Object.fromEntries(
+          projects.map(project => [
+            project.name,
+            project.filePath + '?project',
+          ]),
+        ),
+      };
+      const jsxImportSource = '@motion-canvas/2d/lib';
+
       return {
         build: {
           // Spelled out because Vite 7 dropped the 'modules' alias for this list.
@@ -85,23 +101,16 @@ import {MetaFile} from '@motion-canvas/core';
             ? 'esnext'
             : ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
           assetsDir: './',
-          rollupOptions: {
-            preserveEntrySignatures: 'strict',
-            input: Object.fromEntries(
-              projects.map(project => [
-                project.name,
-                project.filePath + '?project',
-              ]),
-            ),
-          },
+          ...(usesRolldown
+            ? {rolldownOptions: bundlerOptions}
+            : {rollupOptions: bundlerOptions}),
         },
         server: {
           port: config?.server?.port ?? 9000,
         },
-        esbuild: {
-          jsx: 'automatic',
-          jsxImportSource: '@motion-canvas/2d/lib',
-        },
+        ...(usesRolldown
+          ? {oxc: {jsx: {runtime: 'automatic', importSource: jsxImportSource}}}
+          : {esbuild: {jsx: 'automatic', jsxImportSource}}),
         optimizeDeps: {
           entries: projects.map(project => project.filePath),
           exclude: ['preact', 'preact/*', '@preact/signals'],

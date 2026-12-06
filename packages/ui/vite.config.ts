@@ -22,7 +22,7 @@ export default defineConfig({
       // Vite 6+ names library CSS after the package; the editor loads style.css.
       cssFileName: 'style',
     },
-    rollupOptions: {
+    rolldownOptions: {
       external: [/^@motion-canvas\/core/, /^@?preact/],
     },
   },

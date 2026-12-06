@@ -31,7 +31,7 @@ export default defineConfig({
     }),
   ]),
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         dir: '../docs/static/examples',
         entryFileNames: '[name].js',
