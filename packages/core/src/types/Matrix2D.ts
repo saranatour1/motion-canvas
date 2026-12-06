@@ -1,4 +1,4 @@
-import {DEG2RAD} from '../utils/index.js';
+import {DEG2RAD} from '../utils/math.js';
 import {EPSILON, Type, WebGLConvertible} from './Type.js';
 import {PossibleVector2, Vector2} from './Vector.js';
 

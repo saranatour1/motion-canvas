@@ -1,4 +1,4 @@
-import {PlaybackStatus} from '../app/index.js';
+import {PlaybackStatus} from '../app/PlaybackStatus.js';
 
 const PlaybackStack: PlaybackStatus[] = [];
 

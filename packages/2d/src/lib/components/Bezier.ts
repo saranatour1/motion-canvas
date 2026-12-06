@@ -1,9 +1,9 @@
 import {BBox, SerializedVector2, Vector2} from '@motion-canvas/core';
-import {CurveProfile} from '../curves/index.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
 import {PolynomialSegment} from '../curves/PolynomialSegment.js';
-import {computed} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
-import {arc, drawLine, drawPivot, moveTo} from '../utils/index.js';
+import {computed} from '../decorators/computed.js';
+import {DesiredLength} from '../partials/types.js';
+import {arc, drawLine, drawPivot, moveTo} from '../utils/CanvasUtils.js';
 import {Curve} from './Curve.js';
 
 export interface BezierOverlayInfo {

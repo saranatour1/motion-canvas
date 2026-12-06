@@ -31,31 +31,30 @@ import {
   unwrap,
   useLogger,
 } from '@motion-canvas/core';
+import {colorSignal} from '../decorators/colorSignal.js';
+import {computed} from '../decorators/computed.js';
+import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal.js';
+import {NODE_NAME, nodeName} from '../decorators/nodeName.js';
 import {
-  NODE_NAME,
   cloneable,
-  colorSignal,
-  computed,
   getPropertiesOf,
   initial,
   initializeSignals,
   inspectable,
-  nodeName,
   parser,
   signal,
-  vector2Signal,
   wrapper,
-} from '../decorators/index.js';
-import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal.js';
+} from '../decorators/signal.js';
 import {spacingSignal} from '../decorators/spacingSignal.js';
-import {Filter} from '../partials/index.js';
+import {vector2Signal} from '../decorators/vector2Signal.js';
+import {Filter} from '../partials/Filter.js';
 import {
   PossibleShaderConfig,
   ShaderConfig,
   parseShader,
 } from '../partials/ShaderConfig.js';
 import {useScene2D} from '../scenes/useScene2D.js';
-import {drawLine} from '../utils/index.js';
+import {drawLine} from '../utils/CanvasUtils.js';
 import type {View2D} from './View2D.js';
 import type {
   ComponentChild,

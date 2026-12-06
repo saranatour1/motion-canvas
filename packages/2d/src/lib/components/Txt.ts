@@ -9,8 +9,10 @@ import {
   capitalize,
   threadable,
 } from '@motion-canvas/core';
-import {computed, initial, nodeName, signal} from '../decorators/index.js';
-import {is} from '../utils/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
+import {is} from '../utils/is.js';
 import {Node} from './Node.js';
 import {Shape, ShapeProps} from './Shape.js';
 import {TxtLeaf} from './TxtLeaf.js';

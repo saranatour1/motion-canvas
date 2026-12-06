@@ -6,13 +6,9 @@ import {
   lazy,
   textLerp,
 } from '@motion-canvas/core';
-import {
-  computed,
-  initial,
-  interpolation,
-  nodeName,
-  signal,
-} from '../decorators/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, interpolation, signal} from '../decorators/signal.js';
 import {Shape, ShapeProps} from './Shape.js';
 import {Txt} from './Txt.js';
 import {View2D} from './View2D.js';

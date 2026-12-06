@@ -1,5 +1,5 @@
-import {MetaOption} from '../meta/index.js';
-import {CanvasColorSpace, CanvasOutputMimeType} from '../types/index.js';
+import {MetaOption} from '../meta/MetaOption.js';
+import {CanvasColorSpace, CanvasOutputMimeType} from '../types/Canvas.js';
 
 export const Scales: MetaOption<number>[] = [
   {value: 0.25, text: '0.25x (Quarter)'},

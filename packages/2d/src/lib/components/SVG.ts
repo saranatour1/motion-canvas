@@ -18,8 +18,9 @@ import {
   tween,
   useLogger,
 } from '@motion-canvas/core';
-import {computed, signal} from '../decorators/index.js';
-import {DesiredLength, PossibleCanvasStyle} from '../partials/index.js';
+import {computed} from '../decorators/computed.js';
+import {signal} from '../decorators/signal.js';
+import {DesiredLength, PossibleCanvasStyle} from '../partials/types.js';
 import {applyTransformDiff, getTransformDiff} from '../utils/diff.js';
 import {Circle, CircleProps} from './Circle.js';
 import {Img, ImgProps} from './Img.js';

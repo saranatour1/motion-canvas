@@ -1,5 +1,5 @@
-import type {MetaField} from '../meta/index.js';
-import type {Sound} from '../scenes/index.js';
+import type {MetaField} from '../meta/MetaField.js';
+import type {Sound} from '../scenes/Sounds.js';
 import type {Project} from './Project.js';
 import type {RendererResult, RendererSettings} from './Renderer.js';
 

@@ -1,4 +1,5 @@
-import {createSignal, SimpleSignal} from '../signals/index.js';
+import {SimpleSignal} from '../signals/SignalContext.js';
+import {createSignal} from '../signals/createSignal.js';
 import type {Scene} from './Scene.js';
 
 export class Variables {

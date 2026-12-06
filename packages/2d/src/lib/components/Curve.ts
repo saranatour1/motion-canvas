@@ -10,9 +10,11 @@ import {CurveDrawingInfo} from '../curves/CurveDrawingInfo.js';
 import {CurvePoint} from '../curves/CurvePoint.js';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {getPointAtDistance} from '../curves/getPointAtDistance.js';
-import {computed, initial, nodeName, signal} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
-import {lineTo, moveTo, resolveCanvasStyle} from '../utils/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
+import {lineTo, moveTo, resolveCanvasStyle} from '../utils/CanvasUtils.js';
 import {Shape, ShapeProps} from './Shape.js';
 
 export interface CurveProps extends ShapeProps {

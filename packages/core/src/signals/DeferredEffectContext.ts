@@ -1,4 +1,4 @@
-import {useThread} from '../utils/index.js';
+import {useThread} from '../utils/useThread.js';
 import {DependencyContext} from './DependencyContext.js';
 
 export class DeferredEffectContext extends DependencyContext {

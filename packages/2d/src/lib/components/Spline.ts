@@ -8,15 +8,14 @@ import {
   unwrap,
   useLogger,
 } from '@motion-canvas/core';
-import {
-  CubicBezierSegment,
-  CurveProfile,
-  KnotInfo,
-  getBezierSplineProfile,
-} from '../curves/index.js';
+import {CubicBezierSegment} from '../curves/CubicBezierSegment.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
+import {KnotInfo} from '../curves/KnotInfo.js';
 import {PolynomialSegment} from '../curves/PolynomialSegment.js';
-import {computed, initial, signal} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
+import {getBezierSplineProfile} from '../curves/getBezierSplineProfile.js';
+import {computed} from '../decorators/computed.js';
+import {initial, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
 import {
   arc,
   bezierCurveTo,
@@ -25,7 +24,7 @@ import {
   lineTo,
   moveTo,
   quadraticCurveTo,
-} from '../utils/index.js';
+} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 import {Knot} from './Knot.js';
 import {Node} from './Node.js';

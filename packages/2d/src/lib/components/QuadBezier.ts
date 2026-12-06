@@ -1,8 +1,9 @@
 import {PossibleVector2, SignalValue, Vector2Signal} from '@motion-canvas/core';
-import {QuadBezierSegment} from '../curves/index.js';
 import {PolynomialSegment} from '../curves/PolynomialSegment.js';
-import {computed, vector2Signal} from '../decorators/index.js';
-import {lineTo, moveTo, quadraticCurveTo} from '../utils/index.js';
+import {QuadBezierSegment} from '../curves/QuadBezierSegment.js';
+import {computed} from '../decorators/computed.js';
+import {vector2Signal} from '../decorators/vector2Signal.js';
+import {lineTo, moveTo, quadraticCurveTo} from '../utils/CanvasUtils.js';
 import {Bezier, BezierOverlayInfo} from './Bezier.js';
 import {CurveProps} from './Curve.js';
 

@@ -1,4 +1,4 @@
-import {ValueDispatcher} from '../events/index.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
 import {MetaField} from './MetaField.js';
 
 export type ValueOf<T extends Record<string, any>> = {

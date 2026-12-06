@@ -1,5 +1,5 @@
 import {Vector2, lazy} from '@motion-canvas/core';
-import {bezierCurveTo} from '../utils/index.js';
+import {bezierCurveTo} from '../utils/CanvasUtils.js';
 import {Polynomial2D} from './Polynomial2D.js';
 import {PolynomialSegment} from './PolynomialSegment.js';
 

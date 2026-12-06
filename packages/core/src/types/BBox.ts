@@ -1,9 +1,13 @@
 import {
   CompoundSignal,
   CompoundSignalContext,
-  SignalValue,
-} from '../signals/index.js';
-import {InterpolationFunction, arcLerp, map} from '../tweening/index.js';
+} from '../signals/CompoundSignalContext.js';
+import {SignalValue} from '../signals/types.js';
+import {arcLerp} from '../tweening/arcLerp.js';
+import {
+  InterpolationFunction,
+  map,
+} from '../tweening/interpolationFunctions.js';
 import {PossibleMatrix2D} from './Matrix2D.js';
 import {PossibleSpacing, Spacing} from './Spacing.js';
 import {Type, WebGLConvertible} from './Type.js';

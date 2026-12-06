@@ -1,4 +1,4 @@
-import {clamp} from '../tweening/index.js';
+import {clamp} from '../tweening/interpolationFunctions.js';
 import {MetaField} from './MetaField.js';
 import {MetaOption} from './MetaOption.js';
 

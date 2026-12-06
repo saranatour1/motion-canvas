@@ -1,4 +1,5 @@
-import {Semaphore, useLogger} from '../utils/index.js';
+import {Semaphore} from '../utils/Semaphore.js';
+import {useLogger} from '../utils/useScene.js';
 import type {MetaField} from './MetaField.js';
 
 /**

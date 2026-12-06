@@ -1,7 +1,8 @@
-import {EventDispatcher} from '../events/index.js';
-import {noop} from '../flow/index.js';
-import {createSignal} from '../signals/index.js';
-import {endThread, startThread, useLogger} from '../utils/index.js';
+import {EventDispatcher} from '../events/EventDispatcher.js';
+import {noop} from '../flow/noop.js';
+import {createSignal} from '../signals/createSignal.js';
+import {useLogger} from '../utils/useScene.js';
+import {endThread, startThread} from '../utils/useThread.js';
 import {ThreadGenerator, isThreadGenerator} from './ThreadGenerator.js';
 import reusedGenerator from './__logs__/reused-generator.md';
 import {getTaskName, setTaskName} from './names.js';

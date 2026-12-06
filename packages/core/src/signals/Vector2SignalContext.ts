@@ -1,5 +1,6 @@
-import {InterpolationFunction, TimingFunction} from '../tweening/index.js';
-import {PossibleVector2, Vector2} from '../types/index.js';
+import {InterpolationFunction} from '../tweening/interpolationFunctions.js';
+import {TimingFunction} from '../tweening/timingFunctions.js';
+import {PossibleVector2, Vector2} from '../types/Vector.js';
 import {
   CompoundSignal,
   CompoundSignalContext,

@@ -1,5 +1,5 @@
-import {createSignal} from '../signals/index.js';
-import {ThreadGenerator} from '../threading/index.js';
+import {createSignal} from '../signals/createSignal.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
 import {useTransition} from './useTransition.js';
 
 /**

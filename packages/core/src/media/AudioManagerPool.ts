@@ -1,5 +1,5 @@
-import {Logger} from '../app/index.js';
-import {Sound} from '../scenes/index.js';
+import {Logger} from '../app/Logger.js';
+import {Sound} from '../scenes/Sounds.js';
 import {AudioManager} from './AudioManager.js';
 import {AudioResourceManager} from './AudioResourceManager.js';
 

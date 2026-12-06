@@ -1,5 +1,5 @@
-import {ValueDispatcher} from '../events/index.js';
-import {useScene} from '../utils/index.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
+import {useScene} from '../utils/useScene.js';
 import type {Scene} from './Scene.js';
 
 export interface SoundSettings {

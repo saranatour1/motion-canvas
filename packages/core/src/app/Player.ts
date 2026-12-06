@@ -1,18 +1,15 @@
-import {
-  AsyncEventDispatcher,
-  EventDispatcher,
-  ValueDispatcher,
-} from '../events/index.js';
-import {
-  AudioManager,
-  AudioManagerPool,
-  AudioResourceManager,
-} from '../media/index.js';
-import {Scene, Sound} from '../scenes/index.js';
-import {EditableTimeEvents} from '../scenes/timeEvents/index.js';
-import {clamp} from '../tweening/index.js';
-import {Vector2} from '../types/index.js';
-import {Semaphore} from '../utils/index.js';
+import {AsyncEventDispatcher} from '../events/AsyncEventDispatcher.js';
+import {EventDispatcher} from '../events/EventDispatcher.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
+import {AudioManager} from '../media/AudioManager.js';
+import {AudioManagerPool} from '../media/AudioManagerPool.js';
+import {AudioResourceManager} from '../media/AudioResourceManager.js';
+import {Scene} from '../scenes/Scene.js';
+import {Sound} from '../scenes/Sounds.js';
+import {EditableTimeEvents} from '../scenes/timeEvents/EditableTimeEvents.js';
+import {clamp} from '../tweening/interpolationFunctions.js';
+import {Vector2} from '../types/Vector.js';
+import {Semaphore} from '../utils/Semaphore.js';
 import {Logger} from './Logger.js';
 import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
 import {PlaybackStatus} from './PlaybackStatus.js';

@@ -1,6 +1,7 @@
-import {decorate, threadable} from '../decorators/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {useThread} from '../utils/index.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {useThread} from '../utils/useThread.js';
 
 decorate(tween, threadable());
 export function* tween(

@@ -1,21 +1,17 @@
-import {Logger, PlaybackStatus} from '../app/index.js';
-import {decorate, threadable} from '../decorators/index.js';
-import {EventDispatcher, ValueDispatcher} from '../events/index.js';
-import {DependencyContext, SignalValue} from '../signals/index.js';
-import {
-  Thread,
-  ThreadGenerator,
-  isPromisable,
-  isPromise,
-  threads,
-} from '../threading/index.js';
-import {Vector2} from '../types/index.js';
-import {
-  endPlayback,
-  endScene,
-  startPlayback,
-  startScene,
-} from '../utils/index.js';
+import {Logger} from '../app/Logger.js';
+import {PlaybackStatus} from '../app/PlaybackStatus.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {EventDispatcher} from '../events/EventDispatcher.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
+import {DependencyContext} from '../signals/DependencyContext.js';
+import {SignalValue} from '../signals/types.js';
+import {Thread} from '../threading/Thread.js';
+import {ThreadGenerator, isPromisable} from '../threading/ThreadGenerator.js';
+import {isPromise, threads} from '../threading/threads.js';
+import {Vector2} from '../types/Vector.js';
+import {endPlayback, startPlayback} from '../utils/usePlayback.js';
+import {endScene, startScene} from '../utils/useScene.js';
 import {LifecycleEvents} from './LifecycleEvents.js';
 import {Random} from './Random.js';
 import {
@@ -32,7 +28,7 @@ import {Slides} from './Slides.js';
 import {Sounds} from './Sounds.js';
 import {Threadable} from './Threadable.js';
 import {Variables} from './Variables.js';
-import {TimeEvents} from './timeEvents/index.js';
+import {TimeEvents} from './timeEvents/TimeEvents.js';
 
 export interface ThreadGeneratorFactory<T> {
   (view: T): ThreadGenerator;

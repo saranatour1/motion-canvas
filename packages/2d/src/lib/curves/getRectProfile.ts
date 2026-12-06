@@ -1,5 +1,5 @@
 import {BBox, Spacing, Vector2} from '@motion-canvas/core';
-import {adjustRectRadius} from '../utils/index.js';
+import {adjustRectRadius} from '../utils/CanvasUtils.js';
 import {CircleSegment} from './CircleSegment.js';
 import {CubicBezierSegment} from './CubicBezierSegment.js';
 import {CurveProfile} from './CurveProfile.js';

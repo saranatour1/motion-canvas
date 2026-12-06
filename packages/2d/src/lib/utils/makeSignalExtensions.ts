@@ -1,5 +1,5 @@
 import {SignalExtensions, capitalize} from '@motion-canvas/core';
-import {PropertyMetadata} from '../decorators/index.js';
+import {PropertyMetadata} from '../decorators/signal.js';
 
 export function makeSignalExtensions<TSetterValue, TValue extends TSetterValue>(
   meta: Partial<PropertyMetadata<TValue>> = {},

@@ -1,5 +1,5 @@
-import {clamp} from '../tweening/index.js';
-import {EPSILON} from '../types/index.js';
+import {clamp} from '../tweening/interpolationFunctions.js';
+import {EPSILON} from '../types/Type.js';
 import {MetaField} from './MetaField.js';
 
 /**

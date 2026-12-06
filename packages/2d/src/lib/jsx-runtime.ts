@@ -1,10 +1,10 @@
+import type {Node} from './components/Node.js';
 import type {
   ComponentChildren,
   FunctionComponent,
   JSXProps,
-  Node,
   NodeConstructor,
-} from './components/index.js';
+} from './components/types.js';
 
 export namespace JSX {
   export type Element = Node;

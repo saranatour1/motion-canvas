@@ -1,5 +1,5 @@
-import {map} from '../tweening/index.js';
-import {range} from '../utils/index.js';
+import {map} from '../tweening/interpolationFunctions.js';
+import {range} from '../utils/range.js';
 
 /**
  * A random number generator based on

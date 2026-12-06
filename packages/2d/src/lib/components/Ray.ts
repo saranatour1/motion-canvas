@@ -4,9 +4,11 @@ import {
   SignalValue,
   Vector2Signal,
 } from '@motion-canvas/core';
-import {CurveProfile, LineSegment} from '../curves/index.js';
-import {nodeName, vector2Signal} from '../decorators/index.js';
-import {arc, drawLine, drawPivot} from '../utils/index.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
+import {LineSegment} from '../curves/LineSegment.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {vector2Signal} from '../decorators/vector2Signal.js';
+import {arc, drawLine, drawPivot} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 
 export interface RayProps extends CurveProps {

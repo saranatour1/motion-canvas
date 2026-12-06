@@ -1,5 +1,5 @@
-import {Logger} from '../app/index.js';
-import {ValueDispatcher} from '../events/index.js';
+import {Logger} from '../app/Logger.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
 import {AudioData, EMPTY_AUDIO_DATA} from './AudioData.js';
 
 export class AudioResourceManager {

@@ -5,7 +5,9 @@ import {
   SimpleSignal,
   useLogger,
 } from '@motion-canvas/core';
-import {colorSignal, computed, initial, signal} from '../decorators/index.js';
+import {colorSignal} from '../decorators/colorSignal.js';
+import {computed} from '../decorators/computed.js';
+import {initial, signal} from '../decorators/signal.js';
 import {Img, ImgProps} from './Img.js';
 
 export interface IconProps extends ImgProps {

@@ -1,7 +1,8 @@
-import {all} from '../flow/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {Direction, Origin, Vector2} from '../types/index.js';
-import {useScene} from '../utils/index.js';
+import {all} from '../flow/all.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {Direction, Origin} from '../types/Origin.js';
+import {Vector2} from '../types/Vector.js';
+import {useScene} from '../utils/useScene.js';
 import {useTransition} from './useTransition.js';
 
 /**

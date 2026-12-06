@@ -1,5 +1,6 @@
-import type {ExporterClass, Project} from '../app/index.js';
-import {ValueDispatcher} from '../events/index.js';
+import type {ExporterClass} from '../app/Exporter.js';
+import type {Project} from '../app/Project.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
 import {EnumMetaField} from './EnumMetaField.js';
 import {MetaField} from './MetaField.js';
 

@@ -7,10 +7,12 @@ import {
   SpacingSignal,
 } from '@motion-canvas/core';
 import {getRectProfile} from '../curves/getRectProfile.js';
-import {computed, initial, nodeName, signal} from '../decorators/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
 import {spacingSignal} from '../decorators/spacingSignal.js';
-import {DesiredLength} from '../partials/index.js';
-import {drawRoundRect} from '../utils/index.js';
+import {DesiredLength} from '../partials/types.js';
+import {drawRoundRect} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 
 export interface RectProps extends CurveProps {

@@ -1,9 +1,9 @@
 import {
-  createSceneMetadata,
   DescriptionOf,
   ThreadGeneratorFactory,
+  createSceneMetadata,
 } from '@motion-canvas/core';
-import type {View2D} from '../components/index.js';
+import type {View2D} from '../components/View2D.js';
 import {Scene2D} from './Scene2D.js';
 
 export function makeScene2D(

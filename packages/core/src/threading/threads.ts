@@ -1,5 +1,6 @@
-import {decorate, threadable} from '../decorators/index.js';
-import {usePlayback} from '../utils/index.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {usePlayback} from '../utils/usePlayback.js';
 import {Thread} from './Thread.js';
 import {ThreadGenerator, isThreadGenerator} from './ThreadGenerator.js';
 import {setTaskName} from './names.js';

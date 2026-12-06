@@ -1,19 +1,20 @@
 import {
   BBox,
-  createSignal,
-  isReactive,
   SignalValue,
   SimpleSignal,
-  threadable,
   TimingFunction,
-  tween,
   Vector2,
+  createSignal,
+  isReactive,
+  threadable,
+  tween,
 } from '@motion-canvas/core';
-import {CurveProfile} from '../curves/index.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
 import {createCurveProfileLerp} from '../curves/createCurveProfileLerp.js';
 import {getPathProfile} from '../curves/getPathProfile.js';
-import {computed, signal} from '../decorators/index.js';
-import {drawLine, drawPivot} from '../utils/index.js';
+import {computed} from '../decorators/computed.js';
+import {signal} from '../decorators/signal.js';
+import {drawLine, drawPivot} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 
 export interface PathProps extends CurveProps {
