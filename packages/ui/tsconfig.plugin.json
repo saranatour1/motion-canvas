@@ -6,7 +6,6 @@
     "moduleResolution": "node",
     "moduleDetection": "force",
     "isolatedModules": true,
-    "esModuleInterop": false,
     "resolveJsonModule": true,
     "allowJs": true,
     "sourceMap": true,

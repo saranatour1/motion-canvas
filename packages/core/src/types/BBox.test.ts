@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 import {createSignal} from '../signals';
 import {BBox, Vector2} from '../types';
 

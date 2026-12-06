@@ -11,7 +11,7 @@
     "dev": "tspc -p tsconfig.build.json -w",
     "build": "tspc -p tsconfig.build.json",
     "bundle": "rollup -c rollup.config.mjs",
-    "test": "vitest"
+    "test": "vp test"
   },
   "sideEffects": false,
   "repository": {
@@ -31,6 +31,6 @@
   "devDependencies": {
     "@motion-canvas/internal": "0.0.0",
     "jsdom": "31.0.1",
-    "vitest": "4.1.12"
+    "vite-plus": "1.9.0"
   }
 }

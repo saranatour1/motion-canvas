@@ -1,0 +1,20 @@
+// TypeDoc 0.23 runs TypeScript 4.9, which can't read the `bundler` module
+// resolution in packages/core/tsconfig.json. This copies the compiler options
+// that affect types, with Node resolution instead. Delete it once TypeDoc is
+// upgraded.
+{
+  "compilerOptions": {
+    "noImplicitAny": true,
+    "strict": true,
+    "module": "esnext",
+    "target": "es2020",
+    "allowJs": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "experimentalDecorators": true,
+    "noEmit": true
+  },
+  "include": ["../core/src"],
+  "exclude": ["../core/src/**/*.test.*"]
+}

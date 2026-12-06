@@ -32,8 +32,8 @@
     "e2e:test": "npm run test -w packages/e2e",
     "eslint": "eslint \"**/*.ts?(x)\"",
     "eslint:fix": "eslint --fix \"**/*.ts?(x)\"",
-    "prettier": "prettier --check .",
-    "prettier:fix": "prettier --write ."
+    "format": "vp fmt --check .",
+    "format:fix": "vp fmt ."
   },
   "devDependencies": {
     "@commitlint/cli": "^19.4.0",
@@ -46,13 +46,16 @@
     "husky": "^9.1.5",
     "lerna": "^8.1.8",
     "lint-staged": "^15.2.9",
-    "prettier": "^3.3.3",
-    "prettier-plugin-organize-imports": "^4.0.0",
+    "rollup": "4.70.0",
     "typescript": "^5.2.2",
-    "vite": "7.3.8"
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
+    "vite-plus": "1.9.0"
   },
   "lint-staged": {
     "*.{ts,tsx}": "eslint --fix",
-    "*.{js,jsx,ts,tsx,md,scss}": "prettier --write"
+    "*.{js,jsx,ts,tsx,md,scss}": "vp fmt"
+  },
+  "overrides": {
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   }
 }

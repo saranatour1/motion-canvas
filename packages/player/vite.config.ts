@@ -1,5 +1,5 @@
 import * as fs from 'fs';
-import {defineConfig} from 'vite';
+import {defineConfig, lazyPlugins} from 'vite-plus';
 
 export default defineConfig({
   build: {
@@ -14,7 +14,7 @@ export default defineConfig({
       external: ['@motion-canvas/core'],
     },
   },
-  plugins: [
+  plugins: lazyPlugins(() => [
     {
       name: 'template',
       load(id) {
@@ -23,5 +23,5 @@ export default defineConfig({
         }
       },
     },
-  ],
+  ]),
 });

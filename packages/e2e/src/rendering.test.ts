@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import {toMatchImageSnapshot} from 'jest-image-snapshot';
-import {afterAll, beforeAll, describe, expect, test} from 'vitest';
+import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
 import {App, start} from './app';
 
 expect.extend({toMatchImageSnapshot});

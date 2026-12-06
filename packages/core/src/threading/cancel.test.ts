@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import {afterAll, beforeAll, describe, expect, test} from 'vitest';
+import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
 import {PlaybackManager, PlaybackStatus} from '../app';
 import {waitFor} from '../flow';
 import {endPlayback, startPlayback, useTime} from '../utils';

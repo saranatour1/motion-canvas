@@ -1,5 +1,5 @@
 import {createRef, createSignal, range} from '@motion-canvas/core';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {useScene2D} from '../../scenes';
 import {Node} from '../Node';
 import {mockScene2D} from './mockScene2D';

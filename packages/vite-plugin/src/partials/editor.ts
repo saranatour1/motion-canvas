@@ -1,11 +1,21 @@
 import fs from 'fs';
 import path from 'path';
-import {Plugin} from 'vite';
+import type {Plugin} from 'vite' with {'resolution-mode': 'import'};
 import {ProjectData} from '../plugins';
+import {normalizePath} from '../utils';
 
 interface EditorPluginConfig {
   editor: string;
   projects: ProjectData[];
+}
+
+// Project paths are relative to the working directory. Import them by absolute
+// path: Vite 8 no longer resolves relative imports from virtual modules
+// against the working directory.
+function projectImport(project: ProjectData) {
+  return JSON.stringify(
+    `${normalizePath(path.resolve(project.filePath))}?project`,
+  );
 }
 
 export function editorPlugin({editor, projects}: EditorPluginConfig): Plugin {
@@ -40,7 +50,7 @@ export function editorPlugin({editor, projects}: EditorPluginConfig): Plugin {
           /* language=typescript */
           return `\
 import {editor} from '${editor}';
-import project from '${projects[0].filePath}?project';
+import project from ${projectImport(projects[0])};
 editor(project);
 `;
         }
@@ -52,7 +62,7 @@ editor(project);
             /* language=typescript */
             return `\
 import {editor} from '${editor}';
-import project from '${lookup.get(name)!.filePath}?project';
+import project from ${projectImport(lookup.get(name)!)};
 editor(project);
 `;
           }

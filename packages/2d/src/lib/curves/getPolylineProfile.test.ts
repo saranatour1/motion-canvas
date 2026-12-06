@@ -1,5 +1,5 @@
 import {Vector2} from '@motion-canvas/core';
-import {describe, expect, test} from 'vitest';
+import {describe, expect, test} from 'vite-plus/test';
 import {getPolylineProfile} from './getPolylineProfile';
 
 describe('getPolylineProfile', () => {

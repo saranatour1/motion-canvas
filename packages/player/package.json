@@ -10,8 +10,8 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build"
+    "dev": "vp dev",
+    "build": "tsc && vp build"
   },
   "repository": {
     "type": "git",

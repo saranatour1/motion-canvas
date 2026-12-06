@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test, vi} from 'vitest';
+import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 import {LogLevel, Logger} from '../app';
 import {Scene} from '../scenes';
 import {BBox, Vector2} from '../types';

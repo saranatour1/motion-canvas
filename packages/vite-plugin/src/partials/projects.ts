@@ -1,5 +1,7 @@
 import path from 'path';
-import {Plugin, ResolvedConfig} from 'vite';
+import type {Plugin, ResolvedConfig} from 'vite' with {
+  'resolution-mode': 'import',
+};
 import {PluginOptions, ProjectData} from '../plugins';
 import {createMeta} from '../utils';
 import {getVersions} from '../versions';

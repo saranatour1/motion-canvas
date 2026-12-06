@@ -1,5 +1,5 @@
 import {linear, waitFor} from '@motion-canvas/core';
-import {describe, expect, it, vi} from 'vitest';
+import {describe, expect, it, vi} from 'vite-plus/test';
 import {Txt} from './Txt';
 import {TxtLeaf} from './TxtLeaf';
 import {generatorTest} from './__tests__/generatorTest';

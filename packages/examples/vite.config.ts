@@ -1,8 +1,8 @@
 import motionCanvas from '@motion-canvas/vite-plugin';
-import {defineConfig} from 'vite';
+import {defineConfig, lazyPlugins} from 'vite-plus';
 
 export default defineConfig({
-  plugins: [
+  plugins: lazyPlugins(() => [
     motionCanvas({
       project: [
         './src/quickstart.ts',
@@ -29,7 +29,7 @@ export default defineConfig({
         './src/presentation.ts',
       ],
     }),
-  ],
+  ]),
   build: {
     rollupOptions: {
       output: {

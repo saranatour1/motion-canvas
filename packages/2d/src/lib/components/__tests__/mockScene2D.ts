@@ -11,7 +11,7 @@ import {
   startScene,
 } from '@motion-canvas/core';
 import {ReadOnlyTimeEvents} from '@motion-canvas/core/lib/scenes/timeEvents';
-import {afterAll, beforeAll, beforeEach} from 'vitest';
+import {afterAll, beforeAll, beforeEach} from 'vite-plus/test';
 import {Scene2D, makeScene2D} from '../../scenes';
 import {View2D} from '../View2D';
 

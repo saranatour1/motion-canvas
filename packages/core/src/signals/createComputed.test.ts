@@ -1,4 +1,4 @@
-import {describe, expect, test, vi} from 'vitest';
+import {describe, expect, test, vi} from 'vite-plus/test';
 import {createComputed} from './createComputed';
 import {createSignal} from './createSignal';
 

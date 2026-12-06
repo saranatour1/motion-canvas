@@ -46,7 +46,7 @@ module.exports = () => ({
           '../core/src/types',
           '../core/src/utils',
         ],
-        tsconfig: '../core/tsconfig.build.json',
+        tsconfig: './tsconfig.typedoc-core.json',
       },
       'core',
     );
@@ -65,7 +65,7 @@ module.exports = () => ({
           '../2d/src/lib/scenes',
           '../2d/src/lib/utils',
         ],
-        tsconfig: '../2d/src/lib/tsconfig.json',
+        tsconfig: './tsconfig.typedoc-2d.json',
       },
       '2d',
       core,
@@ -155,7 +155,12 @@ module.exports = () => ({
 async function parseTypes(options, projectName, externalProject) {
   const app = new Application();
   app.options.addReader(new TSConfigReader());
-  app.bootstrap(options);
+  app.bootstrap({
+    // TypeScript 4.9, which TypeDoc 0.23 runs, can't resolve the Vite+ typings,
+    // so its type errors are expected here. `tsc` checks the packages on build.
+    skipErrorChecking: true,
+    ...options,
+  });
 
   app.converter.addUnknownSymbolResolver(ref => {
     const name = ref.symbolReference.path[0].path;

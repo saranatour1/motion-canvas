@@ -19,12 +19,14 @@
     "lib"
   ],
   "peerDependencies": {
-    "vite": "4.x || 5.x || 6.x || 7.x"
+    "vite": "4.x || 5.x || 6.x || 7.x || 8.x"
   },
   "devDependencies": {
     "@types/follow-redirects": "^1.14.1",
     "@types/mime-types": "^2.1.1",
-    "@types/node": "22.19.21"
+    "@types/node": "22.19.21",
+    "esbuild": "0.28.2",
+    "vite-plus": "1.9.0"
   },
   "dependencies": {
     "fast-glob": "^3.3.1",

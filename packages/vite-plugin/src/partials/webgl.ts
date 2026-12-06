@@ -1,7 +1,10 @@
 import fs from 'fs';
 import path from 'path';
 import {SourceNode} from 'source-map';
-import {normalizePath, Plugin, ResolvedConfig} from 'vite';
+import type {Plugin, ResolvedConfig} from 'vite' with {
+  'resolution-mode': 'import',
+};
+import {normalizePath} from '../utils';
 
 declare module 'source-map' {
   interface SourceNode {
