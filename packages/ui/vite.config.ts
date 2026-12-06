@@ -1,3 +1,4 @@
+import browserTargets from '@motion-canvas/internal/vite/browser-targets';
 import preact from '@preact/preset-vite';
 import * as fs from 'fs';
 import {defineConfig, lazyPlugins} from 'vite-plus';
@@ -13,8 +14,7 @@ export default defineConfig({
     },
   },
   build: {
-    // Vite 7 raised the default browser target; keep the Vite 4-6 one.
-    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    target: browserTargets,
     lib: {
       entry: 'src/main.tsx',
       formats: ['es'],

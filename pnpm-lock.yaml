@@ -483,6 +483,9 @@ importers:
       '@motion-canvas/core':
         specifier: ^3.17.2
         version: link:../core
+      '@motion-canvas/internal':
+        specifier: 0.0.0
+        version: link:../internal
       sass:
         specifier: ^1.58.0
         version: 1.108.2
@@ -518,6 +521,9 @@ importers:
         specifier: ^10.19.2
         version: 10.19.2
     devDependencies:
+      '@motion-canvas/internal':
+        specifier: 0.0.0
+        version: link:../internal
       '@preact/preset-vite':
         specifier: 2.10.6
         version: 2.10.6(@babel/core@7.23.3(supports-color@8.1.1))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@volar/typescript@2.4.0(typescript@5.4.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(typescript@5.4.2)(yaml@2.5.0))(preact@10.19.2)(rollup@4.70.0)(supports-color@8.1.1)
