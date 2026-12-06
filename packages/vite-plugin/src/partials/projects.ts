@@ -96,10 +96,12 @@ import {MetaFile} from '@motion-canvas/core';
 
       return {
         build: {
-          // Spelled out because Vite 7 dropped the 'modules' alias for this list.
+          // The browsers Motion Canvas supports: Vite 8's default target, written
+          // out so projects on Vite 4-6 build for the same ones. Keep in sync
+          // with @motion-canvas/internal/vite/browser-targets.
           target: buildForEditor
             ? 'esnext'
-            : ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+            : ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
           assetsDir: './',
           ...(usesRolldown
             ? {rolldownOptions: bundlerOptions}
