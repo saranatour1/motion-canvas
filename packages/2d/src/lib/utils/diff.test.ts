@@ -1,5 +1,5 @@
 import {describe, expect, it} from 'vite-plus/test';
-import {applyTransformDiff, getTransformDiff} from './diff';
+import {applyTransformDiff, getTransformDiff} from './diff.js';
 
 describe('diff', () => {
   it('Insert single item', () => {

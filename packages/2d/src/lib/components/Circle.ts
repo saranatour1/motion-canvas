@@ -5,10 +5,10 @@ import {
   SignalValue,
   SimpleSignal,
 } from '@motion-canvas/core';
-import {CurveProfile, getCircleProfile} from '../curves';
-import {computed, initial, nodeName, signal} from '../decorators';
-import {DesiredLength} from '../partials';
-import {Curve, CurveProps} from './Curve';
+import {CurveProfile, getCircleProfile} from '../curves/index.js';
+import {computed, initial, nodeName, signal} from '../decorators/index.js';
+import {DesiredLength} from '../partials/index.js';
+import {Curve, CurveProps} from './Curve.js';
 
 export interface CircleProps extends CurveProps {
   /**

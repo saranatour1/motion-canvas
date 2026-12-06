@@ -4,10 +4,12 @@
     "inlineSourceMap": true,
     "noImplicitAny": true,
     "strict": true,
-    "module": "esnext",
+    // Makes TypeScript require file extensions on relative imports, as Node
+    // does.
+    "module": "nodenext",
     "target": "es2020",
     "allowJs": true,
-    "moduleResolution": "bundler",
+    "moduleResolution": "nodenext",
     "resolveJsonModule": true,
     "declaration": true,
     "declarationMap": true,

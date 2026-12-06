@@ -1,7 +1,13 @@
-import {Color, ColorSpace, InterpolationMode, mix} from 'chroma-js';
-import {Signal, SignalContext, SignalValue} from '../signals';
-import type {InterpolationFunction} from '../tweening';
-import type {Type, WebGLConvertible} from './Type';
+import chroma, {type ColorSpace, type InterpolationMode} from 'chroma-js';
+import {Signal, SignalContext, SignalValue} from '../signals/index.js';
+import type {InterpolationFunction} from '../tweening/index.js';
+import type {Type, WebGLConvertible} from './Type.js';
+
+// chroma-js is a CommonJS module, and Node only gives ES modules its default
+// export. The type annotation keeps the emitted declaration readable outside
+// this file.
+const Color: chroma.ChromaStatic['Color'] = chroma.Color;
+type Color = chroma.Color;
 
 export type SerializedColor = string;
 
@@ -84,7 +90,7 @@ const ExtendedColor: typeof Color = (() => {
         : new Color('rgba(0, 0, 0, 0)');
     }
 
-    return mix(from as Color, to as Color, value, colorSpace);
+    return chroma.mix(from as Color, to as Color, value, colorSpace);
   };
 
   Color.createLerp = Color.prototype.createLerp =

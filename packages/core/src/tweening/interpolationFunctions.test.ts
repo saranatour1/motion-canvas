@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vite-plus/test';
-import {Vector2} from '../types';
-import {deepLerp} from './interpolationFunctions';
+import {Vector2} from '../types/index.js';
+import {deepLerp} from './interpolationFunctions.js';
 
 describe('deepLerp', () => {
   test('falls back to primitive tween for numbers', () => {

@@ -1,9 +1,12 @@
 {
   "extends": "../tsconfig.base.json",
+  // Unlike core, 2d keeps bundler resolution, which code-fns needs to read its
+  // types. Relative imports still need file extensions for Node: the docs
+  // build fails without them.
   "compilerOptions": {
     "types": ["node"],
     "jsx": "react-jsx",
-    "jsxImportSource": "@motion-canvas/2d/src/lib",
+    "jsxImportSource": "@motion-canvas/2d/lib",
     "plugins": [
       {
         "transform": "@motion-canvas/internal/transformers/markdown-literals.js"

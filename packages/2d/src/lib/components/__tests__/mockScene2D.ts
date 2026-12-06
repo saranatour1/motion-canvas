@@ -12,8 +12,8 @@ import {
 } from '@motion-canvas/core';
 import {ReadOnlyTimeEvents} from '@motion-canvas/core/lib/scenes/timeEvents';
 import {afterAll, beforeAll, beforeEach} from 'vite-plus/test';
-import {Scene2D, makeScene2D} from '../../scenes';
-import {View2D} from '../View2D';
+import {Scene2D, makeScene2D} from '../../scenes/index.js';
+import {View2D} from '../View2D.js';
 
 /**
  * Set up the test environment to support creating nodes.

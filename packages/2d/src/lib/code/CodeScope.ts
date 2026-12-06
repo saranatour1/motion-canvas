@@ -1,6 +1,6 @@
 import {SignalValue, unwrap} from '@motion-canvas/core';
-import {PossibleCodeFragment} from './CodeFragment';
-import {isCodeMetrics} from './CodeMetrics';
+import {PossibleCodeFragment} from './CodeFragment.js';
+import {isCodeMetrics} from './CodeMetrics.js';
 
 export interface CodeScope {
   progress: SignalValue<number>;

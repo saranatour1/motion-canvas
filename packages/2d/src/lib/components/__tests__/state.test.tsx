@@ -1,8 +1,8 @@
 import {createSignal, join, waitFor} from '@motion-canvas/core';
 import {describe, expect, it} from 'vite-plus/test';
-import {Circle} from '../Circle';
-import {generatorTest} from './generatorTest';
-import {mockScene2D} from './mockScene2D';
+import {Circle} from '../Circle.js';
+import {generatorTest} from './generatorTest.js';
+import {mockScene2D} from './mockScene2D.js';
 
 describe('state', () => {
   mockScene2D();

@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vite-plus/test';
-import {createComputed} from './createComputed';
-import {createSignal} from './createSignal';
+import {createComputed} from './createComputed.js';
+import {createSignal} from './createSignal.js';
 
 describe('createComputed()', () => {
   test('Value is updated when its dependencies change', () => {
