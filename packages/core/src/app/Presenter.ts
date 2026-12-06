@@ -1,8 +1,9 @@
-import {ValueDispatcher} from '../events/index.js';
-import type {Scene, Slide} from '../scenes/index.js';
-import {ReadOnlyTimeEvents} from '../scenes/timeEvents/index.js';
-import {Vector2} from '../types/index.js';
-import {Semaphore} from '../utils/index.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
+import type {Scene} from '../scenes/Scene.js';
+import type {Slide} from '../scenes/Slides.js';
+import {ReadOnlyTimeEvents} from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
+import {Vector2} from '../types/Vector.js';
+import {Semaphore} from '../utils/Semaphore.js';
 import type {Logger} from './Logger.js';
 import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
 import {PlaybackStatus} from './PlaybackStatus.js';

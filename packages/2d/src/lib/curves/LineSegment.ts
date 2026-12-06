@@ -1,5 +1,5 @@
 import {Vector2} from '@motion-canvas/core';
-import {lineTo, moveTo} from '../utils/index.js';
+import {lineTo, moveTo} from '../utils/CanvasUtils.js';
 import {CurvePoint} from './CurvePoint.js';
 import {Segment} from './Segment.js';
 

@@ -1,12 +1,12 @@
 import {
-  clampRemap,
   Color,
-  map,
   SerializedVector2,
-  unwrap,
   Vector2,
+  clampRemap,
+  map,
+  unwrap,
 } from '@motion-canvas/core';
-import {Code} from '../components/index.js';
+import {Code} from '../components/Code.js';
 import {CodeFragment, parseCodeFragment} from './CodeFragment.js';
 import {CodeHighlighter} from './CodeHighlighter.js';
 import {CodeMetrics} from './CodeMetrics.js';

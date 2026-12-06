@@ -1,45 +1,39 @@
 import {
   BBox,
-  createSignal,
-  experimentalLog,
-  map,
   SerializedVector2,
   Signal,
   SignalValue,
   SimpleSignal,
   ThreadGenerator,
   TimingFunction,
+  Vector2,
+  createSignal,
+  experimentalLog,
+  map,
   unwrap,
   useLogger,
   useScene,
-  Vector2,
 } from '@motion-canvas/core';
+import {CodeCursor, CodeFragmentDrawingInfo} from '../code/CodeCursor.js';
+import {CodeHighlighter} from '../code/CodeHighlighter.js';
 import {
-  CodeCursor,
-  CodeFragmentDrawingInfo,
-  CodeHighlighter,
   CodePoint,
   CodeRange,
-  CodeSelection,
-  CodeSignal,
-  codeSignal,
-  CodeSignalContext,
   findAllCodeRanges,
-  isPointInCodeSelection,
   lines,
-  parseCodeSelection,
-  PossibleCodeScope,
-  PossibleCodeSelection,
-  resolveScope,
-} from '../code/index.js';
+} from '../code/CodeRange.js';
+import {PossibleCodeScope, resolveScope} from '../code/CodeScope.js';
 import {
-  computed,
-  initial,
-  nodeName,
-  parser,
-  signal,
-} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
+  CodeSelection,
+  PossibleCodeSelection,
+  isPointInCodeSelection,
+  parseCodeSelection,
+} from '../code/CodeSelection.js';
+import {CodeSignal, CodeSignalContext, codeSignal} from '../code/CodeSignal.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, parser, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
 import {Shape, ShapeProps} from './Shape.js';
 
 /**

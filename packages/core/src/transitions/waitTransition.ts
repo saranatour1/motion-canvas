@@ -1,6 +1,6 @@
-import {waitFor} from '../flow/index.js';
-import {SignalValue} from '../signals/index.js';
-import {ThreadGenerator} from '../threading/index.js';
+import {waitFor} from '../flow/scheduling.js';
+import {SignalValue} from '../signals/types.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
 import {useTransition} from './useTransition.js';
 
 /**

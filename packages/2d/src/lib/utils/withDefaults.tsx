@@ -2,7 +2,7 @@ import {
   FunctionComponent,
   NodeConstructor,
   PropsOf,
-} from '../components/index.js';
+} from '../components/types.js';
 
 /**
  * Create a higher order component with default props.

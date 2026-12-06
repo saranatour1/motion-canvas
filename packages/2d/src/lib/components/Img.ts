@@ -11,9 +11,11 @@ import {
   useLogger,
   viaProxy,
 } from '@motion-canvas/core';
-import {computed, initial, nodeName, signal} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
-import {drawImage} from '../utils/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
+import {drawImage} from '../utils/CanvasUtils.js';
 import {Rect, RectProps} from './Rect.js';
 import imageWithoutSource from './__logs__/image-without-source.md';
 

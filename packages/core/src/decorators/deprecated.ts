@@ -1,4 +1,4 @@
-import {deprecate} from '../utils/index.js';
+import {deprecate} from '../utils/deprecate.js';
 
 /**
  * Create a deprecated decorator that marks methods as deprecated.

@@ -1,21 +1,21 @@
 import {
-  all,
   DEFAULT,
-  easeInOutCubic,
   InterpolationFunction,
-  modify,
   PossibleVector2,
   Reference,
   SignalValue,
   SimpleSignal,
-  threadable,
   ThreadGenerator,
   TimingFunction,
+  Vector2,
+  all,
+  easeInOutCubic,
+  modify,
+  threadable,
   tween,
   unwrap,
-  Vector2,
 } from '@motion-canvas/core';
-import {cloneable, signal} from '../decorators/index.js';
+import {cloneable, signal} from '../decorators/signal.js';
 import {Curve} from './Curve.js';
 import {Node, NodeProps} from './Node.js';
 import {Rect, RectProps} from './Rect.js';

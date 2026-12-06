@@ -1,13 +1,13 @@
 import {
-  lazy,
   SerializedVector2,
   Signal,
   SignalValue,
   SimpleSignal,
-  threadable,
   TimingFunction,
-  useLogger,
   Vector2,
+  lazy,
+  threadable,
+  useLogger,
 } from '@motion-canvas/core';
 import {liteAdaptor} from 'mathjax-full/js/adaptors/liteAdaptor.js';
 import {RegisterHTMLHandler} from 'mathjax-full/js/handlers/html.js';
@@ -16,7 +16,8 @@ import {AllPackages} from 'mathjax-full/js/input/tex/AllPackages.js';
 import {mathjax} from 'mathjax-full/js/mathjax.js';
 import {SVG} from 'mathjax-full/js/output/svg.js';
 import {OptionList} from 'mathjax-full/js/util/Options.js';
-import {computed, initial, parser, signal} from '../decorators/index.js';
+import {computed} from '../decorators/computed.js';
+import {initial, parser, signal} from '../decorators/signal.js';
 import {Node} from './Node.js';
 import {
   SVGDocument,

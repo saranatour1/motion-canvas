@@ -1,4 +1,4 @@
-import type {SubscribableValueEvent} from '../../events/index.js';
+import type {SubscribableValueEvent} from '../../events/ValueDispatcher.js';
 import type {TimeEvent} from './TimeEvent.js';
 
 /**

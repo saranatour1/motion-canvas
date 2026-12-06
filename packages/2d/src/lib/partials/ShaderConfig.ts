@@ -1,11 +1,11 @@
 import {
-  experimentalLog,
   SignalValue,
+  WebGLConvertible,
+  experimentalLog,
   useLogger,
   useScene,
-  WebGLConvertible,
 } from '@motion-canvas/core';
-import {Node} from '../components/index.js';
+import {Node} from '../components/Node.js';
 
 /**
  * Describes a shader program used to apply effects to nodes.

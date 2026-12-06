@@ -1,6 +1,9 @@
-import {decorate, threadable} from '../decorators/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {useDuration, usePlayback, useThread} from '../utils/index.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {useDuration} from '../utils/useDuration.js';
+import {usePlayback} from '../utils/usePlayback.js';
+import {useThread} from '../utils/useThread.js';
 
 decorate(waitUntil, threadable());
 /**

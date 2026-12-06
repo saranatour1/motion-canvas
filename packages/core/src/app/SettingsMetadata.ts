@@ -1,11 +1,10 @@
-import {
-  BoolMetaField,
-  ColorMetaField,
-  MetaField,
-  ObjectMetaField,
-  Vector2MetaField,
-} from '../meta/index.js';
-import {Color, Vector2} from '../types/index.js';
+import {BoolMetaField} from '../meta/BoolMetaField.js';
+import {ColorMetaField} from '../meta/ColorMetaField.js';
+import {MetaField} from '../meta/MetaField.js';
+import {ObjectMetaField} from '../meta/ObjectMetaField.js';
+import {Vector2MetaField} from '../meta/Vector2MetaField.js';
+import {Color} from '../types/Color.js';
+import {Vector2} from '../types/Vector.js';
 
 /**
  * Create a runtime representation of the settings metadata.

@@ -10,8 +10,10 @@ import {
   Vector2,
   useLogger,
 } from '@motion-canvas/core';
-import {Camera, Node, View2D} from '../components/index.js';
-import {is} from '../utils/index.js';
+import {Camera} from '../components/Camera.js';
+import {Node} from '../components/Node.js';
+import {View2D} from '../components/View2D.js';
+import {is} from '../utils/is.js';
 
 export class Scene2D extends GeneratorScene<View2D> implements Inspectable {
   private view: View2D | null = null;

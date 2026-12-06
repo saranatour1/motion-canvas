@@ -1,16 +1,16 @@
-import {
-  ColorMetaField,
-  EnumMetaField,
-  ExporterMetaField,
-  MetaField,
-  NumberMetaField,
-  ObjectMetaField,
-  RangeMetaField,
-  Vector2MetaField,
-} from '../meta/index.js';
-import {CanvasColorSpace, Color, Vector2} from '../types/index.js';
-import {ColorSpaces, FrameRates, Scales} from './presets.js';
+import {ColorMetaField} from '../meta/ColorMetaField.js';
+import {EnumMetaField} from '../meta/EnumMetaField.js';
+import {ExporterMetaField} from '../meta/ExporterMetaFile.js';
+import {MetaField} from '../meta/MetaField.js';
+import {NumberMetaField} from '../meta/NumberMetaField.js';
+import {ObjectMetaField} from '../meta/ObjectMetaField.js';
+import {RangeMetaField} from '../meta/RangeMetaField.js';
+import {Vector2MetaField} from '../meta/Vector2MetaField.js';
+import {CanvasColorSpace} from '../types/Canvas.js';
+import {Color} from '../types/Color.js';
+import {Vector2} from '../types/Vector.js';
 import type {Project} from './Project.js';
+import {ColorSpaces, FrameRates, Scales} from './presets.js';
 
 function createProjectMetadata(project: Project) {
   const meta = {

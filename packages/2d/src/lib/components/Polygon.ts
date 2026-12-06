@@ -5,10 +5,12 @@ import {
   SimpleSignal,
   Vector2,
 } from '@motion-canvas/core';
-import {CurveProfile, getPolylineProfile} from '../curves/index.js';
-import {computed, initial, signal} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
-import {drawPolygon} from '../utils/index.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
+import {getPolylineProfile} from '../curves/getPolylineProfile.js';
+import {computed} from '../decorators/computed.js';
+import {initial, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
+import {drawPolygon} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 
 export interface PolygonProps extends CurveProps {

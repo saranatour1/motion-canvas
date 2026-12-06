@@ -1,16 +1,16 @@
+import {Signal} from '../signals/SignalContext.js';
 import {
-  Signal,
-  SignalValue,
   Vector2Signal,
   Vector2SignalContext,
-} from '../signals/index.js';
-import {arcLerp} from '../tweening/index.js';
+} from '../signals/Vector2SignalContext.js';
+import {SignalValue} from '../signals/types.js';
+import {arcLerp} from '../tweening/arcLerp.js';
 import {
   InterpolationFunction,
   clamp,
   map,
 } from '../tweening/interpolationFunctions.js';
-import {DEG2RAD, RAD2DEG} from '../utils/index.js';
+import {DEG2RAD, RAD2DEG} from '../utils/math.js';
 import {Matrix2D, PossibleMatrix2D} from './Matrix2D.js';
 import {Direction, Origin} from './Origin.js';
 import {EPSILON, Type, WebGLConvertible} from './Type.js';

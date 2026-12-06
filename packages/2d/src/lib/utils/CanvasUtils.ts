@@ -1,10 +1,7 @@
 import {BBox, Color, Spacing, Vector2} from '@motion-canvas/core';
-import {
-  CanvasStyle,
-  Gradient,
-  Pattern,
-  PossibleCanvasStyle,
-} from '../partials/index.js';
+import {Gradient} from '../partials/Gradient.js';
+import {Pattern} from '../partials/Pattern.js';
+import {CanvasStyle, PossibleCanvasStyle} from '../partials/types.js';
 
 export function canvasStyleParser(style: PossibleCanvasStyle) {
   if (style === null) {

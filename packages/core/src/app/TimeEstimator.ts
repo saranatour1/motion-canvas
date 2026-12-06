@@ -1,5 +1,5 @@
-import {ValueDispatcher} from '../events/index.js';
-import {clamp} from '../tweening/index.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
+import {clamp} from '../tweening/interpolationFunctions.js';
 
 /**
  * An estimate of the time remaining until the process is finished.

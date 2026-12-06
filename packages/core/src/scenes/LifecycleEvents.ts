@@ -1,4 +1,4 @@
-import {EventDispatcher} from '../events/index.js';
+import {EventDispatcher} from '../events/EventDispatcher.js';
 import {Scene, SceneRenderEvent} from './Scene.js';
 
 /**

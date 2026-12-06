@@ -1,8 +1,9 @@
-import {Scene} from '../scenes/index.js';
-import {unwrap} from '../signals/index.js';
-import type {Color} from '../types/index.js';
-import {CanvasColorSpace, Vector2} from '../types/index.js';
-import {getContext} from '../utils/index.js';
+import {Scene} from '../scenes/Scene.js';
+import {unwrap} from '../signals/utils.js';
+import {CanvasColorSpace} from '../types/Canvas.js';
+import type {Color} from '../types/Color.js';
+import {Vector2} from '../types/Vector.js';
+import {getContext} from '../utils/getContext.js';
 
 export interface StageSettings {
   size: Vector2;

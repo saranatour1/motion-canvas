@@ -1,6 +1,6 @@
 import {PlaybackState, SimpleSignal, lazy} from '@motion-canvas/core';
-import {initial, signal} from '../decorators/index.js';
 import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
 import {useScene2D} from '../scenes/useScene2D.js';
 import type {Node} from './Node.js';
 import {Rect, RectProps} from './Rect.js';

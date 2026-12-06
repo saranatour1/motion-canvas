@@ -27,14 +27,10 @@ import {
   parse,
   ready,
 } from 'code-fns';
-import {
-  computed,
-  initial,
-  nodeName,
-  parser,
-  signal,
-} from '../decorators/index.js';
-import {DesiredLength} from '../partials/index.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, parser, signal} from '../decorators/signal.js';
+import {DesiredLength} from '../partials/types.js';
 import {Shape, ShapeProps} from './Shape.js';
 
 type CodePoint = [number, number];

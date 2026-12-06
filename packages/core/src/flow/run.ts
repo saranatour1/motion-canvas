@@ -1,4 +1,5 @@
-import {setTaskName, ThreadGenerator} from '../threading/index.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {setTaskName} from '../threading/names.js';
 /**
  * Turn the given generator function into a task.
  *

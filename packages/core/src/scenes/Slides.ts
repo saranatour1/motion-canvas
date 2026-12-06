@@ -1,5 +1,5 @@
 import {PlaybackState} from '../app/PlaybackManager.js';
-import {ValueDispatcher} from '../events/index.js';
+import {ValueDispatcher} from '../events/ValueDispatcher.js';
 import type {Scene} from './Scene.js';
 
 export interface Slide {

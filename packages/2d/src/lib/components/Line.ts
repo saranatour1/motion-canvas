@@ -1,28 +1,37 @@
 import {
   BBox,
-  createSignal,
   PossibleVector2,
   SignalValue,
   SimpleSignal,
-  threadable,
   ThreadGenerator,
   TimingFunction,
+  Vector2,
+  createSignal,
+  threadable,
   tween,
   unwrap,
   useLogger,
-  Vector2,
 } from '@motion-canvas/core';
-import {CurveProfile, getPolylineProfile} from '../curves/index.js';
+import {CurveProfile} from '../curves/CurveProfile.js';
 import {
   calculateLerpDistance,
   polygonLength,
   polygonPointsLerp,
 } from '../curves/createCurveProfileLerp.js';
-import {computed, initial, nodeName, signal} from '../decorators/index.js';
-import {arc, drawLine, drawPivot, lineTo, moveTo} from '../utils/index.js';
-import lineWithoutPoints from './__logs__/line-without-points.md';
+import {getPolylineProfile} from '../curves/getPolylineProfile.js';
+import {computed} from '../decorators/computed.js';
+import {nodeName} from '../decorators/nodeName.js';
+import {initial, signal} from '../decorators/signal.js';
+import {
+  arc,
+  drawLine,
+  drawPivot,
+  lineTo,
+  moveTo,
+} from '../utils/CanvasUtils.js';
 import {Curve, CurveProps} from './Curve.js';
 import {Layout} from './Layout.js';
+import lineWithoutPoints from './__logs__/line-without-points.md';
 
 export interface LineProps extends CurveProps {
   /**

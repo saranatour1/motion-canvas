@@ -1,16 +1,17 @@
 import {
-  createSignal,
-  deepLerp,
   DependencyContext,
   Signal,
   SignalContext,
   SignalValue,
   ThreadGenerator,
   TimingFunction,
+  createSignal,
+  deepLerp,
   unwrap,
 } from '@motion-canvas/core';
-import {Code} from '../components/index.js';
-import {addInitializer, getPropertyMetaOrCreate} from '../decorators/index.js';
+import {Code} from '../components/Code.js';
+import {addInitializer} from '../decorators/initializers.js';
+import {getPropertyMetaOrCreate} from '../decorators/signal.js';
 import {defaultDiffer} from './CodeDiffer.js';
 import {insert, replace} from './CodeFragment.js';
 import {CodeHighlighter} from './CodeHighlighter.js';
@@ -19,8 +20,8 @@ import {
   CODE,
   CodeScope,
   CodeTag,
-  parseCodeScope,
   PossibleCodeScope,
+  parseCodeScope,
   resolveCodeTag,
 } from './CodeScope.js';
 import {defaultTokenize} from './CodeTokenizer.js';

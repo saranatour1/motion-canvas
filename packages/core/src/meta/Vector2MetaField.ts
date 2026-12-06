@@ -1,4 +1,4 @@
-import {PossibleVector2, Vector2} from '../types/index.js';
+import {PossibleVector2, Vector2} from '../types/Vector.js';
 import {MetaField} from './MetaField.js';
 
 /**

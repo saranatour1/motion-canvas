@@ -1,6 +1,7 @@
 import chroma, {type ColorSpace, type InterpolationMode} from 'chroma-js';
-import {Signal, SignalContext, SignalValue} from '../signals/index.js';
-import type {InterpolationFunction} from '../tweening/index.js';
+import {Signal, SignalContext} from '../signals/SignalContext.js';
+import {SignalValue} from '../signals/types.js';
+import type {InterpolationFunction} from '../tweening/interpolationFunctions.js';
 import type {Type, WebGLConvertible} from './Type.js';
 
 // chroma-js is a CommonJS module, and Node only gives ES modules its default

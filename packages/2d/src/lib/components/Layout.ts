@@ -1,11 +1,8 @@
 import {
   BBox,
-  boolLerp,
   Direction,
   InterpolationFunction,
-  modify,
   Origin,
-  originToOffset,
   PossibleSpacing,
   PossibleVector2,
   SerializedVector2,
@@ -14,27 +11,32 @@ import {
   SimpleSignal,
   SimpleVector2Signal,
   SpacingSignal,
-  threadable,
   ThreadGenerator,
   TimingFunction,
-  tween,
   Vector2,
   Vector2Signal,
+  boolLerp,
+  modify,
+  originToOffset,
+  threadable,
+  tween,
 } from '@motion-canvas/core';
+import {computed} from '../decorators/computed.js';
+import {defaultStyle} from '../decorators/defaultStyle.js';
+import {addInitializer} from '../decorators/initializers.js';
+import {nodeName} from '../decorators/nodeName.js';
 import {
-  addInitializer,
   cloneable,
-  computed,
-  defaultStyle,
   getPropertyMeta,
   initial,
   interpolation,
-  nodeName,
   signal,
+} from '../decorators/signal.js';
+import {spacingSignal} from '../decorators/spacingSignal.js';
+import {
   Vector2LengthSignal,
   vector2Signal,
-} from '../decorators/index.js';
-import {spacingSignal} from '../decorators/spacingSignal.js';
+} from '../decorators/vector2Signal.js';
 import {
   DesiredLength,
   FlexBasis,
@@ -46,8 +48,9 @@ import {
   Length,
   LengthLimit,
   TextWrap,
-} from '../partials/index.js';
-import {drawLine, drawPivot, is} from '../utils/index.js';
+} from '../partials/types.js';
+import {drawLine, drawPivot} from '../utils/CanvasUtils.js';
+import {is} from '../utils/is.js';
 import {Node, NodeProps} from './Node.js';
 
 export interface LayoutProps extends NodeProps {

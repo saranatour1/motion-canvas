@@ -1,4 +1,4 @@
-import {useThread} from '../utils/index.js';
+import {useThread} from '../utils/useThread.js';
 import {ThreadGenerator} from './ThreadGenerator.js';
 
 /**

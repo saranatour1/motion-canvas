@@ -1,5 +1,9 @@
-import {decorate, threadable} from '../decorators/index.js';
-import {ThreadGenerator, isThreadGenerator} from '../threading/index.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {
+  ThreadGenerator,
+  isThreadGenerator,
+} from '../threading/ThreadGenerator.js';
 
 decorate(chain, threadable());
 /**

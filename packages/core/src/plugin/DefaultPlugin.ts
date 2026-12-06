@@ -1,4 +1,4 @@
-import {ImageExporter} from '../app/index.js';
+import {ImageExporter} from '../app/ImageExporter.js';
 import {makePlugin} from './makePlugin.js';
 
 /**

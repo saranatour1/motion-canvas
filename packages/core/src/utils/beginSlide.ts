@@ -1,4 +1,4 @@
-import type {ThreadGenerator} from '../threading/index.js';
+import type {ThreadGenerator} from '../threading/ThreadGenerator.js';
 import {useScene} from './useScene.js';
 import {useThread} from './useThread.js';
 

@@ -1,6 +1,8 @@
-import {decorate, threadable} from '../decorators/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {useLogger, useThread} from '../utils/index.js';
+import {decorate} from '../decorators/decorate.js';
+import {threadable} from '../decorators/threadable.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {useLogger} from '../utils/useScene.js';
+import {useThread} from '../utils/useThread.js';
 import infiniteLoop from './__logs__/infinite-loop.md';
 
 export interface LoopCallback {

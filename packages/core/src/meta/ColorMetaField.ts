@@ -1,4 +1,4 @@
-import {Color, PossibleColor} from '../types/index.js';
+import {Color, PossibleColor} from '../types/Color.js';
 import {MetaField} from './MetaField.js';
 
 /**

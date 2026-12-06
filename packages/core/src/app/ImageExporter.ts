@@ -1,13 +1,10 @@
-import {EventDispatcher} from '../events/index.js';
-import {
-  BoolMetaField,
-  EnumMetaField,
-  NumberMetaField,
-  ObjectMetaField,
-  ValueOf,
-} from '../meta/index.js';
-import {clamp} from '../tweening/index.js';
-import {CanvasOutputMimeType} from '../types/index.js';
+import {EventDispatcher} from '../events/EventDispatcher.js';
+import {BoolMetaField} from '../meta/BoolMetaField.js';
+import {EnumMetaField} from '../meta/EnumMetaField.js';
+import {NumberMetaField} from '../meta/NumberMetaField.js';
+import {ObjectMetaField, ValueOf} from '../meta/ObjectMetaField.js';
+import {clamp} from '../tweening/interpolationFunctions.js';
+import {CanvasOutputMimeType} from '../types/Canvas.js';
 import type {Exporter} from './Exporter.js';
 import type {Logger} from './Logger.js';
 import type {Project} from './Project.js';

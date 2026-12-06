@@ -1,6 +1,6 @@
-import {MetaFile} from '../meta/index.js';
-import {Plugin} from '../plugin/index.js';
+import {MetaFile} from '../meta/MetaFile.js';
 import DefaultPlugin from '../plugin/DefaultPlugin.js';
+import {Plugin} from '../plugin/Plugin.js';
 import {Logger} from './Logger.js';
 import {Project, ProjectSettings, Versions} from './Project.js';
 import {ProjectMetadata} from './ProjectMetadata.js';

@@ -5,16 +5,16 @@ import {
   Vector2,
   Vector2Signal,
 } from '@motion-canvas/core';
-import {KnotInfo} from '../curves/index.js';
+import {KnotInfo} from '../curves/KnotInfo.js';
+import {compound} from '../decorators/compound.js';
+import {computed} from '../decorators/computed.js';
 import {
   cloneable,
-  compound,
-  computed,
   initial,
   parser,
   signal,
   wrapper,
-} from '../decorators/index.js';
+} from '../decorators/signal.js';
 import {Node, NodeProps} from './Node.js';
 
 export interface KnotProps extends NodeProps {

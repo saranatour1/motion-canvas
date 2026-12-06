@@ -1,4 +1,4 @@
-import {ValueDispatcher} from '../../events/index.js';
+import {ValueDispatcher} from '../../events/ValueDispatcher.js';
 import type {Scene} from '../Scene.js';
 import type {TimeEvent} from './TimeEvent.js';
 import type {TimeEvents} from './TimeEvents.js';

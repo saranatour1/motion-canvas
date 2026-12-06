@@ -1,5 +1,5 @@
 import {BBox, Vector2} from '@motion-canvas/core';
-import {moveTo} from '../utils/index.js';
+import {moveTo} from '../utils/CanvasUtils.js';
 import {CurvePoint} from './CurvePoint.js';
 import {Polynomial2D} from './Polynomial2D.js';
 import {Segment} from './Segment.js';

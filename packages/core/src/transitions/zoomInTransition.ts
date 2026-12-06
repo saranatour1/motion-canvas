@@ -1,9 +1,11 @@
-import {all} from '../flow/index.js';
-import {createSignal} from '../signals/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {clampRemap, easeInOutCubic, linear} from '../tweening/index.js';
-import {BBox, Vector2} from '../types/index.js';
-import {useScene} from '../utils/index.js';
+import {all} from '../flow/all.js';
+import {createSignal} from '../signals/createSignal.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {clampRemap} from '../tweening/interpolationFunctions.js';
+import {easeInOutCubic, linear} from '../tweening/timingFunctions.js';
+import {BBox} from '../types/BBox.js';
+import {Vector2} from '../types/Vector.js';
+import {useScene} from '../utils/useScene.js';
 import {useTransition} from './useTransition.js';
 
 /**

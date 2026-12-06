@@ -1,12 +1,11 @@
-import {run, waitFor} from '../flow/index.js';
-import {ThreadGenerator} from '../threading/index.js';
-import {
-  InterpolationFunction,
-  TimingFunction,
-  easeInOutCubic,
-  tween,
-} from '../tweening/index.js';
-import {errorToLog, useLogger} from '../utils/index.js';
+import {run} from '../flow/run.js';
+import {waitFor} from '../flow/scheduling.js';
+import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import {InterpolationFunction} from '../tweening/interpolationFunctions.js';
+import {TimingFunction, easeInOutCubic} from '../tweening/timingFunctions.js';
+import {tween} from '../tweening/tween.js';
+import {errorToLog} from '../utils/errorToLog.js';
+import {useLogger} from '../utils/useScene.js';
 import {DependencyContext} from './DependencyContext.js';
 import {DEFAULT} from './symbols.js';
 import {

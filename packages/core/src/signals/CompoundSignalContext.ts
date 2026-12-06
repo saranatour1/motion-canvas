@@ -1,4 +1,7 @@
-import {InterpolationFunction, map} from '../tweening/index.js';
+import {
+  InterpolationFunction,
+  map,
+} from '../tweening/interpolationFunctions.js';
 import {Signal, SignalContext} from './SignalContext.js';
 import {SignalExtensions, SignalValue} from './types.js';
 import {isReactive, modify} from './utils.js';

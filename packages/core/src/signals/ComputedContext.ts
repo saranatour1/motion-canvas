@@ -1,4 +1,5 @@
-import {errorToLog, useLogger} from '../utils/index.js';
+import {errorToLog} from '../utils/errorToLog.js';
+import {useLogger} from '../utils/useScene.js';
 import {DependencyContext} from './DependencyContext.js';
 
 export interface Computed<TValue> {

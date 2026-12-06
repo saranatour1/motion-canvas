@@ -1,11 +1,8 @@
-import type {
-  ExporterClass,
-  Player,
-  Presenter,
-  Project,
-  ProjectSettings,
-  Renderer,
-} from '../app/index.js';
+import type {ExporterClass} from '../app/Exporter.js';
+import type {Player} from '../app/Player.js';
+import type {Presenter} from '../app/Presenter.js';
+import type {Project, ProjectSettings} from '../app/Project.js';
+import type {Renderer} from '../app/Renderer.js';
 
 /**
  * Represents a runtime Motion Canvas plugin.
