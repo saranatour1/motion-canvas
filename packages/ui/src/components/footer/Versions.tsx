@@ -19,8 +19,16 @@ export function Versions() {
     fetch('https://registry.npmjs.org/@motion-canvas/core/latest', {
       signal: abort.signal,
     })
-      .then(response => response.json())
-      .then(response => setNewVersion(response.version));
+      .then(response => (response.ok ? response.json() : null))
+      .then(response => {
+        if (typeof response?.version === 'string') {
+          setNewVersion(response.version);
+        }
+      })
+      .catch(() => {
+        // The check is optional. Offline, behind a firewall, or when the
+        // footer unmounts first, keep showing the installed version.
+      });
     return () => abort.abort();
   }, []);
 
