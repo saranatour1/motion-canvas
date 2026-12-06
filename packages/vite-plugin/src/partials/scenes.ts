@@ -1,6 +1,6 @@
 import path from 'path';
-import type {Plugin} from 'vite' with {'resolution-mode': 'import'};
-import {createMeta} from '../utils';
+import type {Plugin} from 'vite';
+import {createMeta} from '../utils.js';
 
 const SCENE_QUERY_REGEX = /[?&]scene\b/;
 

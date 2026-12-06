@@ -1,4 +1,4 @@
-import motionCanvas from './main';
+import motionCanvas from './main.js';
 
 export default motionCanvas;
-export * from './plugins';
+export * from './plugins.js';

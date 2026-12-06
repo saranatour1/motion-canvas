@@ -1,6 +1,4 @@
-import type {Plugin as VitePlugin} from 'vite' with {
-  'resolution-mode': 'import',
-};
+import type {Plugin as VitePlugin} from 'vite';
 
 /**
  * Represents a Motion Canvas project configured in the Vite plugin.

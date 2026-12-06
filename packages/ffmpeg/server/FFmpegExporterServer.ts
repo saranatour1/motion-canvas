@@ -10,7 +10,7 @@ import ffmpeg from 'fluent-ffmpeg';
 import * as fs from 'fs';
 import * as path from 'path';
 import {Readable} from 'stream';
-import {ImageStream} from './ImageStream';
+import {ImageStream} from './ImageStream.js';
 
 ffmpeg.setFfmpegPath(ffmpegPath!);
 ffmpeg.setFfprobePath(ffprobePath!);

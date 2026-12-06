@@ -1,9 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import {Readable} from 'stream';
-import type {ModuleNode, Plugin, ResolvedConfig} from 'vite' with {
-  'resolution-mode': 'import',
-};
+import type {ModuleNode, Plugin, ResolvedConfig} from 'vite';
 
 const AUDIO_EXTENSION_REGEX = /\.(mp3|wav|ogg|aac|flac)(?:$|\?)/;
 const AUDIO_HMR_DELAY = 1000;

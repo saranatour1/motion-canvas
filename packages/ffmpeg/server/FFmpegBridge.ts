@@ -1,12 +1,10 @@
 import {PluginConfig} from '@motion-canvas/vite-plugin';
 import {ServerResponse} from 'node:http';
-import type {Connect, ViteDevServer} from 'vite' with {
-  'resolution-mode': 'import',
-};
+import type {Connect, ViteDevServer} from 'vite';
 import {
   FFmpegExporterServer,
   FFmpegExporterSettings,
-} from './FFmpegExporterServer';
+} from './FFmpegExporterServer.js';
 
 interface BrowserRequest {
   method: string;

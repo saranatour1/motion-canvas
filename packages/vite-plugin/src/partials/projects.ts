@@ -1,10 +1,8 @@
 import path from 'path';
-import type {Plugin, ResolvedConfig} from 'vite' with {
-  'resolution-mode': 'import',
-};
-import {PluginOptions, ProjectData} from '../plugins';
-import {createMeta} from '../utils';
-import {getVersions} from '../versions';
+import type {Plugin, ResolvedConfig} from 'vite';
+import {PluginOptions, ProjectData} from '../plugins.js';
+import {createMeta} from '../utils.js';
+import {getVersions} from '../versions.js';
 
 const PROJECT_QUERY_REGEX = /[?&]project\b/;
 
