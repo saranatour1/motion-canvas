@@ -15,22 +15,11 @@ const LatestVersionUrl =
 
 describe('Editor', () => {
   let app: App;
-  const errors: string[] = [];
+  let errors: string[];
 
   beforeAll(async () => {
     app = await start();
-    app.page.on('pageerror', error => errors.push(String(error)));
-    // Firefox doesn't report unhandled promise rejections as page errors.
-    await app.page.exposeFunction('reportRejection', (reason: string) =>
-      errors.push(reason),
-    );
-    await app.page.addInitScript(() => {
-      window.addEventListener('unhandledrejection', event => {
-        (
-          window as unknown as {reportRejection: (reason: string) => void}
-        ).reportRejection(String(event.reason));
-      });
-    });
+    errors = await collectErrors(app.page);
   });
 
   afterAll(async () => {
@@ -91,7 +80,75 @@ describe('Editor', () => {
     // `.hljs-keyword` in highlight.js's atom-one-dark theme: #c678dd.
     expect(keywordColor).toBe('rgb(198, 120, 221)');
   });
+
+  test('Loads when saved state is corrupt', async () => {
+    await app.page.evaluate(() => {
+      const keys = [
+        ...Object.keys(localStorage),
+        'project-timeline-offset',
+        'project-viewport-zoom',
+      ];
+      for (const key of keys) {
+        localStorage.setItem(key, '{');
+      }
+    });
+    try {
+      await app.page.reload();
+      await app.page.waitForSelector('main');
+      await app.page.waitForTimeout(500);
+
+      expect(errors).toEqual([]);
+    } finally {
+      await app.page.evaluate(() => localStorage.clear());
+    }
+  });
+
+  test('Loads when the browser blocks storage', async () => {
+    // The editor page belongs to an implicit context that takes no new pages.
+    const page = await app.page.context().browser()!.newPage();
+    try {
+      const pageErrors = await collectErrors(page);
+      // Browsers set to block site data throw on any access to localStorage.
+      await page.addInitScript(() => {
+        Object.defineProperty(window, 'localStorage', {
+          get() {
+            throw new DOMException(
+              'The operation is insecure.',
+              'SecurityError',
+            );
+          },
+        });
+      });
+      await page.goto(app.page.url());
+      await page.waitForSelector('main');
+      await page.waitForTimeout(500);
+
+      expect(pageErrors).toEqual([]);
+    } finally {
+      await page.close();
+    }
+  });
 });
+
+/**
+ * Collects the page's uncaught errors and unhandled promise rejections.
+ */
+async function collectErrors(page: Page) {
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(String(error)));
+  // Firefox doesn't report unhandled promise rejections as page errors.
+  await page.exposeFunction('reportRejection', (reason: string) =>
+    errors.push(reason),
+  );
+  await page.addInitScript(() => {
+    window.addEventListener('unhandledrejection', event => {
+      (
+        window as unknown as {reportRejection: (reason: string) => void}
+      ).reportRejection(String(event.reason));
+    });
+  });
+  return errors;
+}
 
 /**
  * Reloads the editor and waits until its version check has finished, plus a

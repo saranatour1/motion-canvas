@@ -1,5 +1,6 @@
 import {useCallback, useMemo, useState} from 'preact/hooks';
 import {useApplication} from '../contexts';
+import {getItem, setItem} from '../utils';
 
 export function useStorage<T>(
   id: string,
@@ -7,16 +8,18 @@ export function useStorage<T>(
 ): [T, (newState: T) => void, boolean] {
   const name = useApplication().project.name;
   const key = `${name}-${id}`;
-  const [savedState, wasLoaded] = useMemo(() => {
-    const savedState = localStorage.getItem(key);
-    return savedState ? [JSON.parse(savedState), true] : [initialState, false];
+  const [savedState, wasLoaded] = useMemo<[T, boolean]>(() => {
+    const savedState = getItem<T | undefined>(key, undefined);
+    return savedState === undefined
+      ? [initialState, false]
+      : [savedState, true];
   }, [key]);
   const [state, setState] = useState<T>(savedState);
 
   const updateState = useCallback(
     (newState: T) => {
       if (key) {
-        localStorage.setItem(key, JSON.stringify(newState));
+        setItem(key, newState);
       }
       setState(newState);
     },
