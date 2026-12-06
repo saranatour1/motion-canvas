@@ -56,7 +56,7 @@ export default defineConfig({
   ]),
   build: {
     minify: false,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: '[name].js',
       },
