@@ -314,6 +314,9 @@ importers:
       '@motion-canvas/core':
         specifier: ^3.17.2
         version: link:../core
+      '@motion-canvas/ffmpeg':
+        specifier: ^3.17.2
+        version: link:../ffmpeg
       '@motion-canvas/ui':
         specifier: ^3.17.2
         version: link:../ui

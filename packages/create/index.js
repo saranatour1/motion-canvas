@@ -29,7 +29,8 @@ const PLUGINS = {
   ffmpeg: {
     package: '@motion-canvas/ffmpeg',
     variable: 'ffmpeg',
-    version: '^1.1.0',
+    // Set to this package's version by cloneVersions.
+    version: '*',
   },
 };
 
