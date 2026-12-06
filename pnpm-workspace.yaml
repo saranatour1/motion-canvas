@@ -1,0 +1,24 @@
+packages:
+  - packages/*
+
+# Lay out node_modules flat, like npm. Several packages still import
+# dependencies they don't declare, which only resolve when hoisted.
+nodeLinker: hoisted
+
+# Link workspace packages by version range, as npm workspaces did, so the
+# manifests (and what Lerna publishes) stay the same.
+linkWorkspacePackages: true
+
+overrides:
+  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+
+# Install scripts that may run. ffmpeg-ffprobe-static downloads the binaries
+# the ffmpeg exporter uses, and esbuild checks its native binary. The others
+# are not needed.
+allowBuilds:
+  '@parcel/watcher': false
+  core-js: false
+  core-js-pure: false
+  esbuild: true
+  ffmpeg-ffprobe-static: true
+  nx: false

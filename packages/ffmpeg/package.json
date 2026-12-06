@@ -8,7 +8,7 @@
   "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
   "license": "GPLv3",
   "scripts": {
-    "build": "npm run client:build && npm run server:build",
+    "build": "pnpm run client:build && pnpm run server:build",
     "client:build": "tsc --project client/tsconfig.json",
     "client:dev": "tsc -w --project client/tsconfig.json",
     "server:build": "tsc --project server/tsconfig.json",

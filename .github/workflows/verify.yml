@@ -15,58 +15,58 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx commitlint --from ${{ github.event.pull_request.base.sha }} --verbose
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec commitlint --from ${{ github.event.pull_request.base.sha }} --verbose
   lint:
     name: Lint
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx eslint "**/*.ts?(x)"
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec eslint "**/*.ts?(x)"
   format:
     name: Code style
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run format
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm run format
   build:
     name: Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx lerna run build
-      - run: npm run examples:build
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec lerna run build
+      - run: pnpm run examples:build
   tests:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx lerna run build
-      - run: npx lerna run test
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec lerna run build
+      - run: pnpm exec lerna run test
   e2e:
     name: E2E
     runs-on: ubuntu-latest
@@ -74,13 +74,13 @@ jobs:
       image: mcr.microsoft.com/playwright:v1.46.1-jammy
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx lerna run build
-      - run: npm run e2e:test
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec lerna run build
+      - run: pnpm run e2e:test
         env:
           HOME: /root
       - uses: actions/upload-artifact@v4
@@ -93,13 +93,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: pnpm/setup@v3
         with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npx lerna run build
-      - run: npx lerna run bundle
-      - run: npm run docs:build
+          runtime: node@22
+          cache: true
+          require-lockfile: true
+      - run: pnpm exec lerna run build
+      - run: pnpm exec lerna run bundle
+      - run: pnpm run docs:build
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"

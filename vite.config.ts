@@ -23,7 +23,7 @@ export default defineConfig({
       '.docusaurus',
       '.github',
       'node_modules',
-      'package-lock.json',
+      'pnpm-lock.yaml',
       'CHANGELOG.md',
       '/packages/*/dist',
       '/packages/*/editor',
