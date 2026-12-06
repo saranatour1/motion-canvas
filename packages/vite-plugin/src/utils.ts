@@ -3,6 +3,12 @@ import fs from 'fs';
 import path from 'path';
 import {ProjectData} from './plugins';
 
+// Same as Vite's `normalizePath`. Copied so this CommonJS plugin doesn't
+// have to `require()` Vite, which ships only as an ES module.
+export function normalizePath(id: string) {
+  return path.posix.normalize(path.sep === '\\' ? id.replace(/\\/g, '/') : id);
+}
+
 export async function createMeta(metaPath: string) {
   if (!fs.existsSync(metaPath)) {
     await fs.promises.writeFile(

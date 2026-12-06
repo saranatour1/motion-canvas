@@ -3,8 +3,8 @@
   "private": true,
   "version": "0.0.0",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build --base /examples/"
+    "dev": "vp dev",
+    "build": "tsc && vp build --base /examples/"
   },
   "dependencies": {
     "@motion-canvas/2d": "*",

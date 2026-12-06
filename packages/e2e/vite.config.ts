@@ -1,14 +1,14 @@
-/// <reference types="vitest" />
+/// <reference types="vite-plus/test" />
 
 import motionCanvas from '@motion-canvas/vite-plugin';
-import {defineConfig} from 'vite';
+import {defineConfig, lazyPlugins} from 'vite-plus';
 
 export default defineConfig({
-  plugins: [
+  plugins: lazyPlugins(() => [
     motionCanvas.default({
       project: ['./tests/project.ts'],
     }),
-  ],
+  ]),
   test: {
     testTimeout: 60000,
   },

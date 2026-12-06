@@ -1,5 +1,5 @@
 import {createRef, createRefArray} from '@motion-canvas/core';
-import {describe, expect, it} from 'vitest';
+import {describe, expect, it} from 'vite-plus/test';
 import {useScene2D} from '../../scenes';
 import {is} from '../../utils';
 import {Circle} from '../Circle';

@@ -1,6 +1,6 @@
 import preact from '@preact/preset-vite';
 import * as fs from 'fs';
-import {defineConfig} from 'vite';
+import {defineConfig, lazyPlugins} from 'vite-plus';
 import dts from 'vite-plugin-dts';
 
 export default defineConfig({
@@ -26,7 +26,7 @@ export default defineConfig({
       external: [/^@motion-canvas\/core/, /^@?preact/],
     },
   },
-  plugins: [
+  plugins: lazyPlugins(async () => [
     preact(),
     dts({
       // NOTE: consider enabling it always once api-extractor can generate
@@ -43,5 +43,5 @@ export default defineConfig({
         });
       },
     },
-  ],
+  ]),
 });

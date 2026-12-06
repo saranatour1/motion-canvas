@@ -1,6 +1,6 @@
 import markdown from '@motion-canvas/internal/vite/markdown-literals';
 import preact from '@preact/preset-vite';
-import {defineConfig} from 'vite';
+import {defineConfig, lazyPlugins} from 'vite-plus';
 import ffmpeg from '../ffmpeg/server';
 import motionCanvas from '../vite-plugin/src/main';
 
@@ -26,7 +26,7 @@ export default defineConfig({
       {find: '@motion-canvas/core', replacement: '@motion-canvas/core/src'},
     ],
   },
-  plugins: [
+  plugins: lazyPlugins(() => [
     markdown(),
     preact({
       include: [
@@ -53,7 +53,7 @@ export default defineConfig({
         }
       },
     },
-  ],
+  ]),
   build: {
     minify: false,
     rollupOptions: {

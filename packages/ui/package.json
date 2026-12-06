@@ -10,11 +10,11 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc && vite build",
+    "dev": "vp dev",
+    "build": "tsc && vp build",
     "type": "tsc -w",
-    "showcase": "tsc && vite build -c vite.showcase.ts",
-    "preview": "vite preview"
+    "showcase": "tsc && vp build -c vite.showcase.ts",
+    "preview": "vp preview"
   },
   "repository": {
     "type": "git",

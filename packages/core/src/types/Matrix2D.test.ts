@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, test} from 'vitest';
+import {beforeEach, describe, expect, test} from 'vite-plus/test';
 import {Matrix2D} from './Matrix2D';
 import {PossibleVector2, Vector2} from './Vector';
 

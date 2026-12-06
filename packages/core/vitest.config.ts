@@ -1,5 +1,5 @@
 import markdownLiterals from '@motion-canvas/internal/vite/markdown-literals';
-import {defineConfig} from 'vitest/config';
+import {defineConfig} from 'vite-plus';
 
 export default defineConfig({
   plugins: [markdownLiterals()],

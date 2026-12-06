@@ -1,4 +1,4 @@
-import {afterAll, beforeAll, describe, expect, test} from 'vitest';
+import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
 import {PlaybackManager, PlaybackStatus} from '../app';
 import {noop, run} from '../flow';
 import {endPlayback, startPlayback, useThread} from '../utils';
