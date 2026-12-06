@@ -1,4 +1,5 @@
 import {Signal, useSignal, useSignalEffect} from '@preact/signals';
+import {getItem, setItem} from '../utils';
 import {projectNameSignal} from './projectName';
 
 export function storedSignal<T>(
@@ -11,13 +12,13 @@ export function storedSignal<T>(
   useSignalEffect(() => {
     const name = projectNameSignal.value;
     if (name !== null) {
-      const storedValue = localStorage.getItem(`${name}-${id}`);
-      if (storedValue !== null) {
+      const key = `${name}-${id}`;
+      const storedValue = getItem<unknown>(key, undefined);
+      if (storedValue !== undefined) {
         try {
-          const deserialized = JSON.parse(storedValue);
-          stored.value = parse ? parse(deserialized) : deserialized;
+          stored.value = parse ? parse(storedValue) : (storedValue as T);
         } catch (_) {
-          localStorage.setItem(`${name}-${id}`, JSON.stringify(value));
+          setItem(key, value);
         }
       }
     }
@@ -27,7 +28,7 @@ export function storedSignal<T>(
     const value = stored.value;
     const name = projectNameSignal.value;
     if (name !== null) {
-      localStorage.setItem(`${name}-${id}`, JSON.stringify(value));
+      setItem(`${name}-${id}`, value);
     }
   });
 
