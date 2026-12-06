@@ -1,5 +1,5 @@
 import {Plugin, PLUGIN_OPTIONS, PluginConfig} from '@motion-canvas/vite-plugin';
-import {FFmpegBridge} from './FFmpegBridge';
+import {FFmpegBridge} from './FFmpegBridge.js';
 
 export default (): Plugin => {
   let config: PluginConfig;

@@ -1,8 +1,8 @@
 import fs from 'fs';
 import mime from 'mime-types';
 import path from 'path';
-import type {Plugin} from 'vite' with {'resolution-mode': 'import'};
-import {openInExplorer} from '../openInExplorer';
+import type {Plugin} from 'vite';
+import {openInExplorer} from '../openInExplorer.js';
 
 interface ExporterPluginConfig {
   outputPath: string;

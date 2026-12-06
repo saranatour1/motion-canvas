@@ -1,8 +1,8 @@
 import fs from 'fs';
+import {createRequire} from 'module';
 import path from 'path';
-import type {Plugin} from 'vite' with {'resolution-mode': 'import'};
-import {ProjectData} from '../plugins';
-import {normalizePath} from '../utils';
+import {normalizePath, type Plugin} from 'vite';
+import {ProjectData} from '../plugins.js';
 
 interface EditorPluginConfig {
   editor: string;
@@ -19,7 +19,9 @@ function projectImport(project: ProjectData) {
 }
 
 export function editorPlugin({editor, projects}: EditorPluginConfig): Plugin {
-  const editorPath = path.dirname(require.resolve(editor));
+  const editorPath = path.dirname(
+    createRequire(import.meta.url).resolve(editor),
+  );
   const editorFile = fs.readFileSync(path.resolve(editorPath, 'editor.html'));
   const htmlParts = editorFile
     .toString()

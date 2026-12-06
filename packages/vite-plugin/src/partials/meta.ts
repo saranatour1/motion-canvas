@@ -1,8 +1,6 @@
 import fs from 'fs';
 import path from 'path';
-import type {Plugin, ResolvedConfig} from 'vite' with {
-  'resolution-mode': 'import',
-};
+import type {Plugin, ResolvedConfig} from 'vite';
 
 export function metaPlugin(): Plugin {
   const timeStamps: Record<string, number> = {};

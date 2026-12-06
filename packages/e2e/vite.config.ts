@@ -5,7 +5,7 @@ import {defineConfig, lazyPlugins} from 'vite-plus';
 
 export default defineConfig({
   plugins: lazyPlugins(() => [
-    motionCanvas.default({
+    motionCanvas({
       project: ['./tests/project.ts'],
     }),
   ]),

@@ -1,6 +1,6 @@
 import followRedirects from 'follow-redirects';
 import {IncomingMessage, ServerResponse} from 'http';
-import type {Connect, Plugin} from 'vite' with {'resolution-mode': 'import'};
+import type {Connect, Plugin} from 'vite';
 
 /**
  * Configuration used by the Proxy plugin
