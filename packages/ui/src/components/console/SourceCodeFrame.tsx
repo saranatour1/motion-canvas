@@ -1,3 +1,4 @@
+import 'highlight.js/styles/atom-one-dark.css';
 import styles from './Console.module.scss';
 
 import {useMemo} from 'preact/hooks';

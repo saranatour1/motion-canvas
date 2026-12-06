@@ -67,6 +67,30 @@ describe('Editor', () => {
     expect(errors).toEqual([]);
     expect(await app.page.getByText('UPDATE AVAILABLE').isVisible()).toBe(true);
   });
+
+  test('Bundles the code theme instead of loading it from a CDN', async () => {
+    const requests: string[] = [];
+    const onRequest = (request: Request) => requests.push(request.url());
+    app.page.on('request', onRequest);
+    try {
+      await app.page.reload();
+      await app.page.waitForSelector('main');
+    } finally {
+      app.page.off('request', onRequest);
+    }
+
+    expect(requests.filter(url => url.includes('unpkg.com'))).toEqual([]);
+    const keywordColor = await app.page.evaluate(() => {
+      const keyword = document.createElement('span');
+      keyword.className = 'hljs-keyword';
+      document.body.append(keyword);
+      const color = getComputedStyle(keyword).color;
+      keyword.remove();
+      return color;
+    });
+    // `.hljs-keyword` in highlight.js's atom-one-dark theme: #c678dd.
+    expect(keywordColor).toBe('rgb(198, 120, 221)');
+  });
 });
 
 /**
