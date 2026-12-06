@@ -37,7 +37,7 @@ module.exports = () => ({
 async function copyBundle(name) {
   const bundle = `../${name}/dist/index.js`;
   if (!fs.existsSync(bundle)) {
-    throw `The '${name}' bundle is missing.\n\tMake sure to first run:\n\tnpm run ${name}:bundle\n`;
+    throw `The '${name}' bundle is missing.\n\tMake sure to first run:\n\tpnpm run ${name}:bundle\n`;
   }
   const fileContents = await fs.promises.readFile(bundle);
   const hash = crypto

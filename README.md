@@ -50,16 +50,17 @@ The project is maintained as one monorepo containing the following packages:
 | `ui`          | The user interface used for editing.                           |
 | `vite-plugin` | A plugin for Vite used for developing and bundling animations. |
 
-After cloning the repo, run `npm install` in the root of the project to install
-all necessary dependencies. Then run `npx lerna run build` to build all the
-packages.
+The repository uses [pnpm](https://pnpm.io). Run `corepack enable` once to get
+the version pinned in `package.json`. After cloning the repo, run `pnpm install`
+in the root of the project to install all necessary dependencies. Then run
+`pnpm exec lerna run build` to build all the packages.
 
 ### Developing Editor
 
 When developing the editor, run the following command:
 
 ```bash
-npm run template:dev
+pnpm run template:dev
 ```
 
 It will start a vite server that watches the `core`, `2d`, `ui`, and
@@ -68,8 +69,8 @@ Canvas project that can be used during development.
 
 ### Developing Player
 
-To develop the player, first build the template: `npm run template:build`. Then,
-start `npm run player:dev`.
+To develop the player, first build the template: `pnpm run template:build`.
+Then, start `pnpm run player:dev`.
 
 ## Installing a local version of Motion Canvas in a project
 
