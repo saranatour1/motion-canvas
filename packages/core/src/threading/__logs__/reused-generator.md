@@ -27,7 +27,7 @@ is reused in this way. Here's an example of a common mistake:
 ```ts wrong
 // prettier-ignore
 yield* all(
-  yield rect().opacity(1, 1), 
+  yield rect().opacity(1, 1),
   yield rect().x(200, 1),
 );
 ```
