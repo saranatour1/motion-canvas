@@ -1,6 +1,6 @@
 import {Color, PossibleColor} from '@motion-canvas/core';
-import type {Gradient} from './Gradient';
-import type {Pattern} from './Pattern';
+import type {Gradient} from './Gradient.js';
+import type {Pattern} from './Pattern.js';
 
 export type FlexDirection = 'row' | 'row-reverse' | 'column' | 'column-reverse';
 

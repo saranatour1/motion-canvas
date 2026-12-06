@@ -1,8 +1,8 @@
 import {createRef, createSignal, range} from '@motion-canvas/core';
 import {describe, expect, it} from 'vite-plus/test';
-import {useScene2D} from '../../scenes';
-import {Node} from '../Node';
-import {mockScene2D} from './mockScene2D';
+import {useScene2D} from '../../scenes/index.js';
+import {Node} from '../Node.js';
+import {mockScene2D} from './mockScene2D.js';
 
 describe('children', () => {
   mockScene2D();

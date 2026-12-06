@@ -1,8 +1,12 @@
 import markdown from '@motion-canvas/internal/vite/markdown-literals';
 import preact from '@preact/preset-vite';
+import {fileURLToPath} from 'url';
 import {defineConfig, lazyPlugins} from 'vite-plus';
 import ffmpeg from '../ffmpeg/server';
 import motionCanvas from '../vite-plugin/src/main';
+
+// Core and 2d only export their builds, so point at their sources by path.
+const source = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
 export default defineConfig({
   resolve: {
@@ -13,7 +17,7 @@ export default defineConfig({
       },
       {
         find: '@motion-canvas/2d/editor',
-        replacement: '@motion-canvas/2d/src/editor',
+        replacement: source('../2d/src/editor'),
       },
       {
         find: '@motion-canvas/ffmpeg/lib/client',
@@ -21,9 +25,9 @@ export default defineConfig({
       },
       {
         find: /@motion-canvas\/2d(\/lib)?/,
-        replacement: '@motion-canvas/2d/src/lib',
+        replacement: source('../2d/src/lib'),
       },
-      {find: '@motion-canvas/core', replacement: '@motion-canvas/core/src'},
+      {find: '@motion-canvas/core', replacement: source('../core/src')},
     ],
   },
   plugins: lazyPlugins(() => [

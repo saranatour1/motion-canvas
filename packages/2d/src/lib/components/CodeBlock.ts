@@ -27,9 +27,15 @@ import {
   parse,
   ready,
 } from 'code-fns';
-import {computed, initial, nodeName, parser, signal} from '../decorators';
-import {DesiredLength} from '../partials';
-import {Shape, ShapeProps} from './Shape';
+import {
+  computed,
+  initial,
+  nodeName,
+  parser,
+  signal,
+} from '../decorators/index.js';
+import {DesiredLength} from '../partials/index.js';
+import {Shape, ShapeProps} from './Shape.js';
 
 type CodePoint = [number, number];
 type CodeRange = [CodePoint, CodePoint];

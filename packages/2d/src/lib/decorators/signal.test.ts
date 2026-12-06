@@ -1,6 +1,6 @@
 import {DEFAULT, SimpleSignal} from '@motion-canvas/core';
 import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {initial, initializeSignals, parser, signal} from './signal';
+import {initial, initializeSignals, parser, signal} from './signal.js';
 
 interface OwnerProps {
   integer?: number;

@@ -1,2 +1,2 @@
-export * from './Plugin';
-export * from './makePlugin';
+export * from './Plugin.js';
+export * from './makePlugin.js';

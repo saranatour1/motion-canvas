@@ -12,17 +12,17 @@ import {
   useLogger,
   Vector2,
 } from '@motion-canvas/core';
-import {CurveProfile, getPolylineProfile} from '../curves';
+import {CurveProfile, getPolylineProfile} from '../curves/index.js';
 import {
   calculateLerpDistance,
   polygonLength,
   polygonPointsLerp,
-} from '../curves/createCurveProfileLerp';
-import {computed, initial, nodeName, signal} from '../decorators';
-import {arc, drawLine, drawPivot, lineTo, moveTo} from '../utils';
+} from '../curves/createCurveProfileLerp.js';
+import {computed, initial, nodeName, signal} from '../decorators/index.js';
+import {arc, drawLine, drawPivot, lineTo, moveTo} from '../utils/index.js';
 import lineWithoutPoints from './__logs__/line-without-points.md';
-import {Curve, CurveProps} from './Curve';
-import {Layout} from './Layout';
+import {Curve, CurveProps} from './Curve.js';
+import {Layout} from './Layout.js';
 
 export interface LineProps extends CurveProps {
   /**

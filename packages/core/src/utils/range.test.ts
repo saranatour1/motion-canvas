@@ -1,5 +1,5 @@
 import {describe, expect, test} from 'vite-plus/test';
-import {range} from './range';
+import {range} from './range.js';
 
 describe('range', () => {
   test.each([

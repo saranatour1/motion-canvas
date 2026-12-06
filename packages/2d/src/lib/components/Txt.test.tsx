@@ -1,9 +1,9 @@
 import {linear, waitFor} from '@motion-canvas/core';
 import {describe, expect, it, vi} from 'vite-plus/test';
-import {Txt} from './Txt';
-import {TxtLeaf} from './TxtLeaf';
-import {generatorTest} from './__tests__/generatorTest';
-import {mockScene2D} from './__tests__/mockScene2D';
+import {Txt} from './Txt.js';
+import {TxtLeaf} from './TxtLeaf.js';
+import {generatorTest} from './__tests__/generatorTest.js';
+import {mockScene2D} from './__tests__/mockScene2D.js';
 
 describe('Txt', () => {
   mockScene2D();

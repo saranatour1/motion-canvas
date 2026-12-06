@@ -8,14 +8,14 @@ import {
   map,
   threadable,
 } from '@motion-canvas/core';
-import {computed, initial, nodeName, signal} from '../decorators';
+import {computed, initial, nodeName, signal} from '../decorators/index.js';
 import {
   CanvasStyleSignal,
   canvasStyleSignal,
-} from '../decorators/canvasStyleSignal';
-import {PossibleCanvasStyle} from '../partials';
-import {resolveCanvasStyle} from '../utils';
-import {Layout, LayoutProps} from './Layout';
+} from '../decorators/canvasStyleSignal.js';
+import {PossibleCanvasStyle} from '../partials/index.js';
+import {resolveCanvasStyle} from '../utils/index.js';
+import {Layout, LayoutProps} from './Layout.js';
 
 export interface ShapeProps extends LayoutProps {
   fill?: SignalValue<PossibleCanvasStyle>;

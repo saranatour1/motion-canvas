@@ -1,5 +1,5 @@
 import {capitalize} from '@motion-canvas/core';
-import {Layout} from '../components';
+import {Layout} from '../components/index.js';
 
 export function defaultStyle<T>(initial?: T): PropertyDecorator {
   return (target: any, key) => {

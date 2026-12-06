@@ -1,6 +1,7 @@
 import browserTargets from '@motion-canvas/internal/vite/browser-targets';
 import preact from '@preact/preset-vite';
 import * as fs from 'fs';
+import {fileURLToPath} from 'url';
 import {defineConfig, lazyPlugins} from 'vite-plus';
 import dts from 'vite-plugin-dts';
 
@@ -10,7 +11,10 @@ export default defineConfig({
       // eslint-disable-next-line @typescript-eslint/naming-convention
       '@motion-canvas/ui': '/src/main.tsx',
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      '@motion-canvas/2d/editor': '@motion-canvas/2d/src/editor',
+      '@motion-canvas/2d/editor': fileURLToPath(
+        // 2d only exports its build, so point at its sources by path.
+        new URL('../2d/src/editor', import.meta.url),
+      ),
     },
   },
   build: {

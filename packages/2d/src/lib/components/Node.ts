@@ -45,19 +45,23 @@ import {
   signal,
   vector2Signal,
   wrapper,
-} from '../decorators';
-import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal';
-import {spacingSignal} from '../decorators/spacingSignal';
-import {Filter} from '../partials';
+} from '../decorators/index.js';
+import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal.js';
+import {spacingSignal} from '../decorators/spacingSignal.js';
+import {Filter} from '../partials/index.js';
 import {
   PossibleShaderConfig,
   ShaderConfig,
   parseShader,
-} from '../partials/ShaderConfig';
-import {useScene2D} from '../scenes/useScene2D';
-import {drawLine} from '../utils';
-import type {View2D} from './View2D';
-import type {ComponentChild, ComponentChildren, NodeConstructor} from './types';
+} from '../partials/ShaderConfig.js';
+import {useScene2D} from '../scenes/useScene2D.js';
+import {drawLine} from '../utils/index.js';
+import type {View2D} from './View2D.js';
+import type {
+  ComponentChild,
+  ComponentChildren,
+  NodeConstructor,
+} from './types.js';
 
 export type NodeState = NodeProps & Record<string, any>;
 

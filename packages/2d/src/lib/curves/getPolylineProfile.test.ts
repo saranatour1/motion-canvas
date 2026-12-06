@@ -1,6 +1,6 @@
 import {Vector2} from '@motion-canvas/core';
 import {describe, expect, test} from 'vite-plus/test';
-import {getPolylineProfile} from './getPolylineProfile';
+import {getPolylineProfile} from './getPolylineProfile.js';
 
 describe('getPolylineProfile', () => {
   test('Correct arc length', () => {
