@@ -1,9 +1,8 @@
-import {ComponentChildren, JSX} from 'preact';
-import {Ref} from 'preact/hooks';
+import {ComponentChildren, HTMLAttributes, Ref} from 'preact';
 import {Header} from '../layout';
 import styles from './Tabs.module.scss';
 
-export interface PaneProps extends JSX.HTMLAttributes<HTMLDivElement> {
+export interface PaneProps extends HTMLAttributes<HTMLDivElement> {
   forwardRef?: Ref<HTMLDivElement>;
   title: string;
   id?: string;

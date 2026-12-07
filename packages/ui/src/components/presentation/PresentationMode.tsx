@@ -10,7 +10,7 @@ import {SlideGraph} from './SlideGraph';
 
 export function PresentationMode() {
   const {plugins, presenter} = useApplication();
-  const ref = useRef<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
   const size = useSize(ref);
   const settings = useSharedSettings();
   const {resolutionScale} = useRenderingSettings();

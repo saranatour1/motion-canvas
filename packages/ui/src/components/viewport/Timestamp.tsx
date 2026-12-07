@@ -1,10 +1,10 @@
-import {JSX} from 'preact';
+import {HTMLAttributes} from 'preact';
 import {useApplication} from '../../contexts';
 import {usePlayerState} from '../../hooks';
 import {formatDuration} from '../../utils';
 import styles from './Viewport.module.scss';
 
-interface TimestampProps extends JSX.HTMLAttributes<HTMLInputElement> {
+interface TimestampProps extends HTMLAttributes<HTMLElement> {
   frame: number;
   title: string;
   frameTitle: string;

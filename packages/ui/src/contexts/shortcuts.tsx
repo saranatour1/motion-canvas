@@ -1,6 +1,6 @@
 import {Signal, useSignal} from '@preact/signals';
-import {ComponentChildren, createContext} from 'preact';
-import {Ref, useContext, useEffect, useRef} from 'preact/hooks';
+import {ComponentChildren, RefObject, createContext} from 'preact';
+import {useContext, useEffect, useRef} from 'preact/hooks';
 import {MouseButton} from '../utils';
 import {useApplication} from './application';
 
@@ -202,8 +202,8 @@ interface ShortcutsContextValue {
   global: Signal<string | null>;
   surface: Signal<string | null>;
   modifiers: Signal<ModifierState>;
-  configs: Ref<ConfigMap>;
-  callbacks: Ref<CallbackMap>;
+  configs: RefObject<ConfigMap>;
+  callbacks: RefObject<CallbackMap>;
 }
 
 const ShortcutsContext = createContext<ShortcutsContextValue>(null);
@@ -385,13 +385,15 @@ export function useSurfaceShortcuts<T extends HTMLElement>(
         surface.value = null;
       }
     };
-    ref.current.addEventListener('pointerenter', onEnter);
-    ref.current.addEventListener('pointermove', onEnter);
-    ref.current.addEventListener('pointerleave', onLeave);
+    // Preact runs effect cleanups after the ref is cleared, so keep the element.
+    const element = ref.current;
+    element.addEventListener('pointerenter', onEnter);
+    element.addEventListener('pointermove', onEnter);
+    element.addEventListener('pointerleave', onLeave);
     return () => {
-      ref.current.removeEventListener('pointerenter', onEnter);
-      ref.current.removeEventListener('pointermove', onEnter);
-      ref.current.removeEventListener('pointerleave', onLeave);
+      element.removeEventListener('pointerenter', onEnter);
+      element.removeEventListener('pointermove', onEnter);
+      element.removeEventListener('pointerleave', onLeave);
       if (surface.value === config.context) {
         surface.value = null;
       }

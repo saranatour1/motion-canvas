@@ -47,10 +47,10 @@
   "devDependencies": {
     "@motion-canvas/internal": "0.0.0",
     "@motion-canvas/ui": "^3.17.2",
-    "@preact/signals": "^1.2.1",
+    "@preact/signals": "^2.11.4",
     "clsx": "^2.0.0",
     "jsdom": "31.0.1",
-    "preact": "^10.19.2",
+    "preact": "^11.3.0",
     "vite-plus": "1.9.0"
   },
   "dependencies": {

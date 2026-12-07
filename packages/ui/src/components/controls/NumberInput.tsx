@@ -1,12 +1,20 @@
 import clsx from 'clsx';
-import type {JSX} from 'preact';
+import type {LooseInputHTMLAttributes} from 'preact';
 import {useRef, useState} from 'preact/hooks';
 import {MouseButton, clamp} from '../../utils';
 import styles from './Controls.module.scss';
 
 type NumberInputProps = Omit<
-  JSX.HTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange' | 'min' | 'max' | 'step' | 'label'
+  LooseInputHTMLAttributes<HTMLInputElement>,
+  | 'type'
+  | 'role'
+  | 'list'
+  | 'value'
+  | 'onChange'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'label'
 > & {
   value: number;
   onChange: (value: number) => void;
@@ -27,7 +35,7 @@ export function NumberInput({
   label = null,
   ...props
 }: NumberInputProps) {
-  const inputRef = useRef<HTMLInputElement>();
+  const inputRef = useRef<HTMLInputElement>(null);
   const [editedValue, setEditedValue] = useState<null | number>(null);
   const [startX, setStartX] = useState(0);
   const currentValue = editedValue ?? value;

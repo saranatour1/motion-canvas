@@ -1,10 +1,10 @@
 import clsx from 'clsx';
-import {ComponentChildren, JSX} from 'preact';
+import {ComponentChildren, HTMLAttributes} from 'preact';
 import {useEffect, useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useReducedMotion} from '../../hooks';
 import styles from './Collapse.module.scss';
 
-export interface CollapseProps extends JSX.HTMLAttributes<HTMLDivElement> {
+export interface CollapseProps extends HTMLAttributes<HTMLDivElement> {
   open: boolean;
   children: ComponentChildren;
   animated?: boolean;
@@ -27,7 +27,7 @@ function ReducedCollapse({open, children, className, ...rest}: CollapseProps) {
 
 function AnimatedCollapse({open, children, className, ...rest}: CollapseProps) {
   const [visible, setVisible] = useState(false);
-  const ref = useRef<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
     if (open) {

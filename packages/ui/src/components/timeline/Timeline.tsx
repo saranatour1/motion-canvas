@@ -41,9 +41,9 @@ export function Timeline() {
   const shortcutRef = useSurfaceShortcuts<HTMLDivElement>(TIMELINE_SHORTCUTS);
   const {player, meta} = useApplication();
   const {range} = useSharedSettings();
-  const containerRef = useRef<HTMLDivElement>();
-  const playheadRef = useRef<HTMLDivElement>();
-  const rangeRef = useRef<HTMLDivElement>();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const playheadRef = useRef<HTMLDivElement>(null);
+  const rangeRef = useRef<HTMLDivElement>(null);
   const duration = useDuration();
   const {fps} = usePreviewSettings();
   const rect = useSize(containerRef);

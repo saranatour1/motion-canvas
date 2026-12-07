@@ -1,5 +1,5 @@
 import {Stage} from '@motion-canvas/core';
-import {JSX} from 'preact';
+import {HTMLAttributes} from 'preact';
 import {useEffect, useState} from 'preact/hooks';
 import {useApplication} from '../../contexts';
 import {
@@ -9,7 +9,7 @@ import {
 } from '../../hooks';
 import {StageView} from './StageView';
 
-export function PreviewStage(props: JSX.HTMLAttributes<HTMLDivElement>) {
+export function PreviewStage(props: HTMLAttributes<HTMLDivElement>) {
   const [stage] = useState(() => new Stage());
   const {player} = useApplication();
   const {size, background} = useSharedSettings();

@@ -16,7 +16,7 @@ export interface ColorInputProps {
 }
 
 export function ColorInput({value, onChange}: ColorInputProps) {
-  const pickerRef = useRef<HTMLDivElement>();
+  const pickerRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{x: number; y: number}>(null);
   const reducedMotion = useReducedMotion();
 
@@ -73,8 +73,8 @@ export function ColorInput({value, onChange}: ColorInputProps) {
           color={value ?? new Color('rgba(0, 0, 0, 0)')}
           onChange={onChange}
           style={{
-            left: position.x,
-            top: position.y,
+            left: `${position.x}px`,
+            top: `${position.y}px`,
           }}
         />
       )}

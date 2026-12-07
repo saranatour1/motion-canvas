@@ -1,8 +1,7 @@
-import {MutableRef, useEffect, useMemo, useState} from 'preact/hooks';
+import type {RefObject} from 'preact';
+import {useEffect, useMemo, useState} from 'preact/hooks';
 
-export function useSize<T extends Element>(
-  ref: MutableRef<T>,
-): DOMRectReadOnly {
+export function useSize<T extends Element>(ref: RefObject<T>): DOMRectReadOnly {
   const [rect, setRect] = useState<DOMRect>(new DOMRect());
   const observer = useMemo(
     () =>

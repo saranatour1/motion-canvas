@@ -30,8 +30,8 @@ export function EditorPreview() {
   const coordinateSetting = useSubscribableValue(
     appSettings.appearance.coordinates.onChanged,
   );
-  const containerRef = useRef<HTMLDivElement>();
-  const overlayRef = useRef<HTMLDivElement>();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const overlayRef = useRef<HTMLDivElement>(null);
   const isDragging = useRef(false);
   const size = useSize(containerRef);
   const settings = {

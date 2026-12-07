@@ -1,13 +1,12 @@
 import {Toggle} from '@motion-canvas/ui';
 import {clsx} from 'clsx';
-import {ComponentChildren, JSX} from 'preact';
-import {Ref} from 'preact/hooks';
+import {ComponentChildren, HTMLAttributes, Ref} from 'preact';
 import styles from './index.module.scss';
 
 const DEPTH_VAR = '--depth';
 
 interface TreeElementProps extends Omit<
-  JSX.HTMLAttributes<HTMLDivElement>,
+  HTMLAttributes<HTMLDivElement>,
   'label' | 'icon' | 'onToggle'
 > {
   icon?: ComponentChildren;

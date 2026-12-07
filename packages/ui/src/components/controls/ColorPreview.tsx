@@ -1,8 +1,8 @@
-import {JSX} from 'preact';
+import {HTMLAttributes} from 'preact';
 
 import styles from './Controls.module.scss';
 
-interface ColorPreviewProps extends JSX.HTMLAttributes<HTMLDivElement> {
+interface ColorPreviewProps extends HTMLAttributes<HTMLDivElement> {
   color: string;
 }
 
