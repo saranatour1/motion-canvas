@@ -5,7 +5,7 @@ import {
   clampRemap,
   map,
   unwrap,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {Code} from '../components/Code.js';
 import {CodeFragment, parseCodeFragment} from './CodeFragment.js';
 import {CodeHighlighter} from './CodeHighlighter.js';

@@ -1,4 +1,4 @@
-import {createRef, createSignal, range} from '@motion-canvas/core';
+import {createRef, createSignal, range} from '@saranatour1/core';
 import {describe, expect, it} from 'vite-plus/test';
 import {useScene2D} from '../../scenes/index.js';
 import {Node} from '../Node.js';

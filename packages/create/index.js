@@ -21,13 +21,13 @@ const MANIFEST = JSON.parse(
 
 const PLUGINS = {
   core: {
-    package: '@motion-canvas/vite-plugin',
+    package: '@saranatour1/vite-plugin',
     variable: 'motionCanvas',
     options: response =>
       response.language === 'js' ? `{project: './src/project.js'}` : '',
   },
   ffmpeg: {
-    package: '@motion-canvas/ffmpeg',
+    package: '@saranatour1/ffmpeg',
     variable: 'ffmpeg',
     // Set to this package's version by cloneVersions.
     version: '*',
@@ -262,7 +262,7 @@ function getPackageManager() {
 function cloneVersions(versions) {
   for (const dependency in versions) {
     if (
-      dependency.startsWith('@motion-canvas') &&
+      dependency.startsWith('@saranatour1/') &&
       MANIFEST.devDependencies[dependency]
     ) {
       versions[dependency] = MANIFEST.devDependencies[dependency];

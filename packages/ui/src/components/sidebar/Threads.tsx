@@ -1,6 +1,6 @@
 import styles from './Sidebar.module.scss';
 
-import {getTaskName, isThreadable, type Thread} from '@motion-canvas/core';
+import {getTaskName, isThreadable, type Thread} from '@saranatour1/core';
 import {
   useCurrentFrame,
   useCurrentScene,

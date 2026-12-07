@@ -245,7 +245,7 @@ importers:
       '@mathjax/src':
         specifier: 4.1.3
         version: 4.1.3
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: ^3.17.2
         version: link:../core
       code-fns:
@@ -261,12 +261,12 @@ importers:
       '@motion-canvas/internal':
         specifier: 0.0.0
         version: link:../internal
-      '@motion-canvas/ui':
-        specifier: ^3.17.2
-        version: link:../ui
       '@preact/signals':
         specifier: ^2.11.4
         version: 2.11.4(preact@11.3.0)
+      '@saranatour1/ui':
+        specifier: ^3.17.2
+        version: link:../ui
       clsx:
         specifier: ^2.0.0
         version: 2.1.0
@@ -305,19 +305,19 @@ importers:
         specifier: ^2.4.2
         version: 2.4.2
     devDependencies:
-      '@motion-canvas/2d':
+      '@saranatour1/2d':
         specifier: ^3.17.2
         version: link:../2d
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: ^3.17.2
         version: link:../core
-      '@motion-canvas/ffmpeg':
+      '@saranatour1/ffmpeg':
         specifier: ^3.17.2
         version: link:../ffmpeg
-      '@motion-canvas/ui':
+      '@saranatour1/ui':
         specifier: ^3.17.2
         version: link:../ui
-      '@motion-canvas/vite-plugin':
+      '@saranatour1/vite-plugin':
         specifier: ^3.17.2
         version: link:../vite-plugin
 
@@ -353,7 +353,7 @@ importers:
       '@motion-canvas/examples':
         specifier: '*'
         version: link:../examples
-      '@motion-canvas/player':
+      '@saranatour1/player':
         specifier: '*'
         version: link:../player
       clsx:
@@ -393,10 +393,10 @@ importers:
 
   packages/e2e:
     dependencies:
-      '@motion-canvas/2d':
+      '@saranatour1/2d':
         specifier: '*'
         version: link:../2d
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: '*'
         version: link:../core
       jest-image-snapshot:
@@ -406,10 +406,10 @@ importers:
         specifier: ^1.46.1
         version: 1.46.1
     devDependencies:
-      '@motion-canvas/ui':
+      '@saranatour1/ui':
         specifier: '*'
         version: link:../ui
-      '@motion-canvas/vite-plugin':
+      '@saranatour1/vite-plugin':
         specifier: '*'
         version: link:../vite-plugin
       vite-plus:
@@ -418,26 +418,26 @@ importers:
 
   packages/examples:
     dependencies:
-      '@motion-canvas/2d':
+      '@saranatour1/2d':
         specifier: '*'
         version: link:../2d
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: '*'
         version: link:../core
     devDependencies:
-      '@motion-canvas/ui':
+      '@saranatour1/ui':
         specifier: '*'
         version: link:../ui
-      '@motion-canvas/vite-plugin':
+      '@saranatour1/vite-plugin':
         specifier: '*'
         version: link:../vite-plugin
 
   packages/ffmpeg:
     dependencies:
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: ^3.17.2
         version: link:../core
-      '@motion-canvas/vite-plugin':
+      '@saranatour1/vite-plugin':
         specifier: ^3.17.2
         version: link:../vite-plugin
       ffmpeg-ffprobe-static:
@@ -462,12 +462,12 @@ importers:
 
   packages/player:
     devDependencies:
-      '@motion-canvas/core':
-        specifier: ^3.17.2
-        version: link:../core
       '@motion-canvas/internal':
         specifier: 0.0.0
         version: link:../internal
+      '@saranatour1/core':
+        specifier: ^3.17.2
+        version: link:../core
       sass:
         specifier: ^1.58.0
         version: 1.108.2
@@ -477,28 +477,28 @@ importers:
 
   packages/template:
     dependencies:
-      '@motion-canvas/2d':
+      '@saranatour1/2d':
         specifier: '*'
         version: link:../2d
-      '@motion-canvas/core':
+      '@saranatour1/core':
         specifier: '*'
         version: link:../core
     devDependencies:
-      '@motion-canvas/ui':
+      '@saranatour1/ui':
         specifier: '*'
         version: link:../ui
-      '@motion-canvas/vite-plugin':
+      '@saranatour1/vite-plugin':
         specifier: '*'
         version: link:../vite-plugin
 
   packages/ui:
     dependencies:
-      '@motion-canvas/core':
-        specifier: ^3.17.2
-        version: link:../core
       '@preact/signals':
         specifier: ^2.11.4
         version: 2.11.4(preact@11.3.0)
+      '@saranatour1/core':
+        specifier: ^3.17.2
+        version: link:../core
       preact:
         specifier: ^11.3.0
         version: 11.3.0

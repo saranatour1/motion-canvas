@@ -5,7 +5,7 @@ import {
   map,
   modify,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {makeSignalExtensions} from '../utils/makeSignalExtensions.js';
 import {addInitializer} from './initializers.js';
 import {getPropertyMetaOrCreate} from './signal.js';

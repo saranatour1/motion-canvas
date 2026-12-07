@@ -4,7 +4,7 @@ import {
   SignalValue,
   Vector2,
   Vector2Signal,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {KnotInfo} from '../curves/KnotInfo.js';
 import {compound} from '../decorators/compound.js';
 import {computed} from '../decorators/computed.js';

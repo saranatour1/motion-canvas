@@ -1,4 +1,4 @@
-import {createSignal, join, waitFor} from '@motion-canvas/core';
+import {createSignal, join, waitFor} from '@saranatour1/core';
 import {describe, expect, it} from 'vite-plus/test';
 import {Circle} from '../Circle.js';
 import {generatorTest} from './generatorTest.js';

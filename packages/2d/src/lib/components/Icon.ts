@@ -4,7 +4,7 @@ import {
   SignalValue,
   SimpleSignal,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {colorSignal} from '../decorators/colorSignal.js';
 import {computed} from '../decorators/computed.js';
 import {initial, signal} from '../decorators/signal.js';

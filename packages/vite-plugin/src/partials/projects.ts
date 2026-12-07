@@ -60,8 +60,8 @@ export function projectsPlugin({
 ${imports.join('\n')}
 import {${
         runsInEditor ? 'editorBootstrap' : 'bootstrap'
-      }} from '@motion-canvas/core';
-import {MetaFile} from '@motion-canvas/core';
+      }} from '@saranatour1/core';
+import {MetaFile} from '@saranatour1/core';
         import metaFile from './${metaFile}';
         import config from './${name}';
         import settings from 'virtual:settings.meta';
@@ -90,7 +90,7 @@ import {MetaFile} from '@motion-canvas/core';
           ]),
         ),
       };
-      const jsxImportSource = '@motion-canvas/2d/lib';
+      const jsxImportSource = '@saranatour1/2d/lib';
 
       return {
         build: {

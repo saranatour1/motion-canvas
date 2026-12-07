@@ -10,7 +10,7 @@
 <p align="center">
   <a href="https://lerna.js.org"><img src="https://img.shields.io/badge/published%20with-lerna-c084fc?style=flat" alt="published with lerna"></a>
   <a href="https://vitejs.dev"><img src="https://img.shields.io/badge/powered%20by-vite-646cff?style=flat" alt="powered by vite"></a>
-  <a href="https://www.npmjs.com/package/@motion-canvas/core"><img src="https://img.shields.io/npm/v/@motion-canvas/core?style=flat" alt="npm package version"></a>
+  <a href="https://www.npmjs.com/package/@saranatour1/core"><img src="https://img.shields.io/npm/v/@saranatour1/core?style=flat" alt="npm package version"></a>
   <a href="https://chat.motion-canvas.io"><img src="https://img.shields.io/discord/1071029581009657896?style=flat&logo=discord&logoColor=fff&color=404eed" alt="discord"></a>
 </p>
 <br/>
@@ -93,8 +93,8 @@ relative path to the package you want to link:
 
 ```diff
   "dependencies": {
--   "@motion-canvas/core": "^3.11.0",
-+   "@motion-canvas/core": "file:../motion-canvas/packages/core",
+-   "@saranatour1/core": "^3.11.0",
++   "@saranatour1/core": "file:../motion-canvas/packages/core",
     // ...
   },
 ```
@@ -104,7 +104,7 @@ to allow vite to load external files:
 
 ```ts
 import {defineConfig} from 'vite';
-import motionCanvas from '@motion-canvas/vite-plugin';
+import motionCanvas from '@saranatour1/vite-plugin';
 
 export default defineConfig({
   server: {

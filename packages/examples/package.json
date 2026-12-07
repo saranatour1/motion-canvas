@@ -7,11 +7,11 @@
     "build": "tsc && vp build --base /examples/"
   },
   "dependencies": {
-    "@motion-canvas/2d": "*",
-    "@motion-canvas/core": "*"
+    "@saranatour1/2d": "*",
+    "@saranatour1/core": "*"
   },
   "devDependencies": {
-    "@motion-canvas/ui": "*",
-    "@motion-canvas/vite-plugin": "*"
+    "@saranatour1/ui": "*",
+    "@saranatour1/vite-plugin": "*"
   }
 }

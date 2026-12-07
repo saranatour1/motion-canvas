@@ -1,6 +1,6 @@
-import {Node, Scene2D} from '@motion-canvas/2d';
-import {SceneRenderEvent} from '@motion-canvas/core';
-import {useApplication, useCurrentScene} from '@motion-canvas/ui';
+import {Node, Scene2D} from '@saranatour1/2d';
+import {SceneRenderEvent} from '@saranatour1/core';
+import {useApplication, useCurrentScene} from '@saranatour1/ui';
 import {
   ReadonlySignal,
   Signal,

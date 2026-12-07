@@ -12,22 +12,22 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: '@motion-canvas/ui',
-        replacement: '@motion-canvas/ui/src/main.tsx',
+        find: '@saranatour1/ui',
+        replacement: '@saranatour1/ui/src/main.tsx',
       },
       {
-        find: '@motion-canvas/2d/editor',
+        find: '@saranatour1/2d/editor',
         replacement: source('../2d/src/editor'),
       },
       {
-        find: '@motion-canvas/ffmpeg/lib/client',
-        replacement: '@motion-canvas/ffmpeg/client',
+        find: '@saranatour1/ffmpeg/lib/client',
+        replacement: '@saranatour1/ffmpeg/client',
       },
       {
         find: /@motion-canvas\/2d(\/lib)?/,
         replacement: source('../2d/src/lib'),
       },
-      {find: '@motion-canvas/core', replacement: source('../core/src')},
+      {find: '@saranatour1/core', replacement: source('../core/src')},
     ],
   },
   plugins: lazyPlugins(() => [

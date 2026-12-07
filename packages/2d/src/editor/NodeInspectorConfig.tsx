@@ -9,7 +9,7 @@ import {
   UnknownField,
   findAndOpenFirstUserFile,
   useApplication,
-} from '@motion-canvas/ui';
+} from '@saranatour1/ui';
 import {useComputed} from '@preact/signals';
 import {NodeInspectorKey, usePluginState} from './Provider';
 

@@ -1,10 +1,10 @@
 {
-  "name": "@motion-canvas/2d",
+  "name": "@saranatour1/2d",
   "version": "3.17.2",
   "description": "A 2D renderer for Motion Canvas",
   "author": "motion-canvas",
   "homepage": "https://motion-canvas.io/",
-  "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
+  "bugs": "https://github.com/saranatour1/motion-canvas/issues",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -34,7 +34,10 @@
   "sideEffects": false,
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/motion-canvas/motion-canvas.git"
+    "url": "git+https://github.com/saranatour1/motion-canvas.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "lib",
@@ -44,7 +47,7 @@
   ],
   "devDependencies": {
     "@motion-canvas/internal": "0.0.0",
-    "@motion-canvas/ui": "^3.17.2",
+    "@saranatour1/ui": "^3.17.2",
     "@preact/signals": "^2.11.4",
     "clsx": "^2.0.0",
     "jsdom": "31.0.1",
@@ -57,7 +60,7 @@
     "@lezer/highlight": "^1.2.5",
     "@mathjax/mathjax-tex-font": "4.1.3",
     "@mathjax/src": "4.1.3",
-    "@motion-canvas/core": "^3.17.2",
+    "@saranatour1/core": "^3.17.2",
     "code-fns": "^0.8.2",
     "escape-string-regexp": "^5.0.0",
     "parse-svg-path": "^0.1.2"

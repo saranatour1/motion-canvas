@@ -11,7 +11,7 @@ import {
   tween,
   unwrap,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {
   calculateLerpDistance,
@@ -54,7 +54,7 @@ export interface LineProps extends CurveProps {
  * @preview
  * ```tsx editor
  * // snippet Simple line
- * import {makeScene2D, Line} from '@motion-canvas/2d';
+ * import {makeScene2D, Line} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   view.add(
@@ -73,7 +73,7 @@ export interface LineProps extends CurveProps {
  * });
  *
  * // snippet Polygon
- * import {makeScene2D, Line} from '@motion-canvas/2d';
+ * import {makeScene2D, Line} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   view.add(
@@ -91,8 +91,8 @@ export interface LineProps extends CurveProps {
  * });
  *
  * // snippet Using signals
- * import {makeScene2D, Line} from '@motion-canvas/2d';
- * import {createSignal} from '@motion-canvas/core';
+ * import {makeScene2D, Line} from '@saranatour1/2d';
+ * import {createSignal} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const tip = createSignal(-150);
@@ -114,8 +114,8 @@ export interface LineProps extends CurveProps {
  * });
  *
  * // snippet Tweening points
- * import {makeScene2D, Line} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D, Line} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const line = createRef<Line>();

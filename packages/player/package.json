@@ -1,12 +1,12 @@
 {
-  "name": "@motion-canvas/player",
+  "name": "@saranatour1/player",
   "version": "3.17.2",
   "description": "A custom element for displaying animations made with Motion Canvas",
   "main": "dist/main.js",
   "types": "types/main.d.ts",
   "author": "motion-canvas",
   "homepage": "https://motion-canvas.io/",
-  "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
+  "bugs": "https://github.com/saranatour1/motion-canvas/issues",
   "license": "MIT",
   "type": "module",
   "scripts": {
@@ -15,14 +15,17 @@
   },
   "repository": {
     "type": "git",
-    "url": "https://github.com/motion-canvas/motion-canvas.git"
+    "url": "https://github.com/saranatour1/motion-canvas.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "dist",
     "types"
   ],
   "devDependencies": {
-    "@motion-canvas/core": "^3.17.2",
+    "@saranatour1/core": "^3.17.2",
     "@motion-canvas/internal": "0.0.0",
     "sass": "^1.58.0",
     "terser": "^5.16.1"

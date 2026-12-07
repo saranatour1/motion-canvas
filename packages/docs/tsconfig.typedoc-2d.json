@@ -14,7 +14,7 @@
     "skipLibCheck": true,
     "types": ["node"],
     "jsx": "react-jsx",
-    "jsxImportSource": "@motion-canvas/2d/src/lib",
+    "jsxImportSource": "@saranatour1/2d/src/lib",
     "noEmit": true
   },
   "include": ["../2d/src/lib"],

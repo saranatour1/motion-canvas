@@ -1,4 +1,4 @@
-import {Vector2, clamp} from '@motion-canvas/core';
+import {Vector2, clamp} from '@saranatour1/core';
 import {CubicBezierSegment} from './CubicBezierSegment.js';
 import {CurveProfile} from './CurveProfile.js';
 import {KnotInfo} from './KnotInfo.js';

@@ -1,4 +1,4 @@
-import {ThreadGeneratorFactory, threads} from '@motion-canvas/core';
+import {ThreadGeneratorFactory, threads} from '@saranatour1/core';
 import {useScene2D} from '../../scenes/index.js';
 import {View2D} from '../View2D.js';
 

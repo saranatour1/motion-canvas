@@ -1,4 +1,4 @@
-import {Spacing} from '@motion-canvas/core';
+import {Spacing} from '@saranatour1/core';
 import {compound} from './compound.js';
 import {wrapper} from './signal.js';
 

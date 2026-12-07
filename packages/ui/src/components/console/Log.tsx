@@ -1,6 +1,6 @@
 import styles from './Console.module.scss';
 
-import {LogLevel, LogPayload} from '@motion-canvas/core';
+import {LogLevel, LogPayload} from '@saranatour1/core';
 import clsx from 'clsx';
 import {useEffect, useMemo, useState} from 'preact/hooks';
 import {useApplication} from '../../contexts';

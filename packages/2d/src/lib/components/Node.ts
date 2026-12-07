@@ -30,7 +30,7 @@ import {
   transformScalar,
   unwrap,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {colorSignal} from '../decorators/colorSignal.js';
 import {computed} from '../decorators/computed.js';
 import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal.js';

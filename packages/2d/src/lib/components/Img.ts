@@ -10,7 +10,7 @@ import {
   Vector2,
   useLogger,
   viaProxy,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
 import {initial, signal} from '../decorators/signal.js';
@@ -39,10 +39,10 @@ export interface ImgProps extends RectProps {
  *
  * @preview
  * ```tsx editor
- * import {Img} from '@motion-canvas/2d';
- * import {all, waitFor} from '@motion-canvas/core';
- * import {createRef} from '@motion-canvas/core';
- * import {makeScene2D} from '@motion-canvas/2d';
+ * import {Img} from '@saranatour1/2d';
+ * import {all, waitFor} from '@saranatour1/core';
+ * import {createRef} from '@saranatour1/core';
+ * import {makeScene2D} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   const ref = createRef<Img>();

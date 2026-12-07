@@ -6,8 +6,8 @@ slug: /path
 # Path
 
 ```tsx editor mode=preview
-import {makeScene2D, Path} from '@motion-canvas/2d';
-import {createRef} from '@motion-canvas/core';
+import {makeScene2D, Path} from '@saranatour1/2d';
+import {createRef} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const path = createRef<Path>();
@@ -47,8 +47,8 @@ We can specify the path to be displayed by setting the `data` property of the
 `Path` node:
 
 ```tsx editor
-import {makeScene2D, Path} from '@motion-canvas/2d';
-import {createRef} from '@motion-canvas/core';
+import {makeScene2D, Path} from '@saranatour1/2d';
+import {createRef} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const path = createRef<Path>();
@@ -73,8 +73,8 @@ export default makeScene2D(function* (view) {
 The `data` property can be tweened, creating a morph effect:
 
 ```tsx editor
-import {makeScene2D, Path} from '@motion-canvas/2d';
-import {createRef} from '@motion-canvas/core';
+import {makeScene2D, Path} from '@saranatour1/2d';
+import {createRef} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const path = createRef<Path>();
@@ -104,8 +104,8 @@ Like all nodes extending the [`Curve`][curve] class, the `Path` node has a
 animate an object along it:
 
 ```tsx editor
-import {makeScene2D, Path, Rect} from '@motion-canvas/2d';
-import {createRef, createSignal} from '@motion-canvas/core';
+import {makeScene2D, Path, Rect} from '@saranatour1/2d';
+import {createRef, createSignal} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const path = createRef<Path>();

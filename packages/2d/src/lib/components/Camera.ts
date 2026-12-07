@@ -14,7 +14,7 @@ import {
   threadable,
   tween,
   unwrap,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {cloneable, signal} from '../decorators/signal.js';
 import {Curve} from './Curve.js';
 import {Node, NodeProps} from './Node.js';
@@ -37,8 +37,8 @@ export interface CameraProps extends NodeProps {
  *
  * @preview
  * ```tsx editor
- * import {Camera, Circle, makeScene2D, Rect} from '@motion-canvas/2d';
- * import {all, createRef} from '@motion-canvas/core';
+ * import {Camera, Circle, makeScene2D, Rect} from '@saranatour1/2d';
+ * import {all, createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const camera = createRef<Camera>();

@@ -1,4 +1,4 @@
-import {makeProject} from '@motion-canvas/core';
+import {makeProject} from '@saranatour1/core';
 
 import scene from './scenes/tweening-save-restore?scene';
 

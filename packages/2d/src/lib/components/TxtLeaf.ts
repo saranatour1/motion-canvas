@@ -5,7 +5,7 @@ import {
   capitalize,
   lazy,
   textLerp,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
 import {initial, interpolation, signal} from '../decorators/signal.js';

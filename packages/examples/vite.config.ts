@@ -1,4 +1,4 @@
-import motionCanvas from '@motion-canvas/vite-plugin';
+import motionCanvas from '@saranatour1/vite-plugin';
 import {defineConfig, lazyPlugins} from 'vite-plus';
 
 export default defineConfig({

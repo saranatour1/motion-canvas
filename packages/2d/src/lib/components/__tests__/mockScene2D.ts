@@ -9,8 +9,8 @@ import {
   endScene,
   startPlayback,
   startScene,
-} from '@motion-canvas/core';
-import {ReadOnlyTimeEvents} from '@motion-canvas/core/lib/scenes/timeEvents';
+} from '@saranatour1/core';
+import {ReadOnlyTimeEvents} from '@saranatour1/core/lib/scenes/timeEvents';
 import {afterAll, beforeAll, beforeEach} from 'vite-plus/test';
 import {Scene2D, makeScene2D} from '../../scenes/index.js';
 import {View2D} from '../View2D.js';

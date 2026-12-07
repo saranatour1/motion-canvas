@@ -1,4 +1,4 @@
-import {PlaybackState, SimpleSignal, lazy} from '@motion-canvas/core';
+import {PlaybackState, SimpleSignal, lazy} from '@saranatour1/core';
 import {nodeName} from '../decorators/nodeName.js';
 import {initial, signal} from '../decorators/signal.js';
 import {useScene2D} from '../scenes/useScene2D.js';

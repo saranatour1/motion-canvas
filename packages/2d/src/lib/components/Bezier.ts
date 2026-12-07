@@ -1,4 +1,4 @@
-import {BBox, SerializedVector2, Vector2} from '@motion-canvas/core';
+import {BBox, SerializedVector2, Vector2} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {PolynomialSegment} from '../curves/PolynomialSegment.js';
 import {computed} from '../decorators/computed.js';

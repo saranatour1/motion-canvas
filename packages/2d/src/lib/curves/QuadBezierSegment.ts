@@ -1,4 +1,4 @@
-import {Vector2, lazy} from '@motion-canvas/core';
+import {Vector2, lazy} from '@saranatour1/core';
 import {quadraticCurveTo} from '../utils/CanvasUtils.js';
 import {Polynomial2D} from './Polynomial2D.js';
 import {PolynomialSegment} from './PolynomialSegment.js';

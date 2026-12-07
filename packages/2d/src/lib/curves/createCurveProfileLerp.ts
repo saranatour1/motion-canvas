@@ -1,4 +1,4 @@
-import {Vector2} from '@motion-canvas/core';
+import {Vector2} from '@saranatour1/core';
 import {CurveProfile} from './CurveProfile.js';
 import {LineSegment} from './LineSegment.js';
 import {getPointAtDistance} from './getPointAtDistance.js';

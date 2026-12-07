@@ -9,7 +9,7 @@ import {
   isReactive,
   useLogger,
   useThread,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
 import {initial, signal} from '../decorators/signal.js';

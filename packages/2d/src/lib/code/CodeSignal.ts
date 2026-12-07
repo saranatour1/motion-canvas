@@ -8,7 +8,7 @@ import {
   createSignal,
   deepLerp,
   unwrap,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {Code} from '../components/Code.js';
 import {addInitializer} from '../decorators/initializers.js';
 import {getPropertyMetaOrCreate} from '../decorators/signal.js';

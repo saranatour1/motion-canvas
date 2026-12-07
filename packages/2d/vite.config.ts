@@ -7,7 +7,7 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        // Tests compile JSX against @motion-canvas/2d/lib, the JSX import source.
+        // Tests compile JSX against @saranatour1/2d/lib, the JSX import source.
         // Point it at the sources so tests don't need a build.
         find: /^@motion-canvas\/2d\/lib/,
         replacement: fileURLToPath(new URL('./src/lib', import.meta.url)),
@@ -72,7 +72,7 @@ export default defineConfig({
       // Bundle the JSX runtime from the sources rather than this package.
       alias: {
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        '@motion-canvas/2d/lib': fileURLToPath(
+        '@saranatour1/2d/lib': fileURLToPath(
           new URL('./src/lib', import.meta.url),
         ),
         // MathJax's SVG output imports its default font as a fallback. The Latex
@@ -83,7 +83,7 @@ export default defineConfig({
           '@mathjax/mathjax-tex-font/js/svg/default.js',
       },
       deps: {
-        neverBundle: ['@motion-canvas/core'],
+        neverBundle: ['@saranatour1/core'],
         alwaysBundle: [/^(?!@motion-canvas\/core$)/],
         onlyBundle: false,
       },

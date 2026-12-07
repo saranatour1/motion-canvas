@@ -4,7 +4,7 @@ import {
   SerializedVector2,
   SignalValue,
   SimpleSignal,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {getCircleProfile} from '../curves/getCircleProfile.js';
 import {computed} from '../decorators/computed.js';
@@ -42,7 +42,7 @@ export interface CircleProps extends CurveProps {
  * @preview
  * ```tsx editor
  * // snippet Simple circle
- * import {makeScene2D, Circle} from '@motion-canvas/2d';
+ * import {makeScene2D, Circle} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   view.add(
@@ -54,7 +54,7 @@ export interface CircleProps extends CurveProps {
  * });
  *
  * // snippet Ellipse
- * import {makeScene2D, Circle} from '@motion-canvas/2d';
+ * import {makeScene2D, Circle} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   view.add(
@@ -67,8 +67,8 @@ export interface CircleProps extends CurveProps {
  * });
  *
  * // snippet Sector (pie chart):
- * import {makeScene2D, Circle} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D, Circle} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const ref = createRef<Circle>();
@@ -87,8 +87,8 @@ export interface CircleProps extends CurveProps {
  * });
  *
  * // snippet Arc:
- * import {makeScene2D, Circle} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D, Circle} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const ref = createRef<Circle>();
@@ -107,8 +107,8 @@ export interface CircleProps extends CurveProps {
  * });
  *
  * // snippet Curve properties:
- * import {makeScene2D, Circle} from '@motion-canvas/2d';
- * import {all, createRef, easeInCubic, easeOutCubic} from '@motion-canvas/core';
+ * import {makeScene2D, Circle} from '@saranatour1/2d';
+ * import {all, createRef, easeInCubic, easeOutCubic} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const ref = createRef<Circle>();

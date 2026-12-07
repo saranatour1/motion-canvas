@@ -1,4 +1,4 @@
-import {Stage} from '@motion-canvas/core';
+import {Stage} from '@saranatour1/core';
 import {HTMLAttributes} from 'preact';
 import {useEffect, useState} from 'preact/hooks';
 import {useApplication} from '../../contexts';

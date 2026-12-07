@@ -9,7 +9,7 @@ import {
   ThreadGeneratorFactory,
   Vector2,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {Camera} from '../components/Camera.js';
 import {Node} from '../components/Node.js';
 import {View2D} from '../components/View2D.js';

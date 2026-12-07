@@ -1,4 +1,4 @@
-import {createComputed} from '@motion-canvas/core';
+import {createComputed} from '@saranatour1/core';
 import {addInitializer} from './initializers.js';
 
 /**

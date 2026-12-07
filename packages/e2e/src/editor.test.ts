@@ -10,8 +10,7 @@ import {
 import {App, start} from './app';
 
 // The editor footer checks this URL for a newer Motion Canvas release.
-const LatestVersionUrl =
-  'https://registry.npmjs.org/@motion-canvas/core/latest';
+const LatestVersionUrl = 'https://registry.npmjs.org/@saranatour1/core/latest';
 
 describe('Editor', () => {
   let app: App;

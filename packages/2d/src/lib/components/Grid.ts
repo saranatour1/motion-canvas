@@ -4,7 +4,7 @@ import {
   SimpleSignal,
   Vector2Signal,
   map,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {nodeName} from '../decorators/nodeName.js';
 import {initial, signal} from '../decorators/signal.js';
 import {vector2Signal} from '../decorators/vector2Signal.js';
@@ -30,8 +30,8 @@ export interface GridProps extends ShapeProps {
  *
  * @preview
  * ```tsx editor
- * import {Grid, makeScene2D} from '@motion-canvas/2d';
- * import {all, createRef} from '@motion-canvas/core';
+ * import {Grid, makeScene2D} from '@saranatour1/2d';
+ * import {all, createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const grid = createRef<Grid>();

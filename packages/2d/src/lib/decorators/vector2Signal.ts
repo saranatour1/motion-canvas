@@ -3,7 +3,7 @@ import {
   Signal,
   Vector2,
   Vector2SignalContext,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import type {Length} from '../partials/types.js';
 import {compound} from './compound.js';
 import {wrapper} from './signal.js';

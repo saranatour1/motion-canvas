@@ -4,7 +4,7 @@ import {
   SignalValue,
   SimpleSignal,
   Vector2,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {getPolylineProfile} from '../curves/getPolylineProfile.js';
 import {computed} from '../decorators/computed.js';
@@ -43,8 +43,8 @@ export interface PolygonProps extends CurveProps {
  * @preview
  * ```tsx editor
  * // snippet Polygon
- * import {makeScene2D, Polygon} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D, Polygon} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const ref = createRef<Polygon>();
@@ -61,7 +61,7 @@ export interface PolygonProps extends CurveProps {
  * });
  *
  * // snippet Pentagon outline
- * import {makeScene2D, Polygon} from '@motion-canvas/2d';
+ * import {makeScene2D, Polygon} from '@saranatour1/2d';
  *
  * export default makeScene2D(function* (view) {
  *   view.add(
@@ -76,8 +76,8 @@ export interface PolygonProps extends CurveProps {
  * });
  *
  * // snippet Accessing vertex data
- * import {Circle, Polygon, makeScene2D} from '@motion-canvas/2d';
- * import {createRef, range} from '@motion-canvas/core';
+ * import {Circle, Polygon, makeScene2D} from '@saranatour1/2d';
+ * import {createRef, range} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const polygon = createRef<Polygon>();

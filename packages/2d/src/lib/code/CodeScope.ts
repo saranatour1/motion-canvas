@@ -1,4 +1,4 @@
-import {SignalValue, unwrap} from '@motion-canvas/core';
+import {SignalValue, unwrap} from '@saranatour1/core';
 import {PossibleCodeFragment} from './CodeFragment.js';
 import {isCodeMetrics} from './CodeMetrics.js';
 

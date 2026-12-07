@@ -9,12 +9,12 @@
     "build": "vite build"
   },
   "dependencies": {
-    "@motion-canvas/core": "*",
-    "@motion-canvas/2d": "*"
+    "@saranatour1/core": "*",
+    "@saranatour1/2d": "*"
   },
   "devDependencies": {
-    "@motion-canvas/ui": "*",
-    "@motion-canvas/vite-plugin": "*",
+    "@saranatour1/ui": "*",
+    "@saranatour1/vite-plugin": "*",
     "vite": "^8.0.0"
   }
 }

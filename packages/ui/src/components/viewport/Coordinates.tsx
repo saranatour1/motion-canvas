@@ -1,4 +1,4 @@
-import {isInspectable, Vector2} from '@motion-canvas/core';
+import {isInspectable, Vector2} from '@saranatour1/core';
 import {useEffect, useState} from 'react';
 import {
   useShortcut,

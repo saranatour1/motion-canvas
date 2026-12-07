@@ -1,4 +1,4 @@
-import {capitalize} from '@motion-canvas/core';
+import {capitalize} from '@saranatour1/core';
 import {Layout} from '../components/Layout.js';
 
 export function defaultStyle<T>(initial?: T): PropertyDecorator {

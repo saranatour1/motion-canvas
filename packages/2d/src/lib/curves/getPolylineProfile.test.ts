@@ -1,4 +1,4 @@
-import {Vector2} from '@motion-canvas/core';
+import {Vector2} from '@saranatour1/core';
 import {describe, expect, test} from 'vite-plus/test';
 import {getPolylineProfile} from './getPolylineProfile.js';
 
