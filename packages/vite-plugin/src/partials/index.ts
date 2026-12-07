@@ -2,6 +2,7 @@ export * from './assets.js';
 export * from './corsProxy.js';
 export * from './editor.js';
 export * from './exporter.js';
+export * from './mathjax.js';
 export * from './meta.js';
 export * from './projects.js';
 export * from './scenes.js';

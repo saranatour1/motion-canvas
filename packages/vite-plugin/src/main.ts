@@ -6,6 +6,7 @@ import {
   corsProxyPlugin,
   editorPlugin,
   exporterPlugin,
+  mathjaxPlugin,
   metaPlugin,
   projectsPlugin,
   scenesPlugin,
@@ -141,5 +142,6 @@ export default ({
     assetsPlugin({bufferedAssets}),
     webglPlugin(),
     corsProxyPlugin(proxy),
+    mathjaxPlugin(),
   ];
 };
