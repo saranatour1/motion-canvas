@@ -1,12 +1,15 @@
+// chroma-js 3 ships no types, so core ships its own. They declare the module
+// rather than export anything, and only a reference can load them.
+// eslint-disable-next-line @typescript-eslint/triple-slash-reference
+/// <reference path="../../chroma-js.d.ts" preserve="true" />
 import chroma, {type ColorSpace, type InterpolationMode} from 'chroma-js';
 import {Signal, SignalContext} from '../signals/SignalContext.js';
 import {SignalValue} from '../signals/types.js';
 import type {InterpolationFunction} from '../tweening/interpolationFunctions.js';
 import type {Type, WebGLConvertible} from './Type.js';
 
-// chroma-js is a CommonJS module, and Node only gives ES modules its default
-// export. The type annotation keeps the emitted declaration readable outside
-// this file.
+// The type annotation keeps the emitted declaration readable outside this
+// file.
 const Color: chroma.ChromaStatic['Color'] = chroma.Color;
 type Color = chroma.Color;
 

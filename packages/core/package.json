@@ -50,11 +50,11 @@
     "lib",
     "tsconfig.project.json",
     "project.d.ts",
+    "chroma-js.d.ts",
     "shaders"
   ],
   "dependencies": {
-    "@types/chroma-js": "2.4.4",
-    "chroma-js": "2.4.2"
+    "chroma-js": "3.3.0"
   },
   "devDependencies": {
     "@motion-canvas/internal": "0.0.0",
