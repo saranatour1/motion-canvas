@@ -9,15 +9,9 @@ import {
   threadable,
   useLogger,
 } from '@motion-canvas/core';
-import {liteAdaptor} from 'mathjax-full/js/adaptors/liteAdaptor.js';
-import {RegisterHTMLHandler} from 'mathjax-full/js/handlers/html.js';
-import {TeX} from 'mathjax-full/js/input/tex.js';
-import {AllPackages} from 'mathjax-full/js/input/tex/AllPackages.js';
-import {mathjax} from 'mathjax-full/js/mathjax.js';
-import {SVG} from 'mathjax-full/js/output/svg.js';
-import {OptionList} from 'mathjax-full/js/util/Options.js';
 import {computed} from '../decorators/computed.js';
 import {initial, parser, signal} from '../decorators/signal.js';
+import {convertTex} from '../utils/mathjax.js';
 import {Node} from './Node.js';
 import {
   SVGDocument,
@@ -27,15 +21,10 @@ import {
   SVGShapeData,
 } from './SVG.js';
 
-const Adaptor = liteAdaptor();
-RegisterHTMLHandler(Adaptor);
-
-const JaxDocument = mathjax.document('', {
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  InputJax: new TeX({packages: AllPackages}),
-  // eslint-disable-next-line @typescript-eslint/naming-convention
-  OutputJax: new SVG({fontCache: 'local'}),
-});
+// MathJax's option type, declared here so that 2d's published types don't
+// import MathJax's. Those don't type-check without skipLibCheck, and projects
+// that resolve modules the way Node 10 did can't find them.
+type OptionList = {[name: string]: any};
 
 export interface LatexProps extends Omit<SVGProps, 'svg'> {
   tex?: SignalValue<string[] | string>;
@@ -226,7 +215,7 @@ export class Latex extends SVGNode {
       return Latex.svgContentsPool[src];
     }
 
-    const svg = Adaptor.innerHTML(JaxDocument.convert(tex, this.options()));
+    const svg = convertTex(tex, this.options());
     if (svg.includes('data-mjx-error')) {
       const errors = svg.match(/data-mjx-error="(.*?)"/);
       if (errors && errors.length > 0) {

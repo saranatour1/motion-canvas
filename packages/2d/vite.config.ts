@@ -75,6 +75,12 @@ export default defineConfig({
         '@motion-canvas/2d/lib': fileURLToPath(
           new URL('./src/lib', import.meta.url),
         ),
+        // MathJax's SVG output imports its default font as a fallback. The Latex
+        // node uses the TeX font, so the TeX font stands in for the default and
+        // the default font's data stays out of the bundle.
+        // eslint-disable-next-line @typescript-eslint/naming-convention
+        '#default-font/svg/default.js':
+          '@mathjax/mathjax-tex-font/js/svg/default.js',
       },
       deps: {
         neverBundle: ['@motion-canvas/core'],
