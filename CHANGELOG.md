@@ -1965,11 +1965,11 @@ export default new Project({
 
 - change the overall structure of a project
 
-`vite` and `@motion-canvas/vite-plugin` packages are now required to build a
+`vite` and `@saranatour1/vite-plugin` packages are now required to build a
 project:
 
 ```
-npm i -D vite @motion-canvas/vite-plugin
+npm i -D vite @saranatour1/vite-plugin
 ```
 
 The following `vite.config.ts` file needs to be created in the root of the
@@ -1977,7 +1977,7 @@ project:
 
 ```ts
 import {defineConfig} from 'vite';
-import motionCanvas from '@motion-canvas/vite-plugin';
+import motionCanvas from '@saranatour1/vite-plugin';
 
 export default defineConfig({
   plugins: [motionCanvas()],
@@ -1988,14 +1988,14 @@ Types exposed by Motion Canvas are no longer global. An additional
 `motion-canvas.d.ts` file needs to be created in the `src` directory:
 
 ```ts
-/// <reference types="@motion-canvas/core/project" />
+/// <reference types="@saranatour1/core/project" />
 ```
 
 Finally, the `bootstrap` function no longer exists. Project files should export
 an instance of the `Project` class instead:
 
 ````ts
-import {Project} from '@motion-canvas/core/lib';
+import {Project} from '@saranatour1/core/lib';
 
 import example from './scenes/example.scene';
 
@@ -2027,7 +2027,7 @@ Projects using `KonvaScene`s should import the patches manually at the very top
 of the file project:
 
 ```ts
-import '@motion-canvas/core/lib/patches'
+import '@saranatour1/core/lib/patches'
 // ...
 bootstrap(...);
 ```
@@ -2035,7 +2035,7 @@ bootstrap(...);
 `getset` import path has changed:
 
 ```ts
-import {getset} from '@motion-canvas/core/lib/decorators/getset';
+import {getset} from '@saranatour1/core/lib/decorators/getset';
 ```
 
 - change the type exported by scene files
@@ -2056,4 +2056,4 @@ object. This behavior can be adjusted using the `?img` and `?anim` queries.
 - change time events API
 - `waitFor` and `waitUntil` were moved
 
-They should be imported from `@motion-canvas/core/lib/flow`.
+They should be imported from `@saranatour1/core/lib/flow`.

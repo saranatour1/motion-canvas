@@ -16,7 +16,7 @@ import {
   tween,
   useLogger,
   waitFor,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {
   Code,
   CodeStyle,

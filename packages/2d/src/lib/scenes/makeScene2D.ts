@@ -2,7 +2,7 @@ import {
   DescriptionOf,
   ThreadGeneratorFactory,
   createSceneMetadata,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import type {View2D} from '../components/View2D.js';
 import {Scene2D} from './Scene2D.js';
 
@@ -14,6 +14,6 @@ export function makeScene2D(
     config: runner,
     stack: new Error().stack,
     meta: createSceneMetadata(),
-    plugins: ['@motion-canvas/2d/editor'],
+    plugins: ['@saranatour1/2d/editor'],
   };
 }

@@ -7,7 +7,7 @@ import {
   Vector2,
   unwrap,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CubicBezierSegment} from '../curves/CubicBezierSegment.js';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {KnotInfo} from '../curves/KnotInfo.js';

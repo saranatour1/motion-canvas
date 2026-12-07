@@ -1,5 +1,5 @@
-import type {ExporterClass} from '@motion-canvas/core';
-import {makePlugin} from '@motion-canvas/core';
+import type {ExporterClass} from '@saranatour1/core';
+import {makePlugin} from '@saranatour1/core';
 import {FFmpegExporterClient} from './FFmpegExporterClient';
 
 export default makePlugin({

@@ -7,9 +7,9 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        // Tests compile JSX against @motion-canvas/2d/lib, the JSX import source.
+        // Tests compile JSX against @saranatour1/2d/lib, the JSX import source.
         // Point it at the sources so tests don't need a build.
-        find: /^@motion-canvas\/2d\/lib/,
+        find: /^@saranatour1\/2d\/lib/,
         replacement: fileURLToPath(new URL('./src/lib', import.meta.url)),
       },
     ],
@@ -36,7 +36,7 @@ export default defineConfig({
       target: 'es2020',
       tsconfig: 'src/lib/tsconfig.build.json',
       // JSX compiles to imports of this package's own jsx-runtime.
-      deps: {neverBundle: [/^@motion-canvas\//]},
+      deps: {neverBundle: [/^@saranatour1\//]},
       sourcemap: true,
       // TypeScript 5.4 drops declaration maps when emitting declarations
       // this way. 5.5 and later keep them.
@@ -55,7 +55,7 @@ export default defineConfig({
       sourcemap: true,
       dts: false,
       deps: {
-        neverBundle: [/^@motion-canvas\//, /^@?preact/, './index.css'],
+        neverBundle: [/^@saranatour1\//, /^@?preact/, './index.css'],
         onlyBundle: ['clsx'],
       },
       css: {fileName: 'index.css'},
@@ -72,7 +72,7 @@ export default defineConfig({
       // Bundle the JSX runtime from the sources rather than this package.
       alias: {
         // eslint-disable-next-line @typescript-eslint/naming-convention
-        '@motion-canvas/2d/lib': fileURLToPath(
+        '@saranatour1/2d/lib': fileURLToPath(
           new URL('./src/lib', import.meta.url),
         ),
         // MathJax's SVG output imports its default font as a fallback. The Latex
@@ -83,8 +83,8 @@ export default defineConfig({
           '@mathjax/mathjax-tex-font/js/svg/default.js',
       },
       deps: {
-        neverBundle: ['@motion-canvas/core'],
-        alwaysBundle: [/^(?!@motion-canvas\/core$)/],
+        neverBundle: ['@saranatour1/core'],
+        alwaysBundle: [/^(?!@saranatour1\/core$)/],
         onlyBundle: false,
       },
       minify: true,

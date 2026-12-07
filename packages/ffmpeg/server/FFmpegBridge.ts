@@ -1,4 +1,4 @@
-import {PluginConfig} from '@motion-canvas/vite-plugin';
+import {PluginConfig} from '@saranatour1/vite-plugin';
 import {ServerResponse} from 'node:http';
 import type {Connect, ViteDevServer} from 'vite';
 import {

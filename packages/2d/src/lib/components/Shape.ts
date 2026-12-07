@@ -7,7 +7,7 @@ import {
   linear,
   map,
   threadable,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {
   CanvasStyleSignal,
   canvasStyleSignal,

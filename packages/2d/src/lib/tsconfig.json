@@ -6,7 +6,7 @@
   "compilerOptions": {
     "types": ["node"],
     "jsx": "react-jsx",
-    "jsxImportSource": "@motion-canvas/2d/lib"
+    "jsxImportSource": "@saranatour1/2d/lib"
   },
   "include": ["**/*"]
 }

@@ -1,4 +1,4 @@
-import {BBox, DEG2RAD, Matrix2D, Vector2, lazy} from '@motion-canvas/core';
+import {BBox, DEG2RAD, Matrix2D, Vector2, lazy} from '@saranatour1/core';
 import {View2D} from '../components/View2D.js';
 import {CurvePoint} from './CurvePoint.js';
 import {Segment} from './Segment.js';

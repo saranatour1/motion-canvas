@@ -5,7 +5,7 @@ import {
   SignalValue,
   SimpleSignal,
   SpacingSignal,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {getRectProfile} from '../curves/getRectProfile.js';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';

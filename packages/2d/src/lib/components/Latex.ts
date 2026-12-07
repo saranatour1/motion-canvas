@@ -8,7 +8,7 @@ import {
   lazy,
   threadable,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {initial, parser, signal} from '../decorators/signal.js';
 import {convertTex} from '../utils/mathjax.js';
@@ -36,8 +36,8 @@ export interface LatexProps extends Omit<SVGProps, 'svg'> {
  *
  * @preview
  * ```tsx editor
- * import {Latex, makeScene2D} from '@motion-canvas/2d';
- * import {createRef, waitFor} from '@motion-canvas/core';
+ * import {Latex, makeScene2D} from '@saranatour1/2d';
+ * import {createRef, waitFor} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const tex = createRef<Latex>();

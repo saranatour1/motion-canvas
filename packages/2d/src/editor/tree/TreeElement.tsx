@@ -1,4 +1,4 @@
-import {Toggle} from '@motion-canvas/ui';
+import {Toggle} from '@saranatour1/ui';
 import {clsx} from 'clsx';
 import {ComponentChildren, HTMLAttributes, Ref} from 'preact';
 import styles from './index.module.scss';

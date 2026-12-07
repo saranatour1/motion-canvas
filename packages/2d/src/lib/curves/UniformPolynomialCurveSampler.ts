@@ -1,4 +1,4 @@
-import {Vector2, clamp, remap} from '@motion-canvas/core';
+import {Vector2, clamp, remap} from '@saranatour1/core';
 import {CurvePoint} from './CurvePoint.js';
 import {PolynomialSegment} from './PolynomialSegment.js';
 

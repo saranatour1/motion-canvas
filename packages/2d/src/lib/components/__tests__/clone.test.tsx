@@ -1,4 +1,4 @@
-import {Vector2, createSignal, range} from '@motion-canvas/core';
+import {Vector2, createSignal, range} from '@saranatour1/core';
 import {describe, expect, it} from 'vite-plus/test';
 import {Circle} from '../Circle.js';
 import {Node} from '../Node.js';

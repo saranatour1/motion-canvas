@@ -3,7 +3,7 @@ import {
   PossibleVector2,
   SignalValue,
   Vector2Signal,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {LineSegment} from '../curves/LineSegment.js';
 import {nodeName} from '../decorators/nodeName.js';
@@ -32,9 +32,9 @@ export interface RayProps extends CurveProps {
  *
  * @preview
  * ```tsx editor
- * import {makeScene2D} from '@motion-canvas/2d';
- * import {Ray} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D} from '@saranatour1/2d';
+ * import {Ray} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const ray = createRef<Ray>();

@@ -6,7 +6,7 @@ import {
   SignalValue,
   TimingFunction,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {makeSignalExtensions} from '../utils/makeSignalExtensions.js';
 import {addInitializer, initialize} from './initializers.js';
 

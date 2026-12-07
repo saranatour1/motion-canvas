@@ -1,4 +1,4 @@
-import {BBox, Color, Spacing, Vector2} from '@motion-canvas/core';
+import {BBox, Color, Spacing, Vector2} from '@saranatour1/core';
 import {Gradient} from '../partials/Gradient.js';
 import {Pattern} from '../partials/Pattern.js';
 import {CanvasStyle, PossibleCanvasStyle} from '../partials/types.js';

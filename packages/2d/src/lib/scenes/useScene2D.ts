@@ -1,4 +1,4 @@
-import {useScene} from '@motion-canvas/core';
+import {useScene} from '@saranatour1/core';
 import type {Scene2D} from './Scene2D.js';
 
 export function useScene2D(): Scene2D {

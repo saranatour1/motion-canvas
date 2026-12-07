@@ -11,7 +11,7 @@ export default defineConfig({
       fileName: 'main',
     },
     rolldownOptions: {
-      external: ['@motion-canvas/core'],
+      external: ['@saranatour1/core'],
     },
   },
   plugins: lazyPlugins(() => [

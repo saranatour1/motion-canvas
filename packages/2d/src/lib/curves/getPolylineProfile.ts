@@ -1,4 +1,4 @@
-import {Vector2, clamp} from '@motion-canvas/core';
+import {Vector2, clamp} from '@saranatour1/core';
 import {CircleSegment} from './CircleSegment.js';
 import {CurveProfile} from './CurveProfile.js';
 import {LineSegment} from './LineSegment.js';

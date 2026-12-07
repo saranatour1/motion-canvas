@@ -5,14 +5,14 @@ import type {
   RendererResult,
   RendererSettings,
   Sound,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {
   BoolMetaField,
   EventDispatcher,
   NumberMetaField,
   ObjectMetaField,
   ValueOf,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 
 type ServerResponse =
   | {

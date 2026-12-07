@@ -4,9 +4,9 @@ import path from 'path';
 
 export function getVersions() {
   return {
-    core: loadVersion('@motion-canvas/core'),
-    two: loadVersion('@motion-canvas/2d'),
-    ui: loadVersion('@motion-canvas/ui'),
+    core: loadVersion('@saranatour1/core'),
+    two: loadVersion('@saranatour1/2d'),
+    ui: loadVersion('@saranatour1/ui'),
     vitePlugin: loadVersion('..'),
   };
 }

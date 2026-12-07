@@ -1,4 +1,4 @@
-import {PossibleVector2, SignalValue, Vector2Signal} from '@motion-canvas/core';
+import {PossibleVector2, SignalValue, Vector2Signal} from '@saranatour1/core';
 import {PolynomialSegment} from '../curves/PolynomialSegment.js';
 import {QuadBezierSegment} from '../curves/QuadBezierSegment.js';
 import {computed} from '../decorators/computed.js';
@@ -26,8 +26,8 @@ export interface QuadBezierProps extends CurveProps {
  *
  * @preview
  * ```tsx editor
- * import {makeScene2D, QuadBezier} from '@motion-canvas/2d';
- * import {createRef} from '@motion-canvas/core';
+ * import {makeScene2D, QuadBezier} from '@saranatour1/2d';
+ * import {createRef} from '@saranatour1/core';
  *
  * export default makeScene2D(function* (view) {
  *   const bezier = createRef<QuadBezier>();

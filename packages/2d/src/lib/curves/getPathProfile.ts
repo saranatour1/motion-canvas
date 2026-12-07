@@ -1,4 +1,4 @@
-import {Vector2, clamp} from '@motion-canvas/core';
+import {Vector2, clamp} from '@saranatour1/core';
 import parse, {PathCommand} from 'parse-svg-path';
 import {ArcSegment} from './ArcSegment.js';
 import {CubicBezierSegment} from './CubicBezierSegment.js';

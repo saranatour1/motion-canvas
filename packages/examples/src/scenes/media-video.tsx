@@ -1,5 +1,5 @@
-import {Video, makeScene2D} from '@motion-canvas/2d';
-import {createRef} from '@motion-canvas/core';
+import {Video, makeScene2D} from '@saranatour1/2d';
+import {createRef} from '@saranatour1/core';
 
 import exampleMp4 from '@motion-canvas/examples/assets/example.mp4';
 

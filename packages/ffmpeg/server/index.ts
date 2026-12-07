@@ -1,4 +1,4 @@
-import {Plugin, PLUGIN_OPTIONS, PluginConfig} from '@motion-canvas/vite-plugin';
+import {Plugin, PLUGIN_OPTIONS, PluginConfig} from '@saranatour1/vite-plugin';
 import {FFmpegBridge} from './FFmpegBridge.js';
 
 export default (): Plugin => {
@@ -6,7 +6,7 @@ export default (): Plugin => {
   return {
     name: 'motion-canvas/ffmpeg',
     [PLUGIN_OPTIONS]: {
-      entryPoint: '@motion-canvas/ffmpeg/lib/client',
+      entryPoint: '@saranatour1/ffmpeg/lib/client',
       async config(value) {
         config = value;
       },

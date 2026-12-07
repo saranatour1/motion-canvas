@@ -1,4 +1,4 @@
-import type {MetaField} from '@motion-canvas/core';
+import type {MetaField} from '@saranatour1/core';
 import type {ComponentChildren} from 'preact';
 import {useMemo} from 'preact/hooks';
 import {Group, Label} from '../controls';

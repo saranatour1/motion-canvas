@@ -1,4 +1,4 @@
-import {linear, waitFor} from '@motion-canvas/core';
+import {linear, waitFor} from '@saranatour1/core';
 import {describe, expect, it, vi} from 'vite-plus/test';
 import {Txt} from './Txt.js';
 import {TxtLeaf} from './TxtLeaf.js';

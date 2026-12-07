@@ -6,7 +6,7 @@ import {
   SimpleSignal,
   Vector2Signal,
   unwrap,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {initial, initializeSignals, signal} from '../decorators/signal.js';
 import {vector2Signal} from '../decorators/vector2Signal.js';

@@ -17,7 +17,7 @@ import {
   threadable,
   tween,
   useLogger,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {signal} from '../decorators/signal.js';
 import {DesiredLength, PossibleCanvasStyle} from '../partials/types.js';

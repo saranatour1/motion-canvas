@@ -1,12 +1,12 @@
 {
-  "name": "@motion-canvas/vite-plugin",
+  "name": "@saranatour1/vite-plugin",
   "version": "3.17.2",
   "description": "A Vite plugin for Motion Canvas projects",
   "type": "module",
   "main": "lib/index.js",
   "author": "motion-canvas",
   "homepage": "https://motion-canvas.io/",
-  "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
+  "bugs": "https://github.com/saranatour1/motion-canvas/issues",
   "license": "MIT",
   "scripts": {
     "dev": "vp pack --watch",
@@ -14,7 +14,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/motion-canvas/motion-canvas.git"
+    "url": "git+https://github.com/saranatour1/motion-canvas.git"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "files": [
     "lib"

@@ -1,4 +1,4 @@
-import type {Stage} from '@motion-canvas/core';
+import type {Stage} from '@saranatour1/core';
 import clsx from 'clsx';
 import {HTMLAttributes, RefObject} from 'preact';
 import {useLayoutEffect, useRef} from 'preact/hooks';

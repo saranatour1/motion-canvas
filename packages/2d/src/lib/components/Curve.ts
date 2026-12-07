@@ -5,7 +5,7 @@ import {
   SimpleSignal,
   Vector2,
   clamp,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveDrawingInfo} from '../curves/CurveDrawingInfo.js';
 import {CurvePoint} from '../curves/CurvePoint.js';
 import {CurveProfile} from '../curves/CurveProfile.js';

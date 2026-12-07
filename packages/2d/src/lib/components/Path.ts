@@ -8,7 +8,7 @@ import {
   isReactive,
   threadable,
   tween,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {CurveProfile} from '../curves/CurveProfile.js';
 import {createCurveProfileLerp} from '../curves/createCurveProfileLerp.js';
 import {getPathProfile} from '../curves/getPathProfile.js';

@@ -1,11 +1,11 @@
-import {Rect, Txt, makeScene2D} from '@motion-canvas/2d';
+import {Rect, Txt, makeScene2D} from '@saranatour1/2d';
 import {
   Direction,
   all,
   createRef,
   slideTransition,
   waitFor,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const rect = createRef<Rect>();

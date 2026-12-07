@@ -1,7 +1,7 @@
-import type {PlayerSettings, Project, StageSettings} from '@motion-canvas/core';
-import {Player, Stage} from '@motion-canvas/core';
+import type {PlayerSettings, Project, StageSettings} from '@saranatour1/core';
+import {Player, Stage} from '@saranatour1/core';
 
-import {Vector2} from '@motion-canvas/core';
+import {Vector2} from '@saranatour1/core';
 import styles from './styles.scss?inline';
 import html from './template.html?raw';
 

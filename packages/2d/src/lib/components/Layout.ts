@@ -20,7 +20,7 @@ import {
   originToOffset,
   threadable,
   tween,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {defaultStyle} from '../decorators/defaultStyle.js';
 import {addInitializer} from '../decorators/initializers.js';

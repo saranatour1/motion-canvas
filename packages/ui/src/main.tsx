@@ -6,7 +6,7 @@ import {
   Renderer,
   experimentalLog,
   type Project,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {ComponentChild, render} from 'preact';
 import {Editor} from './Editor';
 import {ProjectData, ProjectSelection} from './ProjectSelection';

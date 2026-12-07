@@ -1,4 +1,4 @@
-import type {Scene} from '@motion-canvas/core';
+import type {Scene} from '@saranatour1/core';
 import clsx from 'clsx';
 import type {HTMLAttributes} from 'preact';
 import {useLayoutEffect, useMemo, useRef, useState} from 'preact/hooks';

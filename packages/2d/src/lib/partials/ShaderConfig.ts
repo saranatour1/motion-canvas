@@ -4,7 +4,7 @@ import {
   experimentalLog,
   useLogger,
   useScene,
-} from '@motion-canvas/core';
+} from '@saranatour1/core';
 import {Node} from '../components/Node.js';
 
 /**
@@ -21,7 +21,7 @@ export interface ShaderConfig {
    * #version 300 es
    * precision highp float;
    *
-   * #include "@motion-canvas/core/shaders/common.glsl"
+   * #include "@saranatour1/core/shaders/common.glsl"
    *
    * void main() {
    *     out_color = texture(core_source_tx, source_uv);

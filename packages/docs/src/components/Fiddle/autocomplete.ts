@@ -23,12 +23,10 @@ function loadModule(module: Record<string, unknown>) {
 }
 
 if (ExecutionEnvironment.canUseDOM) {
-  import(/* webpackIgnore: true */ '@motion-canvas/core')
+  import(/* webpackIgnore: true */ '@saranatour1/core')
     .then(loadModule)
     .catch();
-  import(/* webpackIgnore: true */ '@motion-canvas/2d')
-    .then(loadModule)
-    .catch();
+  import(/* webpackIgnore: true */ '@saranatour1/2d').then(loadModule).catch();
 }
 
 export function autocomplete() {

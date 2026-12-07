@@ -1,5 +1,5 @@
-import {Node} from '@motion-canvas/2d';
-import {useShortcuts} from '@motion-canvas/ui';
+import {Node} from '@saranatour1/2d';
+import {useShortcuts} from '@saranatour1/ui';
 import {useComputed} from '@preact/signals';
 import {usePluginState} from '../Provider';
 import {SCENE_GRAPH_SHORTCUTS} from '../shortcuts';

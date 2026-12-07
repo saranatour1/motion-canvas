@@ -1,4 +1,4 @@
-import {Vector2MetaField} from '@motion-canvas/core';
+import {Vector2MetaField} from '@saranatour1/core';
 import {useSubscribableValue} from '../../hooks';
 import {NumberInput} from '../controls';
 import {MetaFieldGroup} from './MetaFieldGroup';

@@ -1,10 +1,5 @@
-import type {MetaField} from '@motion-canvas/core';
-import {
-  Color,
-  EnumMetaField,
-  RangeMetaField,
-  Vector2,
-} from '@motion-canvas/core';
+import type {MetaField} from '@saranatour1/core';
+import {Color, EnumMetaField, RangeMetaField, Vector2} from '@saranatour1/core';
 import type {FunctionComponent} from 'preact';
 import {useSubscribableValue} from '../../hooks';
 import {Separator} from '../controls';

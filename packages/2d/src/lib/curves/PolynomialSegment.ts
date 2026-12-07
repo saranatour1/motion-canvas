@@ -1,4 +1,4 @@
-import {BBox, Vector2} from '@motion-canvas/core';
+import {BBox, Vector2} from '@saranatour1/core';
 import {moveTo} from '../utils/CanvasUtils.js';
 import {CurvePoint} from './CurvePoint.js';
 import {Polynomial2D} from './Polynomial2D.js';

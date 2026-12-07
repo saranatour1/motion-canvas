@@ -1,6 +1,6 @@
 import './index.css';
 
-import {makeEditorPlugin} from '@motion-canvas/ui';
+import {makeEditorPlugin} from '@saranatour1/ui';
 import {NodeInspectorConfig} from './NodeInspectorConfig';
 import {PreviewOverlayConfig} from './PreviewOverlayConfig';
 import {Provider} from './Provider';

@@ -1,4 +1,4 @@
-import {BBox, Spacing, Vector2} from '@motion-canvas/core';
+import {BBox, Spacing, Vector2} from '@saranatour1/core';
 import {adjustRectRadius} from '../utils/CanvasUtils.js';
 import {CircleSegment} from './CircleSegment.js';
 import {CubicBezierSegment} from './CubicBezierSegment.js';

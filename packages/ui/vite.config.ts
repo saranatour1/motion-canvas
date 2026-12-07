@@ -9,9 +9,9 @@ export default defineConfig({
   resolve: {
     alias: {
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      '@motion-canvas/ui': '/src/main.tsx',
+      '@saranatour1/ui': '/src/main.tsx',
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      '@motion-canvas/2d/editor': fileURLToPath(
+      '@saranatour1/2d/editor': fileURLToPath(
         // 2d only exports its build, so point at its sources by path.
         new URL('../2d/src/editor', import.meta.url),
       ),
@@ -27,7 +27,7 @@ export default defineConfig({
       cssFileName: 'style',
     },
     rolldownOptions: {
-      external: [/^@motion-canvas\/core/, /^@?preact/],
+      external: [/^@saranatour1\/core/, /^@?preact/],
     },
   },
   plugins: lazyPlugins(async () => [
