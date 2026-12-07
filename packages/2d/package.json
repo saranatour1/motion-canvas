@@ -26,11 +26,9 @@
     "./package.json": "./package.json"
   },
   "scripts": {
-    "dev": "tspc -p src/lib -w",
-    "build": "pnpm run build-lib && pnpm run build-editor",
-    "build-lib": "tspc -p src/lib/tsconfig.build.json",
-    "build-editor": "rollup -c rollup.editor.mjs",
-    "bundle": "rollup -c rollup.config.mjs",
+    "dev": "vp pack -F lib --watch",
+    "build": "vp pack -F lib -F editor",
+    "bundle": "vp pack -F bundle",
     "test": "vp test"
   },
   "sideEffects": false,

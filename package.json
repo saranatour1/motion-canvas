@@ -43,7 +43,6 @@
     "husky": "^9.1.5",
     "lerna": "^8.1.8",
     "lint-staged": "^15.2.9",
-    "rollup": "4.70.0",
     "typescript": "^5.2.2",
     "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0",
     "vite-plus": "1.9.0"

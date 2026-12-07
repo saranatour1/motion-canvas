@@ -92,7 +92,7 @@ export class MetaFile<T> {
     this.ignoreChange = false;
   }
 
-  private static sourceLookup: Record<string, Callback> = {};
+  private static sourceLookup: Record<string, (...args: any[]) => void> = {};
 
   static {
     if (import.meta.hot) {

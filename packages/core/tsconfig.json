@@ -14,12 +14,7 @@
     "declaration": true,
     "declarationMap": true,
     "allowSyntheticDefaultImports": true,
-    "experimentalDecorators": true,
-    "plugins": [
-      {
-        "transform": "@motion-canvas/internal/transformers/markdown-literals.js"
-      }
-    ]
+    "experimentalDecorators": true
   },
   "include": ["src"]
 }

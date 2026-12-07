@@ -40,7 +40,7 @@ decorate(chain, threadable());
  * @param tasks - A list of tasks to run.
  */
 export function* chain(
-  ...tasks: (ThreadGenerator | Callback)[]
+  ...tasks: (ThreadGenerator | ((...args: any[]) => void))[]
 ): ThreadGenerator {
   for (const generator of tasks) {
     if (isThreadGenerator(generator)) {

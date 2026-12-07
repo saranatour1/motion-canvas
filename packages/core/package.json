@@ -36,9 +36,9 @@
   "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
   "license": "MIT",
   "scripts": {
-    "dev": "tspc -p tsconfig.build.json -w",
-    "build": "tspc -p tsconfig.build.json",
-    "bundle": "rollup -c rollup.config.mjs",
+    "dev": "vp pack -F lib --watch",
+    "build": "vp pack -F lib",
+    "bundle": "vp pack -F bundle",
     "test": "vp test"
   },
   "sideEffects": false,
