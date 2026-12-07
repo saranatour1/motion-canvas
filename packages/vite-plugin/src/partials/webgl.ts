@@ -3,16 +3,6 @@ import path from 'path';
 import {SourceNode} from 'source-map';
 import {normalizePath, type Plugin, type ResolvedConfig} from 'vite';
 
-declare module 'source-map' {
-  interface SourceNode {
-    add(value: string | SourceNode): void;
-  }
-
-  interface SourceMapGenerator {
-    toJSON(): any;
-  }
-}
-
 const GLSL_EXTENSION_REGEX = /\.glsl(?:$|\?)/;
 const INCLUDE_REGEX = /^#include "([^"]+)"/;
 
@@ -52,8 +42,12 @@ export function webglPlugin(): Plugin {
       const sourceUrl = normalizePath(path.relative(config.root, base));
 
       const result = glslSource.toStringWithSourceMap();
-      const map = result.map.toJSON();
-      map.includeMap = Object.fromEntries(context.includeMap);
+      // The editor reads includeMap to map shader errors back to the
+      // included file.
+      const map = {
+        ...result.map.toJSON(),
+        includeMap: Object.fromEntries(context.includeMap),
+      };
 
       return {
         map,

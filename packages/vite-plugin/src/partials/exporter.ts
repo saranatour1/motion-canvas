@@ -29,7 +29,10 @@ export function exporterPlugin({outputPath}: ExporterPluginConfig): Plugin {
       server.ws.on(
         'motion-canvas:export',
         async ({data, frame, name, subDirectories, mimeType}, client) => {
-          const extension = mime.extension(mimeType);
+          // mime-types 3 names image/jpeg `.jpg`. Keep the `.jpeg` that image
+          // sequences have always been saved with.
+          const extension =
+            mimeType === 'image/jpeg' ? 'jpeg' : mime.extension(mimeType);
           const outputFilePath = path.join(
             outputPath,
             ...subDirectories,
