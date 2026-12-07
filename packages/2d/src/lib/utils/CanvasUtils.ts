@@ -3,7 +3,7 @@ import {Gradient} from '../partials/Gradient.js';
 import {Pattern} from '../partials/Pattern.js';
 import {CanvasStyle, PossibleCanvasStyle} from '../partials/types.js';
 
-export function canvasStyleParser(style: PossibleCanvasStyle) {
+export function canvasStyleParser(style: PossibleCanvasStyle): CanvasStyle {
   if (style === null) {
     return null;
   }
