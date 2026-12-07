@@ -24,7 +24,7 @@ export default defineConfig({
         replacement: '@saranatour1/ffmpeg/client',
       },
       {
-        find: /@motion-canvas\/2d(\/lib)?/,
+        find: /@saranatour1\/2d(\/lib)?/,
         replacement: source('../2d/src/lib'),
       },
       {find: '@saranatour1/core', replacement: source('../core/src')},

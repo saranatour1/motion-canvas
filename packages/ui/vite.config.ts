@@ -27,7 +27,7 @@ export default defineConfig({
       cssFileName: 'style',
     },
     rolldownOptions: {
-      external: [/^@motion-canvas\/core/, /^@?preact/],
+      external: [/^@saranatour1\/core/, /^@?preact/],
     },
   },
   plugins: lazyPlugins(async () => [
