@@ -9,7 +9,7 @@ import {SCENE_GRAPH_SHORTCUTS} from './shortcuts';
 
 export default makeEditorPlugin(() => {
   return {
-    name: '@saranatour1/2d',
+    name: '@motion-canvas/2d',
     provider: Provider,
     previewOverlay: PreviewOverlayConfig,
     tabs: [SceneGraphTabConfig],
