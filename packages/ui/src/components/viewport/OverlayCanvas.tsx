@@ -1,12 +1,12 @@
 import clsx from 'clsx';
-import {JSX} from 'preact';
+import {CanvasHTMLAttributes} from 'preact';
 import {useLayoutEffect, useRef, useState} from 'preact/hooks';
 import {useApplication} from '../../contexts';
 import {useSubscribable, useViewportMatrix} from '../../hooks';
 import {PluginDrawFunction} from '../../plugin';
 import styles from './Viewport.module.scss';
 
-interface OverlayCanvasProps extends JSX.HTMLAttributes<HTMLCanvasElement> {
+interface OverlayCanvasProps extends CanvasHTMLAttributes<HTMLCanvasElement> {
   drawHooks: (() => PluginDrawFunction)[];
 }
 
@@ -15,8 +15,8 @@ export function OverlayCanvas({
   drawHooks,
   ...props
 }: OverlayCanvasProps) {
-  const canvasRef = useRef<HTMLCanvasElement>();
-  const contextRef = useRef<CanvasRenderingContext2D>();
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const contextRef = useRef<CanvasRenderingContext2D>(null);
   const {player} = useApplication();
   const [renderCount, setRenderCount] = useState(0);
 

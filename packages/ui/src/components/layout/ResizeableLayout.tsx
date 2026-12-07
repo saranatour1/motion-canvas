@@ -23,7 +23,7 @@ export function ResizeableLayout({
   hidden,
 }: ResizeableLayoutProps) {
   const inverse = offset < 0;
-  const containerRef = useRef<HTMLDivElement>();
+  const containerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useStorage(`${id}-layout-size`, inverse ? 1 : 0);
   const dimension = vertical ? 'height' : 'width';
   const axis = vertical ? 'y' : 'x';

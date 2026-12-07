@@ -27,8 +27,8 @@
   ],
   "dependencies": {
     "@motion-canvas/core": "^3.17.2",
-    "@preact/signals": "^1.2.1",
-    "preact": "^10.19.2"
+    "@preact/signals": "^2.11.4",
+    "preact": "^11.3.0"
   },
   "devDependencies": {
     "@motion-canvas/internal": "0.0.0",

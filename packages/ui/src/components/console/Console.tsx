@@ -18,7 +18,7 @@ const LOG_LEVELS: Record<string, boolean> = {
 };
 
 export function Console() {
-  const anchor = useRef<HTMLDivElement>();
+  const anchor = useRef<HTMLDivElement>(null);
   const {logger} = useApplication();
   const logs = useSubscribableValue(logger.onLogsChanged);
   const [filters, setFilters] = useStorage('log-filters', LOG_LEVELS);

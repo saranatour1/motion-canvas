@@ -1,5 +1,12 @@
 import clsx from 'clsx';
-import {ComponentChildren, Ref, createContext, type JSX} from 'preact';
+import {
+  ComponentChildren,
+  Ref,
+  createContext,
+  type HTMLAttributes,
+  type LooseAnchorHTMLAttributes,
+  type ButtonHTMLAttributes,
+} from 'preact';
 import {useContext} from 'preact/hooks';
 import styles from './Tabs.module.scss';
 
@@ -13,10 +20,7 @@ const TabsContext = createContext<TabsState>({
   setTab: () => {},
 });
 
-export function Tabs({
-  className,
-  ...props
-}: JSX.HTMLAttributes<HTMLDivElement>) {
+export function Tabs({className, ...props}: HTMLAttributes<HTMLDivElement>) {
   return <div className={clsx(className, styles.tabs)} {...props} />;
 }
 
@@ -28,7 +32,7 @@ export function TabGroup({children, ...rest}: TabGroupProps) {
   return <TabsContext.Provider value={rest}>{children}</TabsContext.Provider>;
 }
 
-export interface TabProps extends JSX.HTMLAttributes<HTMLButtonElement> {
+export interface TabProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   children: ComponentChildren;
   forwardRef?: Ref<HTMLButtonElement>;
   tab: string;
@@ -48,7 +52,10 @@ export function Tab({className, tab, forwardRef, ...props}: TabProps) {
   );
 }
 
-export interface TabLinkProps extends JSX.HTMLAttributes<HTMLAnchorElement> {
+export interface TabLinkProps extends Omit<
+  LooseAnchorHTMLAttributes<HTMLAnchorElement>,
+  'role'
+> {
   children: ComponentChildren;
   disabled?: boolean;
 }

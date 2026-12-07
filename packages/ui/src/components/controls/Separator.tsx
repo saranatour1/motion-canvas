@@ -1,6 +1,6 @@
-import type {JSX} from 'preact';
+import type {HTMLAttributes} from 'preact';
 
-export interface SeparatorProps extends JSX.HTMLAttributes<HTMLDivElement> {
+export interface SeparatorProps extends HTMLAttributes<HTMLDivElement> {
   size?: number;
 }
 
@@ -9,7 +9,7 @@ export function Separator({size = 2, ...props}: SeparatorProps) {
     <div
       {...props}
       style={{
-        height: size * 8,
+        height: `${size * 8}px`,
       }}
     />
   );

@@ -9,7 +9,7 @@ import {ChevronRight} from '../icons/ChevronRight';
 import styles from './Viewport.module.scss';
 
 export function Inspector() {
-  const ref = useRef<HTMLDivElement>();
+  const ref = useRef<HTMLDivElement>(null);
   const open = useSignal(true);
   const render = useSignal(true);
   const {inspection} = useApplication();

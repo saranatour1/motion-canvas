@@ -1,4 +1,4 @@
-import {JSX, Ref} from 'preact';
+import {HTMLAttributes, Ref} from 'preact';
 
 import {Color} from '@motion-canvas/core';
 import {hsv} from 'chroma-js';
@@ -9,7 +9,7 @@ import {MouseButton, clamp} from '../../utils';
 import styles from './Controls.module.scss';
 import {NumberInput} from './NumberInput';
 
-type ColorPickerProps = Omit<JSX.HTMLAttributes<HTMLDivElement>, 'onChange'> & {
+type ColorPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   color: Color;
   onChange: (value: string) => void;
 };
@@ -18,8 +18,8 @@ function ColorPickerInternal(
   {color, onChange, ...props}: ColorPickerProps,
   ref: Ref<HTMLDivElement>,
 ) {
-  const saturationRef = useRef<HTMLDivElement>();
-  const hueRef = useRef<HTMLDivElement>();
+  const saturationRef = useRef<HTMLDivElement>(null);
+  const hueRef = useRef<HTMLDivElement>(null);
   const saturationRect = useSize(saturationRef);
   const hueRect = useSize(hueRef);
 
@@ -103,7 +103,7 @@ function ColorPickerInternal(
         <div
           class={styles.slider}
           style={{
-            top: 6,
+            top: '6px',
             left: `calc(${hue * 100}% - 6px)`,
             backgroundColor: hsv(hue * 360, 1, 1).hex(),
           }}

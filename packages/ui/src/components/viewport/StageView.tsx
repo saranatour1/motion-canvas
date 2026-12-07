@@ -1,12 +1,12 @@
 import type {Stage} from '@motion-canvas/core';
 import clsx from 'clsx';
-import {JSX} from 'preact';
-import {MutableRef, useLayoutEffect, useRef} from 'preact/hooks';
+import {HTMLAttributes, RefObject} from 'preact';
+import {useLayoutEffect, useRef} from 'preact/hooks';
 import {useSharedSettings} from '../../hooks';
 import styles from './Viewport.module.scss';
 
-export interface StageViewProps extends JSX.HTMLAttributes<HTMLDivElement> {
-  forwardRef?: MutableRef<HTMLDivElement>;
+export interface StageViewProps extends HTMLAttributes<HTMLDivElement> {
+  forwardRef?: RefObject<HTMLDivElement>;
   stage: Stage;
 }
 
@@ -16,7 +16,7 @@ export function StageView({
   forwardRef,
   ...rest
 }: StageViewProps) {
-  const localRef = useRef<HTMLDivElement>();
+  const localRef = useRef<HTMLDivElement>(null);
   const {background} = useSharedSettings();
   const ref = forwardRef ?? localRef;
 

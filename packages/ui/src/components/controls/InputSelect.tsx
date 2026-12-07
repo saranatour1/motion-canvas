@@ -1,11 +1,11 @@
-import type {JSX} from 'preact';
+import type {LooseInputHTMLAttributes} from 'preact';
 import styles from './Controls.module.scss';
 import {Input} from './Input';
 import {Select, SelectProps} from './Select';
 
 export type InputSelectProps<T> = Omit<
-  JSX.HTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange'
+  LooseInputHTMLAttributes<HTMLInputElement>,
+  'type' | 'role' | 'list' | 'value' | 'onChange'
 > &
   SelectProps<T>;
 

@@ -1,6 +1,6 @@
 import type {Scene} from '@motion-canvas/core';
 import clsx from 'clsx';
-import type {JSX} from 'preact';
+import type {HTMLAttributes} from 'preact';
 import {useLayoutEffect, useMemo, useRef, useState} from 'preact/hooks';
 import {useApplication, useModifiers, useTimelineContext} from '../../contexts';
 import {useScenes, useSharedSettings, useSubscribableValue} from '../../hooks';
@@ -58,7 +58,6 @@ function MainAudioClip() {
         editable={active || isEditing}
         audio={source}
         offset={fullOffset}
-        disabled
         onPointerDown={e => {
           if (active && e.button === MouseButton.Left) {
             e.preventDefault();
@@ -85,7 +84,7 @@ function MainAudioClip() {
   );
 }
 
-interface AudioClipProps extends JSX.HTMLAttributes<HTMLDivElement> {
+interface AudioClipProps extends HTMLAttributes<HTMLDivElement> {
   audio: string;
   offset: number;
   start?: number;
@@ -111,7 +110,7 @@ export function AudioClip({
     player.audioResources.get(audio).onData,
   );
 
-  const ref = useRef<HTMLCanvasElement>();
+  const ref = useRef<HTMLCanvasElement>(null);
   const contextRef = useRef<CanvasRenderingContext2D | null>(null);
   const {
     viewLength,

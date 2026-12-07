@@ -1,7 +1,8 @@
-import {MutableRef, useEffect, useRef} from 'preact/hooks';
+import type {RefObject} from 'preact';
+import {useEffect, useRef} from 'preact/hooks';
 
 export function useClickOutside<T extends Element>(
-  ref: MutableRef<T>,
+  ref: RefObject<T>,
   onClick: () => void,
 ) {
   const onClickRef = useRef(onClick);

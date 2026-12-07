@@ -1,11 +1,19 @@
-import type {JSX} from 'preact';
+import type {LooseInputHTMLAttributes} from 'preact';
 import styles from './Controls.module.scss';
 import {NumberInput} from './NumberInput';
 import {Select, SelectProps} from './Select';
 
 export type NumberInputSelectProps = Omit<
-  JSX.HTMLAttributes<HTMLInputElement>,
-  'value' | 'onChange' | 'min' | 'max' | 'step' | 'label'
+  LooseInputHTMLAttributes<HTMLInputElement>,
+  | 'type'
+  | 'role'
+  | 'list'
+  | 'value'
+  | 'onChange'
+  | 'min'
+  | 'max'
+  | 'step'
+  | 'label'
 > &
   SelectProps<number> & {
     value: number;

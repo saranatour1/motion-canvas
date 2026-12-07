@@ -21,7 +21,7 @@ export function Navigation() {
   const {project, logger} = useApplication();
   const {tabs, sidebar, bottom} = usePanels();
   const reducedMotion = useReducedMotion();
-  const badge = useRef<HTMLDivElement>();
+  const badge = useRef<HTMLDivElement>(null);
   const [errorCount, setErrorCount] = useState(logger.onErrorLogged.current);
 
   useEffect(
