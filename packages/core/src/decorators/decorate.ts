@@ -1,4 +1,7 @@
-export function decorate(fn: Callback, ...decorators: MethodDecorator[]) {
+export function decorate(
+  fn: (...args: any[]) => void,
+  ...decorators: MethodDecorator[]
+) {
   const target = {[fn.name]: fn};
   const descriptor = Object.getOwnPropertyDescriptor(target, fn.name);
   if (descriptor) {

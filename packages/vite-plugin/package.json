@@ -9,8 +9,8 @@
   "bugs": "https://github.com/motion-canvas/motion-canvas/issues",
   "license": "MIT",
   "scripts": {
-    "dev": "tsc -w",
-    "build": "tsc"
+    "dev": "vp pack --watch",
+    "build": "vp pack"
   },
   "repository": {
     "type": "git",

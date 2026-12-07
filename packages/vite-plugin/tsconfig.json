@@ -9,12 +9,7 @@
     "sourceMap": true,
     "declaration": true,
     "allowSyntheticDefaultImports": true,
-    "skipLibCheck": true,
-    "plugins": [
-      {
-        "transform": "@motion-canvas/internal/transformers/markdown-literals.js"
-      }
-    ]
+    "skipLibCheck": true
   },
   "include": ["src"]
 }

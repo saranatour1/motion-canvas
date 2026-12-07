@@ -35,7 +35,7 @@ decorate(delay, threadable());
  */
 export function* delay(
   time: number,
-  task: ThreadGenerator | Callback,
+  task: ThreadGenerator | ((...args: any[]) => void),
 ): ThreadGenerator {
   yield* waitFor(time);
   if (isThreadGenerator(task)) {
