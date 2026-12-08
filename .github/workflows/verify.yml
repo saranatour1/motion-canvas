@@ -53,7 +53,10 @@ jobs:
           runtime: node@22
           cache: true
           require-lockfile: true
-      - run: pnpm exec lerna run build
+      # Runs the script in the published @saranatour1 packages, in dependency
+      # order. The private @motion-canvas ones (docs, e2e, examples, template)
+      # have their own steps.
+      - run: pnpm -r --filter "@saranatour1/*" run build
       - run: pnpm run examples:build
   tests:
     name: Unit tests
@@ -65,8 +68,8 @@ jobs:
           runtime: node@22
           cache: true
           require-lockfile: true
-      - run: pnpm exec lerna run build
-      - run: pnpm exec lerna run test
+      - run: pnpm -r --filter "@saranatour1/*" run build
+      - run: pnpm -r --filter "@saranatour1/*" run test
   e2e:
     name: E2E
     runs-on: ubuntu-latest
@@ -79,7 +82,7 @@ jobs:
           runtime: node@22
           cache: true
           require-lockfile: true
-      - run: pnpm exec lerna run build
+      - run: pnpm -r --filter "@saranatour1/*" run build
       - run: pnpm run e2e:test
         env:
           HOME: /root
@@ -98,8 +101,8 @@ jobs:
           runtime: node@22
           cache: true
           require-lockfile: true
-      - run: pnpm exec lerna run build
-      - run: pnpm exec lerna run bundle
+      - run: pnpm -r --filter "@saranatour1/*" run build
+      - run: pnpm -r --filter "@saranatour1/*" run bundle
       - run: pnpm run docs:build
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
