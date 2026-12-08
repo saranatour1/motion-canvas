@@ -11,6 +11,7 @@ on:
           - release
           - prerelease
           - graduate
+          - retry
 
 env:
   HUSKY: 0
@@ -19,7 +20,16 @@ jobs:
   publish:
     name: Publish
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # Lets Lerna publish through npm trusted publishing (OIDC). Each package
+      # needs a trusted publisher on npmjs.com for this workflow file. Git
+      # pushes and the GitHub release use PUBLISH_TOKEN, not this job's token.
+      id-token: write
     env:
+      # Lerna falls back to this token for any package where trusted
+      # publishing fails. Remove it, and the NPM_AUTH_TOKEN secret, once a
+      # release has published through trusted publishing.
       NODE_AUTH_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
       NPM_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
       GH_TOKEN: ${{secrets.PUBLISH_TOKEN}}
@@ -50,3 +60,9 @@ jobs:
         run: pnpm exec lerna publish --yes --conventional-prerelease --dist-tag alpha
       - if: ${{ inputs.releaseType == 'graduate' }}
         run: pnpm exec lerna publish --yes --conventional-graduate
+      # For a release that pushed its commit and tag but didn't finish
+      # publishing. Publishes the versions in the package.json files that
+      # aren't on npm yet, without versioning, tagging or pushing again.
+      # Prerelease versions get the alpha tag, as in a prerelease run.
+      - if: ${{ inputs.releaseType == 'retry' }}
+        run: pnpm exec lerna publish from-package --yes --pre-dist-tag alpha
