@@ -134,7 +134,12 @@ describe.each(Browsers)('Editor in %s', browserName => {
  */
 async function collectErrors(page: Page) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(String(error)));
+  page.on('pageerror', error => {
+    // WebKit reports this browser notice as an error. It means some resize
+    // notifications wait for the next frame, which is harmless.
+    if (error.message.startsWith('ResizeObserver loop')) return;
+    errors.push(String(error));
+  });
   // Firefox doesn't report unhandled promise rejections as page errors.
   await page.exposeFunction('reportRejection', (reason: string) =>
     errors.push(reason),

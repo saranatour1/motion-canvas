@@ -24,6 +24,11 @@ describe.each(Browsers)('Rendering in %s', browserName => {
     for (const {name, content} of images) {
       expect(content).toMatchImageSnapshot({
         customSnapshotIdentifier: name,
+        // Browsers antialias edges a little differently. Allow up to 0.01% of
+        // the pixels, 10 in a 320x320 frame, to differ by more than the
+        // default per-pixel threshold.
+        failureThreshold: 0.0001,
+        failureThresholdType: 'percent',
       });
     }
   });
