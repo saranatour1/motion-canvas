@@ -61,6 +61,11 @@ jobs:
   tests:
     name: Unit tests
     runs-on: ubuntu-latest
+    # The core and 2d tests run in headless Chromium, which this image has.
+    container:
+      # Keep the tag in step with the playwright version in packages/core,
+      # packages/2d and packages/e2e.
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
@@ -78,7 +83,8 @@ jobs:
       matrix:
         browser: [chromium, firefox, webkit]
     container:
-      # Keep the tag in step with the playwright version in packages/e2e.
+      # Keep the tag in step with the playwright version in packages/core,
+      # packages/2d and packages/e2e.
       image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v7

@@ -49,8 +49,9 @@
     "@motion-canvas/internal": "0.0.0",
     "@preact/signals": "^2.11.4",
     "@saranatour1/ui": "^3.18.1",
+    "@vitest/browser-playwright": "5.1.2",
     "clsx": "^2.0.0",
-    "jsdom": "31.0.1",
+    "playwright": "1.65.2",
     "preact": "^11.3.0",
     "vite-plus": "1.9.0"
   },
