@@ -5,7 +5,11 @@ import {createServer} from 'vite';
 
 const Root = fileURLToPath(new URL('.', import.meta.url));
 
-const BrowserTypes: Record<string, BrowserType> = {chromium, firefox, webkit};
+export const BrowserTypes: Record<string, BrowserType> = {
+  chromium,
+  firefox,
+  webkit,
+};
 
 /**
  * The browsers to test in. Set `E2E_BROWSER` to one of them to test only that

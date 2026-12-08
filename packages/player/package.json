@@ -11,7 +11,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "build": "tsc && vp build"
+    "build": "tsc && vp build && vp build --mode standalone"
   },
   "repository": {
     "type": "git",
