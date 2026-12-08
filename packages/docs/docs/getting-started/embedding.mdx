@@ -1,0 +1,118 @@
+---
+sidebar_position: 18
+slug: /embedding
+---
+
+# Embedding the player
+
+The `@saranatour1/player` package defines a `<motion-canvas-player>` element
+that plays a built animation on any web page. The animations on this site use
+it.
+
+## Build the project
+
+Run the `build` script of your project:
+
+```shell
+npm run build
+```
+
+Vite writes the project to `dist/`, as `src/project-[hash].js` with a hash of
+its contents in the name, next to the images, videos and other files it uses. To
+give it a fixed name, `src/project.js`, set `entryFileNames` in
+`vite.config.ts`:
+
+```ts title="vite.config.ts"
+import motionCanvas from '@saranatour1/vite-plugin';
+import {defineConfig} from 'vite';
+
+export default defineConfig({
+  plugins: [motionCanvas()],
+  build: {
+    // Called `rollupOptions` before Vite 8.
+    rolldownOptions: {
+      output: {
+        entryFileNames: '[name].js',
+      },
+    },
+  },
+});
+```
+
+Upload the whole `dist/` folder. The project loads its files from the root of
+the site by default. If you serve it from a subfolder, set Vite's
+[`base`](https://vite.dev/config/shared-options.html#base) option to that
+folder.
+
+## Add the player to a page
+
+The player comes in two builds:
+
+- `dist/standalone.js` contains everything the player needs. Load it with a
+  `<script type="module">` tag, with no bundler or import map.
+- `dist/main.js` imports `@saranatour1/core`, and is what you get with
+  `import '@saranatour1/player'`. Use it when your site goes through a bundler,
+  so the bundler can share one copy of core with the rest of your code.
+
+On a plain HTML page, load the standalone build from a CDN such as jsDelivr:
+
+```html
+<script
+  type="module"
+  src="https://cdn.jsdelivr.net/npm/@saranatour1/player@3/dist/standalone.js"
+></script>
+
+<motion-canvas-player
+  src="/src/project.js"
+  style="aspect-ratio: 16 / 9"
+></motion-canvas-player>
+```
+
+unpkg serves the same file at
+`https://unpkg.com/@saranatour1/player@3/dist/standalone.js`. Replace `@3` with
+an exact version to keep the player from changing under you. Versions up to
+3.18.1 don't include `dist/standalone.js`.
+
+To host the player yourself, install the package and copy the file next to your
+page:
+
+```shell
+npm install @saranatour1/player
+cp node_modules/@saranatour1/player/dist/standalone.js public/
+```
+
+```html
+<script type="module" src="./standalone.js"></script>
+```
+
+The player loads the project with a dynamic `import()`, so the page has to be
+served over HTTP. Browsers don't load modules from pages opened as `file://`
+URLs; use any static file server instead. If the project is on another domain
+than the page, that server has to allow it with
+[CORS](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS) headers.
+
+The player fills the width of its container and takes its height from the size
+of the animation. Give it an `aspect-ratio` that matches your project, as above,
+so the page doesn't jump while the animation loads.
+
+## Attributes
+
+| Attribute   | Description                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src`       | URL of the built project.                                                                                                                              |
+| `auto`      | `"true"` plays the animation in a loop, without controls. `"hover"` plays it while the pointer is over the player. Leave it out to show a play button. |
+| `width`     | Width of the animation, in pixels. Defaults to the size set in the project.                                                                            |
+| `height`    | Height of the animation, in pixels. Defaults to the size set in the project.                                                                           |
+| `quality`   | Resolution scale. Defaults to the rendering resolution scale set in the project.                                                                       |
+| `variables` | [Project variables](/docs/project-variables) as a JSON string.                                                                                         |
+
+For example, to play an animation on a loop with a different color:
+
+```html
+<motion-canvas-player
+  src="/src/project.js"
+  auto="true"
+  variables='{"circleFill":"red"}'
+  style="aspect-ratio: 16 / 9"
+></motion-canvas-player>
+```
