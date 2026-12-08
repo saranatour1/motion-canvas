@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "prepare": "husky install",
+    "version": "vp fmt lerna.json",
     "core:dev": "pnpm --filter @saranatour1/core dev",
     "core:build": "pnpm --filter @saranatour1/core build",
     "core:bundle": "pnpm --filter @saranatour1/core bundle",

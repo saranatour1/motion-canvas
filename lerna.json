@@ -3,10 +3,7 @@
   "private": false,
   "version": "3.18.0",
   "npmClient": "pnpm",
-  "ignoreChanges": [
-    "**/*.test.ts",
-    "**/*.md"
-  ],
+  "ignoreChanges": ["**/*.test.ts", "**/*.md"],
   "message": "ci(release): %v [skip ci]",
   "conventionalCommits": true,
   "createRelease": "github"
