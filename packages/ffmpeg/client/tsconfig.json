@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "outDir": "../lib/client",
     "inlineSourceMap": true,
     "noImplicitAny": true,

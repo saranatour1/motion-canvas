@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "baseUrl": ".",
     "outDir": "../lib/server",
     "inlineSourceMap": true,
     "esModuleInterop": true,
