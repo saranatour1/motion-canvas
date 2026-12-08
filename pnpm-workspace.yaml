@@ -11,6 +11,9 @@ linkWorkspacePackages: true
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  # Docusaurus 3 accepts DocSearch 3 or 4. DocSearch 4 redesigned the search
+  # button and dialog, so the docs stay on 3 to look the same.
+  '@docsearch/react': 3.9.0
 
 # Install scripts that may run. ffmpeg-ffprobe-static downloads the binaries
 # the ffmpeg exporter uses, and esbuild checks its native binary. The others

@@ -221,6 +221,9 @@ async function parseTypes(options, projectName, externalProject) {
         href: reflection.url,
         label: reflection.name,
         reflectionId: reflection.id,
+        // Docusaurus 3 only puts sidebar links with a `docId` in the
+        // breadcrumbs.
+        docId: reflection.docId,
       };
       reflection.parent.sidebar ??= {};
       reflection.parent.sidebar.type = 'category';
@@ -274,6 +277,7 @@ async function parseTypes(options, projectName, externalProject) {
     type: 'link',
     href: project.url,
     label: project.name,
+    docId: project.docId,
   };
   project.traverse(traverse);
 

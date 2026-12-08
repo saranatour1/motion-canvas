@@ -36,6 +36,19 @@ const config = {
       colorMode: {
         defaultMode: 'dark',
       },
+      mermaid: {
+        options: {
+          // Mermaid 12, which Docusaurus 3 uses, defaults to a new "neo" look.
+          // The classic one is closer to Mermaid 9, which Docusaurus 2 used.
+          look: 'classic',
+        },
+      },
+      blog: {
+        sidebar: {
+          // Docusaurus 3.5 started grouping recent posts by year.
+          groupByYear: false,
+        },
+      },
       navbar: {
         title: 'Motion Canvas',
         logo: {

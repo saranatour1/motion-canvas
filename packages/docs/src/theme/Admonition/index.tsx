@@ -32,7 +32,8 @@ export default function AdmonitionWrapper({title, type, ...props}) {
     <>
       <Admonition
         icon={<Icon className={styles.icon} />}
-        title={title}
+        // An explicit `title={undefined}` would hide the default title.
+        {...(title !== undefined && {title})}
         type={type}
         {...props}
       />
