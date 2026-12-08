@@ -7,17 +7,17 @@ import {
   expect,
   test,
 } from 'vite-plus/test';
-import {App, start} from './app';
+import {App, Browsers, start} from './app';
 
 // The editor footer checks this URL for a newer Motion Canvas release.
 const LatestVersionUrl = 'https://registry.npmjs.org/@saranatour1/core/latest';
 
-describe('Editor', () => {
+describe.each(Browsers)('Editor in %s', browserName => {
   let app: App;
   let errors: string[];
 
   beforeAll(async () => {
-    app = await start();
+    app = await start(browserName);
     errors = await collectErrors(app.page);
   });
 

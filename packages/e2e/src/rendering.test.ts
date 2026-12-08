@@ -1,15 +1,15 @@
 import * as fs from 'fs';
 import {toMatchImageSnapshot} from 'jest-image-snapshot';
 import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
-import {App, start} from './app';
+import {App, Browsers, start} from './app';
 
 expect.extend({toMatchImageSnapshot});
 
-describe('Rendering', () => {
+describe.each(Browsers)('Rendering in %s', browserName => {
   let app: App;
 
   beforeAll(async () => {
-    app = await start();
+    app = await start(browserName);
   });
 
   afterAll(async () => {
