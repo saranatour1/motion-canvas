@@ -30,6 +30,7 @@
     "@saranatour1/vite-plugin": "^3.18.0"
   },
   "dependencies": {
+    "kleur": "3.0.3",
     "minimist": "^1.2.8",
     "prompts": "^2.4.2"
   }

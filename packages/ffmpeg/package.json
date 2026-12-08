@@ -25,8 +25,12 @@
   "files": [
     "lib"
   ],
+  "peerDependencies": {
+    "vite": "4.x || 5.x || 6.x || 7.x || 8.x"
+  },
   "devDependencies": {
-    "@types/fluent-ffmpeg": "^2.1.21"
+    "@types/fluent-ffmpeg": "^2.1.21",
+    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
   },
   "dependencies": {
     "@saranatour1/core": "^3.18.1",
