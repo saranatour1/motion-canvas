@@ -13,7 +13,7 @@
   },
   "files": [
     "index.js",
-    "template-*"
+    "template-*/**"
   ],
   "repository": {
     "type": "git",
