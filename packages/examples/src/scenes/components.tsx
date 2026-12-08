@@ -1,6 +1,6 @@
 import {makeScene2D} from '@saranatour1/2d';
 import {createRef, waitFor} from '@saranatour1/core';
-import {Switch} from '@motion-canvas/examples/src/components/Switch';
+import {Switch} from '../components/Switch';
 // see this import for the component ^
 
 // usage of the component:

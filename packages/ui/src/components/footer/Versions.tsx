@@ -1,6 +1,5 @@
 import clsx from 'clsx';
-import {useEffect} from 'preact/hooks';
-import {useState} from 'react';
+import {useEffect, useState} from 'preact/hooks';
 import {useApplication} from '../../contexts';
 import {compareVersions} from '../../utils';
 import styles from './Versions.module.scss';

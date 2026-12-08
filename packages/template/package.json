@@ -15,7 +15,11 @@
     "@saranatour1/2d": "*"
   },
   "devDependencies": {
+    "@motion-canvas/internal": "0.0.0",
+    "@preact/preset-vite": "2.10.6",
+    "@saranatour1/ffmpeg": "*",
     "@saranatour1/ui": "*",
-    "@saranatour1/vite-plugin": "*"
+    "@saranatour1/vite-plugin": "*",
+    "sass": "1.108.2"
   }
 }

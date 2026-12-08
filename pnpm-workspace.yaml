@@ -1,16 +1,16 @@
 packages:
   - packages/*
 
-# Lay out node_modules flat, like npm. Several packages still import
-# dependencies they don't declare, which only resolve when hoisted.
-nodeLinker: hoisted
-
 # Link workspace packages by version range, as npm workspaces did, so the
 # manifests (and what Lerna publishes) stay the same.
 linkWorkspacePackages: true
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  # Vite's optional yaml peer otherwise resolves to a different version in
+  # packages that don't install Vite+, which installs a second copy of Vite
+  # whose types don't match the first.
+  '@voidzero-dev/vite-plus-core>yaml': 2.5.0
 
 # Install scripts that may run. ffmpeg-ffprobe-static downloads the binaries
 # the ffmpeg exporter uses, and esbuild checks its native binary. The others

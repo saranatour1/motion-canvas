@@ -183,6 +183,7 @@ settings:
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  '@voidzero-dev/vite-plus-core>yaml': 2.5.0
 
 importers:
 
@@ -248,6 +249,9 @@ importers:
       '@mathjax/src':
         specifier: 4.1.3
         version: 4.1.3
+      '@preact/signals':
+        specifier: ^2.11.4
+        version: 2.11.4(preact@11.3.0)
       '@saranatour1/core':
         specifier: ^3.18.1
         version: link:../core
@@ -260,13 +264,13 @@ importers:
       parse-svg-path:
         specifier: ^0.1.2
         version: 0.1.2
+      preact:
+        specifier: ^11.3.0
+        version: 11.3.0
     devDependencies:
       '@motion-canvas/internal':
         specifier: 0.0.0
         version: link:../internal
-      '@preact/signals':
-        specifier: ^2.11.4
-        version: 2.11.4(preact@11.3.0)
       '@saranatour1/ui':
         specifier: ^3.18.1
         version: link:../ui
@@ -276,9 +280,9 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
-      preact:
-        specifier: ^11.3.0
-        version: 11.3.0
+      sass:
+        specifier: 1.108.2
+        version: 1.108.2
       vite-plus:
         specifier: 1.9.0
         version: 1.9.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(jsdom@31.0.1)(playwright@1.65.2)(sass@1.108.2)(terser@5.24.0)(yaml@2.5.0)
@@ -295,12 +299,18 @@ importers:
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.4.0
+        version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(yaml@2.5.0)'
       vite-plus:
         specifier: 1.9.0
         version: 1.9.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(jsdom@31.0.1)(playwright@1.65.2)(sass@1.108.2)(terser@5.24.0)(yaml@2.5.0)
 
   packages/create:
     dependencies:
+      kleur:
+        specifier: 3.0.3
+        version: 3.0.3
       minimist:
         specifier: ^1.2.8
         version: 1.2.8
@@ -329,21 +339,57 @@ importers:
       '@babel/standalone':
         specifier: ^7.21.3
         version: 7.21.3
+      '@codemirror/commands':
+        specifier: 6.2.2
+        version: 6.2.2
       '@codemirror/lang-javascript':
         specifier: ^6.1.4
         version: 6.1.4
+      '@codemirror/language':
+        specifier: 6.13.1
+        version: 6.13.1
+      '@codemirror/state':
+        specifier: 6.4.0
+        version: 6.4.0
+      '@codemirror/view':
+        specifier: 6.23.1
+        version: 6.23.1
       '@docusaurus/core':
         specifier: ^2.4.0
         version: 2.4.3(@docusaurus/types@2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2))(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/plugin-content-blog':
+        specifier: 2.4.3
+        version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/plugin-content-docs':
+        specifier: 2.4.3
+        version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/plugin-content-pages':
+        specifier: 2.4.3
+        version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/plugin-debug':
+        specifier: 2.4.3
+        version: 2.4.3(@types/react@18.0.15)(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/plugin-sitemap':
+        specifier: 2.4.3
+        version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
       '@docusaurus/preset-classic':
         specifier: ^2.4.0
         version: 2.4.3(@algolia/client-search@4.17.0)(@types/react@18.0.15)(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/theme-classic':
+        specifier: 2.4.3
+        version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@docusaurus/theme-common':
+        specifier: 2.4.3
+        version: 2.4.3(@docusaurus/types@2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2))(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
       '@docusaurus/theme-mermaid':
         specifier: ^2.4.0
         version: 2.4.3(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
       '@docusaurus/theme-search-algolia':
         specifier: ^2.4.0
         version: 2.4.3(@algolia/client-search@4.17.0)(@docusaurus/types@2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2))(@types/react@18.0.15)(csso@4.2.0)(debug@4.4.3(supports-color@8.1.1))(esbuild@0.28.2)(eslint@8.54.0(supports-color@8.1.1))(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(typescript@4.9.5)(uglify-js@3.19.2)
+      '@lezer/highlight':
+        specifier: 1.2.5
+        version: 1.2.5
       '@lezer/javascript':
         specifier: ^1.4.13
         version: 1.4.13
@@ -378,9 +424,21 @@ importers:
         specifier: ^17.0.2
         version: 17.0.2(react@17.0.2)
     devDependencies:
+      '@docusaurus/mdx-loader':
+        specifier: 2.4.3
+        version: 2.4.3(@docusaurus/types@2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2))(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(supports-color@8.1.1)(uglify-js@3.19.2)
       '@docusaurus/module-type-aliases':
         specifier: ^2.4.0
         version: 2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2)
+      '@docusaurus/types':
+        specifier: 2.4.3
+        version: 2.4.3(esbuild@0.28.2)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)(uglify-js@3.19.2)
+      '@saranatour1/2d':
+        specifier: '*'
+        version: link:../2d
+      '@saranatour1/core':
+        specifier: '*'
+        version: link:../core
       '@tsconfig/docusaurus':
         specifier: ^1.0.5
         version: 1.0.6
@@ -421,6 +479,9 @@ importers:
 
   packages/examples:
     dependencies:
+      '@lezer/javascript':
+        specifier: 1.4.13
+        version: 1.4.13
       '@saranatour1/2d':
         specifier: '*'
         version: link:../2d
@@ -453,6 +514,9 @@ importers:
       '@types/fluent-ffmpeg':
         specifier: ^2.1.21
         version: 2.1.24
+      vite:
+        specifier: npm:@voidzero-dev/vite-plus-core@8.4.0
+        version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(yaml@2.5.0)'
 
   packages/internal:
     devDependencies:
@@ -464,13 +528,14 @@ importers:
         version: 10.0.0
 
   packages/player:
+    dependencies:
+      '@saranatour1/core':
+        specifier: ^3.18.1
+        version: link:../core
     devDependencies:
       '@motion-canvas/internal':
         specifier: 0.0.0
         version: link:../internal
-      '@saranatour1/core':
-        specifier: ^3.18.1
-        version: link:../core
       sass:
         specifier: ^1.58.0
         version: 1.108.2
@@ -487,12 +552,24 @@ importers:
         specifier: '*'
         version: link:../core
     devDependencies:
+      '@motion-canvas/internal':
+        specifier: 0.0.0
+        version: link:../internal
+      '@preact/preset-vite':
+        specifier: 2.10.6
+        version: 2.10.6(@babel/core@7.23.3(supports-color@8.1.1))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(yaml@2.5.0))(preact@11.3.0)(supports-color@8.1.1)
+      '@saranatour1/ffmpeg':
+        specifier: '*'
+        version: link:../ffmpeg
       '@saranatour1/ui':
         specifier: '*'
         version: link:../ui
       '@saranatour1/vite-plugin':
         specifier: '*'
         version: link:../vite-plugin
+      sass:
+        specifier: 1.108.2
+        version: 1.108.2
 
   packages/ui:
     dependencies:
@@ -505,6 +582,9 @@ importers:
       preact:
         specifier: ^11.3.0
         version: 11.3.0
+      source-map-js:
+        specifier: ^1.0.2
+        version: 1.3.0
     devDependencies:
       '@motion-canvas/internal':
         specifier: 0.0.0
@@ -512,6 +592,9 @@ importers:
       '@preact/preset-vite':
         specifier: 2.10.6
         version: 2.10.6(@babel/core@7.23.3(supports-color@8.1.1))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(yaml@2.5.0))(preact@11.3.0)(supports-color@8.1.1)
+      chroma-js:
+        specifier: 3.3.0
+        version: 3.3.0
       clsx:
         specifier: ^2.0.0
         version: 2.1.0
@@ -521,9 +604,6 @@ importers:
       sass:
         specifier: ^1.69.5
         version: 1.108.2
-      source-map-js:
-        specifier: ^1.0.2
-        version: 1.3.0
       vite-plugin-dts:
         specifier: ^4.0.3
         version: 4.0.3(@types/node@22.19.21)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.0(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@1.21.6)(sass@1.108.2)(terser@5.24.0)(tsrs@7.1.0-beta.tsrs7)(yaml@2.5.0))(supports-color@8.1.1)(typescript@5.4.2)
@@ -543,6 +623,9 @@ importers:
         specifier: ^0.8.0
         version: 0.8.0
     devDependencies:
+      '@motion-canvas/internal':
+        specifier: 0.0.0
+        version: link:../internal
       '@types/follow-redirects':
         specifier: ^1.14.4
         version: 1.14.4
@@ -3285,7 +3368,7 @@ packages:
       unplugin-unused: '>=0.5.0'
       unrun: '*'
       vue-tsc: ~3.2.0 || ~3.3.0
-      yaml: ^2.4.2
+      yaml: 2.5.0
     peerDependenciesMeta:
       '@arethetypeswrong/core':
         optional: true
@@ -9070,7 +9153,7 @@ snapshots:
   '@babel/plugin-proposal-object-rest-spread@7.12.1(@babel/core@7.12.9(supports-color@8.1.1))':
     dependencies:
       '@babel/core': 7.12.9(supports-color@8.1.1)
-      '@babel/helper-plugin-utils': 7.29.17
+      '@babel/helper-plugin-utils': 7.10.4
       '@babel/plugin-syntax-object-rest-spread': 7.8.3(@babel/core@7.12.9(supports-color@8.1.1))
       '@babel/plugin-transform-parameters': 7.23.3(@babel/core@7.12.9(supports-color@8.1.1))
 
@@ -10040,7 +10123,7 @@ snapshots:
       react-dom: 17.0.2(react@17.0.2)
       remark-emoji: 2.2.0
       stringify-object: 3.3.0
-      tslib: 2.4.0
+      tslib: 2.9.1
       unified: 9.2.2
       unist-util-visit: 2.0.3
       url-loader: 4.1.1(file-loader@6.2.0(webpack@5.89.0(esbuild@0.28.2)(uglify-js@3.19.2)))(webpack@5.89.0(esbuild@0.28.2)(uglify-js@3.19.2))
@@ -10087,7 +10170,7 @@ snapshots:
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
       reading-time: 1.5.0
-      tslib: 2.4.0
+      tslib: 2.9.1
       unist-util-visit: 2.0.3
       utility-types: 3.10.0
       webpack: 5.89.0(esbuild@0.28.2)(uglify-js@3.19.2)
@@ -10123,7 +10206,7 @@ snapshots:
       lodash: 4.17.21
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
-      tslib: 2.4.0
+      tslib: 2.9.1
       utility-types: 3.10.0
       webpack: 5.89.0(esbuild@0.28.2)(uglify-js@3.19.2)
     transitivePeerDependencies:
@@ -10151,7 +10234,7 @@ snapshots:
       fs-extra: 10.1.0
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
-      tslib: 2.4.0
+      tslib: 2.9.1
       webpack: 5.89.0(esbuild@0.28.2)(uglify-js@3.19.2)
     transitivePeerDependencies:
       - '@parcel/css'
@@ -10177,7 +10260,7 @@ snapshots:
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
       react-json-view: 1.21.3(@types/react@18.0.15)(react-dom@17.0.2(react@17.0.2))(react@17.0.2)
-      tslib: 2.4.0
+      tslib: 2.9.1
     transitivePeerDependencies:
       - '@parcel/css'
       - '@swc/core'
@@ -10276,7 +10359,7 @@ snapshots:
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
       sitemap: 7.1.1
-      tslib: 2.4.0
+      tslib: 2.9.1
     transitivePeerDependencies:
       - '@parcel/css'
       - '@swc/core'
@@ -10360,7 +10443,7 @@ snapshots:
       react-dom: 17.0.2(react@17.0.2)
       react-router-dom: 5.3.3(react@17.0.2)
       rtlcss: 3.5.0
-      tslib: 2.4.0
+      tslib: 2.9.1
       utility-types: 3.10.0
     transitivePeerDependencies:
       - '@parcel/css'
@@ -10394,7 +10477,7 @@ snapshots:
       prism-react-renderer: 1.3.5(react@17.0.2)
       react: 17.0.2
       react-dom: 17.0.2(react@17.0.2)
-      tslib: 2.4.0
+      tslib: 2.9.1
       use-sync-external-store: 1.2.0(react@17.0.2)
       utility-types: 3.10.0
     transitivePeerDependencies:
@@ -11841,7 +11924,7 @@ snapshots:
 
   '@types/sax@1.2.7':
     dependencies:
-      '@types/node': 22.19.21
+      '@types/node': 17.0.45
 
   '@types/scheduler@0.16.2': {}
 
