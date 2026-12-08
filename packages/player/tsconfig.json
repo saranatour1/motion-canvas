@@ -1,5 +1,8 @@
 {
   "compilerOptions": {
+    // TypeScript 7 turns strict on by default. This package was never written
+    // for it.
+    "strict": false,
     "noImplicitAny": true,
     "module": "esnext",
     "target": "esnext",

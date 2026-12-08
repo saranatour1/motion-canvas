@@ -1,5 +1,10 @@
 {
   "compilerOptions": {
+    // TypeScript 7 no longer works these two out by itself. Without rootDir,
+    // the reference path to chroma-js.d.ts in the built declarations is wrong.
+    // Node's types also give arrays `at()`, which es2020 doesn't have.
+    "rootDir": "src",
+    "types": ["node"],
     "outDir": "lib",
     "inlineSourceMap": true,
     "noImplicitAny": true,

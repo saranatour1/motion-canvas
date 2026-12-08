@@ -1,7 +1,9 @@
 {
   "extends": "@saranatour1/2d/tsconfig.project.json",
   "compilerOptions": {
-    "moduleResolution": "bundler"
+    "moduleResolution": "bundler",
+    // The logging scene uses console.profile, which only Node's types declare.
+    "types": ["node"]
   },
   "include": ["src"]
 }
