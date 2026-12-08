@@ -1,10 +1,5 @@
-import {beforeEach, describe, expect, it, vi} from 'vite-plus/test';
+import {beforeEach, describe, expect, it} from 'vite-plus/test';
 import {isProxyEnabled, viaProxy} from './proxyUtils.js';
-const WindowMock = {
-  location: {
-    toString: () => 'https://mockhostname:1234',
-  },
-};
 
 function proxy(str: string) {
   return '/cors-proxy/' + encodeURIComponent(str);
@@ -45,7 +40,6 @@ describe('proxyUtils', () => {
       beforeEach(() => {
         import.meta.env.VITE_MC_PROXY_ENABLED = 'true';
         import.meta.env.VITE_MC_PROXY_ALLOW_LIST = undefined;
-        vi.stubGlobal('window', WindowMock);
       });
       const input = 'https://via.placeholder.com/300.png/09f/fff';
       const proxiedInput = proxy(input);
@@ -77,7 +71,8 @@ describe('proxyUtils', () => {
 
       it('should not proxy if the host is the same as the server', () => {
         import.meta.env['VITE_MC_PROXY_ALLOW_LIST'] = JSON.stringify([]);
-        const input = WindowMock.location.toString() + '/some/example.png';
+        // The tests run in a real page, so this is the test server's origin.
+        const input = window.location.origin + '/some/example.png';
         expect(viaProxy(input)).toStrictEqual(input);
       });
     });
@@ -86,7 +81,6 @@ describe('proxyUtils', () => {
       beforeEach(() => {
         import.meta.env.VITE_MC_PROXY_ENABLED = 'true';
         import.meta.env.VITE_MC_PROXY_ALLOW_LIST = JSON.stringify([]);
-        vi.stubGlobal('window', WindowMock);
       });
 
       it('should proxy if the request protocol is http and https', () => {

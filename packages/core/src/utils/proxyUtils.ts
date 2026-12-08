@@ -104,8 +104,11 @@ let AllowListCache: string[] | undefined = undefined;
  * from the Plugin Config
  */
 function getAllowList() {
-  // Condition should get optimized away for Prod
-  if (import.meta.env.VITEST !== 'true') {
+  // Condition should get optimized away for Prod.
+  // Tests change the allow list between cases, so they skip the cache. Vitest
+  // runs them in test mode. VITEST is not set in its browser mode, so it can't
+  // be used for this.
+  if (import.meta.env.MODE !== 'test') {
     if (AllowListCache) {
       return [...AllowListCache];
     }

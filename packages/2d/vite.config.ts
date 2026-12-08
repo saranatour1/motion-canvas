@@ -1,6 +1,7 @@
 import markdownLiterals from '@motion-canvas/internal/vite/markdown-literals';
 import {fileURLToPath} from 'url';
 import {defineConfig} from 'vite-plus';
+import {playwright} from 'vite-plus/test/browser-playwright';
 
 export default defineConfig({
   plugins: [markdownLiterals()],
@@ -16,7 +17,14 @@ export default defineConfig({
   },
   test: {
     include: ['./src/lib/**/*.test.*'],
-    environment: 'jsdom',
+    // Run in headless Chromium, so the tests get the real DOM, canvas and
+    // WebGL APIs.
+    browser: {
+      enabled: true,
+      provider: playwright(),
+      headless: true,
+      instances: [{browser: 'chromium'}],
+    },
   },
   pack: [
     {
