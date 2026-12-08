@@ -7,10 +7,15 @@ linkWorkspacePackages: true
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
-  # Vite's optional yaml peer otherwise resolves to a different version in
-  # packages that don't install Vite+, which installs a second copy of Vite
-  # whose types don't match the first.
+  # Vite's optional yaml and terser peers otherwise resolve to different
+  # versions in packages that don't install Vite+ (Docusaurus brings a newer
+  # terser), which installs a second copy of Vite whose types don't match the
+  # first.
+  '@voidzero-dev/vite-plus-core>terser': 5.24.0
   '@voidzero-dev/vite-plus-core>yaml': 2.5.0
+  # Docusaurus 3 accepts DocSearch 3 or 4. DocSearch 4 redesigned the search
+  # button and dialog, so the docs stay on 3 to look the same.
+  '@docsearch/react': 3.9.0
 
 # Install scripts that may run. ffmpeg-ffprobe-static downloads the binaries
 # the ffmpeg exporter uses, and esbuild checks its native binary. The others

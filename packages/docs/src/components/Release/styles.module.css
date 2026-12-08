@@ -26,3 +26,12 @@
   margin-bottom: 1rem;
   list-style: none;
 }
+
+/*
+ * MDX 3 wraps text on its own line inside JSX in paragraphs. Keep the text of
+ * an issue on one line with its links, as it was with MDX 1.
+ */
+.element > p {
+  display: inline;
+  margin: 0;
+}

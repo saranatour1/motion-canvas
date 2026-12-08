@@ -1,4 +1,6 @@
+import buttonStyles from '@docusaurus/theme-classic/lib/theme/CodeBlock/Buttons/styles.module.css';
 import styles from '@docusaurus/theme-classic/lib/theme/CodeBlock/Content/styles.module.css';
+import layoutStyles from '@docusaurus/theme-classic/lib/theme/CodeBlock/Layout/styles.module.css';
 import {useCodeWordWrap} from '@docusaurus/theme-common/internal';
 import IconExternalLink from '@site/src/Icon/ExternalLink';
 import customStyles from '@site/src/components/Api/Code/styles.module.css';
@@ -23,7 +25,7 @@ export default function CodeBlock({
   return (
     <div
       className={clsx(
-        styles.codeBlockContent,
+        layoutStyles.codeBlockContent,
         customStyles.codeBlock,
         highlight && customStyles.highlight,
         onClick && customStyles.pointer,
@@ -45,7 +47,7 @@ export default function CodeBlock({
         </code>
       </pre>
       {link && (
-        <div className={styles.buttonGroup}>
+        <div className={buttonStyles.buttonGroup}>
           <button
             title="Go to source"
             className="clean-btn"

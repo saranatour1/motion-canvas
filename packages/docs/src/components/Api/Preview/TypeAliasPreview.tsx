@@ -3,6 +3,7 @@ import React from 'react';
 import Token from '@site/src/components/Api/Code/Token';
 import TokenList, {ListType} from '@site/src/components/Api/Code/TokenList';
 import FlagsPreview from '@site/src/components/Api/Preview/FlagsPreview';
+import TypeLiteralPreview from '@site/src/components/Api/Preview/TypeLiteralPreview';
 import TypeParameterPreview from '@site/src/components/Api/Preview/TypeParameterPreview';
 import Type from '@site/src/components/Api/Type';
 import {useApiFinder} from '@site/src/contexts/api';
@@ -27,7 +28,13 @@ export default function TypeAliasPreview({
         </TokenList>
       )}
       {' = '}
-      <Type type={reflection.type} />
+      {reflection.type ? (
+        <Type type={reflection.type} />
+      ) : (
+        // TypeDoc 0.26+ moves the members of an object type alias onto the
+        // alias itself, so there's no `type` to render.
+        <TypeLiteralPreview reflection={reflection} />
+      )}
     </>
   );
 }
