@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.18.0](https://github.com/saranatour1/motion-canvas/compare/v3.17.2...v3.18.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **create:** publish the project templates with the package ([#51](https://github.com/saranatour1/motion-canvas/issues/51)) ([186deea](https://github.com/saranatour1/motion-canvas/commit/186deeaf966717370abc764ce99a7a1765f51975)), closes [#32](https://github.com/saranatour1/motion-canvas/issues/32)
+* **create:** start new projects on Vite 8 ([#40](https://github.com/saranatour1/motion-canvas/issues/40)) ([63db8c7](https://github.com/saranatour1/motion-canvas/commit/63db8c7df35572c80d3d2fa0853526b1d4e95c0a)), closes [#11](https://github.com/saranatour1/motion-canvas/issues/11)
+
+
+
+
+
 ## [3.17.2](https://github.com/motion-canvas/motion-canvas/compare/v3.17.1...v3.17.2) (2024-12-14)
 
 **Note:** Version bump only for package @motion-canvas/create

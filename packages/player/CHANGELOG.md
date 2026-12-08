@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.18.0](https://github.com/saranatour1/motion-canvas/compare/v3.17.2...v3.18.0) (2026-12-08)
+
+
+### Features
+
+* **vite-plugin:** use Vite 8 options when Vite runs on Rolldown ([#30](https://github.com/saranatour1/motion-canvas/issues/30)) ([c9d3a64](https://github.com/saranatour1/motion-canvas/commit/c9d3a649b88edefb04a4427f25218a22fec44c2f)), closes [#5](https://github.com/saranatour1/motion-canvas/issues/5)
+
+
+
+
+
 ## [3.17.2](https://github.com/motion-canvas/motion-canvas/compare/v3.17.1...v3.17.2) (2024-12-14)
 
 **Note:** Version bump only for package @motion-canvas/player

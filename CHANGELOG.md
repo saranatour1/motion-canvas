@@ -3,6 +3,44 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.18.0](https://github.com/saranatour1/motion-canvas/compare/v3.17.2...v3.18.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **core:** always show both scenes when seeking mid-transition ([#1128](https://github.com/saranatour1/motion-canvas/issues/1128)) ([13c9de8](https://github.com/saranatour1/motion-canvas/commit/13c9de85280cc1b893a178b9d6eecd8d639fd7bb))
+* **core:** fix AudioManager.isInRange logic ([#1156](https://github.com/saranatour1/motion-canvas/issues/1156)) ([8601578](https://github.com/saranatour1/motion-canvas/commit/8601578283729c3df6006b34121571a9b2ddcf5a))
+* **core:** use export default in core's project types ([#41](https://github.com/saranatour1/motion-canvas/issues/41)) ([45306bb](https://github.com/saranatour1/motion-canvas/commit/45306bbf0fd2275fe16283e54b9144a2f6f8fb47)), closes [#38](https://github.com/saranatour1/motion-canvas/issues/38)
+* **create:** publish the project templates with the package ([#51](https://github.com/saranatour1/motion-canvas/issues/51)) ([186deea](https://github.com/saranatour1/motion-canvas/commit/186deeaf966717370abc764ce99a7a1765f51975)), closes [#32](https://github.com/saranatour1/motion-canvas/issues/32)
+* **create:** start new projects on Vite 8 ([#40](https://github.com/saranatour1/motion-canvas/issues/40)) ([63db8c7](https://github.com/saranatour1/motion-canvas/commit/63db8c7df35572c80d3d2fa0853526b1d4e95c0a)), closes [#11](https://github.com/saranatour1/motion-canvas/issues/11)
+* fix audio offset field ([#1160](https://github.com/saranatour1/motion-canvas/issues/1160)) ([16ebb07](https://github.com/saranatour1/motion-canvas/commit/16ebb07f949bab04b4174445cba72b869fbeb538))
+* fix text wrap ([#1163](https://github.com/saranatour1/motion-canvas/issues/1163)) ([29f678e](https://github.com/saranatour1/motion-canvas/commit/29f678ec38c414be62dd8de1f81ba04ff69abd15))
+* **ui:** bundle the code theme instead of loading it from unpkg ([#34](https://github.com/saranatour1/motion-canvas/issues/34)) ([f48c04a](https://github.com/saranatour1/motion-canvas/commit/f48c04a4909dca5862619c9410fe2d61562c0f79)), closes [#7](https://github.com/saranatour1/motion-canvas/issues/7)
+* **ui:** handle failed update checks in the editor footer ([#33](https://github.com/saranatour1/motion-canvas/issues/33)) ([afc0eb2](https://github.com/saranatour1/motion-canvas/commit/afc0eb2bf066b053ba51917b962bedddd2f54cb2)), closes [#6](https://github.com/saranatour1/motion-canvas/issues/6)
+* **ui:** handle multiple shortcut registrations ([#1165](https://github.com/saranatour1/motion-canvas/issues/1165)) ([7bed8cc](https://github.com/saranatour1/motion-canvas/commit/7bed8ccbad001cbc9034cb2781c71e7a2a3cae4b))
+* **ui:** survive corrupt, full or blocked localStorage ([#35](https://github.com/saranatour1/motion-canvas/issues/35)) ([70f2d8f](https://github.com/saranatour1/motion-canvas/commit/70f2d8f08593c4524c5908ea6bc061d3e6f3936d)), closes [#8](https://github.com/saranatour1/motion-canvas/issues/8)
+
+
+### Features
+
+* **2d:** modifies  to match exact strings when passed a plain string ([#1153](https://github.com/saranatour1/motion-canvas/issues/1153)) ([2eb64a4](https://github.com/saranatour1/motion-canvas/commit/2eb64a4ac36a34c0f80757e9964895640bc75ae1))
+* **core:** add BBox.translate ([#1164](https://github.com/saranatour1/motion-canvas/issues/1164)) ([194e981](https://github.com/saranatour1/motion-canvas/commit/194e9814967a8bb2779a1bf8668c03b035f02cb1))
+* make core and 2d importable as plain ES modules ([#38](https://github.com/saranatour1/motion-canvas/issues/38)) ([d4c35e8](https://github.com/saranatour1/motion-canvas/commit/d4c35e87f75b6d74afdd6f54109d3e1cd06a23ad)), closes [#12](https://github.com/saranatour1/motion-canvas/issues/12)
+* programmable sounds ([#1082](https://github.com/saranatour1/motion-canvas/issues/1082)) ([a40d50b](https://github.com/saranatour1/motion-canvas/commit/a40d50b87f5a2940e81d2fd0af4acb6d19202260))
+* ship the vite-plugin and ffmpeg server as ES modules ([#37](https://github.com/saranatour1/motion-canvas/issues/37)) ([1e8d4f1](https://github.com/saranatour1/motion-canvas/commit/1e8d4f17962dc0f74e10dba8abe55eb85df5787f)), closes [#10](https://github.com/saranatour1/motion-canvas/issues/10)
+* sound waveforms ([#1158](https://github.com/saranatour1/motion-canvas/issues/1158)) ([158125a](https://github.com/saranatour1/motion-canvas/commit/158125afa5642e342cd8c16173a698f13fe24651))
+* **ui:** bring back audio offset editing ([#1166](https://github.com/saranatour1/motion-canvas/issues/1166)) ([00639cd](https://github.com/saranatour1/motion-canvas/commit/00639cd4cca76d60275d48fa15211d1e17e78228))
+* **vite-plugin:** use Vite 8 options when Vite runs on Rolldown ([#30](https://github.com/saranatour1/motion-canvas/issues/30)) ([c9d3a64](https://github.com/saranatour1/motion-canvas/commit/c9d3a649b88edefb04a4427f25218a22fec44c2f)), closes [#5](https://github.com/saranatour1/motion-canvas/issues/5)
+
+
+### Performance Improvements
+
+* **vite-plugin:** keep MathJax's default font out of projects ([#48](https://github.com/saranatour1/motion-canvas/issues/48)) ([1f7727f](https://github.com/saranatour1/motion-canvas/commit/1f7727ff9d6f688fb8b1ffe1788c0db6752f7151))
+
+
+
+
+
 ## [3.17.2](https://github.com/motion-canvas/motion-canvas/compare/v3.17.1...v3.17.2) (2024-12-14)
 
 

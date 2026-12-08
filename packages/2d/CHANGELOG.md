@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [3.18.0](https://github.com/saranatour1/motion-canvas/compare/v3.17.2...v3.18.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* fix text wrap ([#1163](https://github.com/saranatour1/motion-canvas/issues/1163)) ([29f678e](https://github.com/saranatour1/motion-canvas/commit/29f678ec38c414be62dd8de1f81ba04ff69abd15))
+
+
+### Features
+
+* **2d:** modifies  to match exact strings when passed a plain string ([#1153](https://github.com/saranatour1/motion-canvas/issues/1153)) ([2eb64a4](https://github.com/saranatour1/motion-canvas/commit/2eb64a4ac36a34c0f80757e9964895640bc75ae1))
+* make core and 2d importable as plain ES modules ([#38](https://github.com/saranatour1/motion-canvas/issues/38)) ([d4c35e8](https://github.com/saranatour1/motion-canvas/commit/d4c35e87f75b6d74afdd6f54109d3e1cd06a23ad)), closes [#12](https://github.com/saranatour1/motion-canvas/issues/12)
+
+
+
+
+
 ## [3.17.2](https://github.com/motion-canvas/motion-canvas/compare/v3.17.1...v3.17.2) (2024-12-14)
 
 **Note:** Version bump only for package @motion-canvas/2d

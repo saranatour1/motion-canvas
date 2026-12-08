@@ -246,7 +246,7 @@ importers:
         specifier: 4.1.3
         version: 4.1.3
       '@saranatour1/core':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../core
       code-fns:
         specifier: ^0.8.2
@@ -265,7 +265,7 @@ importers:
         specifier: ^2.11.4
         version: 2.11.4(preact@11.3.0)
       '@saranatour1/ui':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../ui
       clsx:
         specifier: ^2.0.0
@@ -306,19 +306,19 @@ importers:
         version: 2.4.2
     devDependencies:
       '@saranatour1/2d':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../2d
       '@saranatour1/core':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../core
       '@saranatour1/ffmpeg':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../ffmpeg
       '@saranatour1/ui':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../ui
       '@saranatour1/vite-plugin':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../vite-plugin
 
   packages/docs:
@@ -435,10 +435,10 @@ importers:
   packages/ffmpeg:
     dependencies:
       '@saranatour1/core':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../core
       '@saranatour1/vite-plugin':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../vite-plugin
       ffmpeg-ffprobe-static:
         specifier: ^6.1.1-rc.5
@@ -466,7 +466,7 @@ importers:
         specifier: 0.0.0
         version: link:../internal
       '@saranatour1/core':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../core
       sass:
         specifier: ^1.58.0
@@ -497,7 +497,7 @@ importers:
         specifier: ^2.11.4
         version: 2.11.4(preact@11.3.0)
       '@saranatour1/core':
-        specifier: ^3.17.2
+        specifier: ^3.18.0
         version: link:../core
       preact:
         specifier: ^11.3.0
