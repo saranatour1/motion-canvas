@@ -55,8 +55,6 @@ export default function CodePreview({
         break;
       case ReflectionKind.SetSignature:
         break;
-      case ReflectionKind.ObjectLiteral:
-        break;
       case ReflectionKind.TypeAlias:
         return TypeAliasPreview;
       case ReflectionKind.Reference:
@@ -64,7 +62,7 @@ export default function CodePreview({
     }
 
     throw new Error(
-      `Missing component for reflection: ${reflection.kindString}`,
+      `Missing component for reflection: ${ReflectionKind[reflection.kind]}`,
     );
   }, [reflection.id]);
 

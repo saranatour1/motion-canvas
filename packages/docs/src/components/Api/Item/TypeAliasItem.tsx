@@ -39,22 +39,24 @@ export default function TypeAliasItem({
           <Signatures signatures={reflection.signatures} />
         </>
       )}
-      {reflection.groups?.map(group => (
-        <React.Fragment key={group.title}>
-          <h2>{group.title}</h2>
-          {group.children
-            .map(child => lookup[child])
-            .filter(
-              child =>
-                child &&
-                (child.flags.isPublic ||
-                  (!child.flags.isProtected && !child.flags.isPrivate)),
-            )
-            .map(child => (
-              <Item key={child.id} reflection={child} />
-            ))}
-        </React.Fragment>
-      ))}
+      {/* Members of an object type alias are listed in its preview. */}
+      {reflection.type &&
+        reflection.groups?.map(group => (
+          <React.Fragment key={group.title}>
+            <h2>{group.title}</h2>
+            {group.children
+              .map(child => lookup[child])
+              .filter(
+                child =>
+                  child &&
+                  (child.flags.isPublic ||
+                    (!child.flags.isProtected && !child.flags.isPrivate)),
+              )
+              .map(child => (
+                <Item key={child.id} reflection={child} />
+              ))}
+          </React.Fragment>
+        ))}
     </>
   );
 }

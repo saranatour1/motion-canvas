@@ -8,7 +8,6 @@ const config = {
   url: 'https://motion-canvas.io',
   baseUrl: '/',
   onBrokenLinks: 'throw',
-  onBrokenMarkdownLinks: 'throw',
   favicon: 'img/favicon.svg',
   organizationName: 'motion-canvas',
   projectName: 'motion-canvas.github.io',
@@ -18,6 +17,9 @@ const config = {
   },
   markdown: {
     mermaid: true,
+    hooks: {
+      onBrokenMarkdownLinks: 'throw',
+    },
   },
   customFields: {
     discordApi:
@@ -108,7 +110,8 @@ const config = {
       prism: {
         theme: require('./config/codeTheme'),
         darkTheme: require('./config/codeTheme'),
-        additionalLanguages: ['glsl'],
+        // prism-react-renderer 2 no longer bundles bash and diff.
+        additionalLanguages: ['bash', 'diff', 'glsl'],
         magicComments: [
           {
             className: 'theme-code-block-highlighted-line',
@@ -144,7 +147,7 @@ const config = {
         showLastUpdateAuthor: true,
         docItemComponent: '@site/src/components/DocPage',
         admonitions: {
-          tag: ':::',
+          extendDefaults: false,
           keywords: [
             'note',
             'tip',
@@ -169,6 +172,9 @@ const config = {
     '@docusaurus/plugin-content-pages',
     '@docusaurus/plugin-debug',
     '@docusaurus/plugin-sitemap',
+    // Docusaurus 3.6 moved SVG imports (`import Logo from './logo.svg'`) out of
+    // the core and into this plugin. The classic preset adds it by itself.
+    '@docusaurus/plugin-svgr',
     [
       './editor',
       {

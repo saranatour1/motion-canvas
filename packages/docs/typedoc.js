@@ -1,16 +1,10 @@
 // @ts-check
 
-const {
-  Application,
-  TSConfigReader,
-  ReflectionKind,
-  Reflection,
-  DeclarationReflection,
-  CommentTag,
-  Comment,
-} = require('typedoc');
 const mdn = require('mdn-links');
 const fs = require('fs');
+
+/** TypeDoc is an ES module, so it's loaded lazily. */
+let typedoc;
 
 module.exports = () => ({
   name: 'docusaurus-typedoc-plugin',
@@ -46,7 +40,7 @@ module.exports = () => ({
           '../core/src/types',
           '../core/src/utils',
         ],
-        tsconfig: './tsconfig.typedoc-core.json',
+        tsconfig: '../core/tsconfig.json',
       },
       'core',
     );
@@ -153,14 +147,26 @@ module.exports = () => ({
 });
 
 async function parseTypes(options, projectName, externalProject) {
-  const app = new Application();
-  app.options.addReader(new TSConfigReader());
-  app.bootstrap({
-    // TypeScript 4.9, which TypeDoc 0.23 runs, can't resolve the Vite+ typings,
-    // so its type errors are expected here. `tsc` checks the packages on build.
-    skipErrorChecking: true,
-    ...options,
-  });
+  typedoc ??= await import('typedoc');
+  const {
+    Application,
+    TSConfigReader,
+    ReflectionKind,
+    Reflection,
+    DeclarationReflection,
+    CommentTag,
+    Comment,
+  } = typedoc;
+
+  const app = await Application.bootstrap(
+    {
+      // `tsc` checks the packages when they're built, so TypeDoc doesn't
+      // have to report type errors again.
+      skipErrorChecking: true,
+      ...options,
+    },
+    [new TSConfigReader()],
+  );
 
   app.converter.addUnknownSymbolResolver(ref => {
     const name = ref.symbolReference.path[0].path;
@@ -189,7 +195,7 @@ async function parseTypes(options, projectName, externalProject) {
     return mdn.getLink(name) ?? undefined;
   });
 
-  const project = app.convert();
+  const project = await app.convert();
   if (!project) return null;
 
   const hasOwnPage = [
@@ -316,7 +322,7 @@ async function parseTypes(options, projectName, externalProject) {
           ...(obj.signatures ?? []),
           obj.setSignature,
           obj.getSignature,
-          obj.indexSignature,
+          ...(obj.indexSignatures ?? []),
         ].filter(item => !!item);
 
         obj.experimental = signatures.some(signature =>
@@ -386,7 +392,7 @@ async function parseTypes(options, projectName, externalProject) {
       return obj;
     },
   });
-  app.serializer.projectToObject(project);
+  app.serializer.projectToObject(project, process.cwd().replaceAll('\\', '/'));
 
   await Promise.all(promises);
 
@@ -409,9 +415,9 @@ function partsToMarkdown(parts) {
   return parts
     .map(part => {
       if (part.kind === 'inline-tag' && part.tag === '@link') {
-        if (part.target instanceof DeclarationReflection) {
+        if (part.target instanceof typedoc.Reflection && part.target.href) {
           return `[\`${part.text}\`](${part.target.href})`;
-        } else if (part.target) {
+        } else if (typeof part.target === 'string') {
           return `[\`${part.text}\`](${part.target})`;
         } else {
           console.error(part);

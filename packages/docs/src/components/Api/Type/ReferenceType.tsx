@@ -12,7 +12,8 @@ export default function ReferenceType({
   type: JSONOutput.ReferenceType;
 }) {
   const lookup = useApiLookup(type.project);
-  const reference = lookup?.[type.id];
+  const reference =
+    typeof type.target === 'number' ? lookup?.[type.target] : undefined;
   const to = type.externalUrl ?? getUrl(reference);
 
   return (

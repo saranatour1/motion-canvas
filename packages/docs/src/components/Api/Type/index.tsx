@@ -15,6 +15,7 @@ import TemplateLiteralType from '@site/src/components/Api/Type/TemplateLiteralTy
 import TupleType from '@site/src/components/Api/Type/TupleType';
 import TypeOperatorType from '@site/src/components/Api/Type/TypeOperatorType';
 import UnionType from '@site/src/components/Api/Type/UnionType';
+import UnknownType from '@site/src/components/Api/Type/UnknownType';
 import React, {useMemo} from 'react';
 import type {JSONOutput} from 'typedoc';
 
@@ -35,7 +36,7 @@ export default function CodeType(props: CodeTypeProps) {
         return ReflectionType;
       case 'query':
         return QueryType;
-      case 'named-tuple-member':
+      case 'namedTupleMember':
         return NamedTupleMemberType;
       case 'optional':
         break;
@@ -46,7 +47,7 @@ export default function CodeType(props: CodeTypeProps) {
       case 'literal':
         return LiteralType;
       case 'unknown':
-        break;
+        return UnknownType;
       case 'reference':
         return ReferenceType;
       case 'predicate':
@@ -61,7 +62,7 @@ export default function CodeType(props: CodeTypeProps) {
         return InferredType;
       case 'mapped':
         return MappedType;
-      case 'template-literal':
+      case 'templateLiteral':
         return TemplateLiteralType;
       case 'indexedAccess':
         return IndexedAccessType;
