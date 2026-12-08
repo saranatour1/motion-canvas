@@ -41,6 +41,8 @@ jobs:
       - run: git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - run: git config --global user.name "github-actions[bot]"
       - run: pnpm exec lerna run build
+      # Stop before publishing if create would ship without its templates.
+      - run: node packages/create/check-pack.js
       - if: ${{ inputs.releaseType == 'release' }}
         run: pnpm exec lerna publish --yes
       - if: ${{ inputs.releaseType == 'prerelease' }}
