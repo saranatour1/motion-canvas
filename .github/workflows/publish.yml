@@ -40,7 +40,8 @@ jobs:
       # Release commits and tags are authored by the GitHub Actions bot.
       - run: git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - run: git config --global user.name "github-actions[bot]"
-      - run: pnpm exec lerna run build
+      # Build the published @saranatour1 packages, in dependency order.
+      - run: pnpm -r --filter "@saranatour1/*" run build
       - if: ${{ inputs.releaseType == 'release' }}
         run: pnpm exec lerna publish --yes
       - if: ${{ inputs.releaseType == 'prerelease' }}

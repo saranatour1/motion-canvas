@@ -16,8 +16,9 @@ jobs:
           runtime: node@22
           cache: true
           require-lockfile: true
-      - run: pnpm exec lerna run build
-      - run: pnpm exec lerna run bundle
+      # Build and bundle the published @saranatour1 packages, in dependency order.
+      - run: pnpm -r --filter "@saranatour1/*" run build
+      - run: pnpm -r --filter "@saranatour1/*" run bundle
       - run: pnpm run examples:build
       - run: pnpm run ui:showcase
       - run: pnpm run docs:build

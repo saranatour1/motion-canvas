@@ -53,7 +53,7 @@ The project is maintained as one monorepo containing the following packages:
 The repository uses [pnpm](https://pnpm.io). Run `corepack enable` once to get
 the version pinned in `package.json`. After cloning the repo, run `pnpm install`
 in the root of the project to install all necessary dependencies. Then run
-`pnpm exec lerna run build` to build all the packages.
+`pnpm -r --filter "@saranatour1/*" run build` to build all the packages.
 
 ### Developing Editor
 
