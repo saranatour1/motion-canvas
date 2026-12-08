@@ -1,15 +1,15 @@
 import * as fs from 'fs';
 import {toMatchImageSnapshot} from 'jest-image-snapshot';
 import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
-import {App, start} from './app';
+import {App, Browsers, start} from './app';
 
 expect.extend({toMatchImageSnapshot});
 
-describe('Rendering', () => {
+describe.each(Browsers)('Rendering in %s', browserName => {
   let app: App;
 
   beforeAll(async () => {
-    app = await start();
+    app = await start(browserName);
   });
 
   afterAll(async () => {
@@ -24,6 +24,11 @@ describe('Rendering', () => {
     for (const {name, content} of images) {
       expect(content).toMatchImageSnapshot({
         customSnapshotIdentifier: name,
+        // Browsers antialias edges a little differently. Allow up to 0.01% of
+        // the pixels, 10 in a 320x320 frame, to differ by more than the
+        // default per-pixel threshold.
+        failureThreshold: 0.0001,
+        failureThresholdType: 'percent',
       });
     }
   });

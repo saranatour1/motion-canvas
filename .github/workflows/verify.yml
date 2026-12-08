@@ -71,10 +71,15 @@ jobs:
       - run: pnpm -r --filter "@saranatour1/*" run build
       - run: pnpm -r --filter "@saranatour1/*" run test
   e2e:
-    name: E2E
+    name: E2E (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     container:
-      image: mcr.microsoft.com/playwright:v1.46.1-jammy
+      # Keep the tag in step with the playwright version in packages/e2e.
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/setup@v3
@@ -86,10 +91,11 @@ jobs:
       - run: pnpm run e2e:test
         env:
           HOME: /root
+          E2E_BROWSER: ${{ matrix.browser }}
       - uses: actions/upload-artifact@v7
         if: failure()
         with:
-          name: image-diffs
+          name: image-diffs-${{ matrix.browser }}
           path: packages/e2e/src/__image_snapshots__/__diff_output__
   docs:
     name: Documentation

@@ -7,17 +7,17 @@ import {
   expect,
   test,
 } from 'vite-plus/test';
-import {App, start} from './app';
+import {App, Browsers, start} from './app';
 
 // The editor footer checks this URL for a newer Motion Canvas release.
 const LatestVersionUrl = 'https://registry.npmjs.org/@saranatour1/core/latest';
 
-describe('Editor', () => {
+describe.each(Browsers)('Editor in %s', browserName => {
   let app: App;
   let errors: string[];
 
   beforeAll(async () => {
-    app = await start();
+    app = await start(browserName);
     errors = await collectErrors(app.page);
   });
 
@@ -134,7 +134,12 @@ describe('Editor', () => {
  */
 async function collectErrors(page: Page) {
   const errors: string[] = [];
-  page.on('pageerror', error => errors.push(String(error)));
+  page.on('pageerror', error => {
+    // WebKit reports this browser notice as an error. It means some resize
+    // notifications wait for the next frame, which is harmless.
+    if (error.message.startsWith('ResizeObserver loop')) return;
+    errors.push(String(error));
+  });
   // Firefox doesn't report unhandled promise rejections as page errors.
   await page.exposeFunction('reportRejection', (reason: string) =>
     errors.push(reason),
