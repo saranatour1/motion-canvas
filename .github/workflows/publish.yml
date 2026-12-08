@@ -11,6 +11,7 @@ on:
           - release
           - prerelease
           - graduate
+          - retry
 
 env:
   HUSKY: 0
@@ -59,3 +60,9 @@ jobs:
         run: pnpm exec lerna publish --yes --conventional-prerelease --dist-tag alpha
       - if: ${{ inputs.releaseType == 'graduate' }}
         run: pnpm exec lerna publish --yes --conventional-graduate
+      # For a release that pushed its commit and tag but didn't finish
+      # publishing. Publishes the versions in the package.json files that
+      # aren't on npm yet, without versioning, tagging or pushing again.
+      # Prerelease versions get the alpha tag, as in a prerelease run.
+      - if: ${{ inputs.releaseType == 'retry' }}
+        run: pnpm exec lerna publish from-package --yes --pre-dist-tag alpha
