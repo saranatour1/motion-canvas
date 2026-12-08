@@ -42,6 +42,8 @@ jobs:
       - run: git config --global user.name "github-actions[bot]"
       # Build the published @saranatour1 packages, in dependency order.
       - run: pnpm -r --filter "@saranatour1/*" run build
+      # Stop before publishing if create would ship without its templates.
+      - run: node packages/create/check-pack.js
       - if: ${{ inputs.releaseType == 'release' }}
         run: pnpm exec lerna publish --yes
       - if: ${{ inputs.releaseType == 'prerelease' }}
