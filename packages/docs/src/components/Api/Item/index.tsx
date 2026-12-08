@@ -51,8 +51,6 @@ export default function Item({
         break;
       case ReflectionKind.SetSignature:
         break;
-      case ReflectionKind.ObjectLiteral:
-        break;
       case ReflectionKind.TypeAlias:
         return TypeAliasItem;
       case ReflectionKind.Reference:
@@ -60,7 +58,7 @@ export default function Item({
     }
 
     throw new Error(
-      `Missing component for reflection: ${reflection.kindString}`,
+      `Missing component for reflection: ${ReflectionKind[reflection.kind]}`,
     );
   }, [reflection.kind]);
 

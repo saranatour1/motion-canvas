@@ -37,7 +37,7 @@ export default function SignaturePreview({
           <Token
             to={
               reflection.overwrites.externalUrl ??
-              getUrl(find(reflection.overwrites.id))
+              getUrl(find(reflection.overwrites.target))
             }
             type="keyword"
           >
@@ -59,9 +59,9 @@ export default function SignaturePreview({
       ) : (
         <Token type="function">{reflection.name}</Token>
       )}
-      {!!reflection.typeParameter?.length && (
+      {!!reflection.typeParameters?.length && (
         <TokenList type={ListType.Angle}>
-          {reflection.typeParameter.map(type => (
+          {reflection.typeParameters.map(type => (
             <TypeParameterPreview key={type.id} reflection={find(type)} />
           ))}
         </TokenList>

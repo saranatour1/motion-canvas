@@ -12,7 +12,13 @@ export default function ReferenceType({
   type: JSONOutput.ReferenceType;
 }) {
   const lookup = useApiLookup(type.project);
-  const reference = lookup?.[type.id];
+  // TypeDoc 0.24 renamed the `id` of reference types to `target`. Group
+  // listings pass reflections here, which still have an `id`.
+  const id =
+    typeof type.target === 'number'
+      ? type.target
+      : (type as unknown as JSONOutput.Reflection).id;
+  const reference = id === undefined ? undefined : lookup?.[id];
   const to = type.externalUrl ?? getUrl(reference);
 
   return (

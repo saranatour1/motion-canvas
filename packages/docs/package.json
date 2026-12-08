@@ -19,28 +19,28 @@
   "dependencies": {
     "@babel/standalone": "^7.21.3",
     "@codemirror/lang-javascript": "^6.1.4",
-    "@docusaurus/core": "^2.4.0",
-    "@docusaurus/preset-classic": "^2.4.0",
-    "@docusaurus/theme-mermaid": "^2.4.0",
-    "@docusaurus/theme-search-algolia": "^2.4.0",
+    "@docusaurus/core": "3.10.2",
+    "@docusaurus/preset-classic": "3.10.2",
+    "@docusaurus/theme-mermaid": "3.10.2",
+    "@docusaurus/theme-search-algolia": "3.10.2",
     "@lezer/javascript": "^1.4.13",
     "@lezer/rust": "^1.0.2",
-    "@mdx-js/react": "^1.6.22",
+    "@mdx-js/react": "3.1.1",
     "@motion-canvas/examples": "*",
     "@saranatour1/player": "*",
-    "clsx": "^1.2.0",
+    "clsx": "2.1.1",
     "codemirror": "^6.0.1",
-    "prism-react-renderer": "^1.3.5",
+    "prism-react-renderer": "2.4.1",
     "raw-loader": "^4.0.2",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2"
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
-    "@docusaurus/module-type-aliases": "^2.4.0",
-    "@tsconfig/docusaurus": "^1.0.5",
+    "@docusaurus/module-type-aliases": "3.10.2",
+    "@docusaurus/tsconfig": "3.10.2",
     "mdn-links": "^0.1.0",
-    "typedoc": "^0.23.21",
-    "typescript": "4.9.5"
+    "typedoc": "0.28.20",
+    "typescript": "npm:@typescript/typescript6@6.0.2"
   },
   "browserslist": {
     "production": [
@@ -55,6 +55,6 @@
     ]
   },
   "engines": {
-    "node": ">=16.14"
+    "node": ">=20.0"
   }
 }
