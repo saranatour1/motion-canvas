@@ -1,6 +1,6 @@
 {
   "name": "@saranatour1/ffmpeg",
-  "version": "3.18.0",
+  "version": "3.18.1",
   "description": "An FFmpeg video exporter for Motion Canvas",
   "type": "module",
   "main": "lib/server/index.js",
@@ -29,7 +29,7 @@
     "@types/fluent-ffmpeg": "^2.1.21"
   },
   "dependencies": {
-    "@saranatour1/core": "^3.18.0",
+    "@saranatour1/core": "^3.18.1",
     "@saranatour1/vite-plugin": "^3.18.0",
     "ffmpeg-ffprobe-static": "^6.1.1-rc.5",
     "fluent-ffmpeg": "^2.1.3"
