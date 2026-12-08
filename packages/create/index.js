@@ -31,6 +31,9 @@ const PLUGINS = {
     variable: 'ffmpeg',
     // Set to this package's version by cloneVersions.
     version: '*',
+    // Dependencies whose install scripts the plugin needs. This one downloads
+    // the FFmpeg binaries that render the video.
+    builds: ['ffmpeg-ffprobe-static'],
   },
 };
 
@@ -181,6 +184,10 @@ const PLUGINS = {
   );
 
   const manager = getPackageManager();
+  if (manager === 'pnpm') {
+    createPnpmConfig(response);
+  }
+
   console.log(kleur.green('\n√ Scaffolding complete. You can now run:'));
   if (response.path !== process.cwd()) {
     console.log(
@@ -251,6 +258,24 @@ export default defineConfig({
   ],
 });
 `,
+  );
+}
+
+/**
+ * Allows the install scripts that the chosen plugins need. pnpm 10 skips
+ * install scripts that aren't allowed, and pnpm 11 and later fail the install.
+ */
+function createPnpmConfig(response) {
+  const builds = response.plugins.flatMap(
+    plugin => PLUGINS[plugin].builds ?? [],
+  );
+  if (builds.length === 0) {
+    return;
+  }
+
+  fs.writeFileSync(
+    path.resolve(response.path, 'pnpm-workspace.yaml'),
+    `allowBuilds:\n${builds.map(name => `  ${name}: true\n`).join('')}`,
   );
 }
 
