@@ -14,7 +14,14 @@ export const Route = createRootRoute({
       {name: 'viewport', content: 'width=device-width, initial-scale=1'},
       {title: 'Motion Canvas'},
     ],
-    links: [{rel: 'stylesheet', href: styles}],
+    links: [
+      {rel: 'stylesheet', href: styles},
+      // The editor imports the project and its node library once the app has
+      // started. Preloading them lets them download alongside the app instead
+      // of after it.
+      {rel: 'modulepreload', href: '/project/project.js'},
+      {rel: 'modulepreload', href: '/project/library.js'},
+    ],
   }),
   component: RootComponent,
 });
