@@ -1,9 +1,10 @@
 import type {Project} from '@saranatour1/core';
-import {Editor} from '@motion-canvas/editor-react';
+import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
 import {useEffect, useState} from 'react';
 
 const PROJECT_SRC = '/project/project.js';
+const LIBRARY_SRC = '/project/library.js';
 
 export const Route = createFileRoute('/')({
   // The editor needs the canvas and the DOM, so this route renders in the
@@ -15,7 +16,7 @@ export const Route = createFileRoute('/')({
 type State =
   | {status: 'loading'}
   | {status: 'error'}
-  | {status: 'ready'; project: Project};
+  | {status: 'ready'; project: Project; library?: NodeLibrary};
 
 function Home() {
   const [state, setState] = useState<State>({status: 'loading'});
@@ -23,10 +24,23 @@ function Home() {
   useEffect(() => {
     let disposed = false;
     // The project is a separate bundle with its own copy of core, so it is
-    // loaded at runtime instead of being part of the app's build.
-    import(/* @vite-ignore */ PROJECT_SRC)
-      .then(module => {
-        if (!disposed) setState({status: 'ready', project: module.default});
+    // loaded at runtime instead of being part of the app's build. The node
+    // library comes from the same bundle; without it the editor still opens,
+    // but items can't be added.
+    Promise.all([
+      import(/* @vite-ignore */ PROJECT_SRC),
+      import(/* @vite-ignore */ LIBRARY_SRC).catch(error => {
+        console.warn('The node library could not be loaded.', error);
+        return null;
+      }),
+    ])
+      .then(([project, library]) => {
+        if (disposed) return;
+        setState({
+          status: 'ready',
+          project: project.default,
+          library: library ?? undefined,
+        });
       })
       .catch(error => {
         console.error(error);
@@ -38,7 +52,7 @@ function Home() {
   }, []);
 
   if (state.status === 'ready') {
-    return <Editor project={state.project} />;
+    return <Editor library={state.library} project={state.project} />;
   }
 
   return (

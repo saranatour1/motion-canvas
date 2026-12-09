@@ -1,0 +1,79 @@
+import type {ComponentType, SVGProps} from 'react';
+
+/** A value an item stores for one of its fields. */
+export type ItemValue = string | number | boolean;
+export type ItemValues = Record<string, ItemValue>;
+
+/** One editable property of an item, shown in the inspector. */
+export type ItemField = {
+  key: string;
+  label: string;
+  /** The inspector section the field is listed under. */
+  group?: string;
+} & (
+  | {type: 'number'; min?: number; max?: number; step?: number}
+  | {type: 'text'; multiline?: boolean; placeholder?: string}
+  | {type: 'color'}
+  | {type: 'boolean'}
+  | {type: 'select'; options: {value: string; label: string}[]}
+);
+
+/**
+ * A kind of item that can be added to a scene, such as a rectangle or a text.
+ *
+ * @remarks
+ * Pass your own list to the editor's `itemTypes` to add item kinds: `node` names
+ * a class in the node library the editor is given, and `toProps` turns the
+ * stored values into that class's props.
+ */
+export interface ItemType {
+  type: string;
+  label: string;
+  icon: ComponentType<SVGProps<SVGSVGElement>>;
+  /** The node class to create, by its name in the node library. */
+  node: string;
+  fields: ItemField[];
+  defaults: ItemValues;
+  /**
+   * Turns the values into the node's props, besides the position, rotation,
+   * scale and opacity, which every item has. Returning `null` leaves the item
+   * out, for instance while it has no image yet.
+   */
+  toProps?: (values: ItemValues) => Record<string, unknown> | null;
+}
+
+/** An item the user added to a scene. */
+export interface EditorItem {
+  id: string;
+  type: string;
+  name: string;
+  /** The name of the scene the item belongs to. */
+  scene: string;
+  hidden: boolean;
+  /** Above or below what the scene's own code adds. */
+  layer: 'front' | 'back';
+  values: ItemValues;
+}
+
+/**
+ * A node created by the project's own copy of the 2D library. Only the parts
+ * the editor uses are typed.
+ */
+export interface SceneNode {
+  readonly key: string;
+  parent(): SceneNode | null;
+  remove(): unknown;
+  dispose(): void;
+}
+
+export type NodeConstructor = new (props: Record<string, unknown>) => SceneNode;
+
+/**
+ * The node classes items are created with, by name.
+ *
+ * @remarks
+ * They have to come from the same build as the project, so that nodes join the
+ * project's scenes: the hosted editor loads them from a second entry of the
+ * project bundle.
+ */
+export type NodeLibrary = Record<string, NodeConstructor | undefined>;

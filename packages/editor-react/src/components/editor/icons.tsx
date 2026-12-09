@@ -58,3 +58,149 @@ export const SoundIcon = (props: IconProps) => (
     <path d="M3 9v6h4l5 5V4L7 9zm13.5 3A4.5 4.5 0 0 0 14 8v8a4.5 4.5 0 0 0 2.5-4z" />
   </Icon>
 );
+
+/** An outlined icon, for the sidebars. */
+function LineIcon({children, ...props}: IconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="16"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="2"
+      viewBox="0 0 24 24"
+      width="16"
+      {...props}
+    >
+      {children}
+    </svg>
+  );
+}
+
+export const LeftPanelIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="16" rx="2" width="18" x="3" y="4" />
+    <path d="M9 4v16" />
+  </LineIcon>
+);
+
+export const RightPanelIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="16" rx="2" width="18" x="3" y="4" />
+    <path d="M15 4v16" />
+  </LineIcon>
+);
+
+export const PlusIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </LineIcon>
+);
+
+export const RectangleIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+  </LineIcon>
+);
+
+export const CircleIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <circle cx="12" cy="12" r="8" />
+  </LineIcon>
+);
+
+export const PolygonIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 3l8 5v8l-8 5-8-5V8z" />
+  </LineIcon>
+);
+
+export const TextIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 6V4h14v2M12 4v16M9 20h6" />
+  </LineIcon>
+);
+
+export const ImageIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="16" rx="2" width="18" x="3" y="4" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="M21 16l-5-5-9 9" />
+  </LineIcon>
+);
+
+export const ArrowIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 20L20 4M11 4h9v9" />
+  </LineIcon>
+);
+
+export const EyeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </LineIcon>
+);
+
+export const EyeOffIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M10 5.2A10 10 0 0 1 12 5c6 0 10 7 10 7a17 17 0 0 1-3 3.6M6.6 6.6C3.7 8.4 2 12 2 12s4 7 10 7a9.7 9.7 0 0 0 5.4-1.6M3 3l18 18" />
+  </LineIcon>
+);
+
+export const TrashIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+  </LineIcon>
+);
+
+export const CopyIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="12" rx="2" width="12" x="9" y="9" />
+    <path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" />
+  </LineIcon>
+);
+
+export const ScenesIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <path d="M3 9h18M8 5v4M16 5v4" />
+  </LineIcon>
+);
+
+export const LayersIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 3l9 5-9 5-9-5z" />
+    <path d="M3 13l9 5 9-5" />
+  </LineIcon>
+);
+
+export const InspectIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" />
+    <circle cx="16" cy="6" r="2" />
+    <circle cx="10" cy="12" r="2" />
+    <circle cx="18" cy="18" r="2" />
+  </LineIcon>
+);
+
+export const SettingsIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <circle cx="12" cy="12" r="3" />
+    <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1" />
+  </LineIcon>
+);
+
+export const ArrowUpIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 19V5M6 11l6-6 6 6" />
+  </LineIcon>
+);
+
+export const ArrowDownIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 5v14M6 13l6 6 6-6" />
+  </LineIcon>
+);
