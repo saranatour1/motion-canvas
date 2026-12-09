@@ -3,6 +3,7 @@ import type React from 'react';
 import {useId} from 'react';
 import {useSceneFrame} from '../../hooks/useSceneFrame';
 import {ease, easingOptions} from '../../items/easings';
+import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
   isAnimated,
@@ -18,6 +19,7 @@ import type {
   ItemValues,
 } from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
+import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
@@ -42,6 +44,7 @@ import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
   FieldRow,
+  fieldControl,
   type KeyState,
   NumberInput,
   Select,
@@ -49,6 +52,7 @@ import {
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CodeIcon,
   CopyIcon,
   InspectIcon,
   KeyframeIcon,
@@ -57,7 +61,7 @@ import {
   TrashIcon,
 } from './icons';
 
-export type InspectorTab = 'inspect' | 'motion' | 'settings';
+export type InspectorTab = 'inspect' | 'motion' | 'code' | 'settings';
 
 const selectItemHint =
   'Select an item in the layers list or on the canvas to edit it.';
@@ -119,6 +123,7 @@ export function InspectorSidebar({
           <TabsList className="w-full" size="sm">
             <TabsTab value="inspect">Inspect</TabsTab>
             <TabsTab value="motion">Motion</TabsTab>
+            <TabsTab value="code">Code</TabsTab>
             <TabsTab value="settings">Settings</TabsTab>
           </TabsList>
           <TabsPanel className="min-h-0 overflow-auto" value="inspect">
@@ -153,6 +158,15 @@ export function InspectorSidebar({
             ) : (
               <p className="px-2 py-1 text-muted-foreground text-xs">
                 {selectItemHint} Its keyframes and easing are shown here.
+              </p>
+            )}
+          </TabsPanel>
+          <TabsPanel className="min-h-0 overflow-auto" value="code">
+            {item && itemType ? (
+              <CodePanel item={item} itemType={itemType} store={store} />
+            ) : (
+              <p className="px-2 py-1 text-muted-foreground text-xs">
+                {selectItemHint} Code that runs on every frame goes here.
               </p>
             )}
           </TabsPanel>
@@ -213,6 +227,15 @@ function CollapsedRail({
             tooltip="Motion"
           >
             <MotionIcon />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            isActive={tab === 'code'}
+            onClick={() => open('code')}
+            tooltip="Code"
+          >
+            <CodeIcon />
           </SidebarMenuButton>
         </SidebarMenuItem>
         <SidebarMenuItem>
@@ -681,6 +704,57 @@ function MotionSection({
         </div>
       )}
     </Section>
+  );
+}
+
+/** The Code tab: the selected item's own code, and the error it last gave. */
+function CodePanel({
+  item,
+  itemType,
+  store,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+}) {
+  const hintId = useId();
+  const error = useCodeError(item.id);
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+          <itemType.icon />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-sm">{item.name}</p>
+          <p className="text-muted-foreground text-xs">{itemType.label}</p>
+        </div>
+      </div>
+      <Section title="Code">
+        <textarea
+          aria-describedby={hintId}
+          aria-label="Code"
+          className={cn(
+            fieldControl,
+            'min-h-40 resize-y py-1.5 font-mono text-xs sm:text-xs',
+          )}
+          onChange={event =>
+            store.update(item.id, {code: event.currentTarget.value})
+          }
+          placeholder="node.rotation(time * 90);"
+          spellCheck={false}
+          value={item.code ?? ''}
+        />
+        <p className="text-muted-foreground text-xs" id={hintId}>
+          Runs before every frame. Use node, time in seconds, frame and values.
+        </p>
+        {error && (
+          <p className="text-destructive-foreground text-xs" role="alert">
+            {error}
+          </p>
+        )}
+      </Section>
+    </div>
   );
 }
 

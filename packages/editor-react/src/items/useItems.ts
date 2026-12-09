@@ -62,6 +62,12 @@ function newId() {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
+/** Typing a name or code makes one undo step, not one per letter. */
+function typingKind(id: string, values: object): string | undefined {
+  const keys = Object.keys(values).join();
+  return keys === 'name' || keys === 'code' ? `${keys}:${id}` : undefined;
+}
+
 /**
  * The items added to a project's scenes, with their keyframes, saved in the
  * browser per project.
@@ -197,8 +203,8 @@ export function useItems(projectName: string) {
       change(
         id,
         item => ({...item, ...values}),
-        // Typing a name is one step; a toggle is a step of its own.
-        Object.keys(values).join() === 'name' ? `rename:${id}` : undefined,
+        // Typing a name or code is one step; a toggle is a step of its own.
+        typingKind(id, values),
       ),
     [change],
   );
