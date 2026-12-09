@@ -34,6 +34,14 @@
     "preact": "^11.3.0",
     "source-map-js": "^1.0.2"
   },
+  "peerDependencies": {
+    "vite": "4.x || 5.x || 6.x || 7.x || 8.x"
+  },
+  "peerDependenciesMeta": {
+    "vite": {
+      "optional": true
+    }
+  },
   "devDependencies": {
     "@motion-canvas/internal": "workspace:*",
     "@preact/preset-vite": "2.10.6",
