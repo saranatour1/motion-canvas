@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.21.0](https://github.com/saranatour1/motion-canvas/compare/v3.20.0...v3.21.0) (2026-12-09)
+
+
+### Features
+
+* **editor-react:** add curve, code block, math, grid and video elements ([#143](https://github.com/saranatour1/motion-canvas/issues/143)) ([b640bf4](https://github.com/saranatour1/motion-canvas/commit/b640bf424edbfa5be5f5a2ff4e7025912f72c139)), closes [#138](https://github.com/saranatour1/motion-canvas/issues/138)
+* **editor-react:** animate items with keyframes ([#113](https://github.com/saranatour1/motion-canvas/issues/113)) ([6757178](https://github.com/saranatour1/motion-canvas/commit/6757178bfcfbd3a6716818ae4e59441e598fb5c1))
+* **editor-react:** choose which tracks the timeline shows ([#141](https://github.com/saranatour1/motion-canvas/issues/141)) ([ce884d9](https://github.com/saranatour1/motion-canvas/commit/ce884d9b94a5ac68d7956cb6cf5e083a7dac04fb)), closes [#136](https://github.com/saranatour1/motion-canvas/issues/136)
+* **editor-react:** custom fonts for text items ([#140](https://github.com/saranatour1/motion-canvas/issues/140)) ([ca6ec0e](https://github.com/saranatour1/motion-canvas/commit/ca6ec0e0884ade023989e88b71ea5e644641bb2a))
+* **editor-react:** follow the system color scheme and reduced motion ([#134](https://github.com/saranatour1/motion-canvas/issues/134)) ([1784ed3](https://github.com/saranatour1/motion-canvas/commit/1784ed3dc54900b5ca166b42a3ab37d8c6482ca3))
+* **editor-react:** redesign the editor shell ([#145](https://github.com/saranatour1/motion-canvas/issues/145)) ([df6e6e1](https://github.com/saranatour1/motion-canvas/commit/df6e6e1ae0d730c5cf69d0eec30a767aba05fb9d)), closes [#144](https://github.com/saranatour1/motion-canvas/issues/144)
+
+
+### Bug Fixes
+
+* **docs:** stop a malformed url hash from crashing the api pages ([#131](https://github.com/saranatour1/motion-canvas/issues/131)) ([71f1e95](https://github.com/saranatour1/motion-canvas/commit/71f1e951e6bc289d6ad0ebaf94d9604b57b4b526))
+* **ffmpeg:** report missing ffmpeg binaries instead of crashing the dev server ([#132](https://github.com/saranatour1/motion-canvas/issues/132)) ([331f181](https://github.com/saranatour1/motion-canvas/commit/331f18189a6136ce4607d28063aabfac97cafa02))
+* **hosted-editor:** open an empty scene and add undo and redo ([#133](https://github.com/saranatour1/motion-canvas/issues/133)) ([ccaa235](https://github.com/saranatour1/motion-canvas/commit/ccaa2351b090322d20d1665451f988686ae908a5))
+* **ui:** restore the exports in the rolled-up types ([#130](https://github.com/saranatour1/motion-canvas/issues/130)) ([d161c2e](https://github.com/saranatour1/motion-canvas/commit/d161c2ec3d8b10a1c7a45bde8a67dc2cbbaacb18))
+
 ## [3.20.0](https://github.com/saranatour1/motion-canvas/compare/v3.19.0...v3.20.0) (2026-12-09)
 
 
