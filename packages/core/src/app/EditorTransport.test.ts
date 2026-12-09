@@ -31,10 +31,12 @@ describe('EditorTransport', () => {
     expect(useEditorTransport()).toBe(transport);
   });
 
-  test('Is unavailable without the dev server', () => {
+  test('Is available only with the dev server', () => {
+    // Browser tests run on a Vite dev server, so `import.meta.hot` is set
+    // here, while a production build leaves it undefined.
     const transport = new ViteEditorTransport();
 
-    expect(transport.available).toBe(false);
+    expect(transport.available).toBe(!!import.meta.hot);
   });
 
   test('Saves meta files through the transport', async () => {
