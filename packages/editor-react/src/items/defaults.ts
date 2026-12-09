@@ -6,6 +6,7 @@ import {
   RectangleIcon,
   TextIcon,
 } from '../components/editor/icons';
+import {toFontFamily} from '../fonts/fontFamily';
 import type {ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
@@ -181,7 +182,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Text',
       },
-      {key: 'fontFamily', label: 'Font', type: 'text', group: 'Text'},
+      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
       {
         key: 'fontWeight',
         label: 'Weight',
@@ -206,7 +207,7 @@ export const defaultItemTypes: ItemType[] = [
     toProps: values => ({
       text: String(values.text),
       fontSize: Number(values.fontSize),
-      fontFamily: String(values.fontFamily),
+      fontFamily: toFontFamily(String(values.fontFamily)),
       fontWeight: Number(values.fontWeight),
       fill: values.fill,
     }),
