@@ -13,6 +13,7 @@ module.exports = {
         'e2e',
         'examples',
         'ffmpeg',
+        'hosted-editor',
         'legacy',
         'player',
         'ui',

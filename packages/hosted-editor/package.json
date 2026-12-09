@@ -1,0 +1,34 @@
+{
+  "name": "@motion-canvas/hosted-editor",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Motion Canvas editor as a TanStack Start app on Cloudflare Workers",
+  "author": "motion-canvas",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "project": "vp build -c vite.project.ts",
+    "dev": "vp run project && vp dev",
+    "build": "vp run project && vp build",
+    "preview": "vp preview",
+    "deploy": "vp run build && wrangler deploy",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@saranatour1/core": "workspace:*",
+    "@tanstack/react-router": "1.171.0",
+    "@tanstack/react-start": "1.170.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@cloudflare/vite-plugin": "2.0.1",
+    "@motion-canvas/template": "workspace:*",
+    "@saranatour1/2d": "workspace:*",
+    "@saranatour1/vite-plugin": "workspace:*",
+    "@types/react": "19.3.3",
+    "vite": "catalog:",
+    "vite-plus": "catalog:",
+    "wrangler": "4.172.1"
+  }
+}
