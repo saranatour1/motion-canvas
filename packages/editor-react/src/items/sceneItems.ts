@@ -1,6 +1,7 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
+import {clipStart, showsAt} from './clips';
 import {
   compileItemCode,
   errorMessage,
@@ -9,6 +10,7 @@ import {
   setCodeError,
 } from './itemCode';
 import {hasKeyframes, valuesAt} from './keyframes';
+import type {ItemBox} from './resize';
 import type {
   EditorItem,
   ItemContext,
@@ -73,6 +75,25 @@ function sceneFrame(scene: EditableScene) {
 }
 
 type LoadState = 'loading' | 'loaded' | 'failed';
+
+/** The parts of a node that tell its size and where it is. */
+interface SizedNode {
+  width(): number;
+  height(): number;
+  localToWorld(): DOMMatrix;
+  localToParent(): DOMMatrix;
+}
+
+function isSized(node: unknown): node is SizedNode {
+  const candidate = node as Partial<Record<keyof SizedNode, unknown>> | null;
+  return (
+    !!candidate &&
+    typeof candidate.width === 'function' &&
+    typeof candidate.height === 'function' &&
+    typeof candidate.localToWorld === 'function' &&
+    typeof candidate.localToParent === 'function'
+  );
+}
 
 /** An item's node in a scene, with the props it was last given. */
 interface PlacedItem {
@@ -139,7 +160,28 @@ export class SceneItems {
     while (node && !node.key.startsWith(KEY_PREFIX)) {
       node = node.parent();
     }
-    return node ? node.key.slice(KEY_PREFIX.length) : null;
+    if (!node) return null;
+    const id = node.key.slice(KEY_PREFIX.length);
+    // An item outside its clip is still there, but can't be seen.
+    return this.showsNow(scene, id) ? id : null;
+  }
+
+  /** The size of an item and where it is, or `null` if it isn't shown. */
+  public itemBox(id: string): ItemBox | null {
+    const scene = this.currentScene();
+    if (!scene || !this.showsNow(scene, id)) return null;
+    const node = scene.getNode(itemKey(id));
+    if (!isSized(node)) return null;
+    try {
+      return scene.execute(() => ({
+        width: node.width(),
+        height: node.height(),
+        toCanvas: node.localToWorld(),
+        toScene: node.localToParent(),
+      }));
+    } catch {
+      return null;
+    }
   }
 
   /** Converts a point on the canvas, in its pixels, to scene coordinates. */
@@ -162,8 +204,14 @@ export class SceneItems {
   public drawSelection(context: CanvasRenderingContext2D, id: string) {
     const scene = this.currentScene();
     const key = itemKey(id);
-    if (!scene || !scene.getNode(key)) return;
+    if (!scene || !scene.getNode(key) || !this.showsNow(scene, id)) return;
     scene.drawOverlay(key, new DOMMatrix(), context);
+  }
+
+  /** Whether an item shows at the frame its scene is on. */
+  private showsNow(scene: EditableScene, id: string) {
+    const item = this.items.find(other => other.id === id);
+    return !item || showsAt(item, sceneFrame(scene));
   }
 
   public dispose() {
@@ -238,10 +286,18 @@ export class SceneItems {
     const frame = sceneFrame(scene);
     const context = this.context(scene, frame);
     for (const entry of placed) {
-      const code = hasCode(entry.item.code) ? entry.item.code : null;
-      if (!code && !hasKeyframes(entry.item) && !entry.type.timed) continue;
-      const values = valuesAt(entry.item, entry.type, frame);
-      const props = this.nodeProps(entry.type, values, frame, context);
+      const {item} = entry;
+      const code = hasCode(item.code) ? item.code : null;
+      if (!code && !item.clip && !hasKeyframes(item) && !entry.type.timed) {
+        continue;
+      }
+      // Outside its clip, the item is there but can't be seen.
+      if (!showsAt(item, frame)) {
+        this.setProps(entry, {opacity: 0}, false);
+        continue;
+      }
+      const values = valuesAt(item, entry.type, frame);
+      const props = this.nodeProps(item, entry.type, values, frame, context);
       // Code may have changed any prop on the frame before, so every prop is
       // set again before it runs.
       if (props) this.setProps(entry, props, code !== null);
@@ -298,12 +354,16 @@ export class SceneItems {
    * `null` when the item can't be shown, for instance while its image loads.
    */
   private nodeProps(
+    item: EditorItem,
     type: ItemType,
     values: ItemValues,
     frame: number,
     context: ItemContext,
   ): Record<string, unknown> | null {
-    const time = this.player.status.framesToSeconds(frame);
+    // Time counts from when the item starts showing.
+    const time = this.player.status.framesToSeconds(
+      Math.max(0, frame - clipStart(item)),
+    );
     const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
     if (
@@ -338,7 +398,10 @@ export class SceneItems {
         if (found.has(id)) return found.get(id) ?? null;
         const item = this.items.find(
           other =>
-            other.id === id && other.scene === scene.name && !other.hidden,
+            other.id === id &&
+            other.scene === scene.name &&
+            !other.hidden &&
+            showsAt(other, frame),
         );
         const type = item && this.types.get(item.type);
         const result =
@@ -360,12 +423,14 @@ export class SceneItems {
 
     const frame = sceneFrame(scene);
     const props = this.nodeProps(
+      item,
       type,
       valuesAt(item, type, frame),
       frame,
       this.context(scene, frame),
     );
     if (!props) return null;
+    if (!showsAt(item, frame)) props.opacity = 0;
 
     try {
       const node = scene.execute(

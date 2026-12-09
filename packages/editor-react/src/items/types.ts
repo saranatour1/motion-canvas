@@ -56,8 +56,9 @@ export interface ItemType {
   /**
    * Turns the values into the node's props, besides the position, rotation,
    * scale and opacity, which every item has. Returning `null` leaves the item
-   * out, for instance while it has no image yet. `time` is the time in the
-   * item's scene, in seconds.
+   * out, for instance while it has no image yet. `time` is how long the item
+   * has been showing, in seconds: from the start of its clip, or of its scene
+   * when it has no clip.
    */
   toProps?: (
     values: ItemValues,
@@ -74,6 +75,27 @@ export interface ItemType {
    * do, so they are set again before every frame.
    */
   timed?: boolean;
+  /**
+   * The values that give the item a new size, from the values it had and how
+   * much wider (`x`) and taller (`y`) it gets. Items without it can't be
+   * resized on the canvas.
+   */
+  resize?: (values: ItemValues, factor: {x: number; y: number}) => ItemValues;
+  /** Whether resizing keeps the item's proportions, as a circle's are. */
+  keepsProportions?: boolean;
+  /**
+   * The values after the start of the item's clip moves later by some
+   * seconds, so that a video skips ahead instead of starting over.
+   */
+  trimStart?: (values: ItemValues, seconds: number) => ItemValues;
+}
+
+/** When an item shows, in frames counted from the first frame of its scene. */
+export interface ItemClip {
+  /** The first frame the item shows on. */
+  start: number;
+  /** The frame the item stops showing on. */
+  end: number;
 }
 
 /** How the values move from the keyframe before to this one. */
@@ -119,6 +141,8 @@ export interface EditorItem {
    */
   values: ItemValues;
   keyframes?: Keyframe[];
+  /** When the item shows. Without a clip it shows for its whole scene. */
+  clip?: ItemClip;
   /**
    * The item's own code, which runs before every frame the item is drawn in.
    * It gets `node`, `frame` and `time` in the item's scene, and `values`.

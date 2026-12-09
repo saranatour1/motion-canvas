@@ -14,6 +14,14 @@ import {
   type SceneEntry,
   sceneEntries,
 } from '../../items/graph';
+import {
+  handlePoint,
+  type ItemBox,
+  RESIZE_HANDLES,
+  type ResizeHandle,
+  resizeCursor,
+  resizeTo,
+} from '../../items/resize';
 import type {SceneItems} from '../../items/sceneItems';
 import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
@@ -43,12 +51,40 @@ const HANDLE = 6;
 /** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
 const DRAG_START = 3;
 const ACCENT = '#3b82f6';
+/** The size of a resize handle, in CSS pixels. */
+const RESIZE_SIZE = 8;
+/** How close to a resize handle, in CSS pixels, the pointer grabs it. */
+const RESIZE_REACH = 7;
+
+/** Where a resize handle is on the canvas, in its pixels. */
+function handleOnCanvas(box: ItemBox, handle: ResizeHandle) {
+  const point = handlePoint(box, handle);
+  return box.toCanvas.transformPoint(new DOMPoint(point.x, point.y));
+}
+
+/** The cursor for a resize handle, by which way it points from the center. */
+function cursorFor(box: ItemBox, handle: ResizeHandle) {
+  const center = box.toCanvas.transformPoint(new DOMPoint(0, 0));
+  const at = handleOnCanvas(box, handle);
+  return resizeCursor(Math.atan2(at.y - center.y, at.x - center.x));
+}
 
 type Tool = 'select' | 'arrow';
 
 type Change = {id: string; values: ItemValues};
 
 type Drag =
+  | {
+      kind: 'resize';
+      pointer: number;
+      id: string;
+      handle: ResizeHandle;
+      type: ItemType;
+      /** The item's size and place when the drag started. */
+      box: ItemBox;
+      /** The item's values when the drag started. */
+      values: ItemValues;
+    }
   | {
       kind: 'move';
       pointer: number;
@@ -102,6 +138,8 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * removes it, dragging moves every selected item, and dragging on an empty
  * spot selects what the box covers. The ends of a selected arrow have handles
  * that can be dragged onto an item to attach them, or off it to free them.
+ * A single selected item that can be resized has handles on its corners and
+ * edges, and Shift keeps its proportions while one is dragged.
  * With the arrow tool, dragging draws an arrow, attaching each end to the item
  * it starts or ends on.
  */
@@ -117,6 +155,8 @@ export function Viewport({
   onSelectMany,
   onChange,
   onDrawArrow,
+  onResize,
+  typeOf,
   currentValues,
   settings,
 }: {
@@ -137,6 +177,9 @@ export function Viewport({
   onChange: (changes: Change[]) => void;
   /** Adds an arrow. Without it, the arrow tool isn't offered. */
   onDrawArrow?: (values: ItemValues) => void;
+  /** Gives an item a new size, and the position that keeps a side in place. */
+  onResize: (id: string, values: ItemValues) => void;
+  typeOf: (item: EditorItem) => ItemType | undefined;
   settings: Pick<
     EditorSettings,
     'viewportBackground' | 'showSelection' | 'snap'
@@ -160,6 +203,18 @@ export function Viewport({
     const width = frame.current?.getBoundingClientRect().width ?? 0;
     return width > 0 ? stage.finalBuffer.width / width : 1;
   }, [stage]);
+
+  /** The selected item, when it's the only one and can be resized. */
+  const resizable = useCallback(() => {
+    if (!sceneItems || selectedIds.length !== 1 || !settings.showSelection) {
+      return null;
+    }
+    const item = items.find(other => other.id === selectedIds[0]);
+    const type = item && typeOf(item);
+    if (!item || !type?.resize) return null;
+    const box = sceneItems.itemBox(item.id);
+    return box ? {item, type, box} : null;
+  }, [sceneItems, selectedIds, settings.showSelection, items, typeOf]);
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -216,6 +271,19 @@ export function Viewport({
     }
 
     context.save();
+    const sizing = resizable();
+    if (sizing) {
+      const size = RESIZE_SIZE * ratio;
+      context.fillStyle = '#ffffff';
+      context.strokeStyle = 'rgb(0 0 0 / 60%)';
+      context.lineWidth = ratio;
+      for (const handle of RESIZE_HANDLES) {
+        const point = handleOnCanvas(sizing.box, handle);
+        context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+        context.strokeRect(point.x - size / 2, point.y - size / 2, size, size);
+      }
+    }
+
     context.lineWidth = 2 * ratio;
     for (const {at} of handles(entriesNow())) {
       context.beginPath();
@@ -268,6 +336,7 @@ export function Viewport({
     pixelRatio,
     handles,
     entriesNow,
+    resizable,
   ]);
 
   useEffect(() => {
@@ -344,6 +413,20 @@ export function Viewport({
     settings.snap > 0
       ? Math.round(value / settings.snap) * settings.snap
       : Math.round(value);
+
+  /** The resize handle of the selected item under a point on the canvas. */
+  const resizeHandleAt = (point: Point) => {
+    const target = resizable();
+    if (!target) return null;
+    const reach = RESIZE_REACH * pixelRatio();
+    const handle = RESIZE_HANDLES.find(candidate => {
+      const at = handleOnCanvas(target.box, candidate);
+      return (
+        Math.abs(at.x - point.x) <= reach && Math.abs(at.y - point.y) <= reach
+      );
+    });
+    return handle ? {...target, handle} : null;
+  };
 
   /** The item, other than an arrow, under a point that an arrow can join. */
   const targetAt = (
@@ -475,6 +558,22 @@ export function Viewport({
       return;
     }
 
+    const sizing = resizeHandleAt(canvas);
+    if (sizing) {
+      drag.current = {
+        kind: 'resize',
+        pointer,
+        id: sizing.item.id,
+        handle: sizing.handle,
+        type: sizing.type,
+        box: sizing.box,
+        values: currentValues(sizing.item),
+      };
+      capture();
+      event.currentTarget.style.cursor = cursorFor(sizing.box, sizing.handle);
+      return;
+    }
+
     if (activeTool === 'arrow') {
       const from = targetAt(entries, scene, canvas);
       const start = from
@@ -542,8 +641,38 @@ export function Viewport({
 
   const pointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
-    if (!current || current.pointer !== event.pointerId || !sceneItems) return;
+    if (!current) {
+      // Show which way a resize handle under the pointer resizes.
+      const hovered = resizeHandleAt(canvasPoint(event));
+      event.currentTarget.style.cursor = hovered
+        ? cursorFor(hovered.box, hovered.handle)
+        : '';
+      return;
+    }
+    if (current.pointer !== event.pointerId || !sceneItems) return;
     const canvas = canvasPoint(event);
+
+    if (current.kind === 'resize') {
+      const local = current.box.toCanvas
+        .inverse()
+        .transformPoint(new DOMPoint(canvas.x, canvas.y));
+      const {factor, center} = resizeTo(
+        current.box,
+        current.handle,
+        local,
+        !!current.type.keepsProportions || event.shiftKey,
+      );
+      const position = current.box.toScene.transformPoint(
+        new DOMPoint(center.x, center.y),
+      );
+      onResize(current.id, {
+        ...current.type.resize?.(current.values, factor),
+        x: Math.round(position.x),
+        y: Math.round(position.y),
+      });
+      return;
+    }
+
     const scene = sceneItems.toScene(canvas.x, canvas.y);
     if (!scene) return;
 

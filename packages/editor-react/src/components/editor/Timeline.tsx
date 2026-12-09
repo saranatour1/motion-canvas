@@ -7,7 +7,9 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
+import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {clipOf, withClipMoved, withClipTrimmed} from '../../items/clips';
 import type {EditorItem, ItemType} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import {cn} from '../../lib/utils';
@@ -25,6 +27,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
+import {NumberInput} from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -51,6 +54,21 @@ interface KeyframeDrag {
   moved: boolean;
 }
 
+/** Which part of a clip is being dragged. */
+type ClipPart = 'start' | 'end' | 'move';
+
+interface ClipDrag {
+  item: string;
+  part: ClipPart;
+  pointer: number;
+  startX: number;
+  /** The item as it was when the drag started. */
+  origin: EditorItem;
+  /** The width of the track, in pixels, when the drag started. */
+  width: number;
+  moved: boolean;
+}
+
 /** How a kind of track is named and colored. */
 interface TrackStyle {
   label: string;
@@ -58,6 +76,8 @@ interface TrackStyle {
   track: string;
   selected: string;
   text: string;
+  /** The bar that shows when an item is on screen. */
+  clip: string;
 }
 
 const TRACKS: Record<TrackKind, TrackStyle> = {
@@ -67,6 +87,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-primary/8',
     selected: 'bg-primary/16',
     text: 'text-primary',
+    clip: 'border-primary/60 bg-primary/20',
   },
   audio: {
     label: 'Audio',
@@ -74,6 +95,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-emerald-500/10',
     selected: 'bg-emerald-500/20',
     text: 'text-emerald-600 dark:text-emerald-400',
+    clip: 'border-emerald-500/60 bg-emerald-500/25',
   },
   shapes: {
     label: 'Shapes',
@@ -81,6 +103,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-sky-500/10',
     selected: 'bg-sky-500/25',
     text: 'text-sky-600 dark:text-sky-400',
+    clip: 'border-sky-500/70 bg-sky-500/30',
   },
   text: {
     label: 'Text',
@@ -88,6 +111,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-amber-500/10',
     selected: 'bg-amber-500/25',
     text: 'text-amber-600 dark:text-amber-400',
+    clip: 'border-amber-500/70 bg-amber-500/30',
   },
   images: {
     label: 'Images',
@@ -95,6 +119,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-violet-500/10',
     selected: 'bg-violet-500/25',
     text: 'text-violet-600 dark:text-violet-400',
+    clip: 'border-violet-500/70 bg-violet-500/30',
   },
   video: {
     label: 'Video',
@@ -102,6 +127,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     track: 'bg-rose-500/10',
     selected: 'bg-rose-500/25',
     text: 'text-rose-600 dark:text-rose-400',
+    clip: 'border-rose-500/70 bg-rose-500/30',
   },
 };
 
@@ -134,6 +160,10 @@ function setIn(list: TrackKind[], kind: TrackKind, included: boolean) {
  * and the keyframes, and each track's header collapses it or moves it up or
  * down. Clicking a keyframe selects it and goes to its frame, and dragging it
  * moves it. Delete or Backspace removes the selected keyframe.
+ *
+ * Each item's row has a clip bar for when it shows. Dragging either end of
+ * the bar trims the clip, and dragging its middle moves the clip, with its
+ * keyframes.
  */
 export function Timeline({
   player,
@@ -148,6 +178,7 @@ export function Timeline({
   selectedKeyframe,
   onSelect,
   onSelectKeyframe,
+  sceneLength: lengthSetting,
 }: {
   player: Player;
   project: Project;
@@ -162,10 +193,19 @@ export function Timeline({
   selectedKeyframe: string | null;
   onSelect: (id: string | null) => void;
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  /**
+   * The length the editor gives the scenes, in seconds, or `null` to leave it
+   * to them. Without it the timeline doesn't offer to change the length.
+   */
+  sceneLength?: {
+    seconds: number | null;
+    onChange: (seconds: number) => void;
+  };
 }) {
   const frame = useSubscribableValue(player.onFrameChanged);
   const duration = Math.max(useSubscribableValue(player.onDurationChanged), 1);
   const [drag, setDrag] = useState<KeyframeDrag | null>(null);
+  const clipDrag = useRef<ClipDrag | null>(null);
   const tracksRef = useRef<HTMLDivElement>(null);
   const audio = useAudioData(player, project.audio);
 
@@ -277,6 +317,128 @@ export function Timeline({
     player.requestSeek(sceneStart + target);
   };
 
+  const typeOf = (item: EditorItem) =>
+    itemTypes.find(type => type.type === item.type);
+
+  /** Trims or moves a clip by some frames from where it was. */
+  const changeClip = (item: EditorItem, part: ClipPart, frames: number) => {
+    const clip = clipOf(item, sceneLength);
+    const changed =
+      part === 'move'
+        ? withClipMoved(item, frames, sceneLength)
+        : withClipTrimmed(
+            item,
+            typeOf(item),
+            part,
+            clip[part] + frames,
+            sceneLength,
+            value => player.status.framesToSeconds(value),
+          );
+    store.edit(item.id, () => changed, `clip:${item.id}`);
+  };
+
+  const startClipDrag = (
+    event: React.PointerEvent<HTMLElement>,
+    item: EditorItem,
+    part: ClipPart,
+  ) => {
+    if (event.button !== 0) return;
+    event.stopPropagation();
+    onSelect(item.id);
+    const track = event.currentTarget.closest<HTMLElement>(
+      '[data-slot="keyframe-track"]',
+    );
+    event.currentTarget.setPointerCapture(event.pointerId);
+    clipDrag.current = {
+      item: item.id,
+      part,
+      pointer: event.pointerId,
+      startX: event.clientX,
+      origin: item,
+      width: track?.getBoundingClientRect().width ?? 0,
+      moved: false,
+    };
+  };
+
+  const moveClipDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const current = clipDrag.current;
+    if (!current || current.pointer !== event.pointerId || !current.width) {
+      return;
+    }
+    const distance = event.clientX - current.startX;
+    if (!current.moved && Math.abs(distance) <= DRAG_THRESHOLD) return;
+    current.moved = true;
+    const frames = Math.round((distance * duration) / current.width);
+    changeClip(current.origin, current.part, frames);
+  };
+
+  const endClipDrag = (event: React.PointerEvent<HTMLElement>) => {
+    const current = clipDrag.current;
+    if (!current || current.pointer !== event.pointerId) return;
+    clipDrag.current = null;
+    // Clicking the middle of a clip goes to that frame, as the track does.
+    if (!current.moved && current.part === 'move') {
+      const track = event.currentTarget.closest<HTMLElement>(
+        '[data-slot="keyframe-track"]',
+      );
+      if (track) player.requestSeek(frameAt(event.clientX, track));
+    }
+  };
+
+  /** The arrow keys move an end of a clip one frame, or ten with Shift. */
+  const nudgeClip = (
+    event: React.KeyboardEvent<HTMLElement>,
+    item: EditorItem,
+    part: ClipPart,
+  ) => {
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const step =
+      (event.shiftKey ? 10 : 1) * (event.key === 'ArrowLeft' ? -1 : 1);
+    changeClip(item, part, step);
+  };
+
+  const clipBar = (item: EditorItem, kind: TrackKind) => {
+    const clip = clipOf(item, sceneLength);
+    const handle = (part: 'start' | 'end') => (
+      <button
+        aria-label={`${part === 'start' ? 'Start' : 'End'} of ${item.name}`}
+        className={cn(
+          'absolute inset-y-0 w-2 cursor-ew-resize touch-none rounded-sm outline-none hover:bg-foreground/20 focus-visible:bg-foreground/20 focus-visible:ring-2 focus-visible:ring-ring',
+          part === 'start' ? 'start-0' : 'end-0',
+        )}
+        onKeyDown={event => nudgeClip(event, item, part)}
+        onPointerCancel={endClipDrag}
+        onPointerDown={event => startClipDrag(event, item, part)}
+        onPointerMove={moveClipDrag}
+        onPointerUp={endClipDrag}
+        title={`Frame ${clip[part]}`}
+        type="button"
+      />
+    );
+    return (
+      <div
+        className={cn(
+          'absolute inset-y-0.5 cursor-grab touch-none rounded-sm border active:cursor-grabbing',
+          TRACKS[kind].clip,
+        )}
+        data-slot="clip"
+        onPointerCancel={endClipDrag}
+        onPointerDown={event => startClipDrag(event, item, 'move')}
+        onPointerMove={moveClipDrag}
+        onPointerUp={endClipDrag}
+        style={{
+          left: percent(sceneStart + clip.start),
+          width: `calc(${percent(sceneStart + clip.end)} - ${percent(sceneStart + clip.start)})`,
+        }}
+      >
+        {handle('start')}
+        {handle('end')}
+      </div>
+    );
+  };
+
   const seekOnTrack = (event: React.PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     player.requestSeek(frameAt(event.clientX, event.currentTarget));
@@ -313,6 +475,7 @@ export function Timeline({
         }}
       >
         {sceneSpan}
+        {clipBar(item, kind)}
         <Playhead left={percent(frame)} />
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
@@ -433,6 +596,22 @@ export function Timeline({
           <span className="text-muted-foreground text-xs">
             {hiddenCount} hidden
           </span>
+        )}
+        {lengthSetting && scene && (
+          <label className="ms-auto flex items-center gap-2 text-muted-foreground text-xs">
+            Scene length (s)
+            <span className="w-20">
+              <NumberInput
+                min={MIN_SCENE_LENGTH}
+                onChange={lengthSetting.onChange}
+                step={0.5}
+                value={
+                  lengthSetting.seconds ??
+                  player.status.framesToSeconds(sceneLength)
+                }
+              />
+            </span>
+          </label>
         )}
       </div>
       <div
