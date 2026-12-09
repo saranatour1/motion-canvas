@@ -1,5 +1,6 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {usePersistentState} from '../hooks/usePersistentState';
+import {splitClip} from './clips';
 import {
   parseKeyframes,
   withKeyToggled,
@@ -19,6 +20,19 @@ import type {
   ItemValues,
 } from './types';
 
+function parseClip(stored: unknown): EditorItem['clip'] {
+  const clip = stored as {start?: unknown; end?: unknown} | null;
+  if (
+    !clip ||
+    typeof clip.start !== 'number' ||
+    typeof clip.end !== 'number' ||
+    !(clip.end > clip.start)
+  ) {
+    return undefined;
+  }
+  return {start: clip.start, end: clip.end};
+}
+
 function parseItems(stored: unknown): EditorItem[] | null {
   if (!Array.isArray(stored)) return null;
   return stored
@@ -30,7 +44,11 @@ function parseItems(stored: unknown): EditorItem[] | null {
         typeof item.scene === 'string' &&
         typeof item.values === 'object',
     )
-    .map(item => ({...item, keyframes: parseKeyframes(item.keyframes)}));
+    .map(item => ({
+      ...item,
+      keyframes: parseKeyframes(item.keyframes),
+      clip: parseClip(item.clip),
+    }));
 }
 
 /** How many changes undo can step back through. */
@@ -262,6 +280,54 @@ export function useItems(projectName: string) {
     [change],
   );
 
+  /**
+   * Replaces an item with a changed copy. Changes of the same kind made in
+   * quick succession, such as while dragging, are undone together.
+   */
+  const edit = useCallback(
+    (id: string, apply: (item: EditorItem) => EditorItem, kind?: string) =>
+      change(id, apply, kind),
+    [change],
+  );
+
+  /**
+   * Splits an item's clip at a frame, putting the part after it in a copy
+   * just above the item. Returns the copy's id, or `null` when the frame
+   * isn't inside the clip.
+   */
+  const split = useCallback(
+    (
+      id: string,
+      type: ItemType | undefined,
+      frame: number,
+      sceneLength: number,
+      framesToSeconds: (frames: number) => number,
+    ) => {
+      let copyId = null as string | null;
+      commit(previous => {
+        const index = previous.findIndex(item => item.id === id);
+        if (index < 0) return previous;
+        const parts = splitClip(
+          previous[index],
+          type,
+          frame,
+          sceneLength,
+          framesToSeconds,
+          newId,
+        );
+        if (!parts) return previous;
+        copyId = parts[1].id;
+        return [
+          ...previous.slice(0, index),
+          ...parts,
+          ...previous.slice(index + 1),
+        ];
+      });
+      return copyId;
+    },
+    [commit],
+  );
+
   const remove = useCallback(
     (id: string) => {
       commit(previous => {
@@ -336,6 +402,8 @@ export function useItems(projectName: string) {
       removeKeyframe,
       setEasing,
       clearMotion,
+      edit,
+      split,
       remove,
       duplicate,
       move,
@@ -355,6 +423,8 @@ export function useItems(projectName: string) {
       removeKeyframe,
       setEasing,
       clearMotion,
+      edit,
+      split,
       remove,
       duplicate,
       move,

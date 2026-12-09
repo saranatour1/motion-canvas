@@ -52,7 +52,13 @@ function Home() {
   }, []);
 
   if (state.status === 'ready') {
-    return <Editor library={state.library} project={state.project} />;
+    return (
+      <Editor
+        library={state.library}
+        project={state.project}
+        sceneLengthVariable="sceneLength"
+      />
+    );
   }
 
   return (

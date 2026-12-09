@@ -101,6 +101,24 @@ const round = (size: unknown): ItemBounds => ({
   round: true,
 });
 
+/** A size after resizing, in whole pixels and never below one. */
+const scaled = (value: unknown, factor: number) =>
+  Math.max(1, Math.round(Number(value ?? 0) * factor));
+
+/** Resizes by changing one field, keeping the item's proportions. */
+const resizeBy = (key: string) => ({
+  keepsProportions: true,
+  resize: (values: ItemValues, factor: {x: number}) => ({
+    [key]: scaled(values[key], factor.x),
+  }),
+});
+
+/** Resizes by changing the width and the height on their own. */
+const resizeBox = (values: ItemValues, factor: {x: number; y: number}) => ({
+  width: scaled(values.width, factor.x),
+  height: scaled(values.height, factor.y),
+});
+
 const shapeProps = (values: ItemValues) => ({
   fill: values.fill,
   stroke: values.stroke,
@@ -132,6 +150,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 0,
     },
     bounds: values => box(values.width, values.height),
+    resize: resizeBox,
     toProps: values => ({
       ...shapeProps(values),
       width: Number(values.width),
@@ -153,6 +172,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 0,
     },
     bounds: values => round(values.size),
+    ...resizeBy('size'),
     toProps: values => ({...shapeProps(values), size: Number(values.size)}),
   },
   {
@@ -184,6 +204,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 0,
     },
     bounds: values => round(values.size),
+    ...resizeBy('size'),
     toProps: values => ({
       ...shapeProps(values),
       sides: Math.max(3, Math.round(Number(values.sides))),
@@ -235,6 +256,7 @@ export const defaultItemTypes: ItemType[] = [
       fill: '#ffffff',
     },
     bounds: values => textBounds(values.text, values.fontSize, 0.55),
+    ...resizeBy('fontSize'),
     toProps: values => ({
       text: String(values.text),
       fontSize: Number(values.fontSize),
@@ -267,6 +289,7 @@ export const defaultItemTypes: ItemType[] = [
       radius: 0,
     },
     bounds: values => box(values.width, values.width),
+    ...resizeBy('width'),
     toProps: values =>
       values.src
         ? {
@@ -616,6 +639,7 @@ export const defaultItemTypes: ItemType[] = [
       fill: '#ffffff',
     },
     bounds: values => textBounds(values.code, values.fontSize, 0.6),
+    ...resizeBy('fontSize'),
     toProps: values => ({
       code: String(values.code),
       fontSize: Number(values.fontSize),
@@ -648,6 +672,7 @@ export const defaultItemTypes: ItemType[] = [
       height: 120,
     },
     bounds: values => box(Number(values.height) * 1.5, values.height),
+    ...resizeBy('height'),
     toProps: values =>
       String(values.tex).trim()
         ? {
@@ -678,6 +703,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 2,
     },
     bounds: values => box(values.width, values.height),
+    resize: resizeBox,
     toProps: values => ({
       width: Number(values.width),
       height: Number(values.height),
@@ -720,6 +746,12 @@ export const defaultItemTypes: ItemType[] = [
       loop: false,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
+    ...resizeBy('width'),
+    // Cutting off the start of the clip skips that part of the video.
+    trimStart: (values, seconds) => ({
+      ...values,
+      start: Math.max(0, Number(values.start ?? 0) + seconds),
+    }),
     toProps: (values, time) =>
       values.src
         ? {
