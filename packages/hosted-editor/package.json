@@ -11,7 +11,8 @@
     "dev": "vp run project && vp dev",
     "build": "vp run project && vp build",
     "preview": "vp preview",
-    "deploy": "vp run build && wrangler deploy",
+    "deploy": "vp run build && node scripts/deploy.mjs",
+    "deploy:check": "vp run build && node scripts/deploy.mjs --dry-run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

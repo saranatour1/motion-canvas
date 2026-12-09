@@ -1,0 +1,50 @@
+name: Deploy hosted editor
+
+# Deploys packages/hosted-editor to Cloudflare Workers when main changes.
+#
+# It needs two repository secrets, set in Settings > Secrets and variables >
+# Actions. They are never stored in the repository:
+# - CLOUDFLARE_API_TOKEN: an API token with the "Edit Cloudflare Workers"
+#   permissions.
+# - CLOUDFLARE_ACCOUNT_ID: the Cloudflare account to deploy to.
+#
+# Until both are set, the workflow builds the editor and runs a dry run
+# instead of deploying.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-editor
+  cancel-in-progress: false
+
+env:
+  VP_GIT_HOOKS: 0
+
+jobs:
+  deploy:
+    name: Deploy
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: 26
+          cache: true
+      # The editor uses the built @saranatour1 packages.
+      - run: vp run --filter "@saranatour1/*" build
+      - name: Deploy
+        if: env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_ACCOUNT_ID != ''
+        run: vp run --filter @motion-canvas/hosted-editor deploy
+      - name: Dry run
+        if: env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_ACCOUNT_ID == ''
+        run: |
+          echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID isn't set, so this is a dry run."
+          vp run --filter @motion-canvas/hosted-editor deploy:check
