@@ -34,7 +34,11 @@ export default defineConfig({
     rolldownOptions: {
       output: {
         dir: '../docs/static/examples',
-        entryFileNames: '[name].js',
+        // The vite-plugin names each project entry after its path without the
+        // extension, e.g. `src/quickstart`. The docs load the projects from
+        // `/examples/<file name>.js`, so drop the folders from the name.
+        entryFileNames: ({name}) =>
+          `${name.slice(name.lastIndexOf('/') + 1)}.js`,
       },
     },
   },
