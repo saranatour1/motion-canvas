@@ -1,5 +1,5 @@
-import {Camera, Circle, Grid, Node, Rect, makeScene2D} from '@motion-canvas/2d';
-import {all, createRef} from '@motion-canvas/core';
+import {Camera, Circle, Grid, Node, Rect, makeScene2D} from '@saranatour1/2d';
+import {all, createRef} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const camera = createRef<Camera>();

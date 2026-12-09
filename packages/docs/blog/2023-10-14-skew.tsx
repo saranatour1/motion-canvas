@@ -1,5 +1,5 @@
-import {Img, makeScene2D} from '@motion-canvas/2d';
-import {createRef, easeOutElastic} from '@motion-canvas/core';
+import {Img, makeScene2D} from '@saranatour1/2d';
+import {createRef, easeOutElastic} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const ref = createRef<Img>();

@@ -1,4 +1,4 @@
-import {makeScene2D, Path} from '@motion-canvas/2d';
+import {makeScene2D, Path} from '@saranatour1/2d';
 
 export default makeScene2D(function* (view) {
   view.add(

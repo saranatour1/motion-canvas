@@ -1,5 +1,5 @@
-import {Latex, makeScene2D} from '@motion-canvas/2d';
-import {createRef, waitFor} from '@motion-canvas/core';
+import {Latex, makeScene2D} from '@saranatour1/2d';
+import {createRef, waitFor} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const tex = createRef<Latex>();
