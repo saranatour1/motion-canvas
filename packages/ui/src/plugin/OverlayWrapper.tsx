@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import type {HTMLAttributes} from 'preact';
 import styles from './index.module.scss';
 
-interface PreviewCanvasProps extends HTMLAttributes<HTMLDivElement> {}
+type PreviewCanvasProps = HTMLAttributes<HTMLDivElement>;
 
 /**
  * A wrapper for custom overlays.

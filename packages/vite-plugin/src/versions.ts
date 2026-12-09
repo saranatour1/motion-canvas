@@ -19,7 +19,7 @@ function loadVersion(module: string): string | null {
     const packageJsonPath = path.resolve(modulePath, 'package.json');
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath).toString());
     return packageJson.version ?? null;
-  } catch (_) {
+  } catch {
     return null;
   }
 }
