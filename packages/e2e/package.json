@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
-    "test": "vp test"
+    "test": "vp test",
+    "typecheck": "tsc"
   },
   "dependencies": {
     "@saranatour1/2d": "*",
