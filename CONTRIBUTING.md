@@ -61,7 +61,14 @@ Motion Canvas follows [semantic versioning][semver].
    When committing the changes, our git hooks should automatically format and
    lint the staged files with `vp check --fix`. If, for some reason, hooks are
    not supported in your working environement, you can run these tools using
-   `vp fmt` and `vp lint --fix` respectively.
+   `vp fmt` and `vp lint --fix` respectively. A clone made before the move from
+   Husky to Vite+ hooks still has `core.hooksPath` set to `.husky/_`, so no hook
+   runs in it. Run this once in such a clone:
+   ```shell
+   vp hooks enable --replace-husky
+   ```
+   To skip the hooks for one command, set `VP_GIT_HOOKS=0`, for example
+   `VP_GIT_HOOKS=0 git commit`.
 5. Push your branch to GitHub:
    ```shell
    git push origin my-fix-branch
