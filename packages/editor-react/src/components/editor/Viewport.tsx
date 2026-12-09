@@ -188,6 +188,10 @@ export function Viewport({
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  /** Whether the overlay has anything drawn on it. */
+  const overlayDrawn = useRef(true);
+  /** The canvas size the frame was last fitted to. */
+  const fitted = useRef({width: 0, height: 0});
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const canDraw = onDrawArrow !== undefined;
@@ -231,6 +235,7 @@ export function Viewport({
     );
     inner.style.width = `${canvas.width * scale}px`;
     inner.style.height = `${canvas.height * scale}px`;
+    fitted.current = {width: canvas.width, height: canvas.height};
   }, [stage]);
 
   /** Where the ends of the selected arrows are, on the canvas. */
@@ -262,8 +267,23 @@ export function Viewport({
     if (canvas.height !== height) canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) return;
+
+    // Most frames have nothing to show, such as during playback with nothing
+    // selected. An overlay that is already clear is left alone, so the
+    // browser doesn't redraw a full-size empty layer on every frame.
+    const sizing = sceneItems ? resizable() : null;
+    const ends =
+      sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
+    const empty =
+      !sceneItems ||
+      ((!settings.showSelection || selectedIds.length === 0) &&
+        !sizing &&
+        ends.length === 0 &&
+        !drag.current);
+    if (empty && !overlayDrawn.current) return;
     context.clearRect(0, 0, width, height);
-    if (!sceneItems) return;
+    overlayDrawn.current = !empty;
+    if (!sceneItems || empty) return;
     const ratio = pixelRatio();
 
     if (settings.showSelection) {
@@ -271,7 +291,6 @@ export function Viewport({
     }
 
     context.save();
-    const sizing = resizable();
     if (sizing) {
       const size = RESIZE_SIZE * ratio;
       context.fillStyle = '#ffffff';
@@ -285,7 +304,7 @@ export function Viewport({
     }
 
     context.lineWidth = 2 * ratio;
-    for (const {at} of handles(entriesNow())) {
+    for (const {at} of ends) {
       context.beginPath();
       context.arc(at.x, at.y, HANDLE * ratio, 0, Math.PI * 2);
       context.fillStyle = '#ffffff';
@@ -364,7 +383,15 @@ export function Viewport({
     const update = () => {
       cancelAnimationFrame(request);
       request = requestAnimationFrame(() => {
-        fit();
+        // The container's own size changes are handled by the observer
+        // above, so this only fits again when the canvas changed size.
+        const {width, height} = stage.finalBuffer;
+        if (
+          width !== fitted.current.width ||
+          height !== fitted.current.height
+        ) {
+          fit();
+        }
         drawOverlay();
       });
     };
@@ -374,7 +401,7 @@ export function Viewport({
       cancelAnimationFrame(request);
       unsubscribe();
     };
-  }, [player, fit, drawOverlay]);
+  }, [player, stage, fit, drawOverlay]);
 
   // A picks the arrow tool and V the select tool. Escape leaves the arrow
   // tool. None of these act while a field has focus.
