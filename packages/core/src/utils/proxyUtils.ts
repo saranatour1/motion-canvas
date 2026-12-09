@@ -51,7 +51,7 @@ export function viaProxy(url: string) {
     if (!isInsideAllowList(expandedUrl.host)) {
       return url;
     }
-  } catch (_) {
+  } catch {
     // in case of error just silently pass as-is
     return url;
   }
@@ -65,7 +65,7 @@ export function viaProxy(url: string) {
  * to the Proxy.
  */
 function isInsideAllowList(host: string) {
-  const allowList = getAllowList();
+  const allowList = getAllowList(import.meta.env);
   if (allowList.length === 0) {
     // Allow List defaults to allow all if empty
     return true;
@@ -102,13 +102,17 @@ let AllowListCache: string[] | undefined = undefined;
 /**
  * Return the list of allowed hosts
  * from the Plugin Config
+ *
+ * @param env - The value of `import.meta.env`. It's undefined when core is
+ * loaded without a bundler, for example `lib/` straight in a browser.
+ *
+ * @internal
  */
-function getAllowList() {
-  // Condition should get optimized away for Prod.
+export function getAllowList(env: Record<string, any> | undefined): string[] {
   // Tests change the allow list between cases, so they skip the cache. Vitest
   // runs them in test mode. VITEST is not set in its browser mode, so it can't
   // be used for this.
-  if (import.meta.env.MODE !== 'test') {
+  if (env?.MODE !== 'test') {
     if (AllowListCache) {
       return [...AllowListCache];
     }
@@ -118,12 +122,12 @@ function getAllowList() {
   // and the result stored in getAllowListCache.
   // The cached value is used on subsequent requests.
   const result = (function () {
-    if (!isProxyEnabled() || !import.meta.env) {
+    if (env?.VITE_MC_PROXY_ENABLED !== 'true') {
       return [];
     }
 
     // This value is encoded as a JSON String.
-    const valueJson = import.meta.env.VITE_MC_PROXY_ALLOW_LIST ?? '[]';
+    const valueJson = env.VITE_MC_PROXY_ALLOW_LIST ?? '[]';
     const parsedJson = JSON.parse(valueJson);
     // Do an additional check that only strings are present,
     // create a warning and ignore the value

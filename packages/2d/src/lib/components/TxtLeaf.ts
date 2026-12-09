@@ -32,7 +32,7 @@ export class TxtLeaf extends Shape {
       return new (Intl as any).Segmenter(undefined, {
         granularity: 'grapheme',
       });
-    } catch (e) {
+    } catch {
       return null;
     }
   })

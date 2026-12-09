@@ -114,7 +114,7 @@ export class Renderer {
       if (this.exporter) {
         try {
           await this.exporter.stop?.(result);
-        } catch (_) {
+        } catch {
           // do nothing
         }
         this.exporter = null;

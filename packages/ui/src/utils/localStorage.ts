@@ -8,7 +8,7 @@ export function getItem<T>(key: string, initial: T): T {
   try {
     const value = localStorage.getItem(key);
     return value === null ? initial : JSON.parse(value);
-  } catch (_) {
+  } catch {
     return initial;
   }
 }
@@ -21,7 +21,7 @@ export function getItem<T>(key: string, initial: T): T {
 export function setItem(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value));
-  } catch (_) {
+  } catch {
     // The editor works without saved state, it just won't be restored.
   }
 }
