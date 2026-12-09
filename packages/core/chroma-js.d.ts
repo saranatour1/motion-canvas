@@ -226,7 +226,7 @@ declare module 'chroma-js' {
     | 'Pastel2'
     | 'Pastel1';
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-interface
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type
   export interface Nothing {} // used to auto-complete W3CX11ColorNames
   export type AnyOther<T> = T & Nothing;
 

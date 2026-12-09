@@ -19,7 +19,7 @@ function ColorPickerImpl() {
       const dropper = new EyeDropper();
       const {sRGBHex} = await dropper.open();
       await window.navigator.clipboard.writeText(sRGBHex);
-    } catch (_) {
+    } catch {
       // User canceled the operation.
     }
 
