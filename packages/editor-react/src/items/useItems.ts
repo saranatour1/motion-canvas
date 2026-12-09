@@ -30,11 +30,7 @@ function parseItems(stored: unknown): EditorItem[] | null {
         typeof item.scene === 'string' &&
         typeof item.values === 'object',
     )
-    .map(item => ({
-      ...item,
-      keyframes: parseKeyframes(item.keyframes),
-      code: typeof item.code === 'string' ? item.code : undefined,
-    }));
+    .map(item => ({...item, keyframes: parseKeyframes(item.keyframes)}));
 }
 
 /** How many changes undo can step back through. */
@@ -66,10 +62,7 @@ function newId() {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 }
 
-/**
- * Typing a name or code is undone as one step instead of a step per letter. A
- * toggle is a step of its own.
- */
+/** Typing a name or code makes one undo step, not one per letter. */
 function typingKind(id: string, values: object): string | undefined {
   const keys = Object.keys(values).join();
   return keys === 'name' || keys === 'code' ? `${keys}:${id}` : undefined;
@@ -207,7 +200,12 @@ export function useItems(projectName: string) {
       id: string,
       values: Partial<Omit<EditorItem, 'id' | 'values' | 'keyframes'>>,
     ) =>
-      change(id, item => ({...item, ...values}), typingKind(id, values)),
+      change(
+        id,
+        item => ({...item, ...values}),
+        // Typing a name or code is one step; a toggle is a step of its own.
+        typingKind(id, values),
+      ),
     [change],
   );
 
