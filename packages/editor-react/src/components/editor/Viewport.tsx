@@ -1,13 +1,14 @@
 import type {Player, Stage} from '@saranatour1/core';
 import type React from 'react';
 import {useCallback, useEffect, useRef} from 'react';
+import {usePrefersDark} from '../../hooks/useMediaQuery';
 import type {SceneItems} from '../../items/sceneItems';
 import type {EditorItem, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 
 const backgrounds: Record<
-  EditorSettings['viewportBackground'],
+  Exclude<EditorSettings['viewportBackground'], 'system'>,
   {className: string; style?: React.CSSProperties}
 > = {
   dark: {className: 'bg-neutral-950'},
@@ -152,7 +153,13 @@ export function Viewport({
     event.currentTarget.style.cursor = '';
   };
 
-  const background = backgrounds[settings.viewportBackground];
+  const prefersDark = usePrefersDark();
+  const systemBackdrop = prefersDark ? 'dark' : 'light';
+  const backdrop =
+    settings.viewportBackground === 'system'
+      ? systemBackdrop
+      : settings.viewportBackground;
+  const background = backgrounds[backdrop];
 
   return (
     <div

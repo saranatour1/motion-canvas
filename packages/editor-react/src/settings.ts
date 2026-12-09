@@ -3,13 +3,15 @@ import {usePersistentState} from './hooks/usePersistentState';
 
 /** Choices about how the editor looks and works, saved in the browser. */
 export interface EditorSettings {
-  theme: 'dark' | 'light';
+  /** `system` follows the light or dark setting of the system. */
+  theme: 'system' | 'dark' | 'light';
   sidebars: SidebarOpenState;
   /** Puts the inspector on the left and the scenes and items on the right. */
   swapSidebars: boolean;
   /** What a closed sidebar leaves: a rail of icons, or nothing. */
   collapseTo: 'icon' | 'offcanvas';
-  viewportBackground: 'dark' | 'light' | 'checker';
+  /** `system` follows the light or dark setting of the system. */
+  viewportBackground: 'system' | 'dark' | 'light' | 'checker';
   showSelection: boolean;
   /** The layer new items go on. */
   newItemLayer: 'front' | 'back';
@@ -19,11 +21,11 @@ export interface EditorSettings {
 }
 
 export const defaultSettings: EditorSettings = {
-  theme: 'dark',
+  theme: 'system',
   sidebars: {left: true, right: true},
   swapSidebars: false,
   collapseTo: 'icon',
-  viewportBackground: 'dark',
+  viewportBackground: 'system',
   showSelection: true,
   newItemLayer: 'front',
   snap: 0,
