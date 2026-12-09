@@ -47,5 +47,8 @@ export function toFontFamily(name: string): string {
 
 /** A family name from a file name: `Inter-Bold.woff2` gives `Inter-Bold`. */
 export function familyFromFileName(fileName: string): string {
-  return fileName.replace(/\.[^.]+$/, '').replace(/_+/g, ' ').trim();
+  return fileName
+    .replace(/\.[^.]+$/, '')
+    .replace(/_+/g, ' ')
+    .trim();
 }
