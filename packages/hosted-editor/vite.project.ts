@@ -11,6 +11,9 @@ const path = (relative: string) =>
 //
 // The root is the template package, because the plugin names each project
 // after its path from the root.
+//
+// The node library is a second entry, so that it shares the project's copy of
+// the 2D library: the editor adds items to scenes with its classes.
 export default defineConfig({
   root: path('../template'),
   publicDir: false,
@@ -18,8 +21,12 @@ export default defineConfig({
     outDir: path('./public/project'),
     emptyOutDir: true,
     rolldownOptions: {
+      input: {
+        library: path('./project/library.ts'),
+      },
       output: {
-        entryFileNames: 'project.js',
+        entryFileNames: chunk =>
+          chunk.name === 'library' ? 'library.js' : 'project.js',
       },
     },
   },
