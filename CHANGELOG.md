@@ -3,6 +3,31 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.19.0](https://github.com/saranatour1/motion-canvas/compare/v3.18.1...v3.19.0) (2026-12-09)
+
+
+### Features
+
+* **core:** add an editor transport for saving and exporting ([#98](https://github.com/saranatour1/motion-canvas/issues/98)) ([96653ab](https://github.com/saranatour1/motion-canvas/commit/96653abd9e23c61272040ea51987bf9d26cc8788))
+* **hosted-editor:** add the editor layout ([#101](https://github.com/saranatour1/motion-canvas/issues/101)) ([98bf2f7](https://github.com/saranatour1/motion-canvas/commit/98bf2f78465abc2ddbcb505487ef8d38474947bf))
+* **hosted-editor:** deploy the editor to Cloudflare Workers ([#103](https://github.com/saranatour1/motion-canvas/issues/103)) ([6e3c05e](https://github.com/saranatour1/motion-canvas/commit/6e3c05e5962d426ecda69f07abdf912a9a890807))
+* **hosted-editor:** start a TanStack Start app on Cloudflare Workers ([#99](https://github.com/saranatour1/motion-canvas/issues/99)) ([8402280](https://github.com/saranatour1/motion-canvas/commit/84022806e2db2da5c4349c72ab8ce8a17d72028e))
+* **player:** load the player without a bundler ([#60](https://github.com/saranatour1/motion-canvas/issues/60)) ([c7529d2](https://github.com/saranatour1/motion-canvas/commit/c7529d274a12a27bfb70cf0c3046639823ff4d41))
+
+
+### Bug Fixes
+
+* **core:** don't throw in getAllowList when import.meta.env is undefined ([#79](https://github.com/saranatour1/motion-canvas/issues/79)) ([02ef12b](https://github.com/saranatour1/motion-canvas/commit/02ef12b2a0a6823e2664cb2bdb5061ae0ddf7c7b))
+* **create:** let pnpm run the FFmpeg binary download ([#57](https://github.com/saranatour1/motion-canvas/issues/57)) ([c7e120c](https://github.com/saranatour1/motion-canvas/commit/c7e120c7af7a858b4c77ad9455290e25c7300aae)), closes [#31](https://github.com/saranatour1/motion-canvas/issues/31)
+* **docs:** fix the broken anchor links in the docs ([#86](https://github.com/saranatour1/motion-canvas/issues/86)) ([42ca844](https://github.com/saranatour1/motion-canvas/commit/42ca844a7d43c358ca41ea34ad5f91a14c433f7d))
+* **examples:** write the example entries to the top of the output folder ([#72](https://github.com/saranatour1/motion-canvas/issues/72)) ([45a0195](https://github.com/saranatour1/motion-canvas/commit/45a0195eddf5002b922731c7ebada3a23906632b))
+* **ffmpeg:** pin ffmpeg-ffprobe-static to 6.1.1-rc.5 ([#80](https://github.com/saranatour1/motion-canvas/issues/80)) ([ad4d698](https://github.com/saranatour1/motion-canvas/commit/ad4d6980896bc01e9b523dc0451c52cc5fdbfc32)), closes [#74](https://github.com/saranatour1/motion-canvas/issues/74)
+* give 2d and ui the optional Vite peer that core has ([#95](https://github.com/saranatour1/motion-canvas/issues/95)) ([0e5e350](https://github.com/saranatour1/motion-canvas/commit/0e5e3507a39a679ccf4fe3d66102a50933fad7b9)), closes [#88](https://github.com/saranatour1/motion-canvas/issues/88)
+* **player:** turn on autoplay with a bare auto attribute ([#82](https://github.com/saranatour1/motion-canvas/issues/82)) ([dc01b23](https://github.com/saranatour1/motion-canvas/commit/dc01b230dc5f8ba124f294017a37f4220e717ecb))
+* require Vite 4.2 or later in the Vite peer ranges ([#94](https://github.com/saranatour1/motion-canvas/issues/94)) ([0f7fa41](https://github.com/saranatour1/motion-canvas/commit/0f7fa411dd895020f549f15f21a632b3159b69a7)), closes [#89](https://github.com/saranatour1/motion-canvas/issues/89)
+* **vite-plugin:** give the TeX font 2d's @mathjax/src in the build too ([#93](https://github.com/saranatour1/motion-canvas/issues/93)) ([c38021c](https://github.com/saranatour1/motion-canvas/commit/c38021caaf054ca2604c090f0e835de33bfea3e8)), closes [#92](https://github.com/saranatour1/motion-canvas/issues/92)
+* **vite-plugin:** resolve the TeX font's MathJax imports from 2d ([#78](https://github.com/saranatour1/motion-canvas/issues/78)) ([c0ae91e](https://github.com/saranatour1/motion-canvas/commit/c0ae91e749fcfc0c4e4b8c274af82627f1537493))
+
 ## [3.18.1](https://github.com/saranatour1/motion-canvas/compare/v3.18.0...v3.18.1) (2026-12-08)
 
 **Note:** Version bump only for package motion-canvas
