@@ -1,0 +1,31 @@
+{
+  "name": "@motion-canvas/editor-react",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The Motion Canvas editor in React, Tailwind and coss ui",
+  "author": "motion-canvas",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.9.0",
+    "react-resizable-panels": "4.27.2"
+  },
+  "devDependencies": {
+    "@saranatour1/core": "workspace:*",
+    "@types/react": "19.3.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "peerDependencies": {
+    "@saranatour1/core": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  }
+}
