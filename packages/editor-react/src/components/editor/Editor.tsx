@@ -106,10 +106,8 @@ export function Editor({
 
   const [keyframeId, setKeyframeId] = useState<string | null>(null);
   // Only a keyframe of the selected item can stay selected.
-  const selectedKeyframe =
-    selected?.keyframes?.some(keyframe => keyframe.id === keyframeId)
-      ? keyframeId
-      : null;
+  const ownKeyframe = selected?.keyframes?.find(({id}) => id === keyframeId);
+  const selectedKeyframe = ownKeyframe?.id ?? null;
 
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
