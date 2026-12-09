@@ -35,7 +35,7 @@
     "source-map-js": "^1.0.2"
   },
   "peerDependencies": {
-    "vite": "4.x || 5.x || 6.x || 7.x || 8.x"
+    "vite": "^4.2.0 || 5.x || 6.x || 7.x || 8.x"
   },
   "peerDependenciesMeta": {
     "vite": {
