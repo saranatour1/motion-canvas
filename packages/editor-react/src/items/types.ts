@@ -17,7 +17,23 @@ export type ItemField = {
   | {type: 'font'}
   | {type: 'boolean'}
   | {type: 'select'; options: {value: string; label: string}[]}
+  /** Another item of the same scene, stored by its id. */
+  | {type: 'item'}
 );
+
+/** The size of an item before its scale, to find where its edge is. */
+export interface ItemBounds {
+  width: number;
+  height: number;
+  /** Whether the item is round, so its edge is an ellipse. */
+  round?: boolean;
+}
+
+/** What an item can look up about the other items of its scene. */
+export interface ItemContext {
+  /** The values another item has at this frame, or `null` if it's hidden. */
+  item(id: string): {values: ItemValues; type: ItemType} | null;
+}
 
 /**
  * A kind of item that can be added to a scene, such as a rectangle or a text.
@@ -44,7 +60,13 @@ export interface ItemType {
   toProps?: (
     values: ItemValues,
     time: number,
+    context?: ItemContext,
   ) => Record<string, unknown> | null;
+  /**
+   * The item's size before its scale, so that a connector can stop at its
+   * edge. Items without bounds are joined at their center.
+   */
+  bounds?: (values: ItemValues) => ItemBounds;
   /**
    * Whether the props change with time even without keyframes, as a video's
    * do, so they are set again before every frame.

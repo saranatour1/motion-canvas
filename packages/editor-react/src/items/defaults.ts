@@ -2,6 +2,7 @@ import {
   ArrowIcon,
   CircleIcon,
   CodeIcon,
+  ConnectorIcon,
   CurveIcon,
   GridIcon,
   ImageIcon,
@@ -12,7 +13,8 @@ import {
   VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
-import type {ItemField, ItemType, ItemValues} from './types';
+import {connectorPath} from './connector';
+import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
   {key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform'},
@@ -79,6 +81,26 @@ const size = (key: string, label: string): ItemField => ({
   group: 'Size',
 });
 
+/** A rough size for a block of text, since its real size isn't known. */
+const textBounds = (text: unknown, fontSize: unknown, widthPerChar: number) => {
+  const lines = String(text ?? '').split('\n');
+  const size = Number(fontSize ?? 0);
+  return {
+    width: Math.max(...lines.map(line => line.length)) * size * widthPerChar,
+    height: lines.length * size * 1.25,
+  };
+};
+
+const box = (width: unknown, height: unknown): ItemBounds => ({
+  width: Number(width ?? 0),
+  height: Number(height ?? 0),
+});
+
+const round = (size: unknown): ItemBounds => ({
+  ...box(size, size),
+  round: true,
+});
+
 const shapeProps = (values: ItemValues) => ({
   fill: values.fill,
   stroke: values.stroke,
@@ -109,6 +131,7 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => box(values.width, values.height),
     toProps: values => ({
       ...shapeProps(values),
       width: Number(values.width),
@@ -129,6 +152,7 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => round(values.size),
     toProps: values => ({...shapeProps(values), size: Number(values.size)}),
   },
   {
@@ -159,6 +183,7 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => round(values.size),
     toProps: values => ({
       ...shapeProps(values),
       sides: Math.max(3, Math.round(Number(values.sides))),
@@ -209,6 +234,7 @@ export const defaultItemTypes: ItemType[] = [
       fontWeight: '700',
       fill: '#ffffff',
     },
+    bounds: values => textBounds(values.text, values.fontSize, 0.55),
     toProps: values => ({
       text: String(values.text),
       fontSize: Number(values.fontSize),
@@ -240,6 +266,7 @@ export const defaultItemTypes: ItemType[] = [
       width: 400,
       radius: 0,
     },
+    bounds: values => box(values.width, values.width),
     toProps: values =>
       values.src
         ? {
@@ -280,6 +307,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 8,
       endArrow: true,
     },
+    bounds: values => box(values.length, values.lineWidth),
     toProps: values => {
       const half = Number(values.length) / 2;
       return {
@@ -338,6 +366,7 @@ export const defaultItemTypes: ItemType[] = [
       end: 1,
       endArrow: false,
     },
+    bounds: values => box(values.length, Math.abs(Number(values.bend))),
     toProps: values => {
       const half = Number(values.length) / 2;
       const bend = -Number(values.bend);
@@ -352,6 +381,207 @@ export const defaultItemTypes: ItemType[] = [
         endArrow: Boolean(values.endArrow),
         lineCap: 'round',
         arrowSize: Number(values.lineWidth) * 2.5,
+      };
+    },
+  },
+  {
+    type: 'connector',
+    label: 'Connector',
+    icon: ConnectorIcon,
+    node: 'Line',
+    // It follows the items it joins, which may move on their own.
+    timed: true,
+    fields: [
+      {key: 'from', label: 'From', type: 'item', group: 'Connect'},
+      {key: 'to', label: 'To', type: 'item', group: 'Connect'},
+      {
+        key: 'path',
+        label: 'Path',
+        type: 'select',
+        group: 'Path',
+        options: [
+          {value: 'straight', label: 'Straight'},
+          {value: 'curved', label: 'Curved'},
+          {value: 'elbow', label: 'Elbow'},
+        ],
+      },
+      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Path'},
+      {
+        key: 'turn',
+        label: 'Elbow at',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Path',
+      },
+      {
+        key: 'startGap',
+        label: 'Start gap',
+        type: 'number',
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'endGap',
+        label: 'End gap',
+        type: 'number',
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'radius',
+        label: 'Corner radius',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'control1X',
+        label: 'Handle 1 X',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control1Y',
+        label: 'Handle 1 Y',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control2X',
+        label: 'Handle 2 X',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control2Y',
+        label: 'Handle 2 Y',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'formula',
+        label: 'Offset formula',
+        type: 'text',
+        placeholder: 'sin(t * pi * 2) * 30',
+        group: 'Fine-tune',
+      },
+      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      {
+        key: 'lineWidth',
+        label: 'Width',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'lineStyle',
+        label: 'Line',
+        type: 'select',
+        group: 'Appearance',
+        options: [
+          {value: 'solid', label: 'Solid'},
+          {value: 'dashed', label: 'Dashed'},
+          {value: 'dotted', label: 'Dotted'},
+        ],
+      },
+      {
+        key: 'startArrow',
+        label: 'Start arrowhead',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+      {
+        key: 'endArrow',
+        label: 'End arrowhead',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+      {
+        key: 'arrowSize',
+        label: 'Arrowhead size',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'end',
+        label: 'Drawn',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+      {
+        key: 'opacity',
+        label: 'Opacity',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+    ],
+    defaults: {
+      from: '',
+      to: '',
+      path: 'straight',
+      bend: 80,
+      turn: 0.5,
+      startGap: 12,
+      endGap: 12,
+      radius: 24,
+      control1X: 0,
+      control1Y: 0,
+      control2X: 0,
+      control2Y: 0,
+      formula: '',
+      stroke: '#ffffff',
+      lineWidth: 6,
+      lineStyle: 'solid',
+      startArrow: false,
+      endArrow: true,
+      arrowSize: 18,
+      end: 1,
+      opacity: 1,
+    },
+    toProps: (values, _time, context) => {
+      const path = connectorPath(values, context);
+      if (!path) return null;
+      const width = Number(values.lineWidth);
+      return {
+        // The points are in scene coordinates, so the node stays at the
+        // origin.
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        opacity: path.visible ? Number(values.opacity) : 0,
+        points: path.points,
+        stroke: values.stroke,
+        lineWidth: width,
+        lineDash:
+          values.lineStyle === 'dashed'
+            ? [width * 3, width * 2]
+            : values.lineStyle === 'dotted'
+              ? [0, width * 2]
+              : [],
+        lineCap: 'round',
+        lineJoin: 'round',
+        radius: values.path === 'elbow' ? Number(values.radius) : 0,
+        startArrow: Boolean(values.startArrow),
+        endArrow: Boolean(values.endArrow),
+        arrowSize: Number(values.arrowSize),
+        end: Number(values.end),
       };
     },
   },
@@ -385,6 +615,7 @@ export const defaultItemTypes: ItemType[] = [
       fontSize: 36,
       fill: '#ffffff',
     },
+    bounds: values => textBounds(values.code, values.fontSize, 0.6),
     toProps: values => ({
       code: String(values.code),
       fontSize: Number(values.fontSize),
@@ -416,6 +647,7 @@ export const defaultItemTypes: ItemType[] = [
       fill: '#ffffff',
       height: 120,
     },
+    bounds: values => box(Number(values.height) * 1.5, values.height),
     toProps: values =>
       String(values.tex).trim()
         ? {
@@ -445,6 +677,7 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#666666',
       lineWidth: 2,
     },
+    bounds: values => box(values.width, values.height),
     toProps: values => ({
       width: Number(values.width),
       height: Number(values.height),
@@ -486,6 +719,7 @@ export const defaultItemTypes: ItemType[] = [
       start: 0,
       loop: false,
     },
+    bounds: values => box(values.width, (Number(values.width) * 9) / 16),
     toProps: (values, time) =>
       values.src
         ? {

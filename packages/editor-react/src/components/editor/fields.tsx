@@ -253,12 +253,15 @@ export function FieldControl({
   value,
   onChange,
   keyframe,
+  items = [],
 }: {
   field: ItemField;
   value: ItemValue | undefined;
   onChange: (value: ItemValue) => void;
   /** Shows the diamond that keys the field. */
   keyframe?: {state: KeyState; onToggle: () => void};
+  /** The items an item field can pick, by id. */
+  items?: {value: string; label: string}[];
 }) {
   const id = useId();
 
@@ -301,6 +304,16 @@ export function FieldControl({
           id={id}
           onChange={onChange}
           options={field.options}
+          value={String(value ?? '')}
+        />
+      );
+      break;
+    case 'item':
+      control = (
+        <Select
+          id={id}
+          onChange={onChange}
+          options={[{value: '', label: 'None'}, ...items]}
           value={String(value ?? '')}
         />
       );

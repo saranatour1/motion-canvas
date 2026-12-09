@@ -4,6 +4,7 @@ import {subscribeFonts} from '../fonts/fontStore';
 import {hasKeyframes, valuesAt} from './keyframes';
 import type {
   EditorItem,
+  ItemContext,
   ItemType,
   ItemValues,
   NodeLibrary,
@@ -213,12 +214,14 @@ export class SceneItems {
     const placed = this.placed.get(scene);
     if (!placed) return;
     const frame = sceneFrame(scene);
+    const context = this.context(scene, frame);
     for (const entry of placed) {
       if (!hasKeyframes(entry.item) && !entry.type.timed) continue;
       const props = this.nodeProps(
         entry.type,
         valuesAt(entry.item, entry.type, frame),
         frame,
+        context,
       );
       if (!props) continue;
       const node = entry.node as unknown as Record<string, unknown>;
@@ -248,9 +251,10 @@ export class SceneItems {
     type: ItemType,
     values: ItemValues,
     frame: number,
+    context: ItemContext,
   ): Record<string, unknown> | null {
     const time = this.player.status.framesToSeconds(frame);
-    const props = type.toProps ? type.toProps(values, time) : values;
+    const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
     if (
       typeof props.src === 'string' &&
@@ -264,13 +268,34 @@ export class SceneItems {
     ) {
       return null;
     }
+    // An item type can place its node itself, as a connector does, by
+    // returning these props.
     return {
-      ...props,
       x: Number(values.x ?? 0),
       y: Number(values.y ?? 0),
       rotation: Number(values.rotation ?? 0),
       scale: Number(values.scale ?? 1),
       opacity: Number(values.opacity ?? 1),
+      ...props,
+    };
+  }
+
+  /** Looks up the other items of a scene at a frame, for connectors. */
+  private context(scene: EditableScene, frame: number): ItemContext {
+    const found = new Map<string, ReturnType<ItemContext['item']>>();
+    return {
+      item: id => {
+        if (found.has(id)) return found.get(id) ?? null;
+        const item = this.items.find(
+          other =>
+            other.id === id && other.scene === scene.name && !other.hidden,
+        );
+        const type = item && this.types.get(item.type);
+        const result =
+          item && type ? {values: valuesAt(item, type, frame), type} : null;
+        found.set(id, result);
+        return result;
+      },
     };
   }
 
@@ -284,7 +309,12 @@ export class SceneItems {
     if (!type || !NodeClass) return null;
 
     const frame = sceneFrame(scene);
-    const props = this.nodeProps(type, valuesAt(item, type, frame), frame);
+    const props = this.nodeProps(
+      type,
+      valuesAt(item, type, frame),
+      frame,
+      this.context(scene, frame),
+    );
     if (!props) return null;
 
     try {
