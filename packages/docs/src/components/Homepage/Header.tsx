@@ -1,5 +1,5 @@
 import Link from '@docusaurus/Link';
-import {ThemeConfig} from '@docusaurus/preset-classic';
+import type {ThemeConfig} from '@docusaurus/theme-common';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import ThemedImage from '@theme/ThemedImage';
 import clsx from 'clsx';
