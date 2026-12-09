@@ -156,9 +156,12 @@ export function InspectorSidebar({
                 store={store}
               />
             ) : (
-              <p className="px-2 py-1 text-muted-foreground text-xs">
-                {selectItemHint} Its keyframes and easing are shown here.
-              </p>
+              <>
+                <p className="px-2 py-1 text-muted-foreground text-xs">
+                  {selectItemHint} Its keyframes and easing are shown here.
+                </p>
+                <KeyframeExample />
+              </>
             )}
           </TabsPanel>
           <TabsPanel className="min-h-0 overflow-auto" value="code">
@@ -461,6 +464,7 @@ function MotionPanel({
         onSelectKeyframe={onSelectKeyframe}
         selectedKeyframe={selectedKeyframe}
       />
+      {!hasKeyframes(item) && <KeyframeExample />}
     </div>
   );
 }
@@ -522,6 +526,90 @@ function KeyframeList({
           );
         })}
       </ul>
+    </Section>
+  );
+}
+
+/** The keyframes of the example in {@link KeyframeExample}. */
+const exampleKeyframes: {
+  frame: number;
+  easing: EasingName | null;
+  sets: string;
+}[] = [
+  {frame: 0, easing: null, sets: 'X −300'},
+  {frame: 30, easing: 'easeInOutCubic', sets: 'X 0, Scale 1.5'},
+  {frame: 60, easing: 'easeOutBack', sets: 'X 300, Scale 1'},
+];
+
+/**
+ * What keyframes look like, shown until an item has keyframes of its own.
+ * It only shows an example and changes nothing.
+ */
+function KeyframeExample() {
+  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
+  const last = exampleKeyframes[exampleKeyframes.length - 1].frame;
+  const x = (frame: number) => 12 + (frame / last) * 176;
+
+  return (
+    <Section title="Example">
+      <figure className="flex flex-col gap-2 rounded-lg border border-dashed p-2">
+        <p className="text-muted-foreground text-xs">
+          A circle that slides right and grows on the way would have these
+          keyframes:
+        </p>
+        <svg
+          aria-label="Three keyframes on a track, at frames 0, 30 and 60"
+          className="h-12 w-full text-primary"
+          role="img"
+          viewBox="0 0 200 48"
+        >
+          <path
+            className="text-border"
+            d="M12 18H188"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          {exampleKeyframes.map(({frame}) => (
+            <g key={frame}>
+              <path d={`M${x(frame)} 11l7 7-7 7-7-7z`} fill="currentColor" />
+              <text
+                className="fill-muted-foreground"
+                fontSize="9"
+                textAnchor="middle"
+                x={x(frame)}
+                y="42"
+              >
+                {frame}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <ul className="flex flex-col">
+          {exampleKeyframes.map(({frame, easing, sets}) => (
+            <li
+              className="flex items-center gap-2 px-1 py-1 text-xs"
+              key={frame}
+            >
+              <KeyframeIcon className="size-3.5 shrink-0 text-primary" />
+              <span className="w-16 shrink-0 font-medium tabular-nums">
+                Frame {frame}
+              </span>
+              <span className="w-20 shrink-0 truncate text-muted-foreground">
+                {easing ? labels.get(easing) : 'Start'}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                {sets}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <EasingCurve easing="easeOutBack" label="Overshoot" />
+        <figcaption className="text-muted-foreground text-xs">
+          Each keyframe sets values at a frame. Between two keyframes the item
+          moves, and the later keyframe's easing shapes the move: Overshoot,
+          drawn above, goes past the end and settles back.
+        </figcaption>
+      </figure>
     </Section>
   );
 }
