@@ -214,3 +214,17 @@ export const KeyframeIcon = ({
     <path d="M12 3l9 9-9 9-9-9z" fill={filled ? 'currentColor' : 'none'} />
   </LineIcon>
 );
+
+export const UndoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  </LineIcon>
+);
+
+export const RedoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="m15 14 5-5-5-5" />
+    <path d="M20 9H9a5 5 0 0 0 0 10h3" />
+  </LineIcon>
+);

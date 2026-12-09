@@ -1,4 +1,4 @@
-import {useCallback, useMemo} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {usePersistentState} from '../hooks/usePersistentState';
 import {
   parseKeyframes,
@@ -33,6 +33,29 @@ function parseItems(stored: unknown): EditorItem[] | null {
     .map(item => ({...item, keyframes: parseKeyframes(item.keyframes)}));
 }
 
+/** How many changes undo can step back through. */
+const HISTORY_LIMIT = 100;
+
+/**
+ * Changes of the same kind that follow each other within this many
+ * milliseconds are undone together, so a drag or typing a number is one step.
+ */
+const MERGE_WINDOW = 1000;
+
+interface History {
+  past: EditorItem[][];
+  future: EditorItem[][];
+  lastKind: string | null;
+  lastAt: number;
+}
+
+const emptyHistory = (): History => ({
+  past: [],
+  future: [],
+  lastKind: null,
+  lastAt: 0,
+});
+
 function newId() {
   return typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -53,14 +76,92 @@ export function useItems(projectName: string) {
     parseItems,
   );
 
+  // The items as of the last change, read by changes made before the next
+  // render.
+  const latest = useRef(items);
+  useEffect(() => {
+    latest.current = items;
+  }, [items]);
+
+  const history = useRef<History>(emptyHistory());
+  const [steps, setSteps] = useState({undo: 0, redo: 0});
+  const countSteps = useCallback(() => {
+    const {past, future} = history.current;
+    setSteps({undo: past.length, redo: future.length});
+  }, []);
+
+  // Each project has its own history.
+  useEffect(() => {
+    history.current = emptyHistory();
+    countSteps();
+  }, [projectName, countSteps]);
+
+  /**
+   * Makes a change that undo can take back.
+   *
+   * @param kind - Changes of the same kind made in quick succession are undone
+   *               together. Leave it out to always make a step of its own.
+   */
+  const commit = useCallback(
+    (apply: (previous: EditorItem[]) => EditorItem[], kind?: string) => {
+      const previous = latest.current;
+      const next = apply(previous);
+      if (next === previous) return;
+
+      const record = history.current;
+      const now = Date.now();
+      const merges =
+        kind !== undefined &&
+        kind === record.lastKind &&
+        now - record.lastAt < MERGE_WINDOW;
+      if (!merges) {
+        record.past.push(previous);
+        if (record.past.length > HISTORY_LIMIT) record.past.shift();
+      }
+      record.future = [];
+      record.lastKind = kind ?? null;
+      record.lastAt = now;
+
+      latest.current = next;
+      setItems(next);
+      countSteps();
+    },
+    [setItems, countSteps],
+  );
+
+  /** Takes back the last change. */
+  const undo = useCallback(() => {
+    const record = history.current;
+    const previous = record.past.pop();
+    if (!previous) return;
+    record.future.push(latest.current);
+    record.lastKind = null;
+    latest.current = previous;
+    setItems(previous);
+    countSteps();
+  }, [setItems, countSteps]);
+
+  /** Makes the last change that was undone again. */
+  const redo = useCallback(() => {
+    const record = history.current;
+    const next = record.future.pop();
+    if (!next) return;
+    record.past.push(latest.current);
+    record.lastKind = null;
+    latest.current = next;
+    setItems(next);
+    countSteps();
+  }, [setItems, countSteps]);
+
   /** Applies a change to one item. */
   const change = useCallback(
-    (id: string, apply: (item: EditorItem) => EditorItem) => {
-      setItems(previous =>
-        previous.map(item => (item.id === id ? apply(item) : item)),
-      );
+    (id: string, apply: (item: EditorItem) => EditorItem, kind?: string) => {
+      commit(previous => {
+        if (!previous.some(item => item.id === id)) return previous;
+        return previous.map(item => (item.id === id ? apply(item) : item));
+      }, kind);
     },
-    [setItems],
+    [commit],
   );
 
   const add = useCallback(
@@ -74,21 +175,26 @@ export function useItems(projectName: string) {
         layer,
         values: {...type.defaults},
       };
-      setItems(previous => {
+      commit(previous => {
         const count = previous.filter(other => other.type === type.type).length;
-        item.name = `${type.label} ${count + 1}`;
-        return [...previous, item];
+        return [...previous, {...item, name: `${type.label} ${count + 1}`}];
       });
       return item.id;
     },
-    [setItems],
+    [commit],
   );
 
   const update = useCallback(
     (
       id: string,
       values: Partial<Omit<EditorItem, 'id' | 'values' | 'keyframes'>>,
-    ) => change(id, item => ({...item, ...values})),
+    ) =>
+      change(
+        id,
+        item => ({...item, ...values}),
+        // Typing a name is one step; a toggle is a step of its own.
+        Object.keys(values).join() === 'name' ? `rename:${id}` : undefined,
+      ),
     [change],
   );
 
@@ -98,7 +204,11 @@ export function useItems(projectName: string) {
    */
   const setValues = useCallback(
     (id: string, values: ItemValues, frame: number) =>
-      change(id, item => withValuesAt(item, values, frame, newId)),
+      change(
+        id,
+        item => withValuesAt(item, values, frame, newId),
+        `values:${id}:${frame}:${Object.keys(values).sort().join()}`,
+      ),
     [change],
   );
 
@@ -143,15 +253,18 @@ export function useItems(projectName: string) {
 
   const remove = useCallback(
     (id: string) => {
-      setItems(previous => previous.filter(item => item.id !== id));
+      commit(previous => {
+        const next = previous.filter(item => item.id !== id);
+        return next.length === previous.length ? previous : next;
+      });
     },
-    [setItems],
+    [commit],
   );
 
   const duplicate = useCallback(
     (id: string) => {
       const copyId = newId();
-      setItems(previous => {
+      commit(previous => {
         const index = previous.findIndex(item => item.id === id);
         if (index < 0) return previous;
         const original = previous[index];
@@ -173,13 +286,13 @@ export function useItems(projectName: string) {
       });
       return copyId;
     },
-    [setItems],
+    [commit],
   );
 
   /** Moves an item one step up (towards the front) or down its scene's list. */
   const move = useCallback(
     (id: string, direction: 1 | -1) => {
-      setItems(previous => {
+      commit(previous => {
         const index = previous.findIndex(item => item.id === id);
         if (index < 0) return previous;
         const scene = previous[index].scene;
@@ -197,7 +310,7 @@ export function useItems(projectName: string) {
         return next;
       });
     },
-    [setItems],
+    [commit],
   );
 
   return useMemo(
@@ -215,6 +328,10 @@ export function useItems(projectName: string) {
       remove,
       duplicate,
       move,
+      undo,
+      redo,
+      canUndo: steps.undo > 0,
+      canRedo: steps.redo > 0,
     }),
     [
       items,
@@ -230,6 +347,9 @@ export function useItems(projectName: string) {
       remove,
       duplicate,
       move,
+      undo,
+      redo,
+      steps,
     ],
   );
 }
