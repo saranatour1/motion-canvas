@@ -37,15 +37,12 @@ export const COMMON_FONTS = [
  */
 export function toFontFamily(name: string): string {
   const trimmed = name.trim();
-  if (
-    trimmed === '' ||
-    trimmed.includes(',') ||
-    /^["']/.test(trimmed) ||
-    GENERIC.has(trimmed.toLowerCase())
-  ) {
+  if (trimmed === '' || trimmed.includes(',')) return trimmed;
+  if (/^["']/.test(trimmed) || GENERIC.has(trimmed.toLowerCase())) {
     return trimmed;
   }
-  return `"${trimmed.replace(/["\\]/g, '')}"`;
+  const quoted = trimmed.replace(/["\\]/g, '');
+  return `"${quoted}"`;
 }
 
 /** A family name from a file name: `Inter-Bold.woff2` gives `Inter-Bold`. */
