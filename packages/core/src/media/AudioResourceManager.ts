@@ -1,3 +1,4 @@
+import {useEditorTransport} from '../app/EditorTransport.js';
 import {Logger} from '../app/Logger.js';
 import {ValueDispatcher} from '../events/ValueDispatcher.js';
 import {AudioData, EMPTY_AUDIO_DATA} from './AudioData.js';
@@ -7,14 +8,12 @@ export class AudioResourceManager {
   private readonly lookup = new Map<string, AudioResource>();
 
   public constructor(private readonly logger: Logger) {
-    if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:assets', ({urls}) => {
-        for (const url of urls) {
-          const manager = this.lookup.get(url);
-          manager?.reload();
-        }
-      });
-    }
+    useEditorTransport().onAssetsChanged(urls => {
+      for (const url of urls) {
+        const manager = this.lookup.get(url);
+        manager?.reload();
+      }
+    });
   }
 
   public peekDuration(source: string): number {

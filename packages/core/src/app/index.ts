@@ -4,6 +4,7 @@
  * @packageDocumentation
  */
 
+export * from './EditorTransport.js';
 export * from './Exporter.js';
 export * from './ImageExporter.js';
 export * from './Logger.js';
