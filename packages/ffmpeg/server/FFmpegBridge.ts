@@ -49,6 +49,8 @@ export class FFmpegBridge {
         );
         this.respondSuccess(method, await this.process.start());
       } catch (e: any) {
+        // Nothing to end: `end` would wait for an ffmpeg that never ran.
+        this.process = null;
         this.respondError(method, e?.message);
       }
       return;
