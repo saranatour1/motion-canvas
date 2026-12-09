@@ -1,10 +1,10 @@
-import {EventDispatcher} from '../events/EventDispatcher.js';
 import {BoolMetaField} from '../meta/BoolMetaField.js';
 import {EnumMetaField} from '../meta/EnumMetaField.js';
 import {NumberMetaField} from '../meta/NumberMetaField.js';
 import {ObjectMetaField, ValueOf} from '../meta/ObjectMetaField.js';
 import {clamp} from '../tweening/interpolationFunctions.js';
 import {CanvasOutputMimeType} from '../types/Canvas.js';
+import {useEditorTransport} from './EditorTransport.js';
 import type {Exporter} from './Exporter.js';
 import type {Logger} from './Logger.js';
 import type {Project} from './Project.js';
@@ -15,10 +15,6 @@ const EXPORT_FRAME_LIMIT = 256;
 const EXPORT_RETRY_DELAY = 1000;
 
 type ImageExporterOptions = ValueOf<ReturnType<typeof ImageExporter.meta>>;
-
-interface ServerResponse {
-  frame: number;
-}
 
 /**
  * Image sequence exporter.
@@ -54,16 +50,6 @@ export class ImageExporter implements Exporter {
     return new ImageExporter(project.logger, settings);
   }
 
-  private static readonly response = new EventDispatcher<ServerResponse>();
-
-  static {
-    if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:export-ack', response => {
-        this.response.dispatch(response);
-      });
-    }
-  }
-
   private readonly frameLookup = new Set<number>();
   private readonly projectName: string;
   private readonly quality: number;
@@ -82,7 +68,7 @@ export class ImageExporter implements Exporter {
   }
 
   public async start() {
-    ImageExporter.response.subscribe(this.handleResponse);
+    // Nothing to set up: frames are sent through the editor transport.
   }
 
   public async handleFrame(
@@ -96,7 +82,8 @@ export class ImageExporter implements Exporter {
       this.logger.warn(`Frame no. ${frame} is already being exported.`);
       return;
     }
-    if (import.meta.hot) {
+    const transport = useEditorTransport();
+    if (transport.available) {
       while (this.frameLookup.size > EXPORT_FRAME_LIMIT) {
         await new Promise(resolve => setTimeout(resolve, EXPORT_RETRY_DELAY));
         if (signal.aborted) {
@@ -105,17 +92,20 @@ export class ImageExporter implements Exporter {
       }
 
       this.frameLookup.add(frame);
-      import.meta.hot!.send('motion-canvas:export', {
-        frame,
-        data: canvas.toDataURL(this.fileType, this.quality),
-        mimeType: this.fileType,
-        subDirectories: this.groupByScene
-          ? [this.projectName, sceneName]
-          : [this.projectName],
-        name: (this.groupByScene ? sceneFrame : frame)
-          .toString()
-          .padStart(6, '0'),
-      });
+      transport
+        .exportFile({
+          frame,
+          data: canvas.toDataURL(this.fileType, this.quality),
+          mimeType: this.fileType,
+          subDirectories: this.groupByScene
+            ? [this.projectName, sceneName]
+            : [this.projectName],
+          name: (this.groupByScene ? sceneFrame : frame)
+            .toString()
+            .padStart(6, '0'),
+        })
+        .catch(e => this.logger.error(e))
+        .finally(() => this.frameLookup.delete(frame));
     }
   }
 
@@ -123,10 +113,5 @@ export class ImageExporter implements Exporter {
     while (this.frameLookup.size > 0) {
       await new Promise(resolve => setTimeout(resolve, EXPORT_RETRY_DELAY));
     }
-    ImageExporter.response.unsubscribe(this.handleResponse);
   }
-
-  private handleResponse = ({frame}: ServerResponse) => {
-    this.frameLookup.delete(frame);
-  };
 }

@@ -1,3 +1,4 @@
+import {useEditorTransport} from '../app/EditorTransport.js';
 import {Logger} from '../app/Logger.js';
 import {Sound} from '../scenes/Sounds.js';
 import {useLogger} from '../utils/useScene.js';
@@ -16,13 +17,11 @@ export class AudioManager {
     private readonly logger: Logger,
     private readonly context: AudioContext,
   ) {
-    if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:assets', ({urls}) => {
-        if (this.source && urls.includes(this.source)) {
-          this.setSource(this.source);
-        }
-      });
-    }
+    useEditorTransport().onAssetsChanged(urls => {
+      if (this.source && urls.includes(this.source)) {
+        this.setSource(this.source);
+      }
+    });
   }
 
   public setSound(sound: Sound) {
