@@ -14,6 +14,23 @@
   "assets": {
     "directory": "packages/hosted-editor/.cloudflare/output/v1/workers/default/assets",
   },
+  // Keep every log and trace, and let Cloudflare flag errors it notices.
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
+    "issue_detection": {
+      "enabled": true,
+    },
+  },
   // `wrangler preview` needs this block, even when empty, to make the preview
   // builds for pull requests.
   "previews": {},
