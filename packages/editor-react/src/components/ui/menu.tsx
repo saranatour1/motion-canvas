@@ -45,19 +45,49 @@ export function MenuPopup({
   );
 }
 
+const itemClassName =
+  "flex min-h-8 cursor-default select-none items-center gap-2 rounded-md px-2 py-1 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0";
+
 export function MenuItem({
   className,
   ...props
 }: MenuPrimitive.Item.Props): React.ReactElement {
   return (
     <MenuPrimitive.Item
-      className={cn(
-        "flex min-h-8 cursor-default select-none items-center gap-2 rounded-md px-2 py-1 text-base text-foreground outline-none data-disabled:pointer-events-none data-highlighted:bg-accent data-highlighted:text-accent-foreground data-disabled:opacity-64 sm:min-h-7 sm:text-sm [&_svg:not([class*='opacity-'])]:opacity-80 [&_svg:not([class*='size-'])]:size-4 [&_svg]:pointer-events-none [&_svg]:shrink-0",
-        className,
-      )}
+      className={cn(itemClassName, className)}
       data-slot="menu-item"
       {...props}
     />
+  );
+}
+
+/** A menu item that turns something on or off, with a check mark when on. */
+export function MenuCheckboxItem({
+  className,
+  children,
+  ...props
+}: MenuPrimitive.CheckboxItem.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.CheckboxItem
+      className={cn(itemClassName, 'relative ps-7', className)}
+      data-slot="menu-checkbox-item"
+      {...props}
+    >
+      <MenuPrimitive.CheckboxItemIndicator className="absolute start-2 flex">
+        <svg
+          aria-hidden="true"
+          fill="none"
+          stroke="currentColor"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          strokeWidth="2"
+          viewBox="0 0 24 24"
+        >
+          <path d="M5 12l5 5 9-10" />
+        </svg>
+      </MenuPrimitive.CheckboxItemIndicator>
+      {children}
+    </MenuPrimitive.CheckboxItem>
   );
 }
 

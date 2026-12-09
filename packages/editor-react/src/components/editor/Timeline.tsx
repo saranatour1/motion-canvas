@@ -1,14 +1,44 @@
-import type {Player, Scene} from '@saranatour1/core';
+import type {AudioData, Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useRef, useState} from 'react';
+import {
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import type {EditorItem} from '../../items/types';
+import type {EditorItem, ItemType} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import {cn} from '../../lib/utils';
-import {KeyframeIcon} from './icons';
+import {
+  defaultTimelineTracks,
+  type TimelineTracks,
+  type TrackKind,
+} from '../../timelineTracks';
+import {Button} from '../ui/button';
+import {
+  Menu,
+  MenuCheckboxItem,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from '../ui/menu';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  ChevronDownIcon,
+  EyeOffIcon,
+  KeyframeIcon,
+  LayersIcon,
+} from './icons';
 
 /** How far, in pixels, a keyframe has to be dragged before it moves. */
 const DRAG_THRESHOLD = 3;
+
+/** The most bars a waveform is drawn with. */
+const WAVEFORM_COLUMNS = 1200;
 
 interface KeyframeDrag {
   item: string;
@@ -21,29 +51,113 @@ interface KeyframeDrag {
   moved: boolean;
 }
 
+/** How a kind of track is named and colored. */
+interface TrackStyle {
+  label: string;
+  dot: string;
+  track: string;
+  selected: string;
+  text: string;
+}
+
+const TRACKS: Record<TrackKind, TrackStyle> = {
+  scenes: {
+    label: 'Scenes',
+    dot: 'bg-primary',
+    track: 'bg-primary/8',
+    selected: 'bg-primary/16',
+    text: 'text-primary',
+  },
+  audio: {
+    label: 'Audio',
+    dot: 'bg-emerald-500',
+    track: 'bg-emerald-500/10',
+    selected: 'bg-emerald-500/20',
+    text: 'text-emerald-600 dark:text-emerald-400',
+  },
+  shapes: {
+    label: 'Shapes',
+    dot: 'bg-sky-500',
+    track: 'bg-sky-500/10',
+    selected: 'bg-sky-500/25',
+    text: 'text-sky-600 dark:text-sky-400',
+  },
+  text: {
+    label: 'Text',
+    dot: 'bg-amber-500',
+    track: 'bg-amber-500/10',
+    selected: 'bg-amber-500/25',
+    text: 'text-amber-600 dark:text-amber-400',
+  },
+  images: {
+    label: 'Images',
+    dot: 'bg-violet-500',
+    track: 'bg-violet-500/10',
+    selected: 'bg-violet-500/25',
+    text: 'text-violet-600 dark:text-violet-400',
+  },
+  video: {
+    label: 'Video',
+    dot: 'bg-rose-500',
+    track: 'bg-rose-500/10',
+    selected: 'bg-rose-500/25',
+    text: 'text-rose-600 dark:text-rose-400',
+  },
+};
+
+/** The track an item goes on, from the node its type makes. */
+function trackOf(type: ItemType | undefined): TrackKind {
+  switch (type?.node) {
+    case 'Txt':
+      return 'text';
+    case 'Img':
+      return 'images';
+    case 'Video':
+      return 'video';
+    default:
+      return 'shapes';
+  }
+}
+
+/** Adds a kind to a list, or takes it out. */
+function setIn(list: TrackKind[], kind: TrackKind, included: boolean) {
+  const rest = list.filter(other => other !== kind);
+  return included ? [...rest, kind] : rest;
+}
+
 /**
- * The timeline: a ruler with the scenes that seeks when clicked or dragged,
- * and a row for each item of the current scene with its keyframes.
+ * The timeline: the scenes, the project's audio and the items of the current
+ * scene, each kind on its own color-coded track.
  *
  * @remarks
- * Clicking a keyframe selects it and goes to its frame, and dragging it moves
- * it. Delete or Backspace removes the selected keyframe.
+ * Clicking or dragging a track seeks. The Tracks menu shows or hides each kind
+ * and the keyframes, and each track's header collapses it or moves it up or
+ * down. Clicking a keyframe selects it and goes to its frame, and dragging it
+ * moves it. Delete or Backspace removes the selected keyframe.
  */
 export function Timeline({
   player,
+  project,
   scenes,
   scene,
   store,
+  itemTypes,
+  tracks,
+  onTracksChange,
   selectedId,
   selectedKeyframe,
   onSelect,
   onSelectKeyframe,
 }: {
   player: Player;
+  project: Project;
   scenes: Scene[];
   /** The scene that is playing, whose items get rows. */
   scene: Scene | null;
   store: ItemsStore;
+  itemTypes: ItemType[];
+  tracks: TimelineTracks;
+  onTracksChange: (change: Partial<TimelineTracks>) => void;
   selectedId: string | null;
   selectedKeyframe: string | null;
   onSelect: (id: string | null) => void;
@@ -52,14 +166,39 @@ export function Timeline({
   const frame = useSubscribableValue(player.onFrameChanged);
   const duration = Math.max(useSubscribableValue(player.onDurationChanged), 1);
   const [drag, setDrag] = useState<KeyframeDrag | null>(null);
-  const tracks = useRef<HTMLDivElement>(null);
+  const tracksRef = useRef<HTMLDivElement>(null);
+  const audio = useAudioData(player, project.audio);
 
   // The topmost item comes first, as in the layers list.
   const items = scene
     ? store.items.filter(item => item.scene === scene.name).reverse()
     : [];
+  const kindOf = (item: EditorItem) =>
+    trackOf(itemTypes.find(type => type.type === item.type));
+  const itemsOf = (kind: TrackKind) =>
+    items.filter(item => kindOf(item) === kind);
   const sceneStart = scene?.firstFrame ?? 0;
   const sceneLength = scene ? Math.max(scene.lastFrame - sceneStart, 0) : 0;
+
+  /** The kinds that have something to show. */
+  const available = new Set<TrackKind>(['scenes']);
+  if (audio && audio.duration > 0) available.add('audio');
+  for (const item of items) available.add(kindOf(item));
+  const shown = tracks.order.filter(
+    kind => available.has(kind) && !tracks.hidden.includes(kind),
+  );
+  const hiddenCount = tracks.order.filter(
+    kind => available.has(kind) && tracks.hidden.includes(kind),
+  ).length;
+
+  /** Moves a track above or below the next shown one. */
+  const move = (kind: TrackKind, direction: -1 | 1) => {
+    const neighbor = shown[shown.indexOf(kind) + direction];
+    if (!neighbor) return;
+    const order = tracks.order.filter(other => other !== kind);
+    order.splice(order.indexOf(neighbor) + (direction > 0 ? 1 : 0), 0, kind);
+    onTracksChange({order});
+  };
 
   const percent = (value: number) =>
     `${(Math.min(Math.max(value, 0), duration) / duration) * 100}%`;
@@ -94,11 +233,13 @@ export function Timeline({
   };
 
   const moveDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
-    if (!drag || drag.pointer !== event.pointerId || !tracks.current) return;
+    if (!drag || drag.pointer !== event.pointerId || !tracksRef.current) {
+      return;
+    }
     const moved =
       drag.moved || Math.abs(event.clientX - drag.startX) > DRAG_THRESHOLD;
     if (!moved) return;
-    const track = tracks.current.querySelector<HTMLElement>(
+    const track = tracksRef.current.querySelector<HTMLElement>(
       '[data-slot="keyframe-track"]',
     );
     if (!track) return;
@@ -136,93 +277,339 @@ export function Timeline({
     player.requestSeek(sceneStart + target);
   };
 
+  const seekOnTrack = (event: React.PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
+    player.requestSeek(frameAt(event.clientX, event.currentTarget));
+  };
+
+  const sceneSpan = (
+    <div
+      className="pointer-events-none absolute inset-y-0 rounded-md bg-foreground/5"
+      style={{
+        left: percent(sceneStart),
+        width: `calc(${percent(sceneStart + sceneLength)} - ${percent(sceneStart)})`,
+      }}
+    />
+  );
+
+  const itemRow = (item: EditorItem, kind: TrackKind) => (
+    <Row
+      indent
+      key={item.id}
+      label={item.name}
+      onLabelClick={() => onSelect(item.id)}
+      selected={item.id === selectedId}
+    >
+      <div
+        className={cn(
+          'relative h-6 w-full cursor-pointer rounded-md',
+          item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
+        )}
+        data-slot="keyframe-track"
+        onPointerDown={event => {
+          if (event.button !== 0) return;
+          onSelect(item.id);
+          seekOnTrack(event);
+        }}
+      >
+        {sceneSpan}
+        <Playhead left={percent(frame)} />
+        {tracks.keyframes &&
+          (item.keyframes ?? []).map(keyframe => {
+            const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
+            const at = dragged ?? keyframe.frame;
+            const isSelected = keyframe.id === selectedKeyframe;
+            return (
+              <button
+                aria-label={`Keyframe at frame ${at} of ${item.name}`}
+                aria-pressed={isSelected}
+                className={cn(
+                  'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
+                  isSelected ? 'text-primary' : 'text-foreground/80',
+                )}
+                key={keyframe.id}
+                onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
+                onPointerCancel={endDrag}
+                onPointerDown={event => startDrag(event, item, keyframe)}
+                onPointerMove={moveDrag}
+                onPointerUp={endDrag}
+                style={{left: percent(sceneStart + at)}}
+                title={`Frame ${at}`}
+                type="button"
+              >
+                <KeyframeIcon filled />
+              </button>
+            );
+          })}
+      </div>
+    </Row>
+  );
+
+  const content = (kind: TrackKind, collapsed: boolean) => {
+    switch (kind) {
+      case 'scenes':
+        return (
+          <Ruler
+            compact={collapsed}
+            duration={duration}
+            frame={frame}
+            frameAt={frameAt}
+            percent={percent}
+            player={player}
+            scene={scene}
+            scenes={scenes}
+          />
+        );
+      case 'audio': {
+        if (!audio) return null;
+        const start = player.status.secondsToFrames(
+          project.meta.getFullPreviewSettings().audioOffset,
+        );
+        const end = start + player.status.secondsToFrames(audio.duration);
+        return (
+          <div
+            className={cn(
+              'relative w-full cursor-pointer overflow-hidden rounded-md',
+              collapsed ? 'h-3' : 'h-8',
+              TRACKS.audio.track,
+            )}
+            onPointerDown={seekOnTrack}
+          >
+            <Waveform
+              className={TRACKS.audio.text}
+              data={audio}
+              left={percent(start)}
+              width={`calc(${percent(end)} - ${percent(start)})`}
+            />
+            <Playhead left={percent(frame)} />
+          </div>
+        );
+      }
+      default: {
+        // A strip with every keyframe of the track, so a collapsed track
+        // still shows where things happen.
+        const frames = itemsOf(kind).flatMap(item =>
+          (item.keyframes ?? []).map(keyframe => keyframe.frame),
+        );
+        return (
+          <div
+            className={cn(
+              'relative h-3 w-full cursor-pointer rounded-md',
+              TRACKS[kind].track,
+            )}
+            onPointerDown={seekOnTrack}
+          >
+            {sceneSpan}
+            {tracks.keyframes &&
+              [...new Set(frames)].map(at => (
+                <div
+                  className={cn(
+                    'pointer-events-none absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full',
+                    TRACKS[kind].dot,
+                  )}
+                  key={at}
+                  style={{left: percent(sceneStart + at)}}
+                />
+              ))}
+            <Playhead left={percent(frame)} />
+          </div>
+        );
+      }
+    }
+  };
+
   return (
     <div
       className="flex h-full flex-col gap-1 overflow-hidden py-2"
       data-slot="timeline"
     >
-      <Row label="Scenes">
-        <Ruler
-          duration={duration}
-          frame={frame}
-          frameAt={frameAt}
-          percent={percent}
-          player={player}
-          scene={scene}
-          scenes={scenes}
+      <div className="flex shrink-0 items-center gap-2 px-4">
+        <TracksMenu
+          available={available}
+          onChange={onTracksChange}
+          tracks={tracks}
         />
-      </Row>
+        {hiddenCount > 0 && (
+          <span className="text-muted-foreground text-xs">
+            {hiddenCount} hidden
+          </span>
+        )}
+      </div>
       <div
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
-        ref={tracks}
+        ref={tracksRef}
       >
-        {items.length === 0 ? (
+        {shown.map((kind, index) => {
+          const collapsed = tracks.collapsed.includes(kind);
+          const groupItems =
+            kind === 'scenes' || kind === 'audio' ? null : itemsOf(kind);
+          return (
+            <div className="flex shrink-0 flex-col gap-1" key={kind}>
+              <TrackHeader
+                collapsed={collapsed}
+                count={groupItems?.length}
+                isFirst={index === 0}
+                isLast={index === shown.length - 1}
+                kind={kind}
+                onHide={() =>
+                  onTracksChange({hidden: setIn(tracks.hidden, kind, true)})
+                }
+                onMove={direction => move(kind, direction)}
+                onToggle={() =>
+                  onTracksChange({
+                    collapsed: setIn(tracks.collapsed, kind, !collapsed),
+                  })
+                }
+              >
+                {content(kind, collapsed)}
+              </TrackHeader>
+              {!collapsed && groupItems?.map(item => itemRow(item, kind))}
+            </div>
+          );
+        })}
+        {items.length === 0 && (
           <p className="px-4 py-1 text-muted-foreground text-xs">
             Items you add to this scene get a row here. Press the diamond next
             to a field in the inspector to give it a keyframe.
           </p>
-        ) : (
-          items.map(item => (
-            <Row
-              key={item.id}
-              label={item.name}
-              onLabelClick={() => onSelect(item.id)}
-              selected={item.id === selectedId}
-            >
-              <div
-                className={cn(
-                  'relative h-6 w-full cursor-pointer rounded-md',
-                  item.id === selectedId ? 'bg-accent' : 'bg-muted/40',
-                )}
-                data-slot="keyframe-track"
-                onPointerDown={event => {
-                  if (event.button !== 0) return;
-                  onSelect(item.id);
-                  player.requestSeek(
-                    frameAt(event.clientX, event.currentTarget),
-                  );
-                }}
-              >
-                <div
-                  className="pointer-events-none absolute inset-y-0 rounded-md bg-primary/8"
-                  style={{
-                    left: percent(sceneStart),
-                    width: `calc(${percent(sceneStart + sceneLength)} - ${percent(sceneStart)})`,
-                  }}
-                />
-                <Playhead left={percent(frame)} />
-                {(item.keyframes ?? []).map(keyframe => {
-                  const dragged =
-                    drag?.keyframe === keyframe.id ? drag.frame : null;
-                  const at = dragged ?? keyframe.frame;
-                  const isSelected = keyframe.id === selectedKeyframe;
-                  return (
-                    <button
-                      aria-label={`Keyframe at frame ${at} of ${item.name}`}
-                      aria-pressed={isSelected}
-                      className={cn(
-                        'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
-                        isSelected ? 'text-primary' : 'text-foreground/80',
-                      )}
-                      key={keyframe.id}
-                      onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
-                      onPointerCancel={endDrag}
-                      onPointerDown={event => startDrag(event, item, keyframe)}
-                      onPointerMove={moveDrag}
-                      onPointerUp={endDrag}
-                      style={{left: percent(sceneStart + at)}}
-                      title={`Frame ${at}`}
-                      type="button"
-                    >
-                      <KeyframeIcon filled />
-                    </button>
-                  );
-                })}
-              </div>
-            </Row>
-          ))
         )}
       </div>
+    </div>
+  );
+}
+
+/** The menu that shows or hides each kind of track, and the keyframes. */
+function TracksMenu({
+  tracks,
+  available,
+  onChange,
+}: {
+  tracks: TimelineTracks;
+  available: Set<TrackKind>;
+  onChange: (change: Partial<TimelineTracks>) => void;
+}) {
+  return (
+    <Menu>
+      <MenuTrigger render={<Button size="xs" variant="ghost" />}>
+        <LayersIcon />
+        Tracks
+      </MenuTrigger>
+      <MenuPopup>
+        {tracks.order.map(kind => (
+          <MenuCheckboxItem
+            checked={!tracks.hidden.includes(kind)}
+            key={kind}
+            onCheckedChange={checked =>
+              onChange({hidden: setIn(tracks.hidden, kind, !checked)})
+            }
+          >
+            <span className={cn('size-2 rounded-full', TRACKS[kind].dot)} />
+            {TRACKS[kind].label}
+            {!available.has(kind) && (
+              <span className="ms-auto ps-3 text-muted-foreground text-xs">
+                None yet
+              </span>
+            )}
+          </MenuCheckboxItem>
+        ))}
+        <MenuSeparator />
+        <MenuCheckboxItem
+          checked={tracks.keyframes}
+          onCheckedChange={keyframes => onChange({keyframes})}
+        >
+          Keyframes
+        </MenuCheckboxItem>
+        <MenuSeparator />
+        <MenuItem onClick={() => onChange(defaultTimelineTracks)}>
+          Reset tracks
+        </MenuItem>
+      </MenuPopup>
+    </Menu>
+  );
+}
+
+/**
+ * A track's name, with buttons to collapse it, move it and hide it, and the
+ * track itself beside it.
+ */
+function TrackHeader({
+  kind,
+  count,
+  collapsed,
+  isFirst,
+  isLast,
+  onToggle,
+  onMove,
+  onHide,
+  children,
+}: {
+  kind: TrackKind;
+  /** How many items the track holds, for item tracks. */
+  count?: number;
+  collapsed: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+  onToggle: () => void;
+  onMove: (direction: -1 | 1) => void;
+  onHide: () => void;
+  children: React.ReactNode;
+}) {
+  const {label, dot} = TRACKS[kind];
+  return (
+    <div className="grid shrink-0 grid-cols-[10rem_1fr] items-center gap-2 px-4">
+      <div className="group/track relative flex min-w-0 items-center">
+        <button
+          aria-expanded={!collapsed}
+          className="flex min-w-0 flex-1 cursor-pointer items-center gap-1.5 rounded-sm text-start font-medium text-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          onClick={onToggle}
+          title={collapsed ? `Expand ${label}` : `Collapse ${label}`}
+          type="button"
+        >
+          <ChevronDownIcon
+            className={cn(
+              'size-3 shrink-0 text-muted-foreground transition-transform',
+              collapsed && '-rotate-90',
+            )}
+          />
+          <span className={cn('size-2 shrink-0 rounded-full', dot)} />
+          <span className="truncate">{label}</span>
+          {count !== undefined && (
+            <span className="text-muted-foreground tabular-nums">{count}</span>
+          )}
+        </button>
+        <div className="absolute inset-y-0 end-0 flex items-center bg-background opacity-0 transition-opacity focus-within:opacity-100 group-hover/track:opacity-100">
+          <Button
+            aria-label={`Move ${label} up`}
+            className={cn(isFirst && 'invisible')}
+            onClick={() => onMove(-1)}
+            size="icon-xs"
+            title="Move up"
+            variant="ghost"
+          >
+            <ArrowUpIcon />
+          </Button>
+          <Button
+            aria-label={`Move ${label} down`}
+            className={cn(isLast && 'invisible')}
+            onClick={() => onMove(1)}
+            size="icon-xs"
+            title="Move down"
+            variant="ghost"
+          >
+            <ArrowDownIcon />
+          </Button>
+          <Button
+            aria-label={`Hide ${label}`}
+            onClick={onHide}
+            size="icon-xs"
+            title="Hide, and show it again from Tracks"
+            variant="ghost"
+          >
+            <EyeOffIcon />
+          </Button>
+        </div>
+      </div>
+      <div className="min-w-0">{children}</div>
     </div>
   );
 }
@@ -231,20 +618,24 @@ export function Timeline({
 function Row({
   label,
   selected,
+  indent,
   onLabelClick,
   children,
 }: {
   label: string;
   selected?: boolean;
+  /** Sets the label in, under its track's header. */
+  indent?: boolean;
   onLabelClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid shrink-0 grid-cols-[8rem_1fr] items-center gap-2 px-4">
+    <div className="grid shrink-0 grid-cols-[10rem_1fr] items-center gap-2 px-4">
       {onLabelClick ? (
         <button
           className={cn(
             'cursor-pointer truncate text-start text-xs',
+            indent && 'ps-4.5',
             selected ? 'font-medium text-foreground' : 'text-muted-foreground',
           )}
           onClick={onLabelClick}
@@ -253,7 +644,14 @@ function Row({
           {label}
         </button>
       ) : (
-        <span className="truncate text-muted-foreground text-xs">{label}</span>
+        <span
+          className={cn(
+            'truncate text-muted-foreground text-xs',
+            indent && 'ps-4.5',
+          )}
+        >
+          {label}
+        </span>
       )}
       <div className="min-w-0">{children}</div>
     </div>
@@ -269,6 +667,73 @@ function Playhead({left}: {left: string}) {
   );
 }
 
+/** The waveform data of the project's audio, once it has loaded. */
+function useAudioData(player: Player, source: string | undefined) {
+  const resource = useMemo(
+    () => (source ? player.audioResources.get(source) : null),
+    [player, source],
+  );
+  const subscribe = useCallback(
+    (onChange: () => void) =>
+      resource ? resource.onData.subscribe(onChange, false) : () => {},
+    [resource],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => resource?.onData.current ?? null,
+    () => null,
+  );
+}
+
+/** The outline of a waveform, in columns with values from -1 to 1. */
+function waveformPath({peaks, absoluteMax}: AudioData) {
+  const samples = Math.floor(peaks.length / 2);
+  const step = Math.max(Math.ceil(samples / WAVEFORM_COLUMNS), 1);
+  const scale = absoluteMax > 0 ? 1 / absoluteMax : 1;
+  const top: string[] = [];
+  const bottom: string[] = [];
+  for (let column = 0; column * step < samples; column++) {
+    let low = 0;
+    let high = 0;
+    const end = Math.min(samples, (column + 1) * step);
+    for (let sample = column * step; sample < end; sample++) {
+      low = Math.min(low, peaks[sample * 2]);
+      high = Math.max(high, peaks[sample * 2 + 1]);
+    }
+    top.push(`${column},${(-high * scale).toFixed(3)}`);
+    bottom.push(`${column},${(-low * scale).toFixed(3)}`);
+  }
+  return {
+    path: top.length ? `M${[...top, ...bottom.reverse()].join('L')}Z` : '',
+    columns: Math.max(top.length - 1, 1),
+  };
+}
+
+function Waveform({
+  data,
+  left,
+  width,
+  className,
+}: {
+  data: AudioData;
+  left: string;
+  width: string;
+  className?: string;
+}) {
+  const {path, columns} = useMemo(() => waveformPath(data), [data]);
+  return (
+    <svg
+      aria-hidden="true"
+      className={cn('pointer-events-none absolute inset-y-0 h-full', className)}
+      preserveAspectRatio="none"
+      style={{left, width}}
+      viewBox={`0 -1 ${columns} 2`}
+    >
+      <path d={path} fill="currentColor" />
+    </svg>
+  );
+}
+
 /**
  * The scenes laid out over the whole animation. Clicking or dragging seeks,
  * and the arrow keys step a frame, or ten with Shift.
@@ -279,6 +744,7 @@ function Ruler({
   scene,
   frame,
   duration,
+  compact,
   percent,
   frameAt,
 }: {
@@ -287,6 +753,8 @@ function Ruler({
   scene: Scene | null;
   frame: number;
   duration: number;
+  /** A thin ruler without the scene names, for a collapsed track. */
+  compact?: boolean;
   percent: (value: number) => string;
   frameAt: (clientX: number, element: HTMLElement) => number;
 }) {
@@ -298,7 +766,10 @@ function Ruler({
       aria-valuemax={duration}
       aria-valuemin={0}
       aria-valuenow={frame}
-      className="relative h-7 w-full cursor-pointer touch-none rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={cn(
+        'relative w-full cursor-pointer touch-none rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        compact ? 'h-3' : 'h-7',
+      )}
       data-slot="timeline-ruler"
       onKeyDown={event => {
         const step = event.shiftKey ? 10 : 1;
@@ -336,7 +807,8 @@ function Ruler({
       {scenes.map(other => (
         <div
           className={cn(
-            'pointer-events-none absolute inset-y-0.5 overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
+            'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
+            compact ? 'inset-y-px' : 'inset-y-0.5',
             other === scene
               ? 'border-primary/40 bg-primary/12 text-foreground'
               : 'border-border bg-background/40 text-muted-foreground',
@@ -347,7 +819,7 @@ function Ruler({
             width: `calc(${percent(other.lastFrame)} - ${percent(other.firstFrame)})`,
           }}
         >
-          {other.name}
+          {!compact && other.name}
         </div>
       ))}
       <Playhead left={percent(frame)} />
