@@ -2,8 +2,16 @@ import type {Player, Stage} from '@saranatour1/core';
 import type React from 'react';
 import {useCallback, useEffect, useRef} from 'react';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
+import {
+  type ItemBox,
+  RESIZE_HANDLES,
+  type ResizeHandle,
+  handlePoint,
+  resizeCursor,
+  resizeTo,
+} from '../../items/resize';
 import type {SceneItems} from '../../items/sceneItems';
-import type {EditorItem, ItemValues} from '../../items/types';
+import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 
@@ -30,10 +38,34 @@ interface Drag {
   origin: {x: number; y: number};
 }
 
+interface Resize {
+  id: string;
+  pointer: number;
+  handle: ResizeHandle;
+  type: ItemType;
+  /** The item's size and place when the drag started. */
+  box: ItemBox;
+  /** The item's values when the drag started. */
+  values: ItemValues;
+}
+
+/** The size of a resize handle, in pixels on screen. */
+const HANDLE_SIZE = 8;
+
+/** How close to a handle, in pixels on screen, the pointer grabs it. */
+const HANDLE_REACH = 7;
+
+/** Where a handle is on the canvas, in its pixels. */
+function handleOnCanvas(box: ItemBox, handle: ResizeHandle) {
+  const point = handlePoint(box, handle);
+  return box.toCanvas.transformPoint(new DOMPoint(point.x, point.y));
+}
+
 /**
  * Shows the stage's canvas, scaled to fit the panel while keeping the
  * project's aspect ratio. Clicking an item selects it, dragging moves it, and
- * the selected item gets an outline.
+ * the selected item gets an outline with handles on its corners and edges.
+ * Dragging a handle resizes the item, with Shift keeping its proportions.
  */
 export function Viewport({
   stage,
@@ -43,6 +75,8 @@ export function Viewport({
   selectedId,
   onSelect,
   onMove,
+  onResize,
+  typeOf,
   currentValues,
   settings,
 }: {
@@ -55,6 +89,9 @@ export function Viewport({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onMove: (id: string, position: {x: number; y: number}) => void;
+  /** Gives an item a new size, and the position that keeps a side in place. */
+  onResize: (id: string, values: ItemValues) => void;
+  typeOf: (item: EditorItem) => ItemType | undefined;
   settings: Pick<
     EditorSettings,
     'viewportBackground' | 'showSelection' | 'snap'
@@ -64,6 +101,23 @@ export function Viewport({
   const frame = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const drag = useRef<Drag | null>(null);
+  const resize = useRef<Resize | null>(null);
+
+  /** Canvas pixels per pixel on screen. */
+  const pixelRatio = useCallback(() => {
+    const width = frame.current?.getBoundingClientRect().width ?? 0;
+    return width > 0 ? stage.finalBuffer.width / width : 1;
+  }, [stage]);
+
+  /** The selected item, when it can be resized and is showing. */
+  const resizable = useCallback(() => {
+    if (!sceneItems || !selectedId || !settings.showSelection) return null;
+    const item = items.find(other => other.id === selectedId);
+    const type = item && typeOf(item);
+    if (!item || !type?.resize) return null;
+    const box = sceneItems.itemBox(item.id);
+    return box ? {item, type, box} : null;
+  }, [sceneItems, selectedId, settings.showSelection, items, typeOf]);
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -94,7 +148,28 @@ export function Viewport({
     if (settings.showSelection && selectedId && sceneItems) {
       sceneItems.drawSelection(context, selectedId);
     }
-  }, [stage, sceneItems, selectedId, settings.showSelection]);
+    const target = resizable();
+    if (!target) return;
+    const ratio = pixelRatio();
+    const size = HANDLE_SIZE * ratio;
+    context.save();
+    context.fillStyle = '#ffffff';
+    context.strokeStyle = 'rgb(0 0 0 / 60%)';
+    context.lineWidth = ratio;
+    for (const handle of RESIZE_HANDLES) {
+      const point = handleOnCanvas(target.box, handle);
+      context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+      context.strokeRect(point.x - size / 2, point.y - size / 2, size, size);
+    }
+    context.restore();
+  }, [
+    stage,
+    sceneItems,
+    selectedId,
+    settings.showSelection,
+    resizable,
+    pixelRatio,
+  ]);
 
   useEffect(() => {
     const inner = frame.current;
@@ -147,9 +222,36 @@ export function Viewport({
       ? Math.round(value / settings.snap) * settings.snap
       : Math.round(value);
 
+  /** The handle of the selected item under a point on the canvas. */
+  const handleAt = (point: {x: number; y: number}) => {
+    const target = resizable();
+    if (!target) return null;
+    const reach = HANDLE_REACH * pixelRatio();
+    const handle = RESIZE_HANDLES.find(candidate => {
+      const at = handleOnCanvas(target.box, candidate);
+      return (
+        Math.abs(at.x - point.x) <= reach && Math.abs(at.y - point.y) <= reach
+      );
+    });
+    return handle ? {...target, handle} : null;
+  };
+
+  /** The cursor for a handle, by which way it points from the center. */
+  const cursorFor = (box: ItemBox, handle: ResizeHandle) => {
+    const center = box.toCanvas.transformPoint(new DOMPoint(0, 0));
+    const at = handleOnCanvas(box, handle);
+    return resizeCursor(Math.atan2(at.y - center.y, at.x - center.x));
+  };
+
   const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointer !== event.pointerId) return;
+    if (
+      drag.current?.pointer !== event.pointerId &&
+      resize.current?.pointer !== event.pointerId
+    ) {
+      return;
+    }
     drag.current = null;
+    resize.current = null;
     event.currentTarget.style.cursor = '';
   };
 
@@ -181,6 +283,23 @@ export function Viewport({
         onPointerDown={event => {
           if (!sceneItems || event.button !== 0) return;
           const point = toCanvas(event);
+          const grabbed = handleAt(point);
+          if (grabbed) {
+            resize.current = {
+              id: grabbed.item.id,
+              pointer: event.pointerId,
+              handle: grabbed.handle,
+              type: grabbed.type,
+              box: grabbed.box,
+              values: currentValues(grabbed.item),
+            };
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.style.cursor = cursorFor(
+              grabbed.box,
+              grabbed.handle,
+            );
+            return;
+          }
           const id = sceneItems.itemAt(point.x, point.y);
           onSelect(id);
           const item = id ? items.find(other => other.id === id) : null;
@@ -200,8 +319,38 @@ export function Viewport({
           event.currentTarget.style.cursor = 'grabbing';
         }}
         onPointerMove={event => {
+          const sizing = resize.current;
+          if (sizing && sizing.pointer === event.pointerId) {
+            const point = toCanvas(event);
+            const inverse = sizing.box.toCanvas.inverse();
+            const local = inverse.transformPoint(
+              new DOMPoint(point.x, point.y),
+            );
+            const {factor, center} = resizeTo(
+              sizing.box,
+              sizing.handle,
+              local,
+              !!sizing.type.keepsProportions || event.shiftKey,
+            );
+            const position = sizing.box.toScene.transformPoint(
+              new DOMPoint(center.x, center.y),
+            );
+            onResize(sizing.id, {
+              ...sizing.type.resize?.(sizing.values, factor),
+              x: Math.round(position.x),
+              y: Math.round(position.y),
+            });
+            return;
+          }
           const current = drag.current;
           if (!current || current.pointer !== event.pointerId || !sceneItems) {
+            // Show which way a handle under the pointer resizes.
+            if (!current) {
+              const hovered = handleAt(toCanvas(event));
+              event.currentTarget.style.cursor = hovered
+                ? cursorFor(hovered.box, hovered.handle)
+                : '';
+            }
             return;
           }
           const point = toCanvas(event);

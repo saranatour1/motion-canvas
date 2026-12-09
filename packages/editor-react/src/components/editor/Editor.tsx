@@ -11,6 +11,7 @@ import {
 import {useProjectFonts} from '../../fonts/useFonts';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
+import {useSceneLength} from '../../hooks/useSceneLength';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
@@ -60,6 +61,11 @@ export interface EditorProps {
   library?: NodeLibrary;
   /** The kinds of items that can be added. Defaults to `defaultItemTypes`. */
   itemTypes?: ItemType[];
+  /**
+   * The project variable the scenes take their length from, in seconds. When
+   * it's given, the timeline has a field to change the length.
+   */
+  sceneLengthVariable?: string;
 }
 
 /**
@@ -76,9 +82,15 @@ export function Editor({
   project,
   library,
   itemTypes = defaultItemTypes,
+  sceneLengthVariable,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
+  const [sceneSeconds, setSceneSeconds] = useSceneLength(
+    player,
+    project,
+    sceneLengthVariable,
+  );
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(project.name);
   useProjectFonts(project.name);
@@ -267,12 +279,14 @@ export function Editor({
           store.setValues(id, position, sceneFrame());
         }
       }}
+      onResize={(id, values) => store.setValues(id, values, sceneFrame())}
       onSelect={select}
       player={handle.player}
       sceneItems={sceneItems}
       selectedId={selected?.id ?? null}
       settings={settings}
       stage={handle.stage}
+      typeOf={item => itemTypes.find(type => type.type === item.type)}
     />
   );
 
@@ -289,6 +303,11 @@ export function Editor({
             player={handle.player}
             project={project}
             scene={current}
+            sceneLength={
+              sceneLengthVariable
+                ? {seconds: sceneSeconds, onChange: setSceneSeconds}
+                : undefined
+            }
             scenes={scenes}
             selectedId={selected?.id ?? null}
             selectedKeyframe={selectedKeyframe}

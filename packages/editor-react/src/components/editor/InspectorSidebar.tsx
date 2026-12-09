@@ -3,6 +3,7 @@ import type React from 'react';
 import {useId} from 'react';
 import {useSceneFrame} from '../../hooks/useSceneFrame';
 import {ease, easingOptions} from '../../items/easings';
+import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -58,6 +59,7 @@ import {
   KeyframeIcon,
   MotionIcon,
   SettingsIcon,
+  SplitIcon,
   TrashIcon,
 } from './icons';
 
@@ -370,6 +372,15 @@ function Inspector({
           ))}
         </Section>
       ))}
+      <TimingSection
+        frame={frame}
+        item={item}
+        itemType={itemType}
+        onSelect={onSelect}
+        player={player}
+        scene={scene}
+        store={store}
+      />
       <div className="flex flex-wrap gap-1 px-2 py-3">
         <Button
           onClick={() => store.move(item.id, 1)}
@@ -410,6 +421,108 @@ function Inspector({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * When the item shows: the start and end of its clip, a button that splits
+ * the clip at the playhead and one that shows the item for the whole scene.
+ */
+function TimingSection({
+  item,
+  itemType,
+  store,
+  player,
+  scene,
+  frame,
+  onSelect,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+  player: Player;
+  scene: Scene | null;
+  /** The frame the scene is on. */
+  frame: number;
+  onSelect: (id: string | null) => void;
+}) {
+  const startId = useId();
+  const endId = useId();
+  const sceneLength = scene
+    ? Math.max(scene.lastFrame - scene.firstFrame, 1)
+    : 1;
+  const clip = clipOf(item, sceneLength);
+  const toSeconds = (frames: number) => player.status.framesToSeconds(frames);
+  const setEdge = (edge: 'start' | 'end', seconds: number) =>
+    store.edit(
+      item.id,
+      current =>
+        withClipTrimmed(
+          current,
+          itemType,
+          edge,
+          player.status.secondsToFrames(seconds),
+          sceneLength,
+          toSeconds,
+        ),
+      `clip:${item.id}`,
+    );
+  const inside = frame > clip.start && frame < clip.end;
+
+  return (
+    <Section title="Timing">
+      <FieldRow htmlFor={startId} label="Shows from (s)">
+        <NumberInput
+          id={startId}
+          min={0}
+          onChange={value => setEdge('start', value)}
+          step={0.1}
+          value={toSeconds(clip.start)}
+        />
+      </FieldRow>
+      <FieldRow htmlFor={endId} label="Until (s)">
+        <NumberInput
+          id={endId}
+          min={0}
+          onChange={value => setEdge('end', value)}
+          step={0.1}
+          value={toSeconds(clip.end)}
+        />
+      </FieldRow>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          onClick={() => {
+            const copy = store.split(
+              item.id,
+              itemType,
+              frame,
+              sceneLength,
+              toSeconds,
+            );
+            if (copy) onSelect(copy);
+          }}
+          size="sm"
+          title={
+            inside
+              ? 'Cut the clip in two at the playhead'
+              : 'Move the playhead inside the clip to split it'
+          }
+          variant="outline"
+        >
+          <SplitIcon />
+          Split at playhead
+        </Button>
+        {item.clip && (
+          <Button
+            onClick={() => store.edit(item.id, withoutClip, `clip:${item.id}`)}
+            size="sm"
+            variant="outline"
+          >
+            Show for whole scene
+          </Button>
+        )}
+      </div>
+    </Section>
   );
 }
 
