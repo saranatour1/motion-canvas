@@ -7,12 +7,14 @@ linkWorkspacePackages: true
 
 overrides:
   vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
-  # Vite's optional yaml and terser peers otherwise resolve to different
-  # versions in packages that don't install Vite+ (Docusaurus brings a newer
-  # terser), which installs a second copy of Vite whose types don't match the
-  # first.
-  '@voidzero-dev/vite-plus-core>terser': 5.24.0
-  '@voidzero-dev/vite-plus-core>yaml': 2.5.0
+  # Vite's optional yaml and terser peers can otherwise resolve to different
+  # versions in packages that don't install Vite+ (Lerna's nx pins yaml 2.9.0
+  # next to the newer yaml other tools use), which installs a second copy of
+  # Vite whose types don't match the first. pnpm doesn't install optional
+  # peers, so each pin has to be a version the lockfile already has, or the
+  # peer is left out.
+  '@voidzero-dev/vite-plus-core>terser': 5.51.4
+  '@voidzero-dev/vite-plus-core>yaml': 2.9.1
   # Docusaurus 3 accepts DocSearch 3 or 4. DocSearch 4 redesigned the search
   # button and dialog, so the docs stay on 3 to look the same.
   '@docsearch/react': 3.9.0
