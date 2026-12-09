@@ -42,6 +42,7 @@ import {LeftPanelIcon, RedoIcon, RightPanelIcon, UndoIcon} from './icons';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
+import {ThemeSwitch} from './ThemeSwitch';
 import {Timeline} from './Timeline';
 import {Viewport} from './Viewport';
 
@@ -126,13 +127,15 @@ export function Editor({
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
     setKeyframeId(null);
-    if (id) setTab('inspect');
+    // Stay on Motion when it is open, so its tools follow the selection.
+    if (id) setTab(open => (open === 'settings' ? 'inspect' : open));
   }, []);
 
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
     setSelectedId(id);
     setKeyframeId(keyframe);
-    setTab('inspect');
+    if (keyframe) setTab('motion');
+    else setTab(open => (open === 'settings' ? 'inspect' : open));
   }, []);
 
   /** The current scene's frame, which keyframes count by. */
@@ -266,10 +269,32 @@ export function Editor({
         <MainLayout
           center={
             <SidebarInset>
-              <header className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
+              <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
                 <SidebarTrigger side="left">
                   <LeftPanelIcon />
                 </SidebarTrigger>
+                <nav
+                  aria-label="Project and scene"
+                  className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm"
+                >
+                  <span className="truncate text-muted-foreground">
+                    {project.name}
+                  </span>
+                  {current && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="text-muted-foreground/48"
+                      >
+                        /
+                      </span>
+                      <span className="truncate font-medium">
+                        {current.name}
+                      </span>
+                    </>
+                  )}
+                </nav>
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
                 <Button
                   aria-label="Undo"
                   className={store.canUndo ? undefined : 'opacity-50'}
@@ -290,9 +315,12 @@ export function Editor({
                 >
                   <RedoIcon />
                 </Button>
-                <span className="min-w-0 flex-1 truncate text-center text-muted-foreground text-xs">
-                  {current?.name ?? project.name}
-                </span>
+                <div className="min-w-0 flex-1" />
+                <ThemeSwitch
+                  onChange={theme => changeSettings({theme})}
+                  value={settings.theme}
+                />
+                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
                 <SidebarTrigger side="right">
                   <RightPanelIcon />
                 </SidebarTrigger>
