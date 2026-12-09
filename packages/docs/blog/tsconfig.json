@@ -1,0 +1,14 @@
+{
+  "extends": "@saranatour1/2d/tsconfig.project.json",
+  "include": ["*.tsx"],
+  // These aren't scenes, so they can't be checked. The release posts show them
+  // as text. 2023-12-31-glob.tsx is a Vite config that imports
+  // @saranatour1/vite-plugin, which the docs don't depend on. The other three
+  // are fragments that use `view`, `node` or `yield` outside a scene.
+  "exclude": [
+    "2023-12-31-glob.tsx",
+    "2023-12-31-spawner.tsx",
+    "2024-03-21-loop.tsx",
+    "2024-05-16-vectors.tsx"
+  ]
+}

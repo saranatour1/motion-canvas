@@ -7,7 +7,8 @@ overrides:
   # versions in packages that don't install Vite+, which installs a second copy
   # of Vite whose types don't match the first. pnpm doesn't install optional
   # peers, so each pin has to be a version the lockfile already has, or the
-  # peer is left out.
+  # peer is left out. The "Vite+ peer pins" job in .github/workflows/verify.yml
+  # fails unless the lockfile has one Vite+ entry and it links both peers.
   '@voidzero-dev/vite-plus-core>terser': 5.51.4
   '@voidzero-dev/vite-plus-core>yaml': 2.9.1
   # Docusaurus 3 accepts DocSearch 3 or 4. DocSearch 4 redesigned the search
