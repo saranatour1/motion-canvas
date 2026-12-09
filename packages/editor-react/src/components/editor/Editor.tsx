@@ -29,6 +29,7 @@ import {
   defaultSettings,
   useEditorSettings,
 } from '../../settings';
+import type {TimelineTracks} from '../../timelineTracks';
 import {Button} from '../ui/button';
 import {
   SidebarInset,
@@ -88,6 +89,15 @@ export function Editor({
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
       setSettings(previous => ({...previous, ...change})),
+    [setSettings],
+  );
+
+  const changeTracks = useCallback(
+    (change: Partial<TimelineTracks>) =>
+      setSettings(previous => ({
+        ...previous,
+        timelineTracks: {...previous.timelineTracks, ...change},
+      })),
     [setSettings],
   );
 
@@ -229,14 +239,18 @@ export function Editor({
       {settings.showTimeline && (
         <div className="min-h-0 flex-1">
           <Timeline
+            itemTypes={itemTypes}
             onSelect={select}
             onSelectKeyframe={selectKeyframe}
+            onTracksChange={changeTracks}
             player={handle.player}
+            project={project}
             scene={current}
             scenes={scenes}
             selectedId={selected?.id ?? null}
             selectedKeyframe={selectedKeyframe}
             store={store}
+            tracks={settings.timelineTracks}
           />
         </div>
       )}
