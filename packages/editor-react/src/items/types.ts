@@ -117,6 +117,11 @@ export interface EditorItem {
    */
   values: ItemValues;
   keyframes?: Keyframe[];
+  /**
+   * The item's own code, which runs before every frame the item is drawn in.
+   * It gets `node`, `frame` and `time` in the item's scene, and `values`.
+   */
+  code?: string;
 }
 
 /**
