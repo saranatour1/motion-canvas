@@ -14,7 +14,7 @@ on:
           - retry
 
 env:
-  HUSKY: 0
+  VP_GIT_HOOKS: 0
 
 jobs:
   publish:
@@ -42,27 +42,28 @@ jobs:
         with:
           node-version: 26
           registry-url: 'https://registry.npmjs.org'
-      # Node comes from setup-node above, which also writes the npm registry auth.
-      - uses: pnpm/setup@v3
+      # setup-node above writes the npm registry auth. setup-vp installs the
+      # dependencies and puts pnpm, which Lerna runs, on the PATH.
+      - uses: voidzero-dev/setup-vp@v1.21.2
         with:
+          node-version: 26
           cache: true
-          require-lockfile: true
       # Release commits and tags are authored by the GitHub Actions bot.
       - run: git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - run: git config --global user.name "github-actions[bot]"
       # Build the published @saranatour1 packages, in dependency order.
-      - run: pnpm -r --filter "@saranatour1/*" run build
+      - run: vp run --filter "@saranatour1/*" build
       # Stop before publishing if create would ship without its templates.
       - run: node packages/create/check-pack.js
       - if: ${{ inputs.releaseType == 'release' }}
-        run: pnpm exec lerna publish --yes
+        run: vp exec lerna publish --yes
       - if: ${{ inputs.releaseType == 'prerelease' }}
-        run: pnpm exec lerna publish --yes --conventional-prerelease --dist-tag alpha
+        run: vp exec lerna publish --yes --conventional-prerelease --dist-tag alpha
       - if: ${{ inputs.releaseType == 'graduate' }}
-        run: pnpm exec lerna publish --yes --conventional-graduate
+        run: vp exec lerna publish --yes --conventional-graduate
       # For a release that pushed its commit and tag but didn't finish
       # publishing. Publishes the versions in the package.json files that
       # aren't on npm yet, without versioning, tagging or pushing again.
       # Prerelease versions get the alpha tag, as in a prerelease run.
       - if: ${{ inputs.releaseType == 'retry' }}
-        run: pnpm exec lerna publish from-package --yes --pre-dist-tag alpha
+        run: vp exec lerna publish from-package --yes --pre-dist-tag alpha

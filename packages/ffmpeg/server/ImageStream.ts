@@ -45,7 +45,6 @@ export class ImageStream extends Readable {
     this._read();
   }
 
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   public override _read() {
     while (this.queue.length > 0) {
       const item = this.queue[0];

@@ -183,7 +183,6 @@ export class FFmpegExporterClient implements Exporter {
             fetch(`/ffmpeg/${method}`, {
               method: 'POST',
               body: data as ArrayBuffer,
-              // eslint-disable-next-line @typescript-eslint/naming-convention
               headers: {'Content-Type': 'application/octet-stream'},
             }).catch(reject);
             break;

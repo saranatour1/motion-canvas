@@ -339,7 +339,6 @@ export class Camera extends Node {
     (this.scene() as Camera).drawChildren(context);
   }
 
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   public static Stage({
     children,
     cameraRef,

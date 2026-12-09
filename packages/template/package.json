@@ -11,15 +11,15 @@
     "build": "tsc && vp build"
   },
   "dependencies": {
-    "@saranatour1/core": "*",
-    "@saranatour1/2d": "*"
+    "@saranatour1/core": "workspace:*",
+    "@saranatour1/2d": "workspace:*"
   },
   "devDependencies": {
-    "@motion-canvas/internal": "0.0.0",
+    "@motion-canvas/internal": "workspace:*",
     "@preact/preset-vite": "2.10.6",
-    "@saranatour1/ffmpeg": "*",
-    "@saranatour1/ui": "*",
-    "@saranatour1/vite-plugin": "*",
+    "@saranatour1/ffmpeg": "workspace:*",
+    "@saranatour1/ui": "workspace:*",
+    "@saranatour1/vite-plugin": "workspace:*",
     "sass": "1.108.2"
   }
 }

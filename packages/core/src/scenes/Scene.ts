@@ -205,7 +205,6 @@ export interface Scene<T = unknown> {
    *
    * @deprecated Use {@link lifecycleEvents} instead.
    */
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   get LifecycleEvents(): LifecycleEvents;
 
   /**

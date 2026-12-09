@@ -8,11 +8,11 @@
   },
   "dependencies": {
     "@lezer/javascript": "1.4.13",
-    "@saranatour1/2d": "*",
-    "@saranatour1/core": "*"
+    "@saranatour1/2d": "workspace:*",
+    "@saranatour1/core": "workspace:*"
   },
   "devDependencies": {
-    "@saranatour1/ui": "*",
-    "@saranatour1/vite-plugin": "*"
+    "@saranatour1/ui": "workspace:*",
+    "@saranatour1/vite-plugin": "workspace:*"
   }
 }

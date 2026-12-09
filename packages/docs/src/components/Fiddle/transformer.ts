@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/naming-convention */
 import * as Babel from '@babel/standalone';
 import type {View2D} from '@saranatour1/2d';
 import type {

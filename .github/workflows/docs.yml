@@ -3,7 +3,7 @@ name: Deploy Documentation to GitHub Pages
 on: workflow_dispatch
 
 env:
-  HUSKY: 0
+  VP_GIT_HOOKS: 0
 
 jobs:
   deploy:
@@ -11,17 +11,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/setup@v3
+      - uses: voidzero-dev/setup-vp@v1.21.2
         with:
-          runtime: node@26
+          node-version: 26
           cache: true
-          require-lockfile: true
       # Build and bundle the published @saranatour1 packages, in dependency order.
-      - run: pnpm -r --filter "@saranatour1/*" run build
-      - run: pnpm -r --filter "@saranatour1/*" run bundle
-      - run: pnpm run examples:build
-      - run: pnpm run ui:showcase
-      - run: pnpm run docs:build
+      - run: vp run --filter "@saranatour1/*" build
+      - run: vp run --filter "@saranatour1/*" bundle
+      - run: vp run examples:build
+      - run: vp run ui:showcase
+      - run: vp run docs:build
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
       - uses: peaceiris/actions-gh-pages@v4

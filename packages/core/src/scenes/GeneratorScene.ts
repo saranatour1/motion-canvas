@@ -105,7 +105,6 @@ export abstract class GeneratorScene<T>
   private readonly afterReset = new EventDispatcher<void>();
 
   public readonly lifecycleEvents: LifecycleEvents = new LifecycleEvents(this);
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   public get LifecycleEvents() {
     this.logger.warn(
       'LifecycleEvents is deprecated. Use lifecycleEvents instead.',

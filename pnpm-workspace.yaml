@@ -1,12 +1,12 @@
 packages:
   - packages/*
 
-# Link workspace packages by version range, as npm workspaces did, so the
-# manifests (and what Lerna publishes) stay the same.
-linkWorkspacePackages: true
+# Packages depend on each other through `workspace:`, which `vp run -r` needs to
+# run them in dependency order. Lerna replaces it with the version range when
+# it publishes.
 
 overrides:
-  vite@*: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vite@*: 'catalog:'
   # Vite's optional yaml and terser peers otherwise resolve to different
   # versions in packages that don't install Vite+ (Docusaurus brings a newer
   # terser), which installs a second copy of Vite whose types don't match the
@@ -16,6 +16,7 @@ overrides:
   # Docusaurus 3 accepts DocSearch 3 or 4. DocSearch 4 redesigned the search
   # button and dialog, so the docs stay on 3 to look the same.
   '@docsearch/react': 3.9.0
+  vitest@*: 'catalog:'
 
 # Install scripts that may run. ffmpeg-ffprobe-static downloads the binaries
 # the ffmpeg exporter uses, and esbuild checks its native binary. The others
@@ -27,3 +28,8 @@ allowBuilds:
   esbuild: true
   ffmpeg-ffprobe-static: true
   nx: false
+catalog:
+  vite: npm:@voidzero-dev/vite-plus-core@8.4.0
+  vitest: 5.1.2
+  vite-plus: 1.9.0
+  '@vitest/browser-playwright': 5.1.2
