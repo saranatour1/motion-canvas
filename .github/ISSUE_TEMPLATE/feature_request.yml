@@ -1,0 +1,57 @@
+name: Feature request
+description: An idea for something new, or a change to something that exists.
+title: 'feat(scope): '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Name the issue like a commit: `feat(scope): what it adds`.
+        For example: `feat(editor-react): custom fonts for text items`.
+  - type: dropdown
+    id: scope
+    attributes:
+      label: Where does it go?
+      options:
+        - editor-react
+        - hosted-editor
+        - 2d
+        - core
+        - ui
+        - player
+        - ffmpeg
+        - vite-plugin
+        - create
+        - docs
+        - examples
+        - e2e
+        - other
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it is
+      description: One or two sentences on what you want.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The problem it solves, or what it makes easier.
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: A checklist of what has to work for this to be finished.
+      value: |
+        - [ ]
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways you thought about
+  - type: textarea
+    id: context
+    attributes:
+      label: Screenshots or references
