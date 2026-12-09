@@ -1,5 +1,10 @@
 import type {SidebarOpenState} from './components/ui/sidebar';
 import {usePersistentState} from './hooks/usePersistentState';
+import {
+  defaultTimelineTracks,
+  parseTimelineTracks,
+  type TimelineTracks,
+} from './timelineTracks';
 
 /** Choices about how the editor looks and works, saved in the browser. */
 export interface EditorSettings {
@@ -18,6 +23,8 @@ export interface EditorSettings {
   /** Rounds dragged positions to this step, in pixels. 0 turns it off. */
   snap: number;
   showTimeline: boolean;
+  /** Which timeline tracks show, in what order, and which are collapsed. */
+  timelineTracks: TimelineTracks;
 }
 
 export const defaultSettings: EditorSettings = {
@@ -30,6 +37,7 @@ export const defaultSettings: EditorSettings = {
   newItemLayer: 'front',
   snap: 0,
   showTimeline: true,
+  timelineTracks: defaultTimelineTracks,
 };
 
 const SETTINGS_KEY = 'motion-canvas-editor:settings';
@@ -48,6 +56,8 @@ function parseSettings(stored: unknown): EditorSettings | null {
         left: sidebars?.left !== false,
         right: sidebars?.right !== false,
       };
+    } else if (key === 'timelineTracks') {
+      settings.timelineTracks = parseTimelineTracks(value);
     } else if (typeof value === typeof fallback) {
       settings[key] = value;
     }

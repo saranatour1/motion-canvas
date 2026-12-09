@@ -228,3 +228,9 @@ export const RedoIcon = (props: IconProps) => (
     <path d="M20 9H9a5 5 0 0 0 0 10h3" />
   </LineIcon>
 );
+
+export const ChevronDownIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M6 9l6 6 6-6" />
+  </LineIcon>
+);
