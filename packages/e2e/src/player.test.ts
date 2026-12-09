@@ -232,6 +232,26 @@ describe('Player without a bundler', () => {
       expect(errors).toEqual([]);
     });
 
+    test('Takes auto={true} from React as a bare attribute', async () => {
+      await page.goto(origin);
+      await expectPlayer({auto: false, playing: false});
+
+      // React 19 assigns a prop to the element's property of the same name
+      // when the element has one, and sets the attribute otherwise, with an
+      // empty value for `true`.
+      await page.evaluate(() => {
+        'use strict';
+        const player = document.querySelector('motion-canvas-player') as any;
+        if ('auto' in player) {
+          player.auto = true;
+        } else {
+          player.setAttribute('auto', '');
+        }
+      });
+      await expectPlayer({auto: true, playing: true});
+      expect(errors).toEqual([]);
+    });
+
     test('Keeps the other values of the auto attribute working', async () => {
       await page.goto(`${origin}/auto.html`);
       await expectPlayer({auto: true, playing: true});

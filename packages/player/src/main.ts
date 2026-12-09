@@ -27,8 +27,12 @@ class MotionCanvasPlayer extends HTMLElement {
    * Like `contenteditable`, the attribute is on when it's present, even when
    * empty, and `"false"` turns it off. `"hover"` plays the animation only while
    * the pointer is over the player.
+   *
+   * The getter isn't called `auto`: React 19 assigns a prop to the element's
+   * property of the same name when there is one, instead of setting the
+   * attribute, and assigning to a getter without a setter throws.
    */
-  private get auto() {
+  private get isAuto() {
     const attr = this.getAttribute('auto');
     return attr !== null && attr !== 'false';
   }
@@ -128,7 +132,7 @@ class MotionCanvasPlayer extends HTMLElement {
   };
 
   private handleClick = () => {
-    if (this.auto) return;
+    if (this.isAuto) return;
     this.handleMouseMove();
     this.setPlaying(!this.playing);
     this.button.animate(
@@ -149,7 +153,7 @@ class MotionCanvasPlayer extends HTMLElement {
   }
 
   private setPlaying(value: boolean) {
-    if (this.state === State.Ready && (value || (this.auto && !this.hover))) {
+    if (this.state === State.Ready && (value || (this.isAuto && !this.hover))) {
       this.player?.togglePlayback(true);
       this.playing = true;
     } else {
@@ -163,7 +167,7 @@ class MotionCanvasPlayer extends HTMLElement {
     this.overlay.className = `overlay state-${this.state}`;
     this.canvas.className = `canvas state-${this.state}`;
     this.overlay.classList.toggle('playing', this.playing);
-    this.overlay.classList.toggle('auto', this.auto);
+    this.overlay.classList.toggle('auto', this.isAuto);
     this.overlay.classList.toggle('hover', this.mouseMoveId !== null);
 
     if (this.connected) {
