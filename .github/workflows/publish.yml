@@ -1,43 +1,61 @@
 name: Publish Packages to NPM
 
+# On each push to main, release-please opens or updates a release pull request
+# that bumps the versions and the changelog from the conventional commits since
+# the last release. Merging it tags the release, creates the GitHub release and
+# publishes the packages.
+#
+# For a prerelease, add a `Release-As: 3.19.0-alpha.0` footer to a commit on
+# main. Its GitHub release is marked as a prerelease and its packages get the
+# alpha dist-tag. `Release-As: 3.19.0` graduates it.
+#
+# Run this workflow by hand to publish the versions in the package.json files
+# that aren't on npm yet, for a release that tagged but didn't finish
+# publishing.
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
-    inputs:
-      releaseType:
-        type: choice
-        description: Release type
-        required: true
-        options:
-          - release
-          - prerelease
-          - graduate
-          - retry
 
 env:
   VP_GIT_HOOKS: 0
 
 jobs:
+  release:
+    name: Release
+    if: ${{ github.event_name == 'push' }}
+    runs-on: ubuntu-latest
+    # The release pull request, tag and GitHub release use PUBLISH_TOKEN, so
+    # CI runs on the release pull request.
+    permissions:
+      contents: read
+    outputs:
+      created: ${{ steps.release.outputs.release_created }}
+    steps:
+      - uses: googleapis/release-please-action@v5.0.1
+        id: release
+        with:
+          token: ${{secrets.PUBLISH_TOKEN}}
+
   publish:
     name: Publish
+    needs: release
+    if: ${{ !failure() && !cancelled() && (github.event_name == 'workflow_dispatch' || needs.release.outputs.created == 'true') }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Lets Lerna publish through npm trusted publishing (OIDC). Each package
-      # needs a trusted publisher on npmjs.com for this workflow file. Git
-      # pushes and the GitHub release use PUBLISH_TOKEN, not this job's token.
+      # Lets pnpm publish through npm trusted publishing (OIDC). Each package
+      # needs a trusted publisher on npmjs.com for this workflow file.
       id-token: write
     env:
-      # Lerna falls back to this token for any package where trusted
+      # pnpm falls back to this token for any package where trusted
       # publishing fails. Remove it, and the NPM_AUTH_TOKEN secret, once a
       # release has published through trusted publishing.
       NODE_AUTH_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
       NPM_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
-      GH_TOKEN: ${{secrets.PUBLISH_TOKEN}}
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          token: ${{secrets.PUBLISH_TOKEN}}
       - uses: actions/setup-node@v7
         with:
           node-version: 26
@@ -46,22 +64,14 @@ jobs:
         with:
           node-version: 26
           cache: true
-      # Release commits and tags are authored by the GitHub Actions bot.
-      - run: git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      - run: git config --global user.name "github-actions[bot]"
       # Build the published @saranatour1 packages, in dependency order.
       - run: vp run --filter "@saranatour1/*" build
       # Stop before publishing if create would ship without its templates.
       - run: node packages/create/check-pack.js
-      - if: ${{ inputs.releaseType == 'release' }}
-        run: vp exec lerna publish --yes
-      - if: ${{ inputs.releaseType == 'prerelease' }}
-        run: vp exec lerna publish --yes --conventional-prerelease --dist-tag alpha
-      - if: ${{ inputs.releaseType == 'graduate' }}
-        run: vp exec lerna publish --yes --conventional-graduate
-      # For a release that pushed its commit and tag but didn't finish
-      # publishing. Publishes the versions in the package.json files that
-      # aren't on npm yet, without versioning, tagging or pushing again.
-      # Prerelease versions get the alpha tag, as in a prerelease run.
-      - if: ${{ inputs.releaseType == 'retry' }}
-        run: vp exec lerna publish from-package --yes --pre-dist-tag alpha
+      # Publishes each @saranatour1 package whose version isn't on npm yet.
+      # Prerelease versions get the alpha tag instead of latest.
+      - run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          tag=latest
+          case "$version" in *-*) tag=alpha ;; esac
+          vp pm publish -r --filter "@saranatour1/*" --no-git-checks --tag "$tag"

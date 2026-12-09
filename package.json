@@ -1,9 +1,9 @@
 {
   "name": "motion-canvas",
+  "version": "3.18.1",
   "private": true,
   "scripts": {
     "prepare": "vp config --no-agent",
-    "version": "vp fmt lerna.json",
     "core:dev": "vp run @saranatour1/core#dev",
     "core:build": "vp run @saranatour1/core#build",
     "core:bundle": "vp run @saranatour1/core#bundle",
@@ -39,7 +39,6 @@
     "@types/node": "22.19.21",
     "@typescript/native": "npm:typescript@7.0.2",
     "eslint-plugin-tsdoc": "0.5.4",
-    "lerna": "10.1.3",
     "typescript": "npm:@typescript/typescript6@6.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
