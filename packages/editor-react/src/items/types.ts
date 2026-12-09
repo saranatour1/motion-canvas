@@ -171,4 +171,15 @@ export type NodeConstructor = new (props: Record<string, unknown>) => SceneNode;
  * project's scenes: the hosted editor loads them from a second entry of the
  * project bundle.
  */
-export type NodeLibrary = Record<string, NodeConstructor | undefined>;
+export type NodeLibrary = Record<
+  string,
+  NodeConstructor | LazyNodeConstructor | undefined
+>;
+
+/**
+ * A node class that is loaded the first time an item needs it, for classes
+ * that pull in large dependencies, such as `Latex` with MathJax.
+ */
+export interface LazyNodeConstructor {
+  load(): Promise<NodeConstructor>;
+}
