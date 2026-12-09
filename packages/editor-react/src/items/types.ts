@@ -38,9 +38,18 @@ export interface ItemType {
   /**
    * Turns the values into the node's props, besides the position, rotation,
    * scale and opacity, which every item has. Returning `null` leaves the item
-   * out, for instance while it has no image yet.
+   * out, for instance while it has no image yet. `time` is the time in the
+   * item's scene, in seconds.
    */
-  toProps?: (values: ItemValues) => Record<string, unknown> | null;
+  toProps?: (
+    values: ItemValues,
+    time: number,
+  ) => Record<string, unknown> | null;
+  /**
+   * Whether the props change with time even without keyframes, as a video's
+   * do, so they are set again before every frame.
+   */
+  timed?: boolean;
 }
 
 /** How the values move from the keyframe before to this one. */
