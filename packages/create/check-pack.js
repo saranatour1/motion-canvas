@@ -1,5 +1,5 @@
 // Fails when the create package would be published without its templates.
-// npm pack reads the "files" globs in package.json the way lerna publish
+// npm pack reads the "files" globs in package.json the way pnpm publish
 // does, and some patterns silently leave the template directories out.
 import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';

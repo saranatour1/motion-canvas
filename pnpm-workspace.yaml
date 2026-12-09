@@ -4,9 +4,8 @@ packages:
 overrides:
   vite@*: 'catalog:'
   # Vite's optional yaml and terser peers can otherwise resolve to different
-  # versions in packages that don't install Vite+ (Lerna's nx pins yaml 2.9.0
-  # next to the newer yaml other tools use), which installs a second copy of
-  # Vite whose types don't match the first. pnpm doesn't install optional
+  # versions in packages that don't install Vite+, which installs a second copy
+  # of Vite whose types don't match the first. pnpm doesn't install optional
   # peers, so each pin has to be a version the lockfile already has, or the
   # peer is left out.
   '@voidzero-dev/vite-plus-core>terser': 5.51.4
@@ -25,7 +24,6 @@ allowBuilds:
   core-js-pure: false
   esbuild: true
   ffmpeg-ffprobe-static: true
-  nx: false
   workerd: true
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0

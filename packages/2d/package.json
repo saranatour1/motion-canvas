@@ -46,7 +46,7 @@
     "tsconfig.project.json"
   ],
   "peerDependencies": {
-    "@saranatour1/ui": "^3.18.1",
+    "@saranatour1/ui": "workspace:^",
     "vite": "^4.2.0 || 5.x || 6.x || 7.x || 8.x"
   },
   "peerDependenciesMeta": {
