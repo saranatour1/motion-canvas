@@ -1,5 +1,5 @@
-import {Rect, makeScene2D} from '@motion-canvas/2d';
-import {waitFor} from '@motion-canvas/core';
+import {Rect, makeScene2D} from '@saranatour1/2d';
+import {waitFor} from '@saranatour1/core';
 
 // Original shader created by ufffd
 // https://www.shadertoy.com/view/lcfXD8

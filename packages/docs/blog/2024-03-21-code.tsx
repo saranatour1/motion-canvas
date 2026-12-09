@@ -1,5 +1,5 @@
-import {Code, makeScene2D} from '@motion-canvas/2d';
-import {DEFAULT, all, createRef, waitFor} from '@motion-canvas/core';
+import {Code, makeScene2D} from '@saranatour1/2d';
+import {DEFAULT, all, createRef, waitFor} from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const code = createRef<Code>();
