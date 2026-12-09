@@ -27,6 +27,7 @@ import {
   defaultSettings,
   useEditorSettings,
 } from '../../settings';
+import {Button} from '../ui/button';
 import {
   SidebarInset,
   SidebarProvider,
@@ -34,7 +35,7 @@ import {
   SidebarTrigger,
   useSidebar,
 } from '../ui/sidebar';
-import {LeftPanelIcon, RightPanelIcon} from './icons';
+import {LeftPanelIcon, RedoIcon, RightPanelIcon, UndoIcon} from './icons';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
@@ -158,6 +159,7 @@ export function Editor({
     currentValues,
     sceneFrame,
   });
+  useHistoryShortcuts(store);
 
   const resetAll = () => {
     for (const key of Object.keys(localStorage)) {
@@ -251,6 +253,26 @@ export function Editor({
                 <SidebarTrigger side="left">
                   <LeftPanelIcon />
                 </SidebarTrigger>
+                <Button
+                  aria-label="Undo"
+                  className={store.canUndo ? undefined : 'opacity-50'}
+                  onClick={store.undo}
+                  size="icon-sm"
+                  title={`Undo (${MOD_KEY}+Z)`}
+                  variant="ghost"
+                >
+                  <UndoIcon />
+                </Button>
+                <Button
+                  aria-label="Redo"
+                  className={store.canRedo ? undefined : 'opacity-50'}
+                  onClick={store.redo}
+                  size="icon-sm"
+                  title={`Redo (${MOD_KEY}+Shift+Z)`}
+                  variant="ghost"
+                >
+                  <RedoIcon />
+                </Button>
                 <span className="min-w-0 flex-1 truncate text-center text-muted-foreground text-xs">
                   {current?.name ?? project.name}
                 </span>
@@ -397,6 +419,41 @@ function CenterLayout({
       </Panel>
     </Group>
   );
+}
+
+/** The modifier key that shortcuts use, as the keyboard labels it. */
+const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
+
+/**
+ * Ctrl+Z (Cmd+Z on a Mac) undoes the last change to the items, and
+ * Ctrl+Shift+Z or Ctrl+Y redoes it. While a text field has focus, the field
+ * keeps its own undo.
+ */
+function useHistoryShortcuts(store: ItemsStore) {
+  const {undo, redo} = store;
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest('input, textarea, select, [contenteditable="true"]')
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+      } else if (key === 'y' && event.ctrlKey) {
+        event.preventDefault();
+        redo();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [undo, redo]);
 }
 
 /**
