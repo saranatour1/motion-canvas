@@ -2,7 +2,7 @@ import type {Player, Stage} from '@saranatour1/core';
 import type React from 'react';
 import {useCallback, useEffect, useRef} from 'react';
 import type {SceneItems} from '../../items/sceneItems';
-import type {EditorItem} from '../../items/types';
+import type {EditorItem, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 
@@ -42,12 +42,15 @@ export function Viewport({
   selectedId,
   onSelect,
   onMove,
+  currentValues,
   settings,
 }: {
   stage: Stage;
   player: Player;
   sceneItems: SceneItems | null;
   items: EditorItem[];
+  /** An item's values at the current frame, with its keyframes applied. */
+  currentValues: (item: EditorItem) => ItemValues;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onMove: (id: string, position: {x: number; y: number}) => void;
@@ -176,13 +179,14 @@ export function Viewport({
           const item = id ? items.find(other => other.id === id) : null;
           const start = sceneItems.toScene(point.x, point.y);
           if (!item || !start) return;
+          const values = currentValues(item);
           drag.current = {
             id: item.id,
             pointer: event.pointerId,
             start,
             origin: {
-              x: Number(item.values.x ?? 0),
-              y: Number(item.values.y ?? 0),
+              x: Number(values.x ?? 0),
+              y: Number(values.y ?? 0),
             },
           };
           event.currentTarget.setPointerCapture(event.pointerId);

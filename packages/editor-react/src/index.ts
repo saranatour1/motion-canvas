@@ -1,11 +1,15 @@
 export {Editor, type EditorProps} from './components/editor/Editor';
 export {defaultItemTypes} from './items/defaults';
+export {easingOptions} from './items/easings';
+export {valuesAt} from './items/keyframes';
 export type {
+  EasingName,
   EditorItem,
   ItemField,
   ItemType,
   ItemValue,
   ItemValues,
+  Keyframe,
   NodeConstructor,
   NodeLibrary,
   SceneNode,

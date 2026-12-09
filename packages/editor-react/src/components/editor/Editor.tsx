@@ -11,9 +11,16 @@ import {
 import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
+import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import {defaultItemTypes} from '../../items/defaults';
+import {valuesAt} from '../../items/keyframes';
 import {canHoldItems} from '../../items/sceneItems';
-import type {ItemType, NodeLibrary} from '../../items/types';
+import type {
+  EditorItem,
+  ItemType,
+  ItemValues,
+  NodeLibrary,
+} from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
 import {
   type EditorSettings,
@@ -97,10 +104,44 @@ export function Editor({
     ? (itemTypes.find(type => type.type === selected.type) ?? null)
     : null;
 
+  const [keyframeId, setKeyframeId] = useState<string | null>(null);
+  // Only a keyframe of the selected item can stay selected.
+  const selectedKeyframe =
+    selected?.keyframes?.some(keyframe => keyframe.id === keyframeId)
+      ? keyframeId
+      : null;
+
   const select = useCallback((id: string | null) => {
     setSelectedId(id);
+    setKeyframeId(null);
     if (id) setTab('inspect');
   }, []);
+
+  const selectKeyframe = useCallback(
+    (id: string, keyframe: string | null) => {
+      setSelectedId(id);
+      setKeyframeId(keyframe);
+      setTab('inspect');
+    },
+    [],
+  );
+
+  /** The current scene's frame, which keyframes count by. */
+  const sceneFrame = useCallback(
+    () => (player ? sceneFrameOf(player, current) : 0),
+    [player, current],
+  );
+
+  /** An item's values at the current frame, with its keyframes applied. */
+  const currentValues = useCallback(
+    (item: EditorItem) =>
+      valuesAt(
+        item,
+        itemTypes.find(type => type.type === item.type),
+        sceneFrame(),
+      ),
+    [itemTypes, sceneFrame],
+  );
 
   const canAddItems: true | string = !library
     ? 'This project was loaded without its node library, so items can’t be added.'
@@ -113,7 +154,15 @@ export function Editor({
     select(store.add(type, current.name, settings.newItemLayer));
   };
 
-  useItemShortcuts(selected?.id ?? null, store, select);
+  useItemShortcuts({
+    selectedId: selected?.id ?? null,
+    selectedKeyframe,
+    store,
+    select,
+    selectKeyframe,
+    currentValues,
+    sceneFrame,
+  });
 
   const resetAll = () => {
     for (const key of Object.keys(localStorage)) {
@@ -146,9 +195,13 @@ export function Editor({
       itemType={selectedType}
       onReset={resetAll}
       onSelect={select}
+      onSelectKeyframe={selectKeyframe}
       onSettingsChange={changeSettings}
       onTabChange={setTab}
+      player={player}
       project={project}
+      scene={current}
+      selectedKeyframe={selectedKeyframe}
       settings={settings}
       side={side}
       store={store}
@@ -158,8 +211,9 @@ export function Editor({
 
   const viewport = handle && (
     <Viewport
+      currentValues={currentValues}
       items={store.items}
-      onMove={(id, position) => store.setValues(id, position)}
+      onMove={(id, position) => store.setValues(id, position, sceneFrame())}
       onSelect={select}
       player={handle.player}
       sceneItems={sceneItems}
@@ -172,7 +226,20 @@ export function Editor({
   const playback = handle && (
     <div className="flex h-full flex-col">
       <PlaybackBar player={handle.player} />
-      {settings.showTimeline && <Timeline player={handle.player} />}
+      {settings.showTimeline && (
+        <div className="min-h-0 flex-1">
+          <Timeline
+            onSelect={select}
+            onSelectKeyframe={selectKeyframe}
+            player={handle.player}
+            scene={current}
+            scenes={scenes}
+            selectedId={selected?.id ?? null}
+            selectedKeyframe={selectedKeyframe}
+            store={store}
+          />
+        </div>
+      )}
     </div>
   );
 
@@ -338,15 +405,29 @@ function CenterLayout({
 }
 
 /**
- * Delete or Backspace removes the selected item, the arrow keys nudge it (ten
- * pixels with Shift) and Escape clears the selection, unless a field has
+ * Delete or Backspace removes the selected keyframe, or the selected item when
+ * no keyframe is selected. The arrow keys nudge the item (ten pixels with
+ * Shift), keying the position when it moves. Escape clears the keyframe
+ * selection, then the item selection. None of these act while a field has
  * focus.
  */
-function useItemShortcuts(
-  selectedId: string | null,
-  store: ItemsStore,
-  select: (id: string | null) => void,
-) {
+function useItemShortcuts({
+  selectedId,
+  selectedKeyframe,
+  store,
+  select,
+  selectKeyframe,
+  currentValues,
+  sceneFrame,
+}: {
+  selectedId: string | null;
+  selectedKeyframe: string | null;
+  store: ItemsStore;
+  select: (id: string | null) => void;
+  selectKeyframe: (id: string, keyframe: string | null) => void;
+  currentValues: (item: EditorItem) => ItemValues;
+  sceneFrame: () => number;
+}) {
   useEffect(() => {
     if (!selectedId) return;
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -372,22 +453,41 @@ function useItemShortcuts(
 
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
-        store.remove(selectedId);
-        select(null);
+        if (selectedKeyframe) {
+          store.removeKeyframe(selectedId, selectedKeyframe);
+          selectKeyframe(selectedId, null);
+        } else {
+          store.remove(selectedId);
+          select(null);
+        }
       } else if (event.key === 'Escape') {
-        select(null);
+        if (selectedKeyframe) selectKeyframe(selectedId, null);
+        else select(null);
       } else if (event.key in nudges) {
         event.preventDefault();
         const item = store.items.find(other => other.id === selectedId);
         if (!item) return;
+        const values = currentValues(item);
         const [dx, dy] = nudges[event.key];
-        store.setValues(selectedId, {
-          x: Number(item.values.x ?? 0) + dx,
-          y: Number(item.values.y ?? 0) + dy,
-        });
+        store.setValues(
+          selectedId,
+          {
+            x: Number(values.x ?? 0) + dx,
+            y: Number(values.y ?? 0) + dy,
+          },
+          sceneFrame(),
+        );
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedId, store, select]);
+  }, [
+    selectedId,
+    selectedKeyframe,
+    store,
+    select,
+    selectKeyframe,
+    currentValues,
+    sceneFrame,
+  ]);
 }

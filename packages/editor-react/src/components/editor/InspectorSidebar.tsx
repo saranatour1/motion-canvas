@@ -1,7 +1,16 @@
-import type {Project} from '@saranatour1/core';
+import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId} from 'react';
-import type {EditorItem, ItemType} from '../../items/types';
+import {useSceneFrame} from '../../hooks/useSceneFrame';
+import {easingOptions} from '../../items/easings';
+import {
+  hasKeyframes,
+  isAnimated,
+  keyframeAt,
+  keysToKey,
+  valuesAt,
+} from '../../items/keyframes';
+import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
@@ -22,12 +31,19 @@ import {
 } from '../ui/sidebar';
 import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
-import {FieldControl, FieldRow, NumberInput, Select} from './fields';
+import {
+  FieldControl,
+  FieldRow,
+  type KeyState,
+  NumberInput,
+  Select,
+} from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
   CopyIcon,
   InspectIcon,
+  KeyframeIcon,
   SettingsIcon,
   TrashIcon,
 } from './icons';
@@ -47,6 +63,10 @@ export function InspectorSidebar({
   itemType,
   store,
   onSelect,
+  player,
+  scene,
+  selectedKeyframe,
+  onSelectKeyframe,
   settings,
   onSettingsChange,
   onReset,
@@ -60,6 +80,11 @@ export function InspectorSidebar({
   itemType: ItemType | null;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  player: Player | null;
+  /** The scene that is playing, whose frames keyframes count. */
+  scene: Scene | null;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
   settings: EditorSettings;
   onSettingsChange: (change: Partial<EditorSettings>) => void;
   onReset: () => void;
@@ -78,11 +103,15 @@ export function InspectorSidebar({
             <TabsTab value="settings">Settings</TabsTab>
           </TabsList>
           <TabsPanel className="min-h-0 overflow-auto" value="inspect">
-            {item && itemType ? (
+            {item && itemType && player ? (
               <Inspector
                 item={item}
                 itemType={itemType}
                 onSelect={onSelect}
+                onSelectKeyframe={onSelectKeyframe}
+                player={player}
+                scene={scene}
+                selectedKeyframe={selectedKeyframe}
                 store={store}
               />
             ) : (
@@ -160,14 +189,32 @@ function Inspector({
   itemType,
   store,
   onSelect,
+  player,
+  scene,
+  selectedKeyframe,
+  onSelectKeyframe,
 }: {
   item: EditorItem;
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  player: Player;
+  scene: Scene | null;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
 }) {
   const nameId = useId();
-  const values = {...itemType.defaults, ...item.values};
+  const frame = useSceneFrame(player, scene);
+  const values = valuesAt(item, itemType, frame);
+  const here = keyframeAt(item, frame);
+  const keyState = (key: string): KeyState =>
+    here && key in here.values
+      ? 'keyed'
+      : isAnimated(item, key)
+        ? 'animated'
+        : 'static';
+  const seek = (target: number) =>
+    player.requestSeek((scene?.firstFrame ?? 0) + target);
   const groups = new Map<string, typeof itemType.fields>();
   for (const field of itemType.fields) {
     const group = field.group ?? 'Properties';
@@ -214,12 +261,29 @@ function Inspector({
             <FieldControl
               field={field}
               key={field.key}
-              onChange={value => store.setValues(item.id, {[field.key]: value})}
+              keyframe={{
+                state: keyState(field.key),
+                onToggle: () =>
+                  store.toggleKey(item.id, field.key, frame, values[field.key]),
+              }}
+              onChange={value =>
+                store.setValues(item.id, {[field.key]: value}, frame)
+              }
               value={values[field.key]}
             />
           ))}
         </Section>
       ))}
+      <MotionSection
+        frame={frame}
+        item={item}
+        itemType={itemType}
+        onSeek={seek}
+        onSelectKeyframe={onSelectKeyframe}
+        selectedKeyframe={selectedKeyframe}
+        store={store}
+        values={values}
+      />
       <div className="flex flex-wrap gap-1 px-2 py-3">
         <Button
           onClick={() => store.move(item.id, 1)}
@@ -260,6 +324,125 @@ function Inspector({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Adds keyframes, and edits the selected keyframe, or the one at the current
+ * frame when none is selected.
+ */
+function MotionSection({
+  item,
+  itemType,
+  store,
+  frame,
+  values,
+  selectedKeyframe,
+  onSelectKeyframe,
+  onSeek,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+  frame: number;
+  values: ItemValues;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  onSeek: (frame: number) => void;
+}) {
+  const frameId = useId();
+  const easingId = useId();
+  const keyframes = item.keyframes ?? [];
+  const focused =
+    keyframes.find(keyframe => keyframe.id === selectedKeyframe) ??
+    keyframeAt(item, frame);
+
+  const addKeyframe = () => {
+    const keyed: ItemValues = {};
+    for (const key of keysToKey(item, itemType)) keyed[key] = values[key];
+    store.addKeyframe(item.id, keyed, frame);
+  };
+
+  return (
+    <Section title="Motion">
+      <div className="flex items-center gap-2">
+        <Button onClick={addKeyframe} size="sm" variant="outline">
+          <KeyframeIcon />
+          Add keyframe
+        </Button>
+        <span className="text-muted-foreground text-xs tabular-nums">
+          Frame {frame} of this scene
+        </span>
+      </div>
+      {focused ? (
+        <>
+          <FieldRow htmlFor={frameId} label="Keyframe at">
+            <NumberInput
+              id={frameId}
+              min={0}
+              onChange={target => {
+                store.moveKeyframe(item.id, focused.id, target);
+                onSelectKeyframe(item.id, focused.id);
+                onSeek(Math.max(0, Math.round(target)));
+              }}
+              step={1}
+              value={focused.frame}
+            />
+            <span className="text-muted-foreground text-xs">frame</span>
+          </FieldRow>
+          <FieldRow htmlFor={easingId} label="Easing in">
+            <Select
+              id={easingId}
+              onChange={easing => store.setEasing(item.id, focused.id, easing)}
+              options={easingOptions}
+              value={focused.easing}
+            />
+          </FieldRow>
+          <p className="text-muted-foreground text-xs">
+            Sets {Object.keys(focused.values).length} of the fields. The easing
+            shapes the move from the keyframe before this one.
+          </p>
+          <div className="flex flex-wrap gap-1">
+            <Button
+              onClick={() => {
+                store.removeKeyframe(item.id, focused.id);
+                onSelectKeyframe(item.id, null);
+              }}
+              size="sm"
+              variant="destructive-outline"
+            >
+              <TrashIcon />
+              Delete keyframe
+            </Button>
+          </div>
+        </>
+      ) : (
+        <p className="text-muted-foreground text-xs">
+          {hasKeyframes(item)
+            ? 'No keyframe at this frame. Change a moving field to add one, or pick a keyframe on the timeline.'
+            : 'Press Add keyframe or a diamond next to a field, then go to another frame and change the value. The item moves between the two.'}
+        </p>
+      )}
+      {hasKeyframes(item) && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-muted-foreground text-xs">
+            {keyframes.length === 1
+              ? '1 keyframe'
+              : `${keyframes.length} keyframes`}
+          </span>
+          <Button
+            onClick={() => {
+              store.clearMotion(item.id, itemType, frame);
+              onSelectKeyframe(item.id, null);
+            }}
+            size="sm"
+            variant="ghost"
+          >
+            Remove all motion
+          </Button>
+        </div>
+      )}
+    </Section>
   );
 }
 
