@@ -8,6 +8,7 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from 'react-resizable-panels';
+import {useProjectFonts} from '../../fonts/useFonts';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneItems} from '../../hooks/useSceneItems';
@@ -79,6 +80,7 @@ export function Editor({
   const player = handle?.player ?? null;
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(project.name);
+  useProjectFonts(project.name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
   const [selectedId, setSelectedId] = useState<string | null>(null);
