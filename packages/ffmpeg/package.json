@@ -1,6 +1,6 @@
 {
   "name": "@saranatour1/ffmpeg",
-  "version": "3.20.0",
+  "version": "3.21.0",
   "description": "An FFmpeg video exporter for Motion Canvas",
   "type": "module",
   "main": "lib/server/index.js",
