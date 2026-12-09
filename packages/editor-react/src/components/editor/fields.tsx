@@ -1,5 +1,7 @@
 import type React from 'react';
 import {useEffect, useId, useRef, useState} from 'react';
+import {COMMON_FONTS} from '../../fonts/fontFamily';
+import {useFonts} from '../../fonts/useFonts';
 import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
 import {Input} from '../ui/input';
@@ -131,6 +133,46 @@ export function ColorInput({
   );
 }
 
+/**
+ * A font name with suggestions: the fonts added to the project, common fonts,
+ * and the fonts installed on this computer once they have been listed. Any
+ * other name can be typed too.
+ */
+export function FontInput({
+  value,
+  onChange,
+  id,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  id?: string;
+}) {
+  const {fonts, installed} = useFonts();
+  const listId = useId();
+  const families = fonts.map(font => font.family);
+  const suggestions = new Set([...families, ...COMMON_FONTS, ...installed]);
+
+  return (
+    <>
+      <Input
+        id={id}
+        list={listId}
+        onChange={event =>
+          onChange((event.currentTarget as HTMLInputElement).value)
+        }
+        size="sm"
+        spellCheck={false}
+        value={value}
+      />
+      <datalist id={listId}>
+        {[...suggestions].map(family => (
+          <option key={family} value={family} />
+        ))}
+      </datalist>
+    </>
+  );
+}
+
 export function Select<T extends string>({
   value,
   onChange,
@@ -237,6 +279,11 @@ export function FieldControl({
     case 'color':
       control = (
         <ColorInput id={id} onChange={onChange} value={String(value ?? '')} />
+      );
+      break;
+    case 'font':
+      control = (
+        <FontInput id={id} onChange={onChange} value={String(value ?? '')} />
       );
       break;
     case 'boolean':

@@ -1,5 +1,6 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
+import {subscribeFonts} from '../fonts/fontStore';
 import {hasKeyframes, valuesAt} from './keyframes';
 import type {
   EditorItem,
@@ -63,7 +64,7 @@ function sceneFrame(scene: EditableScene) {
   return Math.max(0, scene.playback.frame - scene.firstFrame);
 }
 
-type ImageState = 'loading' | 'loaded' | 'failed';
+type LoadState = 'loading' | 'loaded' | 'failed';
 
 /** An item's node in a scene, with the props it was last given. */
 interface PlacedItem {
@@ -88,7 +89,8 @@ interface PlacedItem {
 export class SceneItems {
   private items: EditorItem[] = [];
   private readonly placed = new Map<EditableScene, PlacedItem[]>();
-  private readonly images = new Map<string, ImageState>();
+  private readonly images = new Map<string, LoadState>();
+  private readonly fonts = new Map<string, LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
   private disposed = false;
@@ -101,6 +103,11 @@ export class SceneItems {
     this.unsubscribers.push(
       player.playback.onScenesRecalculated.subscribe(scenes => {
         this.watchScenes(scenes);
+      }),
+      // A font added or removed can change how every text looks.
+      subscribeFonts(() => {
+        this.fonts.clear();
+        this.scheduleUpdate();
       }),
     );
   }
@@ -242,6 +249,12 @@ export class SceneItems {
     if (typeof props.src === 'string' && !this.imageReady(props.src)) {
       return null;
     }
+    if (
+      typeof props.fontFamily === 'string' &&
+      !this.fontReady(props.fontFamily, props.fontWeight)
+    ) {
+      return null;
+    }
     return {
       ...props,
       x: Number(values.x ?? 0),
@@ -306,6 +319,37 @@ export class SceneItems {
       console.warn(`Could not load the image at ${src}.`);
     });
     image.src = src;
+    return false;
+  }
+
+  /**
+   * Loads a text's font before its node is made, because text measured with
+   * a fallback font keeps the wrong size once the font arrives, in the editor
+   * and in renders alike. A font that fails to load falls back as CSS does.
+   */
+  private fontReady(family: string, weight: unknown): boolean {
+    const weightValue = typeof weight === 'number' ? weight : 400;
+    const font = `${weightValue} 16px ${family}`;
+    const state = this.fonts.get(font);
+    if (state) return state !== 'loading';
+    try {
+      if (document.fonts.check(font)) return true;
+    } catch {
+      // Not a font the browser understands, so the text uses its fallback.
+      return true;
+    }
+
+    this.fonts.set(font, 'loading');
+    document.fonts.load(font).then(
+      () => {
+        this.fonts.set(font, 'loaded');
+        this.scheduleUpdate();
+      },
+      () => {
+        this.fonts.set(font, 'failed');
+        this.scheduleUpdate();
+      },
+    );
     return false;
   }
 
