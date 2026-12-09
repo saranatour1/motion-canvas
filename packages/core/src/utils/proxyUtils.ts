@@ -51,7 +51,7 @@ export function viaProxy(url: string) {
     if (!isInsideAllowList(expandedUrl.host)) {
       return url;
     }
-  } catch (_) {
+  } catch {
     // in case of error just silently pass as-is
     return url;
   }
