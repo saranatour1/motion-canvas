@@ -20,9 +20,17 @@ class MotionCanvasPlayer extends HTMLElement {
     return ['src', 'quality', 'width', 'height', 'auto', 'variables'];
   }
 
+  /**
+   * Whether the `auto` attribute turns autoplay on.
+   *
+   * @remarks
+   * Like `contenteditable`, the attribute is on when it's present, even when
+   * empty, and `"false"` turns it off. `"hover"` plays the animation only while
+   * the pointer is over the player.
+   */
   private get auto() {
     const attr = this.getAttribute('auto');
-    return !!attr;
+    return attr !== null && attr !== 'false';
   }
 
   private get hover() {
