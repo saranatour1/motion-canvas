@@ -1,3 +1,4 @@
+import {useEditorTransport} from '../app/EditorTransport.js';
 import {Semaphore} from '../utils/Semaphore.js';
 import {useLogger} from '../utils/useScene.js';
 import type {MetaField} from './MetaField.js';
@@ -34,7 +35,11 @@ export class MetaFile<T> {
   }
 
   protected handleChanged = async () => {
-    if (import.meta.hot && this.metaField && !this.ignoreChange) {
+    if (
+      useEditorTransport().available &&
+      this.metaField &&
+      !this.ignoreChange
+    ) {
       const data = this.metaField.serialize();
       await this.lock.acquire();
       try {
@@ -56,25 +61,7 @@ export class MetaFile<T> {
       throw new Error(`The meta file for ${this.name} is missing.`);
     }
 
-    if (MetaFile.sourceLookup[this.source]) {
-      throw new Error(`Metadata for ${this.name} is already being updated`);
-    }
-
-    const source = this.source;
-    await new Promise<void>((resolve, reject) => {
-      setTimeout(() => {
-        delete MetaFile.sourceLookup[source];
-        reject(`Connection timeout when updating metadata for ${this.name}`);
-      }, 1000);
-      MetaFile.sourceLookup[source] = () => {
-        delete MetaFile.sourceLookup[source];
-        resolve();
-      };
-      import.meta.hot!.send('motion-canvas:meta', {
-        source,
-        data,
-      });
-    });
+    await useEditorTransport().saveMeta(this.source, data);
   }
 
   /**
@@ -90,15 +77,5 @@ export class MetaFile<T> {
     this.cache = data;
     this.metaField?.set(data);
     this.ignoreChange = false;
-  }
-
-  private static sourceLookup: Record<string, (...args: any[]) => void> = {};
-
-  static {
-    if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:meta-ack', ({source}) => {
-        this.sourceLookup[source]?.();
-      });
-    }
   }
 }

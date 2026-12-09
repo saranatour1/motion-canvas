@@ -365,6 +365,16 @@ mouse over it, six dots will appear allowing you to manipulate it.
 </details>
 <details>
   <summary>
+    The editor has no styles when using Yarn Plug'n'Play
+  </summary>
+
+With Yarn Plug'n'Play, Vite 4 doesn't serve the editor's stylesheet from Yarn's
+cache, so the editor loads without its styles. Plug'n'Play needs Vite 5 or
+later. Update `vite` in your project's `package.json` and run `yarn install`.
+
+</details>
+<details>
+  <summary>
     File watching does not work on Windows Subsystem for Linux (WSL) 2
   </summary>
 
@@ -377,6 +387,18 @@ so this will improve performance.
 
 For more information view the
 [**Vite Docs**](https://vitejs.dev/config/server-options.html#server-watch).
+
+</details>
+<details>
+  <summary>
+    The dev server fails with rolldown-vite 7
+  </summary>
+
+When `vite` is set to `rolldown-vite` 7 and dependencies aren't hoisted, such as
+with pnpm's `hoist: false`, the dev server fails with an error like
+`Failed to resolve import "@mathjax/src/..."`. Building with `vite build` still
+works. This setup isn't supported. Use Vite 8, which is built on Rolldown, or
+remove `hoist: false`.
 
 </details>
 

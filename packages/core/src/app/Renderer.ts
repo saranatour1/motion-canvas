@@ -6,6 +6,7 @@ import {ReadOnlyTimeEvents} from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
 import {clampRemap} from '../tweening/interpolationFunctions.js';
 import {Vector2} from '../types/Vector.js';
 import {Semaphore} from '../utils/Semaphore.js';
+import {useEditorTransport} from './EditorTransport.js';
 import type {Exporter} from './Exporter.js';
 import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
 import {PlaybackStatus} from './PlaybackStatus.js';
@@ -163,14 +164,17 @@ export class Renderer {
         this.playback.previousScene,
       );
 
-      if (import.meta.hot) {
-        import.meta.hot.send('motion-canvas:export', {
-          frame,
-          name: frame.toString().padStart(6, '0'),
-          data: this.stage.finalBuffer.toDataURL('image/png'),
-          mimeType: 'image/png',
-          subDirectories: ['still', this.project.name],
-        });
+      const transport = useEditorTransport();
+      if (transport.available) {
+        transport
+          .exportFile({
+            frame,
+            name: frame.toString().padStart(6, '0'),
+            data: this.stage.finalBuffer.toDataURL('image/png'),
+            mimeType: 'image/png',
+            subDirectories: ['still', this.project.name],
+          })
+          .catch(e => this.project.logger.error(e));
       }
     } catch (e: any) {
       this.project.logger.error(e);

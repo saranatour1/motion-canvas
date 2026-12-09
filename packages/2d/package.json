@@ -46,10 +46,14 @@
     "tsconfig.project.json"
   ],
   "peerDependencies": {
-    "@saranatour1/ui": "^3.18.1"
+    "@saranatour1/ui": "^3.18.1",
+    "vite": "^4.2.0 || 5.x || 6.x || 7.x || 8.x"
   },
   "peerDependenciesMeta": {
     "@saranatour1/ui": {
+      "optional": true
+    },
+    "vite": {
       "optional": true
     }
   },
@@ -60,6 +64,7 @@
     "clsx": "^2.0.0",
     "playwright": "1.65.2",
     "sass": "1.108.2",
+    "vite": "catalog:",
     "vite-plus": "catalog:",
     "vitest": "catalog:"
   },
