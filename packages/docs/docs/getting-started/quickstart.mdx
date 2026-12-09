@@ -379,6 +379,18 @@ For more information view the
 [**Vite Docs**](https://vitejs.dev/config/server-options.html#server-watch).
 
 </details>
+<details>
+  <summary>
+    The dev server fails with rolldown-vite 7
+  </summary>
+
+When `vite` is set to `rolldown-vite` 7 and dependencies aren't hoisted, such as
+with pnpm's `hoist: false`, the dev server fails with an error like
+`Failed to resolve import "@mathjax/src/..."`. Building with `vite build` still
+works. This setup isn't supported. Use Vite 8, which is built on Rolldown, or
+remove `hoist: false`.
+
+</details>
 
 [generators]:
   https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/function*
