@@ -1,5 +1,5 @@
 import Link from '@docusaurus/Link';
-import {ThemeConfig} from '@docusaurus/preset-classic';
+import type {ThemeConfig} from '@docusaurus/theme-common';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import ThemedImage from '@theme/ThemedImage';
 import clsx from 'clsx';
@@ -9,14 +9,14 @@ import styles from './styles.module.css';
 export default function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
   // docusaurus.config.js sets the logo.
-  const logo = (siteConfig.themeConfig as ThemeConfig).navbar!.logo!;
+  const logo = (siteConfig.themeConfig as ThemeConfig).navbar.logo!;
 
   return (
     <div className={clsx(styles.feature, styles.banner)}>
       <ThemedImage
         sources={{
           dark: logo.srcDark!,
-          light: logo.src!,
+          light: logo.src,
         }}
         alt={logo.alt!}
         className={clsx(styles.logo, logo.className)}

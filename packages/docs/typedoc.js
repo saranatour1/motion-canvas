@@ -431,8 +431,8 @@ async function parseTypes(options, projectName, externalProject) {
           fs.promises.writeFile(
             `./src/generated/markdown/${obj.contentId}.md`,
             partsToMarkdown(item.content),
+            'utf8',
           ),
-          'utf8',
         );
       }
 
@@ -444,8 +444,8 @@ async function parseTypes(options, projectName, externalProject) {
           fs.promises.writeFile(
             `./src/generated/markdown/${obj.summaryId}.md`,
             partsToMarkdown(item.summary),
+            'utf8',
           ),
-          'utf8',
         );
       }
       return obj;

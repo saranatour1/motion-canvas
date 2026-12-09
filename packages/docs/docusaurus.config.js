@@ -29,7 +29,7 @@ const config = {
     githubUrl: 'https://github.com/motion-canvas/motion-canvas',
   },
   themeConfig:
-    /** @type {import('@docusaurus/preset-classic').ThemeConfig} */
+    /** @type {import('@docusaurus/types').ThemeConfig & import('@docusaurus/theme-common').UserThemeConfig & import('@docusaurus/theme-search-algolia').UserThemeConfig} */
     ({
       metadata: [{name: 'keywords', content: 'typescript, animation, library'}],
       image: 'img/banner.png',
@@ -141,9 +141,12 @@ const config = {
   themes: [
     [
       '@docusaurus/theme-classic',
-      {
+      // Importing this type also loads the `@theme/*` module declarations
+      // that the components in `src` use.
+      /** @type {import('@docusaurus/theme-classic').Options} */
+      ({
         customCss: require.resolve('./src/css/custom.css'),
-      },
+      }),
     ],
     '@docusaurus/theme-search-algolia',
     '@docusaurus/theme-mermaid',
