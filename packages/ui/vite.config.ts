@@ -34,6 +34,11 @@ export default defineConfig({
       // NOTE: consider enabling it always once api-extractor can generate
       // declaration maps: https://github.com/microsoft/rushstack/issues/1886
       rollupTypes: process.env.CI === 'true',
+      // The plugin gives API Extractor the folder of the workspace's
+      // `typescript`, the @typescript/typescript6 wrapper, which has no lib
+      // files. Without them the roll-up fails on DOM types like Keyframe. Let
+      // API Extractor use the lib files of the TypeScript it ships with.
+      rollupOptions: {typescriptCompilerFolder: undefined},
     }),
     {
       name: 'copy-files',
