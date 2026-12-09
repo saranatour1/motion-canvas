@@ -2,9 +2,12 @@
   "extends": "@docusaurus/tsconfig",
   "compilerOptions": {
     "baseUrl": null,
+    "types": ["@docusaurus/module-type-aliases", "@docusaurus/theme-classic"],
     "paths": {
+      "@site/src/generated/*": ["./src/types/generated/*"],
       "@site/*": ["./*"]
     }
   },
-  "include": ["."]
+  "include": ["."],
+  "exclude": ["blog/*.tsx", "docs/advanced/code", "src/generated", "build"]
 }

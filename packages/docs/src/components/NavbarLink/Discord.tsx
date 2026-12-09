@@ -6,9 +6,12 @@ import React, {useEffect} from 'react';
 
 export default function DiscordNavbarLink() {
   const {siteConfig} = useDocusaurusContext();
-  const [activeUsers, setActiveUsers] = useStorage('discord-users', null);
+  const [activeUsers, setActiveUsers] = useStorage<number | false | null>(
+    'discord-users',
+    null,
+  );
   useEffect(() => {
-    fetch(siteConfig.customFields.discordApi as string)
+    fetch(siteConfig.customFields!.discordApi as string)
       .then(response => response.json())
       .then(async data => setActiveUsers(data.presence_count))
       .catch(() => setActiveUsers(false));
@@ -16,7 +19,7 @@ export default function DiscordNavbarLink() {
 
   return (
     <NavbarLink
-      href={siteConfig.customFields.discordUrl as string}
+      href={siteConfig.customFields!.discordUrl as string}
       suffix={'online'}
       amount={activeUsers}
     >

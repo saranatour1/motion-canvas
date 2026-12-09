@@ -14,7 +14,7 @@
     "typedoc": "node ./typedoc-standalone.js",
     "write-translations": "docusaurus write-translations",
     "write-heading-ids": "docusaurus write-heading-ids",
-    "typecheck": "tsc"
+    "typecheck": "tsc && tsc -p docs/advanced/code"
   },
   "dependencies": {
     "@babel/standalone": "^7.21.3",
@@ -55,6 +55,7 @@
     "@docusaurus/types": "3.10.2",
     "@saranatour1/2d": "*",
     "@saranatour1/core": "*",
+    "@types/react": "19.3.3",
     "mdn-links": "^0.1.0",
     "typedoc": "0.28.20",
     "typescript": "npm:@typescript/typescript6@6.0.2"

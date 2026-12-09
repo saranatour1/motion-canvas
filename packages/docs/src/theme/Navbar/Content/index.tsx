@@ -8,12 +8,12 @@ import GitHubLink from '@site/src/components/NavbarLink/GitHub';
 import NavbarColorModeToggle from '@theme/Navbar/ColorModeToggle';
 import NavbarLogo from '@theme/Navbar/Logo';
 import NavbarMobileSidebarToggle from '@theme/Navbar/MobileSidebar/Toggle';
-import NavbarItem from '@theme/NavbarItem';
+import NavbarItem, {type LinkLikeNavbarItemProps} from '@theme/NavbarItem';
 import SearchBar from '@theme/SearchBar';
-import React from 'react';
+import React, {ReactNode} from 'react';
 import styles from './styles.module.css';
 
-function NavbarItems({items}) {
+function NavbarItems({items}: {items: LinkLikeNavbarItemProps[]}) {
   return (
     <>
       {items.map((item, i) => (
@@ -23,7 +23,13 @@ function NavbarItems({items}) {
   );
 }
 
-function NavbarContentLayout({left, right}) {
+function NavbarContentLayout({
+  left,
+  right,
+}: {
+  left: ReactNode;
+  right: ReactNode;
+}) {
   return (
     <div className="navbar__inner">
       <div className="navbar__items">{left}</div>
@@ -34,7 +40,8 @@ function NavbarContentLayout({left, right}) {
 
 export default function NavbarContent() {
   const mobileSidebar = useNavbarMobileSidebar();
-  const items = useThemeConfig().navbar.items;
+  // The same cast as in the navbar of the classic theme.
+  const items = useThemeConfig().navbar.items as LinkLikeNavbarItemProps[];
   const [leftItems] = splitNavbarItems(items);
   return (
     <NavbarContentLayout

@@ -7,7 +7,7 @@ import ParameterPreview from '@site/src/components/Api/Preview/ParameterPreview'
 import TypeParameterPreview from '@site/src/components/Api/Preview/TypeParameterPreview';
 import {ReflectionKind} from '@site/src/components/Api/ReflectionKind';
 import Type from '@site/src/components/Api/Type';
-import {getUrl, useApiFinder} from '@site/src/contexts/api';
+import {useApiFinder} from '@site/src/contexts/api';
 import type {JSONOutput} from 'typedoc';
 
 export default function SignaturePreview({
@@ -34,13 +34,7 @@ export default function SignaturePreview({
       )}
       {reflection.overwrites && (
         <>
-          <Token
-            to={
-              reflection.overwrites.externalUrl ??
-              getUrl(find(reflection.overwrites.target))
-            }
-            type="keyword"
-          >
+          <Token to={reflection.overwrites.externalUrl} type="keyword">
             override
           </Token>{' '}
         </>
@@ -68,8 +62,8 @@ export default function SignaturePreview({
       )}
       {reflection.parameters?.length ? (
         <TokenList type={ListType.Parentheses}>
-          {reflection.parameters.map(id => (
-            <ParameterPreview key={id} reflection={find(id)} />
+          {reflection.parameters.map(parameter => (
+            <ParameterPreview key={parameter.id} reflection={find(parameter)} />
           ))}
         </TokenList>
       ) : (

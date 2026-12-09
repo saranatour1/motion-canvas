@@ -153,7 +153,8 @@ const config = {
     './bundle',
     [
       '@docusaurus/plugin-content-docs',
-      {
+      /** @type {import('@docusaurus/plugin-content-docs').Options} */
+      ({
         routeBasePath: '/docs',
         sidebarPath: 'sidebars.js',
         exclude: ['**/api/core/*.md', '**/api/2d/*.md'],
@@ -172,15 +173,16 @@ const config = {
         },
         editUrl: ({versionDocsDirPath, docPath}) =>
           `https://github.com/motion-canvas/motion-canvas/blob/main/packages/docs/${versionDocsDirPath}/${docPath}`,
-      },
+      }),
     ],
     [
       '@docusaurus/plugin-content-blog',
-      {
+      /** @type {import('@docusaurus/plugin-content-blog').Options} */
+      ({
         showReadingTime: true,
         editUrl: ({blogDirPath, blogPath}) =>
           `https://github.com/motion-canvas/motion-canvas/blob/main/packages/docs/${blogDirPath}/${blogPath}`,
-      },
+      }),
     ],
     '@docusaurus/plugin-content-pages',
     '@docusaurus/plugin-debug',

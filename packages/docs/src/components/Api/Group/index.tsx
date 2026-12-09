@@ -10,20 +10,21 @@ import type {JSONOutput} from 'typedoc';
 
 export interface FilteredGroup {
   title: string;
-  external: JSONOutput.Reflection[];
-  nested: JSONOutput.Reflection[];
-  anchors: string[];
+  external: JSONOutput.DeclarationReflection[];
+  nested: JSONOutput.DeclarationReflection[];
+  // Reflections with their own page have no anchor.
+  anchors: (string | undefined)[];
 }
 
 function filterGroup(
   group: JSONOutput.ReflectionGroup,
   lookup: ApiLookup,
   filters: Filters,
-): FilteredGroup {
-  const external = [];
-  const nested = [];
-  const anchors = [];
-  for (const child of group.children) {
+): FilteredGroup | undefined {
+  const external: JSONOutput.DeclarationReflection[] = [];
+  const nested: JSONOutput.DeclarationReflection[] = [];
+  const anchors: (string | undefined)[] = [];
+  for (const child of group.children ?? []) {
     const reference = lookup[child];
     if (!reference || !matchFilters(filters, reference)) continue;
 

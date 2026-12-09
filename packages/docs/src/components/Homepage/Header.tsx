@@ -8,16 +8,17 @@ import styles from './styles.module.css';
 
 export default function HomepageHeader() {
   const {siteConfig} = useDocusaurusContext();
-  const logo = (siteConfig.themeConfig as ThemeConfig).navbar.logo;
+  // docusaurus.config.js sets the logo.
+  const logo = (siteConfig.themeConfig as ThemeConfig).navbar!.logo!;
 
   return (
     <div className={clsx(styles.feature, styles.banner)}>
       <ThemedImage
         sources={{
-          dark: logo.srcDark,
-          light: logo.src,
+          dark: logo.srcDark!,
+          light: logo.src!,
         }}
-        alt={logo.alt}
+        alt={logo.alt!}
         className={clsx(styles.logo, logo.className)}
       />
       <div className={styles.content}>

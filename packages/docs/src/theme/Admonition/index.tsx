@@ -3,11 +3,12 @@ import IconDanger from '@site/src/theme/Icon/Danger';
 import IconInfo from '@site/src/theme/Icon/Info';
 import IconLightBulb from '@site/src/theme/Icon/LightBulb';
 import IconWarning from '@site/src/theme/Icon/Warning';
+import type {Props} from '@theme/Admonition';
 import Admonition from '@theme-original/Admonition';
 import React, {useMemo} from 'react';
 import styles from './styles.module.css';
 
-export default function AdmonitionWrapper({title, type, ...props}) {
+export default function AdmonitionWrapper({title, type, ...props}: Props) {
   const Icon = useMemo(() => {
     switch (type) {
       case 'tip':

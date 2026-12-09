@@ -76,14 +76,14 @@ export default function Fiddle({
   mode: initialMode = 'editor',
   ratio = '4',
 }: FiddleProps) {
-  const [player, setPlayer] = useState<Player>(null);
+  const [player, setPlayer] = useState<Player | null>(null);
   const editorView = useRef<EditorView>(null);
-  const editorRef = useRef<HTMLDivElement>();
-  const previewRef = useRef<HTMLDivElement>();
+  const editorRef = useRef<HTMLDivElement>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState(initialMode);
   const {pathname} = useLocation();
 
-  const [error, setError] = useState<string>(null);
+  const [error, setError] = useState<string | null>(null);
   const duration = useSubscribableValue(player?.onDurationChanged);
   const frame = useSubscribableValue(player?.onFrameChanged);
   const state = useSubscribableValue(player?.onStateChanged);
@@ -104,20 +104,20 @@ export default function Fiddle({
   }, [ratio]);
 
   const update = async (newDoc: Text, animate = true) => {
-    await borrowPlayer(setPlayer, previewRef.current, parsedRatio, setError);
+    await borrowPlayer(setPlayer, previewRef.current!, parsedRatio, setError);
     try {
       const scene = await compileScene(newDoc.sliceString(0), pathname);
       updatePlayer(scene);
       setLastDoc(newDoc);
       if (animate && !lastDoc?.eq(newDoc)) {
-        previewRef.current.animate(highlight(), {duration: 300});
+        previewRef.current!.animate(highlight(), {duration: 300});
       }
       return true;
     } catch (e) {
       if (e instanceof TransformError) {
-        underlineErrors(editorView.current, e.errors, e.message);
+        underlineErrors(editorView.current!, e.errors, e.message);
       }
-      setError(e.message);
+      setError((e as Error).message);
       player?.togglePlayback(false);
       return false;
     }
@@ -125,11 +125,11 @@ export default function Fiddle({
 
   const switchState = async (id: number) => {
     setSnippetId(id);
-    const isFolded = areImportsFolded(editorView.current.state);
-    editorView.current.setState(snippets[id].state);
+    const isFolded = areImportsFolded(editorView.current!.state);
+    editorView.current!.setState(snippets[id].state);
     await update(snippets[id].state.doc);
     if (isFolded) {
-      foldImports(editorView.current);
+      foldImports(editorView.current!);
     }
   };
 
@@ -157,7 +157,7 @@ export default function Fiddle({
               setDoc(update.state.doc);
               if (update.docChanged) {
                 setError(null);
-                clearErrors(editorView.current);
+                clearErrors(editorView.current!);
               }
             }),
             autocomplete(),
@@ -184,27 +184,27 @@ export default function Fiddle({
 
   useEffect(() => {
     editorView.current = new EditorView({
-      parent: editorRef.current,
+      parent: editorRef.current!,
       state: snippets[snippetId].state,
     });
     foldImports(editorView.current);
 
     tryBorrowPlayer(
       setPlayer,
-      previewRef.current,
+      previewRef.current!,
       parsedRatio,
       setError,
       async borrowed => {
         const success = await update(snippets[snippetId].state.doc, false);
         if (success && mode !== 'code') {
-          borrowed.togglePlayback(true);
+          borrowed?.togglePlayback(true);
         }
       },
     );
 
     return () => {
       disposePlayer(setPlayer);
-      editorView.current.destroy();
+      editorView.current!.destroy();
     };
   }, []);
 
@@ -264,17 +264,17 @@ export default function Fiddle({
       >
         {!player && <div>Press play to preview the animation</div>}
       </div>
-      {duration > 0 && (
+      {duration !== undefined && duration > 0 && (
         <div
           className={styles.progress}
-          style={{width: player ? `${(frame / duration) * 100}%` : 0}}
+          style={{width: player ? `${(frame! / duration) * 100}%` : 0}}
         />
       )}
       <div className={styles.controls}>
         <div className={styles.section}>
           {hasChangedSinceLastUpdate && (
             <button
-              onClick={() => update(editorView.current.state.doc)}
+              onClick={() => update(editorView.current!.state.doc)}
               className={styles.button}
             >
               <kbd>CTRL</kbd>
@@ -301,18 +301,18 @@ export default function Fiddle({
               if (!player) {
                 const borrowed = await borrowPlayer(
                   setPlayer,
-                  previewRef.current,
+                  previewRef.current!,
                   parsedRatio,
                   setError,
                 );
-                const success = await update(editorView.current.state.doc);
+                const success = await update(editorView.current!.state.doc);
                 if (success) {
-                  borrowed.togglePlayback(true);
+                  borrowed?.togglePlayback(true);
                 }
               } else {
                 let success = true;
                 if (!lastDoc) {
-                  success = await update(editorView.current.state.doc);
+                  success = await update(editorView.current!.state.doc);
                 }
                 if (success) {
                   player.togglePlayback();

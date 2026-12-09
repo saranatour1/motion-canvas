@@ -64,7 +64,9 @@ export default function CodePreview({
     throw new Error(
       `Missing component for reflection: ${ReflectionKind[reflection.kind]}`,
     );
-  }, [reflection.id]);
+  }, [reflection.id]) as React.FC<{
+    reflection: JSONOutput.DeclarationReflection;
+  }>;
 
   return <Component reflection={reflection} />;
 }

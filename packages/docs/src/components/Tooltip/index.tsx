@@ -9,6 +9,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import type {JSONOutput} from 'typedoc';
 import styles from './styles.module.css';
 
 const WIDTH = 480 + 16;
@@ -18,10 +19,10 @@ export default function Tooltip({children}: {children: ReactNode}) {
   const urlLookup = useUrlLookup();
 
   const [show, setShow] = useState(false);
-  const [comment, setComment] = useState(null);
-  const containerRef = useRef<HTMLDivElement>();
-  const linkRef = useRef<HTMLAnchorElement>();
-  const tooltipRef = useRef<HTMLDivElement>();
+  const [comment, setComment] = useState<JSONOutput.Comment | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const linkRef = useRef<HTMLAnchorElement>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
 
   const updatePosition = useCallback(() => {
     if (!linkRef.current || !tooltipRef.current) return;
@@ -42,16 +43,18 @@ export default function Tooltip({children}: {children: ReactNode}) {
       return;
     }
 
-    const onEnter = e => {
+    const onEnter = (e: Event) => {
+      // Elements without an `href` are skipped below.
+      const target = e.target as HTMLAnchorElement;
       if (
-        !e.target.href ||
-        !containerRef.current?.contains(e.target) ||
-        tooltipRef.current?.contains(e.target)
+        !target.href ||
+        !containerRef.current?.contains(target) ||
+        tooltipRef.current?.contains(target)
       ) {
         return;
       }
 
-      const url = new URL(e.target.href, document.baseURI);
+      const url = new URL(target.href, document.baseURI);
       if (url.pathname === window.location.pathname) {
         return;
       }
@@ -61,13 +64,13 @@ export default function Tooltip({children}: {children: ReactNode}) {
         return;
       }
 
-      linkRef.current = e.target;
+      linkRef.current = target;
       setShow(true);
       setComment(reflection.comment);
       updatePosition();
     };
 
-    const onLeave = e => {
+    const onLeave = (e: Event) => {
       if (e.target === linkRef.current) {
         setShow(false);
       }

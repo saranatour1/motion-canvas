@@ -1,4 +1,5 @@
 import {TOCItem} from '@docusaurus/mdx-loader';
+import type {PropDocContent} from '@docusaurus/plugin-content-docs';
 import {DocProvider} from '@docusaurus/plugin-content-docs/client';
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import Item from '@site/src/components/Api/Item';
@@ -29,7 +30,7 @@ interface ApiItemProps {
   };
 }
 
-export default function ApiItem({route}: ApiItemProps): JSX.Element {
+export default function ApiItem({route}: ApiItemProps): React.JSX.Element {
   const lookup = useApiLookup(route.projectId);
   const reflection: JSONOutput.DeclarationReflection =
     lookup[route.reflectionId];
@@ -62,7 +63,8 @@ export default function ApiItem({route}: ApiItemProps): JSX.Element {
             value: `${child.experimental ? ExperimentalIcon : ''}<code>${
               child.name
             }</code>`,
-            id: child.anchor,
+            // Reflections without their own page always have an anchor.
+            id: child.anchor!,
             level: 3,
           });
         }
@@ -71,29 +73,37 @@ export default function ApiItem({route}: ApiItemProps): JSX.Element {
     return toc;
   }, [filters, reflection, isBrowser]);
 
+  // Docs give `DocProvider` their MDX component, with this data attached to it.
+  // API pages render their own content, so they only have the data.
+  const content: Omit<PropDocContent, never> = {
+    frontMatter: {},
+    metadata: {
+      id: reflection.docId,
+      version: 'current',
+      title: reflection.name,
+      description: reflection.comment?.summaryText ?? '',
+      slug: reflection.url,
+      permalink: reflection.url,
+      editUrl: reflection.sources?.[0]?.url ?? undefined,
+      draft: false,
+      unlisted: false,
+      // API pages don't come from a file in the docs folder.
+      source: '',
+      sourceDirName: '',
+      lastUpdatedAt: undefined,
+      lastUpdatedBy: undefined,
+      tags: [],
+      frontMatter: {},
+      next: reflection.next,
+      previous: reflection.previous,
+    },
+    toc,
+    contentTitle: undefined,
+    assets: {},
+  };
+
   return (
-    <DocProvider
-      content={{
-        frontMatter: {},
-        metadata: {
-          id: reflection.docId,
-          unversionedId: reflection.docId,
-          version: 'current',
-          title: reflection.name,
-          description: reflection.comment?.summaryText,
-          slug: reflection.url,
-          permalink: reflection.url,
-          editUrl: reflection.sources?.[0]?.url ?? undefined,
-          draft: false,
-          tags: [],
-          frontMatter: {},
-          next: reflection.next,
-          previous: reflection.previous,
-        },
-        toc,
-        assets: {},
-      }}
-    >
+    <DocProvider content={content as PropDocContent}>
       <ThemeDictProvider>
         <DocItemMetadata />
         <Tooltip>

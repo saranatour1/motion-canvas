@@ -14,5 +14,9 @@ export default function FunctionPreview({
     reflection.setSignature ??
     reflection.indexSignatures?.[0];
 
+  if (!signature) {
+    return null;
+  }
+
   return <SignaturePreview reflection={signature} />;
 }

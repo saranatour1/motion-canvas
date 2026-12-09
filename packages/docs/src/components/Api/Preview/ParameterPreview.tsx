@@ -7,7 +7,8 @@ import type {JSONOutput} from 'typedoc';
 export default function ParameterPreview({
   reflection,
 }: {
-  reflection: JSONOutput.ParameterReflection;
+  // Properties are shown like parameters.
+  reflection: JSONOutput.ParameterReflection | JSONOutput.DeclarationReflection;
 }) {
   const name =
     reflection.name === '__namedParameters' ? '{...}' : reflection.name;

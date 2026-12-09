@@ -4,5 +4,8 @@ import React from 'react';
 
 export default function ApiSnippet({url}: {url: string}) {
   const reflection = useUrlLookup()(url);
+  if (!reflection) {
+    throw new Error(`No API reflection found for: ${url}`);
+  }
   return <Item reflection={reflection} headless />;
 }

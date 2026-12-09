@@ -2,10 +2,10 @@ import Tooltip from '@site/src/components/Tooltip';
 import {ApiProvider} from '@site/src/contexts/api';
 import {ThemeDictProvider} from '@site/src/contexts/codeTheme';
 import api from '@site/src/generated/api';
-import DocItem from '@theme/DocItem';
+import DocItem, {type Props} from '@theme/DocItem';
 import React from 'react';
 
-export default function DocPage(props) {
+export default function DocPage(props: Props) {
   return (
     <ApiProvider lookup={api.lookups} urlLookup={api.urlLookups}>
       <ThemeDictProvider>
