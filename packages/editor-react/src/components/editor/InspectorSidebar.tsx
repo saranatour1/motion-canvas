@@ -82,6 +82,8 @@ export function InspectorSidebar({
   settings,
   onSettingsChange,
   onReset,
+  onConnect,
+  targets = [],
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -100,6 +102,10 @@ export function InspectorSidebar({
   settings: EditorSettings;
   onSettingsChange: (change: Partial<EditorSettings>) => void;
   onReset: () => void;
+  /** Adds a connector from one item to another. */
+  onConnect?: (from: string, to: string) => void;
+  /** The items of the scene that can be connected, by id. */
+  targets?: {value: string; label: string}[];
 }) {
   return (
     <Sidebar collapsible={collapsible} side={side}>
@@ -120,10 +126,12 @@ export function InspectorSidebar({
               <Inspector
                 item={item}
                 itemType={itemType}
+                onConnect={onConnect}
                 onSelect={onSelect}
                 player={player}
                 scene={scene}
                 store={store}
+                targets={targets}
               />
             ) : (
               <p className="px-2 py-1 text-muted-foreground text-xs">
@@ -226,17 +234,25 @@ function Inspector({
   itemType,
   store,
   onSelect,
+  onConnect,
   player,
   scene,
+  targets,
 }: {
   item: EditorItem;
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onConnect?: (from: string, to: string) => void;
   player: Player;
   scene: Scene | null;
+  targets: {value: string; label: string}[];
 }) {
   const nameId = useId();
+  const connectId = useId();
+  // A connector joins other items, so it can't be connected itself.
+  const joins = itemType.fields.some(field => field.type === 'item');
+  const others = targets.filter(target => target.value !== item.id);
   const frame = useSceneFrame(player, scene);
   const values = valuesAt(item, itemType, frame);
   const here = keyframeAt(item, frame);
@@ -285,18 +301,41 @@ function Inspector({
             }
           />
         </FieldRow>
+        {onConnect && !joins && others.length > 0 && (
+          <FieldRow htmlFor={connectId} label="Connect to">
+            <Select
+              id={connectId}
+              onChange={to => {
+                if (to) onConnect(item.id, to);
+              }}
+              options={[{value: '', label: 'Pick an item'}, ...others]}
+              value=""
+            />
+          </FieldRow>
+        )}
       </Section>
       {[...groups].map(([group, fields]) => (
         <Section key={group} title={group}>
           {fields.map(field => (
             <FieldControl
               field={field}
+              items={others}
               key={field.key}
-              keyframe={{
-                state: keyState(field.key),
-                onToggle: () =>
-                  store.toggleKey(item.id, field.key, frame, values[field.key]),
-              }}
+              keyframe={
+                // Which items a connector joins doesn't animate.
+                field.type === 'item'
+                  ? undefined
+                  : {
+                      state: keyState(field.key),
+                      onToggle: () =>
+                        store.toggleKey(
+                          item.id,
+                          field.key,
+                          frame,
+                          values[field.key],
+                        ),
+                    }
+              }
               onChange={value =>
                 store.setValues(item.id, {[field.key]: value}, frame)
               }

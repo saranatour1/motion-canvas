@@ -168,6 +168,15 @@ export const CurveIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const ConnectorIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="6" rx="1" width="6" x="2" y="3" />
+    <circle cx="18" cy="18" r="3" />
+    <path d="M8 6h4a3 3 0 0 1 3 3v4" />
+    <path d="m12.5 11 2.5 2.5 2.5-2.5" />
+  </LineIcon>
+);
+
 export const EyeIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />

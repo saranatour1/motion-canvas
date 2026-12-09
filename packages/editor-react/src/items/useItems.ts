@@ -165,7 +165,12 @@ export function useItems(projectName: string) {
   );
 
   const add = useCallback(
-    (type: ItemType, scene: string, layer: EditorItem['layer']) => {
+    (
+      type: ItemType,
+      scene: string,
+      layer: EditorItem['layer'],
+      values?: ItemValues,
+    ) => {
       const item: EditorItem = {
         id: newId(),
         type: type.type,
@@ -173,7 +178,7 @@ export function useItems(projectName: string) {
         scene,
         hidden: false,
         layer,
-        values: {...type.defaults},
+        values: {...type.defaults, ...values},
       };
       commit(previous => {
         const count = previous.filter(other => other.type === type.type).length;

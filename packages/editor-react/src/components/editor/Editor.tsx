@@ -161,9 +161,39 @@ export function Editor({
       ? 'Items can only be added to 2D scenes.'
       : true;
 
+  /** The items of the current scene, for fields that pick another item. */
+  const sceneItemsHere = store.items.filter(
+    item => item.scene === current?.name,
+  );
+  const connectorType =
+    itemTypes.find(type => type.type === 'connector') ?? null;
+  /** Whether items of a type join others, so they have no place of their own. */
+  const joinsItems = (type: string) =>
+    itemTypes
+      .find(other => other.type === type)
+      ?.fields.some(field => field.type === 'item') ?? false;
+
   const addItem = (type: ItemType) => {
     if (!current) return;
-    select(store.add(type, current.name, settings.newItemLayer));
+    // A new connector starts from the selected item to the newest other one.
+    const ends = type.fields.filter(field => field.type === 'item');
+    const values: ItemValues = {};
+    if (ends.length >= 2 && selected && !joinsItems(selected.type)) {
+      const other = sceneItemsHere
+        .filter(item => item.id !== selected.id && !joinsItems(item.type))
+        .at(-1);
+      values[ends[0].key] = selected.id;
+      if (other) values[ends[1].key] = other.id;
+    }
+    select(store.add(type, current.name, settings.newItemLayer, values));
+  };
+
+  /** Adds a connector from the selected item to another one. */
+  const connect = (from: string, to: string) => {
+    if (!current || !connectorType) return;
+    select(
+      store.add(connectorType, current.name, settings.newItemLayer, {from, to}),
+    );
   };
 
   useItemShortcuts({
@@ -206,6 +236,10 @@ export function Editor({
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
+      onConnect={connectorType ? connect : undefined}
+      targets={sceneItemsHere
+        .filter(item => !joinsItems(item.type))
+        .map(item => ({value: item.id, label: item.name}))}
       onReset={resetAll}
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
@@ -226,7 +260,13 @@ export function Editor({
     <Viewport
       currentValues={currentValues}
       items={store.items}
-      onMove={(id, position) => store.setValues(id, position, sceneFrame())}
+      onMove={(id, position) => {
+        // A connector follows the items it joins instead.
+        const item = store.items.find(other => other.id === id);
+        if (item && !joinsItems(item.type)) {
+          store.setValues(id, position, sceneFrame());
+        }
+      }}
       onSelect={select}
       player={handle.player}
       sceneItems={sceneItems}
@@ -565,6 +605,8 @@ function useItemShortcuts({
         const item = store.items.find(other => other.id === selectedId);
         if (!item) return;
         const values = currentValues(item);
+        // A connector follows the items it joins instead.
+        if (values.x === undefined) return;
         const [dx, dy] = nudges[event.key];
         store.setValues(
           selectedId,
