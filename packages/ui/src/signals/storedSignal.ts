@@ -17,7 +17,7 @@ export function storedSignal<T>(
       if (storedValue !== undefined) {
         try {
           stored.value = parse ? parse(storedValue) : (storedValue as T);
-        } catch (_) {
+        } catch {
           setItem(key, value);
         }
       }

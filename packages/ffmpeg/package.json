@@ -33,7 +33,7 @@
   "dependencies": {
     "@saranatour1/core": "workspace:^",
     "@saranatour1/vite-plugin": "workspace:^",
-    "ffmpeg-ffprobe-static": "^6.1.1-rc.5",
+    "ffmpeg-ffprobe-static": "6.1.1-rc.5",
     "fluent-ffmpeg": "^2.1.3"
   }
 }

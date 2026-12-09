@@ -26,7 +26,7 @@ export function settingsPlugin(): Plugin {
         let parsed = {};
         try {
           parsed = JSON.parse(await fs.promises.readFile(settingsPath, 'utf8'));
-        } catch (_) {
+        } catch {
           // Ignore an invalid settings file
         }
 
@@ -45,7 +45,7 @@ export function settingsPlugin(): Plugin {
         let oldData = '';
         try {
           oldData = await fs.promises.readFile(settingsPath, 'utf8');
-        } catch (_) {
+        } catch {
           // Ignore an invalid settings file
         }
 

@@ -8,7 +8,7 @@ export default function useStorage<T>(key: string, initialState: T) {
     if (savedState) {
       try {
         return JSON.parse(savedState);
-      } catch (_) {
+      } catch {
         localStorage.removeItem(key);
       }
     }
