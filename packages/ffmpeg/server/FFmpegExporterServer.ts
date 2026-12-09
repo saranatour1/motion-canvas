@@ -1,7 +1,7 @@
 import type {RendererResult, RendererSettings, Sound} from '@saranatour1/core';
 import type {PluginConfig} from '@saranatour1/vite-plugin';
 import {spawn, type ChildProcessWithoutNullStreams} from 'child_process';
-import {ffmpegPath} from 'ffmpeg-ffprobe-static';
+import {ffmpegPath, ffprobePath} from 'ffmpeg-ffprobe-static';
 import * as fs from 'fs';
 import * as path from 'path';
 import {Readable} from 'stream';
@@ -182,6 +182,33 @@ export function buildArguments(
 }
 
 /**
+ * Checks that the ffmpeg and ffprobe binaries exist.
+ *
+ * @remarks
+ * The install script of ffmpeg-ffprobe-static downloads them. pnpm 10 and
+ * npm 12 skip install scripts that aren't allowed, which leaves them out.
+ */
+function checkBinaries() {
+  const binaries = {ffmpeg: ffmpegPath, ffprobe: ffprobePath};
+  for (const [name, file] of Object.entries(binaries)) {
+    if (!file) {
+      throw new Error(
+        `ffmpeg-ffprobe-static has no ${name} binary for ${process.platform} ${process.arch}.`,
+      );
+    }
+    if (!fs.existsSync(file)) {
+      throw new Error(
+        `The ${name} binary of ffmpeg-ffprobe-static is missing: ${file}. ` +
+          'Its install script downloads the binaries. Allow that script and ' +
+          'reinstall. With pnpm, add "ffmpeg-ffprobe-static: true" under ' +
+          'allowBuilds in pnpm-workspace.yaml. With npm, add ' +
+          '"ffmpeg-ffprobe-static": true under allowScripts in package.json.',
+      );
+    }
+  }
+}
+
+/**
  * The server-side implementation of the FFmpeg video exporter.
  */
 export class FFmpegExporterServer {
@@ -208,9 +235,13 @@ export class FFmpegExporterServer {
       this.resolve = resolve;
       this.reject = reject;
     });
+    // `end` awaits the promise. Until then, an ffmpeg error must not become
+    // an unhandled rejection, which would stop the dev server.
+    this.promise.catch(() => {});
   }
 
   public async start() {
+    checkBinaries();
     if (!fs.existsSync(this.config.output)) {
       await fs.promises.mkdir(this.config.output, {recursive: true});
     }
@@ -259,6 +290,12 @@ export class FFmpegExporterServer {
     // ffmpeg fails on its own when it can't read stdin.
     child.stdin.on('error', () => {});
     this.stream.pipe(child.stdin);
+
+    // Fail the start, and so the render, if ffmpeg can't run, e.g. EACCES.
+    await new Promise<void>((resolve, reject) => {
+      child.once('spawn', resolve);
+      child.once('error', reject);
+    });
   }
 
   public async handleFrame(req: Readable) {
