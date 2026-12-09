@@ -24,3 +24,36 @@ jobs:
           vp build -c vite.project.ts --sourcemap
           vp build --sourcemap
       - run: node .github/measure/bundle-report.mjs packages/hosted-editor/.cloudflare/output/v1/workers/default/assets
+  runtime:
+    name: Runtime report
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: 26
+          cache: true
+      - run: vp run --filter "@saranatour1/*" build
+      - run: vp run --filter @motion-canvas/hosted-editor build
+      - name: Measure in Chromium
+        env:
+          HOME: /root
+        run: |
+          cd packages/hosted-editor
+          (vp preview --port 4173 --strictPort > /tmp/preview.log 2>&1 &)
+          node -e "
+            const wait = async () => {
+              for (let i = 0; i < 90; i++) {
+                try { const r = await fetch('http://localhost:4173/'); if (r.ok) return; } catch {}
+                await new Promise(r => setTimeout(r, 1000));
+              }
+              throw new Error('preview did not start');
+            };
+            wait();
+          " || (cat /tmp/preview.log; exit 1)
+          cat /tmp/preview.log
+          cd ../e2e
+          cp ../../.github/measure/runtime.mjs ./runtime-measure.mjs
+          node runtime-measure.mjs http://localhost:4173/ 7
