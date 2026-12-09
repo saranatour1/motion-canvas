@@ -70,6 +70,13 @@ interface MathJaxPaths {
 /**
  * Resolves the TeX font's imports of `@mathjax/src` as if 2d made them.
  *
+ * @remarks
+ * The hook runs before Vite's own resolver. That resolver finds a copy of
+ * `@mathjax/src` for the font when the project depends on one itself, and
+ * that copy can be a different version from the one 2d uses. The dependency
+ * optimizer already runs this plugin first, so the build and the dev server
+ * give the font the same copy.
+ *
  * @param paths - Returns the MathJax paths, or `null` when there are none.
  */
 function fontImportsPlugin(
@@ -78,6 +85,7 @@ function fontImportsPlugin(
   return {
     name: 'motion-canvas:mathjax-font-imports',
     resolveId: {
+      order: 'pre',
       filter: {id: /^@mathjax\/src\//},
       async handler(
         this: Rolldown.PluginContext,
