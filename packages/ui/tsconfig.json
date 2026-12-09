@@ -1,5 +1,9 @@
 {
   "compilerOptions": {
+    // TypeScript 6 and 7 root the declarations at this folder unless rootDir
+    // says otherwise. Without it, vite-plugin-dts writes them to dist/src, and
+    // dist/main.d.ts is missing, or empty when the types are rolled up.
+    "rootDir": "src",
     // TypeScript 7 turns strict on by default. This package was never written
     // for it.
     "strict": false,

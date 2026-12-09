@@ -1,11 +1,17 @@
 import {
   ArrowIcon,
   CircleIcon,
+  CodeIcon,
+  CurveIcon,
+  GridIcon,
   ImageIcon,
+  MathIcon,
   PolygonIcon,
   RectangleIcon,
   TextIcon,
+  VideoIcon,
 } from '../components/editor/icons';
+import {toFontFamily} from '../fonts/fontFamily';
 import type {ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
@@ -181,7 +187,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Text',
       },
-      {key: 'fontFamily', label: 'Font', type: 'text', group: 'Text'},
+      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
       {
         key: 'fontWeight',
         label: 'Weight',
@@ -206,7 +212,7 @@ export const defaultItemTypes: ItemType[] = [
     toProps: values => ({
       text: String(values.text),
       fontSize: Number(values.fontSize),
-      fontFamily: String(values.fontFamily),
+      fontFamily: toFontFamily(String(values.fontFamily)),
       fontWeight: Number(values.fontWeight),
       fill: values.fill,
     }),
@@ -288,5 +294,206 @@ export const defaultItemTypes: ItemType[] = [
         arrowSize: Number(values.lineWidth) * 2.5,
       };
     },
+  },
+  {
+    type: 'curve',
+    label: 'Curve',
+    icon: CurveIcon,
+    node: 'CubicBezier',
+    fields: [
+      ...transform,
+      size('length', 'Length'),
+      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Size'},
+      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      {
+        key: 'lineWidth',
+        label: 'Width',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'end',
+        label: 'Drawn',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+      {
+        key: 'endArrow',
+        label: 'Arrow head',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+    ],
+    defaults: {
+      ...transformDefaults,
+      length: 400,
+      bend: 200,
+      stroke: '#ffffff',
+      lineWidth: 8,
+      end: 1,
+      endArrow: false,
+    },
+    toProps: values => {
+      const half = Number(values.length) / 2;
+      const bend = -Number(values.bend);
+      return {
+        p0: [-half, 0],
+        p1: [-half / 2, bend],
+        p2: [half / 2, bend],
+        p3: [half, 0],
+        stroke: values.stroke,
+        lineWidth: Number(values.lineWidth),
+        end: Number(values.end),
+        endArrow: Boolean(values.endArrow),
+        lineCap: 'round',
+        arrowSize: Number(values.lineWidth) * 2.5,
+      };
+    },
+  },
+  {
+    type: 'code',
+    label: 'Code block',
+    icon: CodeIcon,
+    node: 'Code',
+    fields: [
+      ...transform,
+      {
+        key: 'code',
+        label: 'Code',
+        type: 'text',
+        multiline: true,
+        group: 'Code block',
+      },
+      {
+        key: 'fontSize',
+        label: 'Font size',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Code block',
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Code block'},
+    ],
+    defaults: {
+      ...transformDefaults,
+      code: 'const answer = 42;',
+      fontSize: 36,
+      fill: '#ffffff',
+    },
+    toProps: values => ({
+      code: String(values.code),
+      fontSize: Number(values.fontSize),
+      fontFamily: 'monospace',
+      fill: values.fill,
+    }),
+  },
+  {
+    type: 'latex',
+    label: 'Math (LaTeX)',
+    icon: MathIcon,
+    node: 'Latex',
+    fields: [
+      ...transform,
+      {
+        key: 'tex',
+        label: 'LaTeX',
+        type: 'text',
+        multiline: true,
+        placeholder: 'e^{i\\pi} + 1 = 0',
+        group: 'Formula',
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Formula'},
+      size('height', 'Height'),
+    ],
+    defaults: {
+      ...transformDefaults,
+      tex: 'e^{i\\pi} + 1 = 0',
+      fill: '#ffffff',
+      height: 120,
+    },
+    toProps: values =>
+      String(values.tex).trim()
+        ? {
+            tex: String(values.tex),
+            fill: values.fill,
+            height: Number(values.height),
+          }
+        : null,
+  },
+  {
+    type: 'grid',
+    label: 'Grid',
+    icon: GridIcon,
+    node: 'Grid',
+    fields: [
+      ...transform,
+      size('width', 'Width'),
+      size('height', 'Height'),
+      size('spacing', 'Spacing'),
+      ...stroke,
+    ],
+    defaults: {
+      ...transformDefaults,
+      width: 800,
+      height: 600,
+      spacing: 80,
+      stroke: '#666666',
+      lineWidth: 2,
+    },
+    toProps: values => ({
+      width: Number(values.width),
+      height: Number(values.height),
+      spacing: Math.max(1, Number(values.spacing)),
+      stroke: values.stroke,
+      lineWidth: Number(values.lineWidth),
+    }),
+  },
+  {
+    type: 'video',
+    label: 'Video',
+    icon: VideoIcon,
+    node: 'Video',
+    timed: true,
+    fields: [
+      ...transform,
+      {
+        key: 'src',
+        label: 'Video URL',
+        type: 'text',
+        placeholder: 'https://…',
+        group: 'Video',
+      },
+      size('width', 'Width'),
+      {
+        key: 'start',
+        label: 'Start at (s)',
+        type: 'number',
+        min: 0,
+        step: 0.1,
+        group: 'Video',
+      },
+      {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
+    ],
+    defaults: {
+      ...transformDefaults,
+      src: '',
+      width: 640,
+      start: 0,
+      loop: false,
+    },
+    toProps: (values, time) =>
+      values.src
+        ? {
+            src: String(values.src),
+            width: Number(values.width),
+            time: Number(values.start) + time,
+            loop: Boolean(values.loop),
+          }
+        : null,
   },
 ];

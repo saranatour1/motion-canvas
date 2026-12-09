@@ -81,7 +81,15 @@ export default function Group({
   // differ from the server's HTML.
   const [target, setTarget] = useState<string>();
   useEffect(() => {
-    setTarget(decodeURIComponent(location.hash.slice(1)) || undefined);
+    const hash = location.hash.slice(1);
+    let decoded = hash;
+    try {
+      decoded = decodeURIComponent(hash);
+    } catch {
+      // A hash that isn't valid percent-encoding (`#%`, a cut-off `#%E0%A4`)
+      // can't name a member. Without this, the error crashes the page.
+    }
+    setTarget(decoded || undefined);
   }, [location.hash]);
 
   const allCategories = useMemo(

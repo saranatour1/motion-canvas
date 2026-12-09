@@ -137,6 +137,37 @@ export const ArrowIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const CodeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+  </LineIcon>
+);
+
+export const MathIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M18 5H6l6 7-6 7h12" />
+  </LineIcon>
+);
+
+export const GridIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 4h16v16H4zM4 12h16M12 4v16" />
+  </LineIcon>
+);
+
+export const VideoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="13" x="3" y="5" />
+    <path d="m16 10 5-3v10l-5-3" />
+  </LineIcon>
+);
+
+export const CurveIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 18C4 6 20 18 20 6" />
+  </LineIcon>
+);
+
 export const EyeIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
@@ -212,5 +243,25 @@ export const KeyframeIcon = ({
 }: IconProps & {filled?: boolean}) => (
   <LineIcon {...props}>
     <path d="M12 3l9 9-9 9-9-9z" fill={filled ? 'currentColor' : 'none'} />
+  </LineIcon>
+);
+
+export const UndoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h11a5 5 0 0 1 0 10h-3" />
+  </LineIcon>
+);
+
+export const RedoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="m15 14 5-5-5-5" />
+    <path d="M20 9H9a5 5 0 0 0 0 10h3" />
+  </LineIcon>
+);
+
+export const ChevronDownIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M6 9l6 6 6-6" />
   </LineIcon>
 );
