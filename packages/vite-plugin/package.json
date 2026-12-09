@@ -27,6 +27,7 @@
   },
   "devDependencies": {
     "@motion-canvas/internal": "workspace:*",
+    "@saranatour1/ui": "workspace:*",
     "@types/follow-redirects": "^1.14.4",
     "@types/mime-types": "^3.0.1",
     "@types/node": "22.19.21",

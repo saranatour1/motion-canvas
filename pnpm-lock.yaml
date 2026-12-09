@@ -644,6 +644,9 @@ importers:
       '@motion-canvas/internal':
         specifier: workspace:*
         version: link:../internal
+      '@saranatour1/ui':
+        specifier: workspace:*
+        version: link:../ui
       '@types/follow-redirects':
         specifier: ^1.14.4
         version: 1.14.4
