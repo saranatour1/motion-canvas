@@ -445,7 +445,6 @@ function TimingSection({
   store,
   player,
   scene,
-  frame,
   onSelect,
 }: {
   item: EditorItem;
