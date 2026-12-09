@@ -89,7 +89,7 @@ interface PlacedItem {
 export class SceneItems {
   private items: EditorItem[] = [];
   private readonly placed = new Map<EditableScene, PlacedItem[]>();
-  private readonly images = new Map<string, LoadState>();
+  private readonly sources = new Map<string, LoadState>();
   private readonly fonts = new Map<string, LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
@@ -205,16 +205,20 @@ export class SceneItems {
     this.placed.set(scene, created);
   }
 
-  /** Gives the items that have keyframes their values at the scene's frame. */
+  /**
+   * Gives the items that have keyframes their values at the scene's frame,
+   * and the items that change with time, such as videos, their props there.
+   */
   private animate(scene: EditableScene) {
     const placed = this.placed.get(scene);
     if (!placed) return;
     const frame = sceneFrame(scene);
     for (const entry of placed) {
-      if (!hasKeyframes(entry.item)) continue;
+      if (!hasKeyframes(entry.item) && !entry.type.timed) continue;
       const props = this.nodeProps(
         entry.type,
         valuesAt(entry.item, entry.type, frame),
+        frame,
       );
       if (!props) continue;
       const node = entry.node as unknown as Record<string, unknown>;
@@ -237,16 +241,21 @@ export class SceneItems {
   }
 
   /**
-   * The props of an item's node for some values, or `null` when the item
-   * can't be shown, for instance while its image loads.
+   * The props of an item's node for some values at a frame of its scene, or
+   * `null` when the item can't be shown, for instance while its image loads.
    */
   private nodeProps(
     type: ItemType,
     values: ItemValues,
+    frame: number,
   ): Record<string, unknown> | null {
-    const props = type.toProps ? type.toProps(values) : values;
+    const time = this.player.status.framesToSeconds(frame);
+    const props = type.toProps ? type.toProps(values, time) : values;
     if (!props) return null;
-    if (typeof props.src === 'string' && !this.imageReady(props.src)) {
+    if (
+      typeof props.src === 'string' &&
+      !this.sourceReady(props.src, type.node === 'Video')
+    ) {
       return null;
     }
     if (
@@ -274,7 +283,8 @@ export class SceneItems {
     const NodeClass = type && this.library[type.node];
     if (!type || !NodeClass) return null;
 
-    const props = this.nodeProps(type, valuesAt(item, type, sceneFrame(scene)));
+    const frame = sceneFrame(scene);
+    const props = this.nodeProps(type, valuesAt(item, type, frame), frame);
     if (!props) return null;
 
     try {
@@ -300,25 +310,37 @@ export class SceneItems {
   }
 
   /**
-   * Loads an image before its node is made, because a node whose image fails
-   * to load stops the whole scene from rendering.
+   * Loads an image or a video before its node is made, because a node whose
+   * source fails to load stops the whole scene from rendering.
    */
-  private imageReady(src: string): boolean {
-    const state = this.images.get(src);
+  private sourceReady(src: string, video: boolean): boolean {
+    const key = video ? `video:${src}` : src;
+    const state = this.sources.get(key);
     if (state) return state === 'loaded';
 
-    this.images.set(src, 'loading');
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.addEventListener('load', () => {
-      this.images.set(src, 'loaded');
+    this.sources.set(key, 'loading');
+    const loaded = () => {
+      this.sources.set(key, 'loaded');
       this.scheduleUpdate();
-    });
-    image.addEventListener('error', () => {
-      this.images.set(src, 'failed');
-      console.warn(`Could not load the image at ${src}.`);
-    });
-    image.src = src;
+    };
+    const kind = video ? 'video' : 'image';
+    const failed = () => {
+      this.sources.set(key, 'failed');
+      console.warn(`Could not load the ${kind} at ${src}.`);
+    };
+    if (video) {
+      const element = document.createElement('video');
+      element.preload = 'auto';
+      element.addEventListener('canplay', loaded, {once: true});
+      element.addEventListener('error', failed, {once: true});
+      element.src = src;
+    } else {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.addEventListener('load', loaded);
+      image.addEventListener('error', failed);
+      image.src = src;
+    }
     return false;
   }
 

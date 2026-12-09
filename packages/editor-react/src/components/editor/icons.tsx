@@ -137,6 +137,37 @@ export const ArrowIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const CodeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+  </LineIcon>
+);
+
+export const MathIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M18 5H6l6 7-6 7h12" />
+  </LineIcon>
+);
+
+export const GridIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 4h16v16H4zM4 12h16M12 4v16" />
+  </LineIcon>
+);
+
+export const VideoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="13" x="3" y="5" />
+    <path d="m16 10 5-3v10l-5-3" />
+  </LineIcon>
+);
+
+export const CurveIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 18C4 6 20 18 20 6" />
+  </LineIcon>
+);
+
 export const EyeIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
