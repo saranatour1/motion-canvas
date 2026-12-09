@@ -2,6 +2,7 @@ import type {AudioData, Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {
   useCallback,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -202,7 +203,8 @@ export function Timeline({
     onChange: (seconds: number) => void;
   };
 }) {
-  const frame = useSubscribableValue(player.onFrameChanged);
+  // The playheads follow the frame on their own, so the timeline doesn't
+  // re-render on every frame of playback.
   const duration = Math.max(useSubscribableValue(player.onDurationChanged), 1);
   const [drag, setDrag] = useState<KeyframeDrag | null>(null);
   const clipDrag = useRef<ClipDrag | null>(null);
@@ -476,7 +478,7 @@ export function Timeline({
       >
         {sceneSpan}
         {clipBar(item, kind)}
-        <Playhead left={percent(frame)} />
+        <Playhead duration={duration} player={player} />
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
             const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
@@ -515,7 +517,6 @@ export function Timeline({
           <Ruler
             compact={collapsed}
             duration={duration}
-            frame={frame}
             frameAt={frameAt}
             percent={percent}
             player={player}
@@ -544,7 +545,7 @@ export function Timeline({
               left={percent(start)}
               width={`calc(${percent(end)} - ${percent(start)})`}
             />
-            <Playhead left={percent(frame)} />
+            <Playhead duration={duration} player={player} />
           </div>
         );
       }
@@ -574,7 +575,7 @@ export function Timeline({
                   style={{left: percent(sceneStart + at)}}
                 />
               ))}
-            <Playhead left={percent(frame)} />
+            <Playhead duration={duration} player={player} />
           </div>
         );
       }
@@ -837,11 +838,26 @@ function Row({
   );
 }
 
-function Playhead({left}: {left: string}) {
+/**
+ * The line at the current frame. It moves itself as the frame changes,
+ * instead of re-rendering, because it changes on every frame of playback.
+ */
+function Playhead({player, duration}: {player: Player; duration: number}) {
+  const line = useRef<HTMLDivElement>(null);
+  useLayoutEffect(
+    () =>
+      player.onFrameChanged.subscribe(frame => {
+        const clamped = Math.min(Math.max(frame, 0), duration);
+        if (line.current) {
+          line.current.style.left = `${(clamped / duration) * 100}%`;
+        }
+      }),
+    [player, duration],
+  );
   return (
     <div
       className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
-      style={{left}}
+      ref={line}
     />
   );
 }
@@ -921,7 +937,6 @@ function Ruler({
   player,
   scenes,
   scene,
-  frame,
   duration,
   compact,
   percent,
@@ -930,7 +945,6 @@ function Ruler({
   player: Player;
   scenes: Scene[];
   scene: Scene | null;
-  frame: number;
   duration: number;
   /** A thin ruler without the scene names, for a collapsed track. */
   compact?: boolean;
@@ -938,13 +952,22 @@ function Ruler({
   frameAt: (clientX: number, element: HTMLElement) => number;
 }) {
   const seeking = useRef<number | null>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+
+  // The current frame is set on the slider directly, as the playhead is.
+  useLayoutEffect(
+    () =>
+      player.onFrameChanged.subscribe(frame => {
+        ruler.current?.setAttribute('aria-valuenow', String(frame));
+      }),
+    [player],
+  );
 
   return (
     <div
       aria-label="Current frame"
       aria-valuemax={duration}
       aria-valuemin={0}
-      aria-valuenow={frame}
       className={cn(
         'relative w-full cursor-pointer touch-none rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring',
         compact ? 'h-3' : 'h-7',
@@ -954,7 +977,9 @@ function Ruler({
         const step = event.shiftKey ? 10 : 1;
         if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
           event.preventDefault();
-          const target = frame + (event.key === 'ArrowLeft' ? -step : step);
+          const target =
+            player.onFrameChanged.current +
+            (event.key === 'ArrowLeft' ? -step : step);
           player.requestSeek(Math.min(Math.max(target, 0), duration));
         } else if (event.key === 'Home') {
           event.preventDefault();
@@ -980,6 +1005,7 @@ function Ruler({
       onPointerUp={() => {
         seeking.current = null;
       }}
+      ref={ruler}
       role="slider"
       tabIndex={0}
     >
@@ -1001,7 +1027,7 @@ function Ruler({
           {!compact && other.name}
         </div>
       ))}
-      <Playhead left={percent(frame)} />
+      <Playhead duration={duration} player={player} />
     </div>
   );
 }
