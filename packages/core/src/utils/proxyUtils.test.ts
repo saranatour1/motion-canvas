@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, it} from 'vite-plus/test';
-import {isProxyEnabled, viaProxy} from './proxyUtils.js';
+import {getAllowList, isProxyEnabled, viaProxy} from './proxyUtils.js';
 
 function proxy(str: string) {
   return '/cors-proxy/' + encodeURIComponent(str);
@@ -104,6 +104,38 @@ describe('proxyUtils', () => {
 
       expect(viaProxy(raw)).not.toStrictEqual(raw);
       expect(viaProxy(viaProxy(raw))).toStrictEqual(viaProxy(raw));
+    });
+  });
+
+  describe('getAllowList()', () => {
+    // Builds a stand-in for import.meta.env with the proxy enabled.
+    function env(mode: string, allowList: string[]) {
+      return Object.fromEntries([
+        ['MODE', mode],
+        ['VITE_MC_PROXY_ENABLED', 'true'],
+        ['VITE_MC_PROXY_ALLOW_LIST', JSON.stringify(allowList)],
+      ]);
+    }
+
+    it('should skip the cache in test mode', () => {
+      getAllowList(env('test', ['example.com']));
+      expect(getAllowList(env('test', ['example.org']))).toStrictEqual([
+        'example.org',
+      ]);
+    });
+
+    it('should use the cache outside of test mode', () => {
+      getAllowList(env('test', ['example.com']));
+      expect(getAllowList(env('production', ['example.org']))).toStrictEqual([
+        'example.com',
+      ]);
+    });
+
+    // Without a bundler, import.meta.env is undefined. The empty cache case is
+    // in proxyUtils.noBundler.test.ts.
+    it('should use the cache if import.meta.env is undefined', () => {
+      getAllowList(env('test', ['example.com']));
+      expect(getAllowList(undefined)).toStrictEqual(['example.com']);
     });
   });
 });

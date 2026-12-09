@@ -97,21 +97,21 @@ so the page doesn't jump while the animation loads.
 
 ## Attributes
 
-| Attribute   | Description                                                                                                                                            |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `src`       | URL of the built project.                                                                                                                              |
-| `auto`      | `"true"` plays the animation in a loop, without controls. `"hover"` plays it while the pointer is over the player. Leave it out to show a play button. |
-| `width`     | Width of the animation, in pixels. Defaults to the size set in the project.                                                                            |
-| `height`    | Height of the animation, in pixels. Defaults to the size set in the project.                                                                           |
-| `quality`   | Resolution scale. Defaults to the rendering resolution scale set in the project.                                                                       |
-| `variables` | [Project variables](/docs/project-variables) as a JSON string.                                                                                         |
+| Attribute   | Description                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src`       | URL of the built project.                                                                                                                                                        |
+| `auto`      | Plays the animation in a loop, without controls. `auto="hover"` plays it only while the pointer is over the player. Leave it out, or set it to `"false"`, to show a play button. |
+| `width`     | Width of the animation, in pixels. Defaults to the size set in the project.                                                                                                      |
+| `height`    | Height of the animation, in pixels. Defaults to the size set in the project.                                                                                                     |
+| `quality`   | Resolution scale. Defaults to the rendering resolution scale set in the project.                                                                                                 |
+| `variables` | [Project variables](/docs/project-variables) as a JSON string.                                                                                                                   |
 
 For example, to play an animation on a loop with a different color:
 
 ```html
 <motion-canvas-player
   src="/src/project.js"
-  auto="true"
+  auto
   variables='{"circleFill":"red"}'
   style="aspect-ratio: 16 / 9"
 ></motion-canvas-player>
