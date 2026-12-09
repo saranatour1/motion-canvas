@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.20.0](https://github.com/saranatour1/motion-canvas/compare/v3.19.0...v3.20.0) (2026-12-09)
+
+
+### Features
+
+* **hosted-editor:** add sidebars, insertable items and editor settings ([#105](https://github.com/saranatour1/motion-canvas/issues/105)) ([f5a56b4](https://github.com/saranatour1/motion-canvas/commit/f5a56b4b7ca452be09a80b42a6ad0c86924617c1))
+
 ## [3.19.0](https://github.com/saranatour1/motion-canvas/compare/v3.18.1...v3.19.0) (2026-12-09)
 
 
