@@ -8,6 +8,7 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from 'react-resizable-panels';
+import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
@@ -88,12 +89,12 @@ export function Editor({
     [setSettings],
   );
 
+  const prefersDark = usePrefersDark();
+  const dark =
+    settings.theme === 'system' ? prefersDark : settings.theme === 'dark';
   useEffect(() => {
-    document.documentElement.classList.toggle(
-      'dark',
-      settings.theme === 'dark',
-    );
-  }, [settings.theme]);
+    document.documentElement.classList.toggle('dark', dark);
+  }, [dark]);
 
   // Items belong to a scene, so only an item of the current scene can stay
   // selected.

@@ -132,6 +132,10 @@ export function ProjectSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
+        {/* In the icon rail, this sets the layers apart from the add buttons
+            above them, since both show item icons. */}
+        <SidebarSeparator className="hidden group-data-[collapsible=icon]/sidebar:block" />
+
         <SidebarGroup>
           <SidebarGroupLabel>
             <LayersIcon />

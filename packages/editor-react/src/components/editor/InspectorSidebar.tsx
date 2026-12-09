@@ -467,6 +467,7 @@ function SettingsPanel({
           <Select
             onChange={theme => onChange({theme})}
             options={[
+              {value: 'system', label: 'System'},
               {value: 'dark', label: 'Dark'},
               {value: 'light', label: 'Light'},
             ]}
@@ -477,6 +478,7 @@ function SettingsPanel({
           <Select
             onChange={viewportBackground => onChange({viewportBackground})}
             options={[
+              {value: 'system', label: 'System'},
               {value: 'dark', label: 'Dark'},
               {value: 'light', label: 'Light'},
               {value: 'checker', label: 'Checkerboard'},
