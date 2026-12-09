@@ -2,15 +2,21 @@ import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId} from 'react';
 import {useSceneFrame} from '../../hooks/useSceneFrame';
-import {easingOptions} from '../../items/easings';
+import {ease, easingOptions} from '../../items/easings';
 import {
   hasKeyframes,
   isAnimated,
   keyframeAt,
   keysToKey,
+  sortedKeyframes,
   valuesAt,
 } from '../../items/keyframes';
-import type {EditorItem, ItemType, ItemValues} from '../../items/types';
+import type {
+  EasingName,
+  EditorItem,
+  ItemType,
+  ItemValues,
+} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
@@ -31,6 +37,7 @@ import {
 } from '../ui/sidebar';
 import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
+import {Toggle} from '../ui/toggle';
 import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
@@ -45,11 +52,15 @@ import {
   CopyIcon,
   InspectIcon,
   KeyframeIcon,
+  MotionIcon,
   SettingsIcon,
   TrashIcon,
 } from './icons';
 
-export type InspectorTab = 'inspect' | 'settings';
+export type InspectorTab = 'inspect' | 'motion' | 'settings';
+
+const selectItemHint =
+  'Select an item in the layers list or on the canvas to edit it.';
 
 /**
  * The selected item's properties, and the editor's and project's settings.
@@ -101,6 +112,7 @@ export function InspectorSidebar({
         >
           <TabsList className="w-full" size="sm">
             <TabsTab value="inspect">Inspect</TabsTab>
+            <TabsTab value="motion">Motion</TabsTab>
             <TabsTab value="settings">Settings</TabsTab>
           </TabsList>
           <TabsPanel className="min-h-0 overflow-auto" value="inspect">
@@ -109,6 +121,21 @@ export function InspectorSidebar({
                 item={item}
                 itemType={itemType}
                 onSelect={onSelect}
+                player={player}
+                scene={scene}
+                store={store}
+              />
+            ) : (
+              <p className="px-2 py-1 text-muted-foreground text-xs">
+                {selectItemHint}
+              </p>
+            )}
+          </TabsPanel>
+          <TabsPanel className="min-h-0 overflow-auto" value="motion">
+            {item && itemType && player ? (
+              <MotionPanel
+                item={item}
+                itemType={itemType}
                 onSelectKeyframe={onSelectKeyframe}
                 player={player}
                 scene={scene}
@@ -117,7 +144,7 @@ export function InspectorSidebar({
               />
             ) : (
               <p className="px-2 py-1 text-muted-foreground text-xs">
-                Select an item in the layers list or on the canvas to edit it.
+                {selectItemHint} Its keyframes and easing are shown here.
               </p>
             )}
           </TabsPanel>
@@ -173,6 +200,15 @@ function CollapsedRail({
         </SidebarMenuItem>
         <SidebarMenuItem>
           <SidebarMenuButton
+            isActive={tab === 'motion'}
+            onClick={() => open('motion')}
+            tooltip="Motion"
+          >
+            <MotionIcon />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
             isActive={tab === 'settings'}
             onClick={() => open('settings')}
             tooltip="Settings"
@@ -192,8 +228,6 @@ function Inspector({
   onSelect,
   player,
   scene,
-  selectedKeyframe,
-  onSelectKeyframe,
 }: {
   item: EditorItem;
   itemType: ItemType;
@@ -201,8 +235,6 @@ function Inspector({
   onSelect: (id: string | null) => void;
   player: Player;
   scene: Scene | null;
-  selectedKeyframe: string | null;
-  onSelectKeyframe: (item: string, keyframe: string | null) => void;
 }) {
   const nameId = useId();
   const frame = useSceneFrame(player, scene);
@@ -214,8 +246,6 @@ function Inspector({
       : isAnimated(item, key)
         ? 'animated'
         : 'static';
-  const seek = (target: number) =>
-    player.requestSeek((scene?.firstFrame ?? 0) + target);
   const groups = new Map<string, typeof itemType.fields>();
   for (const field of itemType.fields) {
     const group = field.group ?? 'Properties';
@@ -275,16 +305,6 @@ function Inspector({
           ))}
         </Section>
       ))}
-      <MotionSection
-        frame={frame}
-        item={item}
-        itemType={itemType}
-        onSeek={seek}
-        onSelectKeyframe={onSelectKeyframe}
-        selectedKeyframe={selectedKeyframe}
-        store={store}
-        values={values}
-      />
       <div className="flex flex-wrap gap-1 px-2 py-3">
         <Button
           onClick={() => store.move(item.id, 1)}
@@ -325,6 +345,160 @@ function Inspector({
         </Button>
       </div>
     </div>
+  );
+}
+
+/** The Motion tab: the selected item's keyframes and how it moves between them. */
+function MotionPanel({
+  item,
+  itemType,
+  store,
+  player,
+  scene,
+  selectedKeyframe,
+  onSelectKeyframe,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+  player: Player;
+  scene: Scene | null;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+}) {
+  const frame = useSceneFrame(player, scene);
+  const values = valuesAt(item, itemType, frame);
+  const seek = (target: number) =>
+    player.requestSeek((scene?.firstFrame ?? 0) + target);
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+          <itemType.icon />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-sm">{item.name}</p>
+          <p className="text-muted-foreground text-xs">{itemType.label}</p>
+        </div>
+      </div>
+      <MotionSection
+        frame={frame}
+        item={item}
+        itemType={itemType}
+        onSeek={seek}
+        onSelectKeyframe={onSelectKeyframe}
+        selectedKeyframe={selectedKeyframe}
+        store={store}
+        values={values}
+      />
+      <KeyframeList
+        frame={frame}
+        item={item}
+        onSeek={seek}
+        onSelectKeyframe={onSelectKeyframe}
+        selectedKeyframe={selectedKeyframe}
+      />
+    </div>
+  );
+}
+
+/** Every keyframe of the item, in order. Picking one goes to its frame. */
+function KeyframeList({
+  item,
+  frame,
+  selectedKeyframe,
+  onSelectKeyframe,
+  onSeek,
+}: {
+  item: EditorItem;
+  frame: number;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  onSeek: (frame: number) => void;
+}) {
+  const keyframes = sortedKeyframes(item);
+  if (keyframes.length === 0) return null;
+  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
+
+  return (
+    <Section title="Keyframes">
+      <ul className="-mx-1 flex flex-col">
+        {keyframes.map((keyframe, index) => {
+          const active =
+            keyframe.id === selectedKeyframe ||
+            (!selectedKeyframe && keyframe.frame === frame);
+          const count = Object.keys(keyframe.values).length;
+          return (
+            <li key={keyframe.id}>
+              <button
+                aria-current={active ? 'true' : undefined}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-accent"
+                onClick={() => {
+                  onSelectKeyframe(item.id, keyframe.id);
+                  onSeek(keyframe.frame);
+                }}
+                type="button"
+              >
+                <KeyframeIcon
+                  className="size-3.5 shrink-0 text-primary"
+                  filled={active}
+                />
+                <span className="w-16 shrink-0 font-medium tabular-nums">
+                  Frame {keyframe.frame}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                  {index === 0
+                    ? 'Start'
+                    : (labels.get(keyframe.easing) ?? keyframe.easing)}
+                </span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {count === 1 ? '1 field' : `${count} fields`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** A small drawing of how an easing moves, from the start at the bottom left. */
+function EasingCurve({easing, label}: {easing: EasingName; label: string}) {
+  const steps = 48;
+  // Values run from 0 to 1, with room for easings that overshoot.
+  const y = (value: number) => 80 - value * 60;
+  const points = Array.from({length: steps + 1}, (_, index) => {
+    const progress = index / steps;
+    return `${(8 + progress * 184).toFixed(1)},${y(ease(easing, progress)).toFixed(1)}`;
+  });
+
+  return (
+    <svg
+      aria-label={`${label} easing curve`}
+      className="h-24 w-full rounded-lg border bg-muted/48 text-primary"
+      preserveAspectRatio="none"
+      role="img"
+      viewBox="0 0 200 100"
+    >
+      <path
+        className="text-border"
+        d={`M8 ${y(0)}H192M8 ${y(1)}H192`}
+        stroke="currentColor"
+        strokeDasharray="3 3"
+        vectorEffect="non-scaling-stroke"
+      />
+      <polyline
+        fill="none"
+        points={points.join(' ')}
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 
@@ -391,14 +565,38 @@ function MotionSection({
             />
             <span className="text-muted-foreground text-xs">frame</span>
           </FieldRow>
-          <FieldRow htmlFor={easingId} label="Easing in">
-            <Select
-              id={easingId}
-              onChange={easing => store.setEasing(item.id, focused.id, easing)}
-              options={easingOptions}
-              value={focused.easing}
+          <div className="flex flex-col gap-2">
+            <span className="text-muted-foreground text-xs" id={easingId}>
+              Easing in
+            </span>
+            <EasingCurve
+              easing={focused.easing}
+              label={
+                easingOptions.find(({value}) => value === focused.easing)
+                  ?.label ?? focused.easing
+              }
             />
-          </FieldRow>
+            <div
+              aria-labelledby={easingId}
+              className="grid grid-cols-2 gap-1"
+              role="group"
+            >
+              {easingOptions.map(option => (
+                <Toggle
+                  className="justify-start text-xs sm:text-xs"
+                  key={option.value}
+                  onPressedChange={() =>
+                    store.setEasing(item.id, focused.id, option.value)
+                  }
+                  pressed={focused.easing === option.value}
+                  size="sm"
+                  variant="outline"
+                >
+                  {option.label}
+                </Toggle>
+              ))}
+            </div>
+          </div>
           <p className="text-muted-foreground text-xs">
             Sets {Object.keys(focused.values).length} of the fields. The easing
             shapes the move from the keyframe before this one.

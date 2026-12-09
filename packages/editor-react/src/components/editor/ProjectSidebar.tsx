@@ -110,10 +110,11 @@ export function ProjectSidebar({
           <SidebarGroupLabel>Add to the scene</SidebarGroupLabel>
           <SidebarGroupContent>
             {canAddItems === true ? (
-              <SidebarMenu className="grid grid-cols-2 gap-1 group-data-[collapsible=icon]/sidebar:flex">
+              <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
                 {itemTypes.map(type => (
                   <SidebarMenuItem key={type.type}>
                     <SidebarMenuButton
+                      className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
                       onClick={() => onAdd(type)}
                       tooltip={`Add a ${type.label.toLowerCase()}`}
                       variant="outline"
