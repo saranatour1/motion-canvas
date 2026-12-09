@@ -1,7 +1,5 @@
 import {defineConfig} from 'vite-plus';
 
-// One output file per source file, as tsc wrote them: the editor plugin in
-// `lib/client` and the Vite plugin in `lib/server`.
 export default defineConfig({
   pack: [
     {

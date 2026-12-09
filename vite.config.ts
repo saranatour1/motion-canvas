@@ -5,17 +5,9 @@ export default defineConfig({
     env: {browser: true, es2021: true},
     jsPlugins: [
       {name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin'},
-      // Oxlint runs the ESLint plugin as is. It reads the tsdoc.json next to
-      // each package.
       {name: 'tsdoc', specifier: 'eslint-plugin-tsdoc'},
     ],
-    // The rules ESLint ran with `eslint:recommended`,
-    // `plugin:@typescript-eslint/recommended` and the project's own rules.
-    // Rules the formatter or the TypeScript parser already cover are left out.
-    // `naming-convention` has no Oxlint version and needs the typescript-eslint
-    // parser, so it's not checked anymore.
     rules: {
-      // Project rules
       'vite-plus/prefer-vite-plus-imports': 'error',
       'require-yield': 'off',
       'grouped-accessor-pairs': ['error', 'getBeforeSet'],
@@ -31,12 +23,10 @@ export default defineConfig({
         'error',
         {
           ignoreRestSiblings: true,
-          // ESLint 8 didn't check caught errors by default.
           caughtErrors: 'none',
         },
       ],
 
-      // typescript-eslint recommended
       'typescript/ban-types': 'error',
       'typescript/no-duplicate-enum-values': 'error',
       'typescript/no-extra-non-null-assertion': 'error',
@@ -55,7 +45,6 @@ export default defineConfig({
       'prefer-rest-params': 'error',
       'prefer-spread': 'error',
 
-      // eslint:recommended
       'for-direction': 'error',
       'no-async-promise-executor': 'error',
       'no-case-declarations': 'error',
@@ -96,20 +85,14 @@ export default defineConfig({
       'use-isnan': 'error',
       'valid-typeof': 'error',
     },
-    // Only TypeScript is linted. The project templates are linted as part of
-    // the projects they create.
     ignorePatterns: [
       '**/*.js',
       '**/*.d.ts',
       'packages/template',
       'packages/create/template-*',
     ],
-    // Type-aware Oxlint uses TypeScript 6+ rules and rejects our tsconfigs
-    // (`node10` resolution, `baseUrl`), so it stays off until the TypeScript
-    // upgrade.
     options: {typeAware: false, typeCheck: false},
   },
-  // `vp staged` runs these on the staged files before each commit.
   staged: {
     '*': 'vp check --fix',
   },

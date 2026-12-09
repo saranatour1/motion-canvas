@@ -1,10 +1,6 @@
 packages:
   - packages/*
 
-# Packages depend on each other through `workspace:`, which `vp run -r` needs to
-# run them in dependency order. Lerna replaces it with the version range when
-# it publishes.
-
 overrides:
   vite@*: 'catalog:'
   # Vite's optional yaml and terser peers otherwise resolve to different
