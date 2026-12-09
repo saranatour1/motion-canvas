@@ -1,15 +1,11 @@
 import type {RendererResult, RendererSettings, Sound} from '@saranatour1/core';
 import type {PluginConfig} from '@saranatour1/vite-plugin';
-import {ffmpegPath, ffprobePath} from 'ffmpeg-ffprobe-static';
-import type {AudioVideoFilter, FilterSpecification} from 'fluent-ffmpeg';
-import ffmpeg from 'fluent-ffmpeg';
+import {spawn, type ChildProcessWithoutNullStreams} from 'child_process';
+import {ffmpegPath} from 'ffmpeg-ffprobe-static';
 import * as fs from 'fs';
 import * as path from 'path';
 import {Readable} from 'stream';
 import {ImageStream} from './ImageStream.js';
-
-ffmpeg.setFfmpegPath(ffmpegPath!);
-ffmpeg.setFfprobePath(ffprobePath!);
 
 export interface FFmpegExporterSettings extends RendererSettings {
   audio?: string;
@@ -23,13 +19,18 @@ export interface FFmpegExporterSettings extends RendererSettings {
   audioSampleRate: number;
 }
 
-function formatFilters(filters: AudioVideoFilter[]): string {
+interface AudioFilter {
+  filter: string;
+  options: string | string[] | Record<string, string | number | undefined>;
+}
+
+function formatFilters(filters: AudioFilter[]): string {
   return filters
     .map(f => {
       let options: string[];
       if (typeof f.options === 'string') {
         options = [f.options];
-      } else if (f.options.constructor === Array) {
+      } else if (Array.isArray(f.options)) {
         options = f.options;
       } else {
         options = Object.entries(f.options)
@@ -42,139 +43,170 @@ function formatFilters(filters: AudioVideoFilter[]): string {
 }
 
 /**
+ * Builds the arguments that ffmpeg runs with.
+ *
+ * @remarks
+ * The frames come in on stdin as raw RGBA images, each sound is an input of
+ * its own, and the sounds are mixed into one audio stream.
+ *
+ * @param settings - The exporter's settings.
+ * @param output - The path of the video file.
+ */
+function buildArguments(
+  settings: FFmpegExporterSettings,
+  output: string,
+): string[] {
+  const size = {
+    x: Math.round(settings.size.x * settings.resolutionScale),
+    y: Math.round(settings.size.y * settings.resolutionScale),
+  };
+
+  // Input image sequence
+  const args = [
+    '-f',
+    'rawvideo',
+    '-pix_fmt',
+    'rgba',
+    '-s:v',
+    `${size.x}x${size.y}`,
+    '-r',
+    `${settings.fps}`,
+    '-i',
+    'pipe:0',
+  ];
+
+  // Input audio
+  const sounds = [...settings.sounds];
+  if (settings.audio && settings.includeAudio) {
+    sounds.push({
+      audio: settings.audio,
+      realPlaybackRate: 1,
+      offset: settings.audioOffset ?? 0,
+    });
+  }
+
+  const filterGraph: string[] = [];
+  const streams: string[] = [];
+
+  for (let i = 0; i < sounds.length; i++) {
+    const sound = sounds[i];
+
+    let trimmed = sound.start ?? 0;
+    if (sound.offset < 0) {
+      trimmed -= sound.offset * sound.realPlaybackRate;
+    }
+
+    if (trimmed !== 0) {
+      args.push('-ss', `${trimmed}`);
+    }
+    args.push('-i', sound.audio.slice(1));
+
+    const filters: AudioFilter[] = [];
+    if (sound.end !== undefined) {
+      filters.push({
+        filter: 'atrim',
+        options: {end: sound.end - trimmed},
+      });
+    }
+
+    filters.push({
+      filter: 'aresample',
+      options: settings.audioSampleRate.toString(),
+    });
+
+    if (sound.gain) {
+      filters.push({
+        filter: 'volume',
+        options: {volume: `${sound.gain}dB`},
+      });
+    }
+
+    if (sound.realPlaybackRate !== 1) {
+      const rate = Math.round(
+        settings.audioSampleRate * sound.realPlaybackRate,
+      );
+      filters.push({
+        filter: 'asetrate',
+        options: {r: rate},
+      });
+      filters.push({
+        filter: 'aresample',
+        options: settings.audioSampleRate.toString(),
+      });
+    }
+
+    if (sound.offset > 0) {
+      const delay = Math.round(sound.offset * 1000);
+      filters.push({
+        filter: 'adelay',
+        options: {delays: delay, all: 1},
+      });
+    }
+
+    if (filters.length > 0) {
+      filterGraph.push(`[${i + 1}:a]${formatFilters(filters)}[a${i + 1}]`);
+      streams.push(`[a${i + 1}]`);
+    } else {
+      streams.push(`[${i + 1}:a]`);
+    }
+  }
+
+  args.push('-y');
+
+  if (sounds.length > 0) {
+    filterGraph.push(
+      `${streams.join('')}amix=inputs=${sounds.length}:dropout_transition=0:normalize=0[a]`,
+    );
+    args.push('-filter_complex', filterGraph.join(';'));
+  }
+
+  // Output settings. ffmpeg needs an even width and height for yuv420p.
+  const width = Math.round(size.x / 2) * 2;
+  const height = Math.round(size.y / 2) * 2;
+  args.push(
+    '-r',
+    `${settings.fps}`,
+    '-filter:v',
+    `scale=w=${width}:h=${height}`,
+  );
+  if (sounds.length > 0) {
+    args.push('-map', '0:v', '-map', '[a]');
+  }
+  args.push('-pix_fmt', 'yuv420p', '-t', `${settings.duration / settings.fps}`);
+  if (settings.fastStart) {
+    args.push('-movflags', '+faststart');
+  }
+  args.push(output);
+
+  return args;
+}
+
+/**
  * The server-side implementation of the FFmpeg video exporter.
  */
 export class FFmpegExporterServer {
   private readonly stream: ImageStream;
-  private readonly command: ffmpeg.FfmpegCommand;
+  private readonly args: string[];
   private readonly promise: Promise<void>;
+  private process: ChildProcessWithoutNullStreams | null = null;
+  private resolve: () => void = () => {};
+  private reject: (error: Error) => void = () => {};
 
   public constructor(
     settings: FFmpegExporterSettings,
     private readonly config: PluginConfig,
   ) {
-    const size = {
+    this.stream = new ImageStream({
       x: Math.round(settings.size.x * settings.resolutionScale),
       y: Math.round(settings.size.y * settings.resolutionScale),
-    };
-    this.stream = new ImageStream(size);
-    this.command = ffmpeg();
-
-    // Input image sequence
-    this.command
-      .input(this.stream)
-      .inputFormat('rawvideo')
-      .inputOptions(['-pix_fmt rgba', '-s:v', `${size.x}x${size.y}`])
-      .inputFps(settings.fps);
-
-    // Input audio
-    const sounds = [...settings.sounds];
-    if (settings.audio && settings.includeAudio) {
-      sounds.push({
-        audio: settings.audio,
-        realPlaybackRate: 1,
-        offset: settings.audioOffset ?? 0,
-      });
-    }
-
-    const filterSpec: FilterSpecification[] = [];
-    const streams: string[] = [];
-
-    for (let i = 0; i < sounds.length; i++) {
-      const sound = sounds[i];
-      this.command.input(sound.audio.slice(1));
-
-      let trimmed = sound.start ?? 0;
-      if (sound.offset < 0) {
-        trimmed -= sound.offset * sound.realPlaybackRate;
-      }
-
-      if (trimmed !== 0) {
-        this.command.inputOptions(`-ss ${trimmed}`);
-      }
-
-      const filters: AudioVideoFilter[] = [];
-      if (sound.end !== undefined) {
-        filters.push({
-          filter: 'atrim',
-          options: {end: sound.end - trimmed},
-        });
-      }
-
-      filters.push({
-        filter: 'aresample',
-        options: settings.audioSampleRate.toString(),
-      });
-
-      if (sound.gain) {
-        filters.push({
-          filter: 'volume',
-          options: {volume: `${sound.gain}dB`},
-        });
-      }
-
-      if (sound.realPlaybackRate !== 1) {
-        const rate = Math.round(
-          settings.audioSampleRate * sound.realPlaybackRate,
-        );
-        filters.push({
-          filter: 'asetrate',
-          options: {r: rate},
-        });
-        filters.push({
-          filter: 'aresample',
-          options: settings.audioSampleRate.toString(),
-        });
-      }
-
-      if (sound.offset > 0) {
-        const delay = Math.round(sound.offset * 1000);
-        filters.push({
-          filter: 'adelay',
-          options: {delays: delay, all: 1},
-        });
-      }
-
-      if (filters.length > 0) {
-        filterSpec.push({
-          inputs: `${i + 1}:a`,
-          filter: formatFilters(filters),
-          outputs: `a${i + 1}`,
-        });
-        streams.push(`a${i + 1}`);
-      } else {
-        streams.push(`${i + 1}:a`);
-      }
-    }
-
-    if (sounds.length > 0) {
-      this.command.complexFilter([
-        ...filterSpec,
-        {
-          filter: 'amix',
-          options: {inputs: sounds.length, dropout_transition: 0, normalize: 0},
-          inputs: streams,
-          outputs: 'a',
-        },
-      ]);
-      this.command.outputOptions(['-map 0:v', '-map [a]']);
-    }
-
-    // Output settings
-    this.command
-      .output(path.join(this.config.output, `${settings.name}.mp4`))
-      .outputOptions([
-        '-pix_fmt yuv420p',
-        `-t ${settings.duration / settings.fps}`,
-      ])
-      .outputFps(settings.fps)
-      .size(`${size.x}x${size.y}`);
-    if (settings.fastStart) {
-      this.command.outputOptions(['-movflags +faststart']);
-    }
-
+    });
+    this.args = buildArguments(
+      settings,
+      path.join(this.config.output, `${settings.name}.mp4`),
+    );
     this.promise = new Promise<void>((resolve, reject) => {
-      this.command.on('end', () => resolve()).on('error', reject);
+      this.resolve = resolve;
+      this.reject = reject;
     });
   }
 
@@ -182,8 +214,51 @@ export class FFmpegExporterServer {
     if (!fs.existsSync(this.config.output)) {
       await fs.promises.mkdir(this.config.output, {recursive: true});
     }
-    this.command.on('stderr', console.error);
-    this.command.run();
+
+    const child = spawn(ffmpegPath!, this.args, {windowsHide: true});
+    this.process = child;
+    child.on('error', this.reject);
+
+    // ffmpeg logs its progress to stderr, ending lines with \r or \n.
+    const lines: string[] = [];
+    let pending = '';
+    const log = (line: string) => {
+      if (line === '') {
+        return;
+      }
+      console.error(line);
+      lines.push(line);
+      if (lines.length > 20) {
+        lines.shift();
+      }
+    };
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk: string) => {
+      const parts = (pending + chunk).split(/\r\n|\r|\n/);
+      pending = parts.pop() ?? '';
+      parts.forEach(log);
+    });
+
+    child.on('close', (code, signal) => {
+      log(pending);
+      if (signal) {
+        this.reject(new Error(`ffmpeg was killed with signal ${signal}`));
+      } else if (code) {
+        this.reject(
+          new Error(`ffmpeg exited with code ${code}: ${lines.join('\n')}`),
+        );
+      } else {
+        this.resolve();
+      }
+    });
+
+    this.stream.on('error', error => {
+      this.reject(new Error(`Input stream error: ${error.message}`));
+      child.kill();
+    });
+    // ffmpeg fails on its own when it can't read stdin.
+    child.stdin.on('error', () => {});
+    this.stream.pipe(child.stdin);
   }
 
   public async handleFrame(req: Readable) {
@@ -194,7 +269,7 @@ export class FFmpegExporterServer {
     this.stream.pushImage(null);
     if (result === 1) {
       try {
-        this.command.kill('SIGKILL');
+        this.process?.kill('SIGKILL');
         await this.promise;
       } catch {
         // do nothing
