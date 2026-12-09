@@ -117,14 +117,11 @@ export function Editor({
     if (id) setTab('inspect');
   }, []);
 
-  const selectKeyframe = useCallback(
-    (id: string, keyframe: string | null) => {
-      setSelectedId(id);
-      setKeyframeId(keyframe);
-      setTab('inspect');
-    },
-    [],
-  );
+  const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
+    setSelectedId(id);
+    setKeyframeId(keyframe);
+    setTab('inspect');
+  }, []);
 
   /** The current scene's frame, which keyframes count by. */
   const sceneFrame = useCallback(
