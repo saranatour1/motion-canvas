@@ -12,15 +12,21 @@ type FiltersContext = [Filters, (value: Filters) => void];
 
 const FILTERS_KEY = 'api-filters';
 
+/**
+ * The filters used when the reader hasn't picked any. The server renders the
+ * pages with these, since it can't read the reader's stored choice.
+ */
+export const DEFAULT_FILTERS: Filters = {
+  inherited: true,
+  private: false,
+};
+
 const StoredValue = ExecutionEnvironment.canUseDOM
   ? localStorage.getItem(FILTERS_KEY)
   : null;
-const DefaultValue = StoredValue
+const DefaultValue: Filters = StoredValue
   ? JSON.parse(StoredValue)
-  : {
-      inherited: true,
-      private: false,
-    };
+  : DEFAULT_FILTERS;
 
 const Context = React.createContext<FiltersContext>([
   DefaultValue,
