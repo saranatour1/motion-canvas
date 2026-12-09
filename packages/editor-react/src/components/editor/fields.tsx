@@ -4,6 +4,7 @@ import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
 import {Input} from '../ui/input';
 import {Switch} from '../ui/switch';
+import {KeyframeIcon} from './icons';
 
 const fieldControl =
   'w-full rounded-lg border border-input bg-background not-dark:bg-clip-padding px-[calc(--spacing(2.5)-1px)] text-base shadow-xs/5 outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 sm:text-sm dark:bg-input/32';
@@ -157,15 +158,65 @@ export function Select<T extends string>({
   );
 }
 
+/**
+ * Whether a field moves: `static` when no keyframe sets it, `animated` when
+ * keyframes set it but none at this frame, and `keyed` when one at this frame
+ * does.
+ */
+export type KeyState = 'static' | 'animated' | 'keyed';
+
+/**
+ * The diamond next to a field. Pressing it keys the field at the current
+ * frame, or takes the key out when there is one here.
+ */
+export function KeyButton({
+  label,
+  state,
+  onToggle,
+}: {
+  label: string;
+  state: KeyState;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      aria-label={
+        state === 'keyed'
+          ? `Remove the ${label} keyframe at this frame`
+          : `Add a ${label} keyframe at this frame`
+      }
+      aria-pressed={state === 'keyed'}
+      className={cn(
+        'flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3',
+        state === 'static' ? 'text-muted-foreground/60' : 'text-primary',
+      )}
+      onClick={onToggle}
+      title={
+        state === 'static'
+          ? `Animate ${label}`
+          : state === 'keyed'
+            ? `Remove this ${label} keyframe`
+            : `Key ${label} at this frame`
+      }
+      type="button"
+    >
+      <KeyframeIcon filled={state === 'keyed'} />
+    </button>
+  );
+}
+
 /** The control for one of an item's fields. */
 export function FieldControl({
   field,
   value,
   onChange,
+  keyframe,
 }: {
   field: ItemField;
   value: ItemValue | undefined;
   onChange: (value: ItemValue) => void;
+  /** Shows the diamond that keys the field. */
+  keyframe?: {state: KeyState; onToggle: () => void};
 }) {
   const id = useId();
 
@@ -233,6 +284,13 @@ export function FieldControl({
   return (
     <FieldRow htmlFor={id} label={field.label}>
       {control}
+      {keyframe && (
+        <KeyButton
+          label={field.label.toLowerCase()}
+          onToggle={keyframe.onToggle}
+          state={keyframe.state}
+        />
+      )}
     </FieldRow>
   );
 }

@@ -42,6 +42,33 @@ export interface ItemType {
   toProps?: (values: ItemValues) => Record<string, unknown> | null;
 }
 
+/** How the values move from the keyframe before to this one. */
+export type EasingName =
+  | 'easeInOutCubic'
+  | 'linear'
+  | 'easeInCubic'
+  | 'easeOutCubic'
+  | 'easeInOutSine'
+  | 'easeInOutBack'
+  | 'easeOutBack'
+  | 'easeOutElastic'
+  | 'easeOutBounce'
+  | 'hold';
+
+/**
+ * Values set at one frame of an item's scene. Between two keyframes that set
+ * the same field, the field moves from one value to the other.
+ */
+export interface Keyframe {
+  id: string;
+  /** The frame, counted from the first frame of the item's scene. */
+  frame: number;
+  /** The fields this keyframe sets. Fields it leaves out aren't keyed here. */
+  values: ItemValues;
+  /** How the values move from the keyframe before to this one. */
+  easing: EasingName;
+}
+
 /** An item the user added to a scene. */
 export interface EditorItem {
   id: string;
@@ -52,7 +79,12 @@ export interface EditorItem {
   hidden: boolean;
   /** Above or below what the scene's own code adds. */
   layer: 'front' | 'back';
+  /**
+   * The values of the fields that don't move. A field that any keyframe sets
+   * takes its value from the keyframes instead.
+   */
   values: ItemValues;
+  keyframes?: Keyframe[];
 }
 
 /**

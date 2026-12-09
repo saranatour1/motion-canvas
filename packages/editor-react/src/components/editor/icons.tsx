@@ -204,3 +204,13 @@ export const ArrowDownIcon = (props: IconProps) => (
     <path d="M12 5v14M6 13l6 6 6-6" />
   </LineIcon>
 );
+
+/** A keyframe: filled when one is set here, outlined when not. */
+export const KeyframeIcon = ({
+  filled,
+  ...props
+}: IconProps & {filled?: boolean}) => (
+  <LineIcon {...props}>
+    <path d="M12 3l9 9-9 9-9-9z" fill={filled ? 'currentColor' : 'none'} />
+  </LineIcon>
+);

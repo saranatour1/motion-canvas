@@ -1,5 +1,13 @@
 import type {Player, Scene} from '@saranatour1/core';
-import type {EditorItem, ItemType, NodeLibrary, SceneNode} from './types';
+import {SceneRenderEvent} from '@saranatour1/core';
+import {hasKeyframes, valuesAt} from './keyframes';
+import type {
+  EditorItem,
+  ItemType,
+  ItemValues,
+  NodeLibrary,
+  SceneNode,
+} from './types';
 
 const KEY_PREFIX = 'editor-item:';
 
@@ -14,7 +22,14 @@ export function itemKey(id: string) {
  */
 interface EditableScene {
   readonly name: string;
+  readonly firstFrame: number;
+  readonly playback: {readonly frame: number};
   readonly onReset: {subscribe(handler: () => void): () => void};
+  readonly onRenderLifecycle: {
+    subscribe(
+      handler: (event: [SceneRenderEvent, CanvasRenderingContext2D]) => void,
+    ): () => void;
+  };
   getView(): {add(node: SceneNode): unknown};
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
@@ -35,28 +50,44 @@ function asEditableScene(scene: Scene | null): EditableScene | null {
     typeof candidate.getView === 'function' &&
     typeof candidate.getNode === 'function' &&
     typeof candidate.inspectPosition === 'function' &&
-    typeof candidate.execute === 'function'
+    typeof candidate.execute === 'function' &&
+    typeof candidate.onRenderLifecycle?.subscribe === 'function'
   ) {
     return candidate as EditableScene;
   }
   return null;
 }
 
+/** The frame a scene is on, counted from its own first frame. */
+function sceneFrame(scene: EditableScene) {
+  return Math.max(0, scene.playback.frame - scene.firstFrame);
+}
+
 type ImageState = 'loading' | 'loaded' | 'failed';
+
+/** An item's node in a scene, with the props it was last given. */
+interface PlacedItem {
+  item: EditorItem;
+  type: ItemType;
+  node: SceneNode;
+  applied: Map<string, string>;
+}
 
 /**
  * Adds the user's items to the scenes they belong to, as nodes of the
- * project's own 2D library.
+ * project's own 2D library, and moves the items that have keyframes.
  *
  * @remarks
  * A scene rebuilds its view whenever it resets, for instance when seeking
  * backwards, so the items are added again after every reset. They are drawn
  * with the scene, under or over what the scene's code adds depending on their
- * layer.
+ * layer. Just before a scene draws a frame, every item with keyframes gets
+ * the values it has at that frame, so items move during playback and in
+ * renders alike.
  */
 export class SceneItems {
   private items: EditorItem[] = [];
-  private readonly nodes = new Map<EditableScene, SceneNode[]>();
+  private readonly placed = new Map<EditableScene, PlacedItem[]>();
   private readonly images = new Map<string, ImageState>();
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
@@ -110,8 +141,8 @@ export class SceneItems {
     this.disposed = true;
     if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
     for (const unsubscribe of this.unsubscribers) unsubscribe();
-    for (const nodes of this.nodes.values()) this.removeNodes(nodes);
-    this.nodes.clear();
+    for (const placed of this.placed.values()) this.removeNodes(placed);
+    this.placed.clear();
     this.player.requestRender();
   }
 
@@ -122,12 +153,15 @@ export class SceneItems {
   private watchScenes(scenes: Scene[]) {
     for (const scene of scenes) {
       const editable = asEditableScene(scene);
-      if (!editable || this.nodes.has(editable)) continue;
-      this.nodes.set(editable, []);
+      if (!editable || this.placed.has(editable)) continue;
+      this.placed.set(editable, []);
       // The scene disposes of its nodes when it resets, so the old ones are
       // only forgotten here.
       this.unsubscribers.push(
         editable.onReset.subscribe(() => this.apply(editable, false)),
+        editable.onRenderLifecycle.subscribe(([event]) => {
+          if (event === SceneRenderEvent.BeforeRender) this.animate(editable);
+        }),
       );
     }
     this.scheduleUpdate();
@@ -144,56 +178,108 @@ export class SceneItems {
   }
 
   private apply(scene: EditableScene, removeOld: boolean) {
-    if (removeOld) this.removeNodes(this.nodes.get(scene) ?? []);
+    if (removeOld) this.removeNodes(this.placed.get(scene) ?? []);
 
     const view = scene.getView();
-    const created: SceneNode[] = [];
+    const created: PlacedItem[] = [];
     const items = this.items.filter(
       item => item.scene === scene.name && !item.hidden,
     );
     items.forEach((item, index) => {
-      const node = this.createNode(scene, item, index);
-      if (!node) return;
+      const placed = this.createNode(scene, item, index);
+      if (!placed) return;
       try {
-        view.add(node);
-        created.push(node);
+        view.add(placed.node);
+        created.push(placed);
       } catch (error) {
         console.warn(`Could not add "${item.name}" to the scene.`, error);
       }
     });
-    this.nodes.set(scene, created);
+    this.placed.set(scene, created);
+  }
+
+  /** Gives the items that have keyframes their values at the scene's frame. */
+  private animate(scene: EditableScene) {
+    const placed = this.placed.get(scene);
+    if (!placed) return;
+    const frame = sceneFrame(scene);
+    for (const entry of placed) {
+      if (!hasKeyframes(entry.item)) continue;
+      const props = this.nodeProps(
+        entry.type,
+        valuesAt(entry.item, entry.type, frame),
+      );
+      if (!props) continue;
+      const node = entry.node as unknown as Record<string, unknown>;
+      for (const [name, value] of Object.entries(props)) {
+        const serialized = JSON.stringify(value);
+        if (entry.applied.get(name) === serialized) continue;
+        const setter = node[name];
+        if (typeof setter !== 'function') continue;
+        try {
+          setter.call(node, value);
+          entry.applied.set(name, serialized);
+        } catch (error) {
+          console.warn(
+            `Could not set "${name}" of "${entry.item.name}".`,
+            error,
+          );
+        }
+      }
+    }
+  }
+
+  /**
+   * The props of an item's node for some values, or `null` when the item
+   * can't be shown, for instance while its image loads.
+   */
+  private nodeProps(
+    type: ItemType,
+    values: ItemValues,
+  ): Record<string, unknown> | null {
+    const props = type.toProps ? type.toProps(values) : values;
+    if (!props) return null;
+    if (typeof props.src === 'string' && !this.imageReady(props.src)) {
+      return null;
+    }
+    return {
+      ...props,
+      x: Number(values.x ?? 0),
+      y: Number(values.y ?? 0),
+      rotation: Number(values.rotation ?? 0),
+      scale: Number(values.scale ?? 1),
+      opacity: Number(values.opacity ?? 1),
+    };
   }
 
   private createNode(
     scene: EditableScene,
     item: EditorItem,
     index: number,
-  ): SceneNode | null {
+  ): PlacedItem | null {
     const type = this.types.get(item.type);
     const NodeClass = type && this.library[type.node];
     if (!type || !NodeClass) return null;
 
-    const values = {...type.defaults, ...item.values};
-    const props = type.toProps ? type.toProps(values) : values;
+    const props = this.nodeProps(type, valuesAt(item, type, sceneFrame(scene)));
     if (!props) return null;
-    if (typeof props.src === 'string' && !this.imageReady(props.src)) {
-      return null;
-    }
 
     try {
-      return scene.execute(
+      const node = scene.execute(
         () =>
           new NodeClass({
             ...props,
-            x: Number(values.x ?? 0),
-            y: Number(values.y ?? 0),
-            rotation: Number(values.rotation ?? 0),
-            scale: Number(values.scale ?? 1),
-            opacity: Number(values.opacity ?? 1),
             key: itemKey(item.id),
             zIndex: (item.layer === 'back' ? -1000 : 1000) + index,
           }),
       );
+      const applied = new Map(
+        Object.entries(props).map(([name, value]) => [
+          name,
+          JSON.stringify(value),
+        ]),
+      );
+      return {item, type, node, applied};
     } catch (error) {
       console.warn(`Could not create "${item.name}".`, error);
       return null;
@@ -223,8 +309,8 @@ export class SceneItems {
     return false;
   }
 
-  private removeNodes(nodes: SceneNode[]) {
-    for (const node of nodes) {
+  private removeNodes(placed: PlacedItem[]) {
+    for (const {node} of placed) {
       try {
         node.remove();
         node.dispose();
