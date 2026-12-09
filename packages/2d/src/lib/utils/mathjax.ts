@@ -76,12 +76,10 @@ const Adaptor = liteAdaptor();
 RegisterHTMLHandler(Adaptor);
 
 const JaxDocument = mathjax.document('', {
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   InputJax: new TeX({packages: TexPackages}),
   // The TeX font keeps equations looking as they did with MathJax 3. MathJax
   // 4's default font loads some characters on demand, which the synchronous
   // convertTex() below can't wait for.
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   OutputJax: new SVG({fontCache: 'local', fontData: MathJaxTexFont}),
 });
 

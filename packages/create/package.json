@@ -23,11 +23,11 @@
     "access": "public"
   },
   "devDependencies": {
-    "@saranatour1/2d": "^3.18.1",
-    "@saranatour1/core": "^3.18.1",
-    "@saranatour1/ffmpeg": "^3.18.1",
-    "@saranatour1/ui": "^3.18.1",
-    "@saranatour1/vite-plugin": "^3.18.0"
+    "@saranatour1/2d": "workspace:^",
+    "@saranatour1/core": "workspace:^",
+    "@saranatour1/ffmpeg": "workspace:^",
+    "@saranatour1/ui": "workspace:^",
+    "@saranatour1/vite-plugin": "workspace:^"
   },
   "dependencies": {
     "kleur": "3.0.3",

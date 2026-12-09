@@ -54,7 +54,6 @@ export function Navigation() {
         >
           <Videocam />
         </Tab>
-        {/* eslint-disable-next-line @typescript-eslint/naming-convention */}
         {tabs.map(({name, tabComponent: Component}) => (
           <Component tab={name} />
         ))}

@@ -58,10 +58,10 @@ Motion Canvas follows [semantic versioning][semver].
    ```shell
    git commit --all
    ```
-   When committing the changes, our git hooks should automatically run Oxfmt and
-   ESLint for you. If, for some reason, hooks are not supported in your working
-   environement, you can run these tools using `pnpm run format:fix` and
-   `pnpm run eslint:fix` respectively.
+   When committing the changes, our git hooks should automatically format and
+   lint the staged files with `vp check --fix`. If, for some reason, hooks are
+   not supported in your working environement, you can run these tools using
+   `vp fmt` and `vp lint --fix` respectively.
 5. Push your branch to GitHub:
    ```shell
    git push origin my-fix-branch
@@ -74,16 +74,16 @@ Motion Canvas follows [semantic versioning][semver].
 After you made a pull request, a GitHub workflow will be dispatched to verify
 it. There are a few checks that can fail:
 
-| Check name           | Description                                                                                                                                                                                                                                                                        |
-| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Commit name`        | The commit message doesn't follow the [Angular Commit Message Conventions][commit-format]. You can ignore this check since maintainers can modify your commit message before merging, but make sure to follow the conventions in the future.                                       |
-| `Lint`               | ESLint has failed. Run `pnpm run eslint` locally to list the problems.                                                                                                                                                                                                             |
-| `Code&nbsp;style`    | The code is not correctly formatted. Run `pnpm run format:fix` locally to fix the formatting issues.                                                                                                                                                                               |
-| `Build`              | The build process failed. Run `pnpm -r --filter "@saranatour1/*" run build` locally to see the errors.                                                                                                                                                                             |
-| `Type&nbsp;check`    | The docs or the E2E tests have type errors. Build the packages first, then run `pnpm -r --filter "@motion-canvas/*" run typecheck` locally to list them.                                                                                                                           |
-| `Unit&nbsp;tests`    | Unit tests failed. Run `pnpm -r --filter "@saranatour1/*" run test` locally to see which tests are failing and fix them. The `core` and `2d` tests run in headless Chromium. Install it first with `pnpm --filter @saranatour1/core exec playwright install --with-deps chromium`. |
-| `E2E&nbsp;(browser)` | End-to-end tests failed in Chromium, Firefox or WebKit. Run `E2E_BROWSER=<browser> pnpm run e2e:test` locally to see the errors. Install the browsers first with `pnpm --filter @motion-canvas/e2e exec playwright install --with-deps`.                                           |
-| `Documentation`      | The documentation website failed to build. Run `pnpm run docs:build` locally to see the errors.                                                                                                                                                                                    |
+| Check name           | Description                                                                                                                                                                                                                                                       |
+| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Commit name`        | The commit message doesn't follow the [Angular Commit Message Conventions][commit-format]. You can ignore this check since maintainers can modify your commit message before merging, but make sure to follow the conventions in the future.                      |
+| `Lint`               | Linting has failed. Run `vp lint` locally to list the problems.                                                                                                                                                                                                   |
+| `Code&nbsp;style`    | The code is not correctly formatted. Run `vp fmt` locally to fix the formatting issues.                                                                                                                                                                           |
+| `Build`              | The build process failed. Run `vp run --filter "@saranatour1/*" build` locally to see the errors.                                                                                                                                                                 |
+| `Type&nbsp;check`    | The docs or the E2E tests have type errors. Build the packages first, then run `vp run --filter "@motion-canvas/*" typecheck` locally to list them.                                                                                                               |
+| `Unit&nbsp;tests`    | Unit tests failed. Run `vp run --filter "@saranatour1/*" test` locally to see which tests are failing and fix them. The `core` and `2d` tests run in headless Chromium. Install it first with `vp -C packages/core exec playwright install --with-deps chromium`. |
+| `E2E&nbsp;(browser)` | End-to-end tests failed in Chromium, Firefox or WebKit. Run `E2E_BROWSER=<browser> vp run e2e:test` locally to see the errors. Install the browsers first with `vp -C packages/e2e exec playwright install --with-deps`.                                          |
+| `Documentation`      | The documentation website failed to build. Run `vp run docs:build` locally to see the errors.                                                                                                                                                                     |
 
 ### Addressing review feedback
 

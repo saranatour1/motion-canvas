@@ -9,11 +9,8 @@
   "bugs": "https://github.com/saranatour1/motion-canvas/issues",
   "license": "GPLv3",
   "scripts": {
-    "build": "pnpm run client:build && pnpm run server:build",
-    "client:build": "tsc --project client/tsconfig.json",
-    "client:dev": "tsc -w --project client/tsconfig.json",
-    "server:build": "tsc --project server/tsconfig.json",
-    "server:dev": "tsc -w --project server/tsconfig.json"
+    "dev": "vp pack --watch",
+    "build": "tsc -p client --noEmit && tsc -p server --noEmit && vp pack"
   },
   "repository": {
     "type": "git",
@@ -30,11 +27,12 @@
   },
   "devDependencies": {
     "@types/fluent-ffmpeg": "^2.1.21",
-    "vite": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
   },
   "dependencies": {
-    "@saranatour1/core": "^3.18.1",
-    "@saranatour1/vite-plugin": "^3.18.0",
+    "@saranatour1/core": "workspace:^",
+    "@saranatour1/vite-plugin": "workspace:^",
     "ffmpeg-ffprobe-static": "6.1.1-rc.5",
     "fluent-ffmpeg": "^2.1.3"
   }

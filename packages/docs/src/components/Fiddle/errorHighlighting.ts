@@ -29,7 +29,6 @@ const AddError = StateEffect.define<{
 
 const UnderlineMark = Decoration.mark({class: 'cm-underline'});
 const UnderlineTheme = EditorView.baseTheme({
-  // eslint-disable-next-line @typescript-eslint/naming-convention
   '.cm-underline': {
     textDecoration: 'var(--ifm-color-danger-dark) wavy underline',
   },

@@ -152,7 +152,6 @@ export class FFmpegExporterServer {
         ...filterSpec,
         {
           filter: 'amix',
-          // eslint-disable-next-line @typescript-eslint/naming-convention
           options: {inputs: sounds.length, dropout_transition: 0, normalize: 0},
           inputs: streams,
           outputs: 'a',

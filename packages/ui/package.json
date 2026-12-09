@@ -30,12 +30,12 @@
   ],
   "dependencies": {
     "@preact/signals": "^2.11.4",
-    "@saranatour1/core": "^3.18.1",
+    "@saranatour1/core": "workspace:^",
     "preact": "^11.3.0",
     "source-map-js": "^1.0.2"
   },
   "devDependencies": {
-    "@motion-canvas/internal": "0.0.0",
+    "@motion-canvas/internal": "workspace:*",
     "@preact/preset-vite": "2.10.6",
     "chroma-js": "3.3.0",
     "clsx": "^2.0.0",
