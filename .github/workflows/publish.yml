@@ -46,14 +46,10 @@ jobs:
     permissions:
       contents: read
       # Lets pnpm publish through npm trusted publishing (OIDC). Each package
-      # needs a trusted publisher on npmjs.com for this workflow file.
+      # needs a trusted publisher on npmjs.com for this workflow file. There
+      # is no npm token to fall back to, so a package without one fails to
+      # publish.
       id-token: write
-    env:
-      # pnpm falls back to this token for any package where trusted
-      # publishing fails. Remove it, and the NPM_AUTH_TOKEN secret, once a
-      # release has published through trusted publishing.
-      NODE_AUTH_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
-      NPM_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
