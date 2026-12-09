@@ -26,8 +26,17 @@ allowBuilds:
   esbuild: true
   ffmpeg-ffprobe-static: true
   nx: false
+  workerd: true
 catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vitest: 5.1.2
   vite-plus: 1.9.0
   '@vitest/browser-playwright': 5.1.2
+minimumReleaseAgeExclude:
+  - '@cloudflare/build-output-utils@1.0.0'
+  - '@cloudflare/config@1.0.0'
+  - '@cloudflare/runtime-types@1.0.1'
+  - '@cloudflare/vite-plugin@2.0.1'
+  - '@cloudflare/workers-utils@0.63.0'
+  - miniflare@5.20261207.1
+  - wrangler@4.172.1
