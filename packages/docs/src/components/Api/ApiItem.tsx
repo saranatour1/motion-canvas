@@ -5,7 +5,11 @@ import Item from '@site/src/components/Api/Item';
 import Tooltip from '@site/src/components/Tooltip';
 import {useApiLookup} from '@site/src/contexts/api';
 import {ThemeDictProvider} from '@site/src/contexts/codeTheme';
-import {matchFilters, useFilters} from '@site/src/contexts/filters';
+import {
+  DEFAULT_FILTERS,
+  matchFilters,
+  useFilters,
+} from '@site/src/contexts/filters';
 import DocItemLayout from '@theme/DocItem/Layout';
 import DocItemMetadata from '@theme/DocItem/Metadata';
 import React, {useMemo} from 'react';
@@ -42,30 +46,35 @@ export default function ApiItem({route}: ApiItemProps): JSX.Element {
       return toc;
     }
 
+    // The TOC links only to the members the page shows, so it uses the same
+    // filters as `Group`. Until the page is hydrated, it uses the filters the
+    // server rendered the page with, so the TOC matches the server's HTML.
+    const tocFilters = isBrowser ? filters : DEFAULT_FILTERS;
     for (const group of reflection.groups) {
+      const children = (group.children ?? [])
+        .map(id => lookup[id])
+        .filter(child => child && matchFilters(tocFilters, child));
+      // `Group` leaves out the heading when no member passes the filters.
+      if (children.length === 0) {
+        continue;
+      }
+
       toc.push({
         value: group.title,
         id: group.title,
         level: 2,
       });
-      if (group.children) {
-        for (const id of group.children) {
-          const child = lookup[id];
-          if (
-            !child ||
-            child.hasOwnPage ||
-            (isBrowser && !matchFilters(filters, child))
-          ) {
-            continue;
-          }
-          toc.push({
-            value: `${child.experimental ? ExperimentalIcon : ''}<code>${
-              child.name
-            }</code>`,
-            id: child.anchor,
-            level: 3,
-          });
+      for (const child of children) {
+        if (child.hasOwnPage) {
+          continue;
         }
+        toc.push({
+          value: `${child.experimental ? ExperimentalIcon : ''}<code>${
+            child.name
+          }</code>`,
+          id: child.anchor,
+          level: 3,
+        });
       }
     }
     return toc;
