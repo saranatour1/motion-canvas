@@ -454,6 +454,9 @@ importers:
       '@saranatour1/core':
         specifier: workspace:*
         version: link:../core
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
       mdn-links:
         specifier: ^0.1.0
         version: 0.1.0

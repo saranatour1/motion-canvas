@@ -6,9 +6,12 @@ import React, {useEffect} from 'react';
 
 export default function GitHubNavbarLink() {
   const {siteConfig} = useDocusaurusContext();
-  const [stars, setStars] = useStorage('github-stars', null);
+  const [stars, setStars] = useStorage<number | false | null>(
+    'github-stars',
+    null,
+  );
   useEffect(() => {
-    fetch(siteConfig.customFields.githubApi as string)
+    fetch(siteConfig.customFields!.githubApi as string)
       .then(response => response.json())
       .then(data => setStars(data.stargazers_count))
       .catch(() => setStars(false));
@@ -16,7 +19,7 @@ export default function GitHubNavbarLink() {
 
   return (
     <NavbarLink
-      href={siteConfig.customFields.githubUrl as string}
+      href={siteConfig.customFields!.githubUrl as string}
       suffix={'stars'}
       amount={stars}
     >

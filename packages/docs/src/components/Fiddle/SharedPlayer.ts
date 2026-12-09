@@ -9,14 +9,16 @@ import type {
   ThreadGeneratorFactory,
 } from '@saranatour1/core';
 
-type Setter = (value: PlayerType) => void;
+// Called with `null` when another fiddle takes the player.
+type Setter = (value: PlayerType | null) => void;
+type BorrowHandler = (value: PlayerType | undefined) => void;
 
 interface Config {
   setter: Setter;
   parent: HTMLDivElement;
   ratio: number;
   onError?: (message: string) => void;
-  onBorrow: Setter;
+  onBorrow: BorrowHandler;
 }
 
 const VisiblePlayers = new Map<HTMLDivElement, number>();
@@ -34,11 +36,13 @@ const Observer = ExecutionEnvironment.canUseDOM
           }
         }
 
-        const current = VisiblePlayers.get(CurrentParent);
+        const current = CurrentParent
+          ? VisiblePlayers.get(CurrentParent)
+          : undefined;
         if (current !== undefined && current > 0.75) return;
 
         let bestRatio = 0;
-        let bestConfig: Config = null;
+        let bestConfig: Config | null = null;
         for (const config of ConfigMap.values()) {
           const visible = VisiblePlayers.get(config.parent);
           if (visible !== undefined && visible > bestRatio) {
@@ -62,14 +66,16 @@ const Observer = ExecutionEnvironment.canUseDOM
     )
   : null;
 
-let ProjectInstance: Project = null;
-let Description: FullSceneDescription<ThreadGeneratorFactory<View2D>> = null;
-let PlayerInstance: PlayerType = null;
-let StageInstance: StageType = null;
-let CurrentSetter: Setter = null;
-let CurrentParent: HTMLDivElement = null;
+// Set together when the first fiddle borrows the player.
+let ProjectInstance: Project | null = null;
+let Description: FullSceneDescription<ThreadGeneratorFactory<View2D>> | null =
+  null;
+let PlayerInstance: PlayerType | null = null;
+let StageInstance: StageType | null = null;
+let CurrentSetter: Setter | null = null;
+let CurrentParent: HTMLDivElement | null = null;
 let CurrentRatio = 1;
-let ErrorHandler: (message: string) => void = null;
+let ErrorHandler: ((message: string) => void) | undefined = undefined;
 
 export function disposePlayer(setter: Setter) {
   const config = ConfigMap.get(setter);
@@ -79,13 +85,15 @@ export function disposePlayer(setter: Setter) {
   }
 
   if (CurrentSetter !== setter || !ProjectInstance) return;
-  PlayerInstance.deactivate();
+  PlayerInstance!.deactivate();
   CurrentSetter = null;
   CurrentParent = null;
-  StageInstance.finalBuffer.remove();
+  StageInstance!.finalBuffer.remove();
 }
 
-export function updatePlayer(description: typeof Description) {
+export function updatePlayer(
+  description: FullSceneDescription<ThreadGeneratorFactory<View2D>>,
+) {
   if (Description) {
     Description.onReplaced.current = description;
   }
@@ -96,7 +104,7 @@ export async function borrowPlayer(
   parent: HTMLDivElement,
   ratio: number,
   onError?: (message: string) => void,
-): Promise<PlayerType> {
+): Promise<PlayerType | undefined> {
   if (setter === CurrentSetter) return;
   if (
     StageInstance &&
@@ -151,9 +159,9 @@ export async function borrowPlayer(
       size: ProjectInstance.meta.shared.size.get(),
     });
     PlayerInstance.onRender.subscribe(async () => {
-      await StageInstance.render(
-        PlayerInstance.playback.currentScene,
-        PlayerInstance.playback.previousScene,
+      await StageInstance!.render(
+        PlayerInstance!.playback.currentScene,
+        PlayerInstance!.playback.previousScene,
       );
     });
 
@@ -164,10 +172,10 @@ export async function borrowPlayer(
     });
 
     await new Promise<void>(resolve => {
-      PlayerInstance.onRecalculated.subscribe(() => {
-        if (StageInstance.finalBuffer.parentElement !== CurrentParent) {
-          CurrentParent?.append(StageInstance.finalBuffer);
-          CurrentSetter(PlayerInstance);
+      PlayerInstance!.onRecalculated.subscribe(() => {
+        if (StageInstance!.finalBuffer.parentElement !== CurrentParent) {
+          CurrentParent?.append(StageInstance!.finalBuffer);
+          CurrentSetter!(PlayerInstance);
           resolve();
         }
       });
@@ -176,19 +184,19 @@ export async function borrowPlayer(
 
   if (CurrentRatio !== ratio) {
     ProjectInstance.meta.shared.size.set([960, Math.floor(960 / ratio)]);
-    Description.onReplaced.current = {
-      ...Description.onReplaced.current,
+    Description!.onReplaced.current = {
+      ...Description!.onReplaced.current,
       size: ProjectInstance.meta.shared.size.get(),
     };
-    StageInstance.configure({
+    StageInstance!.configure({
       size: ProjectInstance.meta.shared.size.get(),
     });
     CurrentRatio = ratio;
   }
 
-  PlayerInstance.activate();
-  PlayerInstance.requestReset();
-  return PlayerInstance;
+  PlayerInstance!.activate();
+  PlayerInstance!.requestReset();
+  return PlayerInstance!;
 }
 
 export function tryBorrowPlayer(
@@ -196,7 +204,7 @@ export function tryBorrowPlayer(
   parent: HTMLDivElement,
   ratio: number,
   onError: (error: string) => void,
-  onBorrow: Setter,
+  onBorrow: BorrowHandler,
 ) {
   if (!ConfigMap.has(setter)) {
     Observer?.observe(parent);

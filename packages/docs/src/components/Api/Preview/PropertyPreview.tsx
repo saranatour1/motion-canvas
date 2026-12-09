@@ -6,7 +6,7 @@ import type {JSONOutput} from 'typedoc';
 export default function PropertyPreview({
   reflection,
 }: {
-  reflection: JSONOutput.SignatureReflection;
+  reflection: JSONOutput.DeclarationReflection;
 }) {
   return <ParameterPreview reflection={reflection} />;
 }

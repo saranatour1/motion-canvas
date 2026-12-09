@@ -88,8 +88,8 @@ const TooltipField = StateField.define<RangeSet<TooltipRange>>({
   },
   provide: field =>
     hoverTooltip((view, pos) => {
-      let tooltip: Tooltip;
-      view.state.field(field, false).between(pos, pos, (from, to, value) => {
+      let tooltip: Tooltip | null = null;
+      view.state.field(field, false)?.between(pos, pos, (from, to, value) => {
         tooltip = {
           pos: from,
           end: to,

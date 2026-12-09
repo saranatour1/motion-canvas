@@ -54,6 +54,18 @@ jobs:
       # have their own steps.
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run examples:build
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: 26
+          cache: true
+      # The docs and the e2e tests use the types of the built packages.
+      - run: vp run --filter "@saranatour1/*" build
+      - run: vp run --filter "@motion-canvas/*" typecheck
   tests:
     name: Unit tests
     runs-on: ubuntu-latest

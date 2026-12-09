@@ -18,8 +18,9 @@ export function transform(code: string, name: string): string {
   const filename = `${name}.tsx`;
   const undeclaredVariables = new Set();
   const errors: {from: number; to: number; tooltip: string}[] = [];
-  let result: {code: string};
-  let errorMessage: string = null;
+  // Assigned unless Babel throws.
+  let result!: {code: string};
+  let errorMessage: string | null = null;
   try {
     result = Babel.transform(code, {
       filename,
@@ -60,15 +61,17 @@ export function transform(code: string, name: string): string {
         }),
       ],
     });
-  } catch (error) {
+  } catch (e) {
+    // Babel's syntax errors say where they are.
+    const error = e as Error & {loc?: unknown; pos: number};
     const match = /(.*) \(\d+:\d+\)/.exec(
       error.message.slice(filename.length + 1),
     );
     errorMessage = match ? match[1] : error.message;
     if (error.loc) {
       errors.push({
-        from: error.pos as number,
-        to: error.pos as number,
+        from: error.pos,
+        to: error.pos,
         tooltip: errorMessage,
       });
     }

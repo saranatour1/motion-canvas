@@ -30,7 +30,7 @@ export function themeToDict(theme: PrismTheme, language: Language): ThemeDict {
   }, base);
 
   themeDict.root = plain;
-  themeDict.plain = {...plain, backgroundColor: null};
+  themeDict.plain = {...plain, backgroundColor: undefined};
 
   return themeDict;
 }
@@ -48,11 +48,11 @@ export function useTokenProps(type = 'plain') {
   const dictionary = useContext(Context);
   return {
     className: `token ${type}`,
-    style: dictionary[type] ?? dictionary.plain,
+    style: dictionary![type] ?? dictionary!.plain,
   };
 }
 
 export function useTokenStyle(type = 'plain') {
   const dictionary = useContext(Context);
-  return dictionary[type] ?? dictionary.plain;
+  return dictionary![type] ?? dictionary!.plain;
 }

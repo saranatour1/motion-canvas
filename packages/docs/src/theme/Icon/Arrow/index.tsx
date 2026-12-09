@@ -1,5 +1,6 @@
+import type {Props} from '@theme/Icon/Arrow';
 import React from 'react';
-export default function IconArrow(props) {
+export default function IconArrow(props: Props) {
   return (
     <svg width="20" height="20" aria-hidden="true" {...props}>
       <g fill="#7a7a7a">

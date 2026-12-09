@@ -3,12 +3,15 @@ import type {JSONOutput} from 'typedoc';
 
 declare module 'typedoc' {
   namespace JSONOutput {
+    // The TypeDoc plugin in typedoc.js adds these fields when it serializes
+    // the API.
     interface Type {
-      project?: number;
+      project: number;
     }
 
     interface Reflection {
-      project?: number;
+      project: number;
+      experimental?: boolean;
       docId: string;
       href: string;
       url: string;
@@ -30,6 +33,15 @@ declare module 'typedoc' {
   }
 }
 
+/**
+ * Stands in for a reflection nested in another one, such as a signature of a
+ * function. Look it up with {@link useApiFinder}.
+ */
+export interface ReflectionRef {
+  id: number;
+  project: number;
+}
+
 export interface ReflectionReference {
   id: number;
   projectId: number;
@@ -40,7 +52,9 @@ export interface ApiContext {
   urlLookup: Record<string, ReflectionReference>;
 }
 
-export type ApiLookup = Record<number, JSONOutput.Reflection>;
+// Holds every kind of reflection. Most fields are optional, so they're read as
+// declarations, which have most of them.
+export type ApiLookup = Record<number, JSONOutput.DeclarationReflection>;
 export type ApiLookups = Record<number, ApiLookup>;
 
 const Context = React.createContext<ApiContext>({
@@ -72,7 +86,9 @@ export function useApiLookup(id: number): ApiLookup {
 }
 
 interface ApiFinder {
-  <T extends JSONOutput.Reflection>(value?: {id: number; project: number}): T;
+  <T extends JSONOutput.Reflection = JSONOutput.DeclarationReflection>(
+    value?: ReflectionRef,
+  ): T;
 }
 
 export function useApiFinder(): ApiFinder {
@@ -85,7 +101,9 @@ export function useApiFinder(): ApiFinder {
   }) as ApiFinder;
 }
 
-export function useUrlLookup(): (url: string) => JSONOutput.Reflection | null {
+export function useUrlLookup(): (
+  url: string,
+) => JSONOutput.DeclarationReflection | null {
   const {urlLookup, lookup} = useContext(Context);
 
   return url => {

@@ -10,7 +10,7 @@ export default function Comment({
   comment,
   full = true,
 }: {
-  comment: JSONOutput.Comment;
+  comment?: JSONOutput.Comment;
   full?: boolean;
 }) {
   const remarks = useMemo(() => {
@@ -27,7 +27,7 @@ export default function Comment({
   );
 }
 
-function Experimental({comment}: {comment: JSONOutput.Comment}) {
+function Experimental({comment}: {comment?: JSONOutput.Comment}) {
   const experimental = useMemo(
     () => comment?.modifierTags?.includes('@experimental'),
     [comment],
@@ -36,7 +36,7 @@ function Experimental({comment}: {comment: JSONOutput.Comment}) {
   return experimental ? <ExperimentalWarning /> : null;
 }
 
-function FullComment({comment}: {comment: JSONOutput.Comment}) {
+function FullComment({comment}: {comment?: JSONOutput.Comment}) {
   const [collapsed, setCollapsed] = useState(true);
   const preview = useMemo(
     () => comment?.blockTags?.find(({tag}) => tag === '@preview'),

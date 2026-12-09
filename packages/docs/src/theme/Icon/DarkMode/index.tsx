@@ -1,5 +1,6 @@
+import type {Props} from '@theme/Icon/DarkMode';
 import React from 'react';
-export default function IconDarkMode(props) {
+export default function IconDarkMode(props: Props) {
   return (
     <svg
       height="24px"

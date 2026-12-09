@@ -7,7 +7,7 @@ import Comment from '@site/src/components/Api/Comment';
 import Parameters from '@site/src/components/Api/Parameters';
 import SignaturePreview from '@site/src/components/Api/Preview/SignaturePreview';
 import TypeParameters from '@site/src/components/Api/TypeParameters';
-import {useApiFinder} from '@site/src/contexts/api';
+import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
 import type {JSONOutput} from 'typedoc';
 
 export default function Signatures({
@@ -15,8 +15,8 @@ export default function Signatures({
   flags,
   source,
 }: {
-  signatures: number[];
-  flags: JSONOutput.ReflectionFlags;
+  signatures: ReflectionRef[];
+  flags?: JSONOutput.ReflectionFlags;
   source?: JSONOutput.SourceReference;
 }) {
   const find = useApiFinder();

@@ -11,8 +11,9 @@ export default function ProjectItem({
   reflection: JSONOutput.DeclarationReflection;
 }) {
   const lookup = useApiLookup(reflection.project);
-  const modules = reflection.groups[0].children
-    .map(id => lookup[id])
+  // The project's only group lists its modules.
+  const modules = reflection
+    .groups![0].children!.map(id => lookup[id])
     .filter(module => !!module);
 
   return (
