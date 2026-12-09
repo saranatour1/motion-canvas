@@ -1,6 +1,13 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
+import {
+  compileItemCode,
+  errorMessage,
+  hasCode,
+  keepCodeErrors,
+  setCodeError,
+} from './itemCode';
 import {hasKeyframes, valuesAt} from './keyframes';
 import type {
   EditorItem,
@@ -116,6 +123,9 @@ export class SceneItems {
   /** Replaces the items and redraws the current frame. */
   public setItems(items: EditorItem[], types?: Map<string, ItemType>) {
     this.items = items;
+    keepCodeErrors(
+      new Set(items.filter(item => hasCode(item.code)).map(item => item.id)),
+    );
     if (types) this.types = types;
     this.scheduleUpdate();
   }
@@ -208,7 +218,8 @@ export class SceneItems {
 
   /**
    * Gives the items that have keyframes their values at the scene's frame,
-   * and the items that change with time, such as videos, their props there.
+   * and the items that change with time, such as videos, their props there,
+   * then runs the code of the items that have some.
    */
   private animate(scene: EditableScene) {
     const placed = this.placed.get(scene);
@@ -216,30 +227,58 @@ export class SceneItems {
     const frame = sceneFrame(scene);
     const context = this.context(scene, frame);
     for (const entry of placed) {
-      if (!hasKeyframes(entry.item) && !entry.type.timed) continue;
-      const props = this.nodeProps(
-        entry.type,
-        valuesAt(entry.item, entry.type, frame),
-        frame,
-        context,
-      );
-      if (!props) continue;
-      const node = entry.node as unknown as Record<string, unknown>;
-      for (const [name, value] of Object.entries(props)) {
-        const serialized = JSON.stringify(value);
-        if (entry.applied.get(name) === serialized) continue;
-        const setter = node[name];
-        if (typeof setter !== 'function') continue;
-        try {
-          setter.call(node, value);
-          entry.applied.set(name, serialized);
-        } catch (error) {
-          console.warn(
-            `Could not set "${name}" of "${entry.item.name}".`,
-            error,
-          );
-        }
+      const code = hasCode(entry.item.code) ? entry.item.code : null;
+      if (!code && !hasKeyframes(entry.item) && !entry.type.timed) continue;
+      const values = valuesAt(entry.item, entry.type, frame);
+      const props = this.nodeProps(entry.type, values, frame, context);
+      // Code may have changed any prop on the frame before, so every prop is
+      // set again before it runs.
+      if (props) this.setProps(entry, props, code !== null);
+      if (code) this.runCode(entry, code, frame, values);
+    }
+  }
+
+  private setProps(
+    entry: PlacedItem,
+    props: Record<string, unknown>,
+    always: boolean,
+  ) {
+    const node = entry.node as unknown as Record<string, unknown>;
+    for (const [name, value] of Object.entries(props)) {
+      const serialized = JSON.stringify(value);
+      if (!always && entry.applied.get(name) === serialized) continue;
+      const setter = node[name];
+      if (typeof setter !== 'function') continue;
+      try {
+        setter.call(node, value);
+        entry.applied.set(name, serialized);
+      } catch (error) {
+        console.warn(`Could not set "${name}" of "${entry.item.name}".`, error);
       }
+    }
+  }
+
+  /**
+   * Runs an item's code. An error is kept for the inspector to show, and
+   * doesn't stop the scene from drawing.
+   */
+  private runCode(
+    entry: PlacedItem,
+    code: string,
+    frame: number,
+    values: ItemValues,
+  ) {
+    const {run, error} = compileItemCode(entry.item.id, code);
+    if (!run) {
+      setCodeError(entry.item.id, error);
+      return;
+    }
+    const time = this.player.status.framesToSeconds(frame);
+    try {
+      run(entry.node, frame, time, {...values});
+      setCodeError(entry.item.id, null);
+    } catch (thrown) {
+      setCodeError(entry.item.id, errorMessage(thrown));
     }
   }
 
