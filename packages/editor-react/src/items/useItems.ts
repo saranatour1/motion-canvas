@@ -223,6 +223,29 @@ export function useItems(projectName: string) {
     [change],
   );
 
+  /**
+   * Changes values of several items at a frame as one step, such as when a
+   * group of items is dragged together.
+   */
+  const setMany = useCallback(
+    (changes: {id: string; values: ItemValues}[], frame: number) => {
+      if (changes.length === 0) return;
+      const byId = new Map(changes.map(entry => [entry.id, entry.values]));
+      const kind = `many:${frame}:${changes
+        .map(entry => `${entry.id}=${Object.keys(entry.values).sort().join()}`)
+        .sort()
+        .join(';')}`;
+      commit(previous => {
+        if (!previous.some(item => byId.has(item.id))) return previous;
+        return previous.map(item => {
+          const values = byId.get(item.id);
+          return values ? withValuesAt(item, values, frame, newId) : item;
+        });
+      }, kind);
+    },
+    [commit],
+  );
+
   /** Starts or stops keying one field at a frame. */
   const toggleKey = useCallback(
     (id: string, key: string, frame: number, value: ItemValue) =>
@@ -266,6 +289,18 @@ export function useItems(projectName: string) {
     (id: string) => {
       commit(previous => {
         const next = previous.filter(item => item.id !== id);
+        return next.length === previous.length ? previous : next;
+      });
+    },
+    [commit],
+  );
+
+  /** Removes several items as one step. */
+  const removeMany = useCallback(
+    (ids: string[]) => {
+      const gone = new Set(ids);
+      commit(previous => {
+        const next = previous.filter(item => !gone.has(item.id));
         return next.length === previous.length ? previous : next;
       });
     },
@@ -330,6 +365,7 @@ export function useItems(projectName: string) {
       add,
       update,
       setValues,
+      setMany,
       toggleKey,
       addKeyframe,
       moveKeyframe,
@@ -337,6 +373,7 @@ export function useItems(projectName: string) {
       setEasing,
       clearMotion,
       remove,
+      removeMany,
       duplicate,
       move,
       undo,
@@ -349,6 +386,7 @@ export function useItems(projectName: string) {
       add,
       update,
       setValues,
+      setMany,
       toggleKey,
       addKeyframe,
       moveKeyframe,
@@ -356,6 +394,7 @@ export function useItems(projectName: string) {
       setEasing,
       clearMotion,
       remove,
+      removeMany,
       duplicate,
       move,
       undo,

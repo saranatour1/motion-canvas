@@ -177,6 +177,12 @@ export const ConnectorIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const PointerIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 3l14 7.5-6.2 1.7L10 19z" />
+  </Icon>
+);
+
 export const EyeIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />

@@ -389,11 +389,45 @@ export const defaultItemTypes: ItemType[] = [
     label: 'Connector',
     icon: ConnectorIcon,
     node: 'Line',
-    // It follows the items it joins, which may move on their own.
+    // It follows the items its ends are attached to, which may move on
+    // their own.
     timed: true,
     fields: [
       {key: 'from', label: 'From', type: 'item', group: 'Connect'},
       {key: 'to', label: 'To', type: 'item', group: 'Connect'},
+      // Where each end is drawn while it isn't attached to an item.
+      {
+        key: 'startX',
+        shown: values => !values.from,
+        label: 'Start X',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'startY',
+        shown: values => !values.from,
+        label: 'Start Y',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'endX',
+        shown: values => !values.to,
+        label: 'End X',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'endY',
+        shown: values => !values.to,
+        label: 'End Y',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
       {
         key: 'path',
         label: 'Path',
@@ -534,6 +568,10 @@ export const defaultItemTypes: ItemType[] = [
     defaults: {
       from: '',
       to: '',
+      startX: -150,
+      startY: 0,
+      endX: 150,
+      endY: 0,
       path: 'straight',
       bend: 80,
       turn: 0.5,
@@ -556,7 +594,6 @@ export const defaultItemTypes: ItemType[] = [
     },
     toProps: (values, _time, context) => {
       const path = connectorPath(values, context);
-      if (!path) return null;
       const width = Number(values.lineWidth);
       return {
         // The points are in scene coordinates, so the node stays at the

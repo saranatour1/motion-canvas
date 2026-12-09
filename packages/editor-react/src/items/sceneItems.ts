@@ -39,7 +39,7 @@ interface EditableScene {
       handler: (event: [SceneRenderEvent, CanvasRenderingContext2D]) => void,
     ): () => void;
   };
-  getView(): {add(node: SceneNode): unknown};
+  getView(): {add(node: SceneNode): unknown; localToParent?(): DOMMatrix};
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
   drawOverlay(
@@ -145,6 +145,17 @@ export class SceneItems {
   /** Converts a point on the canvas, in its pixels, to scene coordinates. */
   public toScene(x: number, y: number): {x: number; y: number} | null {
     return this.currentScene()?.transformMousePosition(x, y) ?? null;
+  }
+
+  /** Converts a point in scene coordinates to the canvas, in its pixels. */
+  public toCanvas(x: number, y: number): {x: number; y: number} | null {
+    const view = this.currentScene()?.getView();
+    const matrix = view?.localToParent?.();
+    if (!matrix) return null;
+    return {
+      x: matrix.a * x + matrix.c * y + matrix.e,
+      y: matrix.b * x + matrix.d * y + matrix.f,
+    };
   }
 
   /** Draws the outline of an item onto a canvas the size of the stage. */
