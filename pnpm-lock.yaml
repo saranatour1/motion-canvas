@@ -641,6 +641,12 @@ importers:
       '@motion-canvas/internal':
         specifier: workspace:*
         version: link:../internal
+      '@saranatour1/2d':
+        specifier: workspace:*
+        version: link:../2d
+      '@saranatour1/core':
+        specifier: workspace:*
+        version: link:../core
       '@saranatour1/ui':
         specifier: workspace:*
         version: link:../ui
