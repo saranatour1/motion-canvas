@@ -5,7 +5,8 @@ import React, {isValidElement} from 'react';
 interface CodeProps {
   className?: string;
   metastring?: string;
-  children?: string;
+  // The code in the block.
+  children: string;
 }
 
 /**

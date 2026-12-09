@@ -9,7 +9,7 @@ import Type from '@site/src/components/Api/Type';
 import {useApiFinder} from '@site/src/contexts/api';
 import type {JSONOutput} from 'typedoc';
 
-const MainKeyword = {
+const MainKeyword: Record<number, string> = {
   [ReflectionKind.Namespace]: 'namespace',
   [ReflectionKind.Enum]: 'enum',
   [ReflectionKind.Class]: 'class',

@@ -8,18 +8,19 @@ function compare(a: number, b: number) {
 }
 
 export default function Line({children}: {children?: ReactNode | ReactNode[]}) {
-  const line = useRef<HTMLSpanElement>();
+  const line = useRef<HTMLSpanElement>(null);
 
   useLayoutEffect(() => {
     if (!line.current) return;
-    const parent = line.current.closest('pre');
+    // Lines are always rendered inside a code block.
+    const parent = line.current.closest('pre')!;
     if (parent.scrollWidth > parent.clientWidth) {
       const lists: HTMLElement[] = Array.from(
         line.current.querySelectorAll<HTMLElement>(`.${styles.elements}`),
       ).sort((a, b) => compare(b.innerText.length, a.innerText.length));
 
       while (parent.scrollWidth > parent.clientWidth && lists.length > 0) {
-        lists.shift().classList.add(styles.wrap);
+        lists.shift()!.classList.add(styles.wrap);
       }
     }
   });

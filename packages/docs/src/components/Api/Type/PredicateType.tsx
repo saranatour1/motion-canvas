@@ -18,7 +18,8 @@ export default function PredicateType({
     <>
       <Token>{type.name} </Token>
       <Token type="keyword">is </Token>
-      <Type type={type.targetType} />
+      {/* Only `asserts` predicates can leave out the type. */}
+      <Type type={type.targetType!} />
     </>
   );
 }

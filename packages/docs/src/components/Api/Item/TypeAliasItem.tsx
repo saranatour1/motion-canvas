@@ -44,7 +44,7 @@ export default function TypeAliasItem({
         reflection.groups?.map(group => (
           <React.Fragment key={group.title}>
             <h2>{group.title}</h2>
-            {group.children
+            {(group.children ?? [])
               .map(child => lookup[child])
               .filter(
                 child =>

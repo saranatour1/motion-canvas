@@ -58,6 +58,19 @@ jobs:
       # have their own steps.
       - run: pnpm -r --filter "@saranatour1/*" run build
       - run: pnpm run examples:build
+  typecheck:
+    name: Type check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@26
+          cache: true
+          require-lockfile: true
+      # The docs and the e2e tests use the types of the built packages.
+      - run: pnpm -r --filter "@saranatour1/*" run build
+      - run: pnpm -r --filter "@motion-canvas/*" run typecheck
   tests:
     name: Unit tests
     runs-on: ubuntu-latest

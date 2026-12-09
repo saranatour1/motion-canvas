@@ -11,14 +11,15 @@ import type {JSONOutput} from 'typedoc';
 
 export interface FilteredGroup {
   title: string;
-  external: JSONOutput.Reflection[];
-  nested: JSONOutput.Reflection[];
+  external: JSONOutput.DeclarationReflection[];
+  nested: JSONOutput.DeclarationReflection[];
   /**
    * Members the filters hide. They still get an anchor, so that links to them
    * (from the docs, the blog or other API pages) work.
    */
-  hidden: JSONOutput.Reflection[];
-  anchors: string[];
+  hidden: JSONOutput.DeclarationReflection[];
+  // Reflections with their own page have no anchor.
+  anchors: (string | undefined)[];
 }
 
 function filterGroup(
@@ -27,11 +28,11 @@ function filterGroup(
   filters: Filters,
   target: string | undefined,
 ): FilteredGroup {
-  const external = [];
-  const nested = [];
-  const hidden = [];
-  const anchors = [];
-  for (const child of group.children) {
+  const external: JSONOutput.DeclarationReflection[] = [];
+  const nested: JSONOutput.DeclarationReflection[] = [];
+  const hidden: JSONOutput.DeclarationReflection[] = [];
+  const anchors: (string | undefined)[] = [];
+  for (const child of group.children ?? []) {
     const reference = lookup[child];
     if (!reference) continue;
 
@@ -111,7 +112,7 @@ export default function Group({
     ),
   );
   useEffect(() => {
-    if (isTargetRevealed) {
+    if (isTargetRevealed && target) {
       document.getElementById(target)?.scrollIntoView();
     }
   }, [isTargetRevealed, target]);
@@ -157,7 +158,8 @@ export default function Group({
         </>
       )}
       {hidden.map(child => (
-        <HiddenAnchor key={child.id} id={child.anchor} />
+        // Only members without their own page are hidden, and those have an anchor.
+        <HiddenAnchor key={child.id} id={child.anchor!} />
       ))}
     </>
   );

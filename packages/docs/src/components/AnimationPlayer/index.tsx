@@ -9,11 +9,14 @@ if (ExecutionEnvironment.canUseDOM) {
   import('@saranatour1/player');
 }
 
-declare global {
+// React 19 reads intrinsic elements from its own JSX namespace, not the global
+// one.
+declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       // eslint-disable-next-line @typescript-eslint/naming-convention
-      'motion-canvas-player': MotionCanvasPlayerProps & ComponentProps<'div'>;
+      'motion-canvas-player': MotionCanvasPlayerProps &
+        ComponentProps<'div'> & {class?: string};
     }
   }
 }

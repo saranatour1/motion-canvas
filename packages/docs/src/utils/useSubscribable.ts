@@ -14,7 +14,7 @@ export function useSubscribable<TValue, THandler extends EventHandler<TValue>>(
 }
 
 export function useSubscribableValue<TValue>(
-  value: SubscribableValueEvent<TValue>,
+  value?: SubscribableValueEvent<TValue>,
 ) {
   const [state, setState] = useState(value?.current);
   useEffect(() => value && value.subscribe(setState), [value]);

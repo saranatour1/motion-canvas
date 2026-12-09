@@ -1,8 +1,15 @@
-import {javascriptLanguage} from '@codemirror/lang-javascript';
+import {
+  javascriptLanguage,
+  localCompletionSource,
+} from '@codemirror/lang-javascript';
 import {syntaxTree} from '@codemirror/language';
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 
-function isConstructor(obj) {
+// `@codemirror/autocomplete` isn't a dependency of the docs, so the type comes
+// from a function that takes it.
+type CompletionContext = Parameters<typeof localCompletionSource>[0];
+
+function isConstructor(obj: {prototype?: {constructor: {name: string}}}) {
   return !!obj.prototype && !!obj.prototype.constructor.name;
 }
 
@@ -31,14 +38,15 @@ if (ExecutionEnvironment.canUseDOM) {
 
 export function autocomplete() {
   return javascriptLanguage.data.of({
-    autocomplete: context => {
+    autocomplete: (context: CompletionContext) => {
       const nodeBefore = syntaxTree(context.state).resolveInner(
         context.pos,
         -1,
       );
       if (nodeBefore.name === 'String') return;
 
-      const word = context.matchBefore(/\w*/);
+      // Always matches, if only an empty string.
+      const word = context.matchBefore(/\w*/)!;
       if (word.from === word.to && !context.explicit) return null;
       return {
         from: word.from,

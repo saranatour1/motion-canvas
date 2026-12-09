@@ -33,8 +33,8 @@ export default function ClassItem({
         <>
           <h4>Implemented by</h4>
           <ul>
-            {reflection.implementedBy.map(type => (
-              <li key={type.id}>
+            {reflection.implementedBy.map((type, index) => (
+              <li key={index}>
                 <code>
                   <ReferenceType type={type} />
                 </code>
@@ -47,8 +47,8 @@ export default function ClassItem({
         <>
           <h4>Extended by</h4>
           <ul>
-            {reflection.extendedBy.map(type => (
-              <li key={type.id}>
+            {reflection.extendedBy.map((type, index) => (
+              <li key={index}>
                 <code>
                   <ReferenceType type={type} />
                 </code>

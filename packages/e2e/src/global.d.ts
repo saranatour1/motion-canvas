@@ -1,10 +1,15 @@
-declare namespace jest {
-  interface Matchers<R> {
-    toMatchImageSnapshot(...args: unknown[]): R;
-  }
-}
-
+// jest-image-snapshot ships no type declarations. This covers the part the
+// tests use.
 declare module 'jest-image-snapshot' {
-  const toMatchImageSnapshot: any;
-  export {toMatchImageSnapshot};
+  export interface MatchImageSnapshotOptions {
+    customSnapshotIdentifier?: string;
+    failureThreshold?: number;
+    failureThresholdType?: 'pixel' | 'percent';
+  }
+
+  export function toMatchImageSnapshot(
+    this: unknown,
+    received: unknown,
+    options?: MatchImageSnapshotOptions,
+  ): {pass: boolean; message: () => string};
 }

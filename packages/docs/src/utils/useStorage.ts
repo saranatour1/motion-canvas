@@ -26,5 +26,5 @@ export default function useStorage<T>(key: string, initialState: T) {
     [setState, key],
   );
 
-  return [state, updateState];
+  return [state, updateState] as const;
 }

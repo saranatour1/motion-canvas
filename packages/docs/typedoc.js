@@ -3,8 +3,32 @@
 const mdn = require('mdn-links');
 const fs = require('fs');
 
-/** TypeDoc is an ES module, so it's loaded lazily. */
+/**
+ * TypeDoc is an ES module, so it's loaded lazily, at the start of
+ * `parseTypes()`.
+ *
+ * @type {typeof import('typedoc')}
+ */
 let typedoc;
+
+/**
+ * The plugin adds fields of its own to TypeDoc's reflections and to their JSON
+ * output, so it handles both as loosely typed objects. `src/contexts/api.tsx`
+ * describes the JSON that the site reads.
+ *
+ * @typedef {any} LooseObject
+ */
+
+/**
+ * @typedef {object} ParsedProject
+ * @property {number} id
+ * @property {string} name
+ * @property {Record<number, LooseObject>} lookup
+ * @property {LooseObject} sidebar
+ * @property {Record<string, LooseObject>} nameLookup
+ * @property {Record<string, {id: number, projectId: number}>} urlLookup
+ * @property {string[]} mdContents
+ */
 
 module.exports = () => ({
   name: 'docusaurus-typedoc-plugin',
@@ -64,9 +88,14 @@ module.exports = () => ({
       '2d',
       core,
     );
+    if (!core || !ui) {
+      throw new Error('TypeDoc could not convert the API.');
+    }
 
     const sidebar = [];
+    /** @type {Record<number, Record<number, LooseObject>>} */
     const lookups = {};
+    /** @type {Record<string, {id: number, projectId: number}>} */
     let urlLookups = {};
     let previousProject;
     let mdContents = [];
@@ -121,6 +150,12 @@ module.exports = () => ({
 
     return lookups;
   },
+  /**
+   * @param {{
+   *   content: Record<string, Record<string, LooseObject>> | null,
+   *   actions: import('@docusaurus/types').PluginContentLoadedActions,
+   * }} args
+   */
   async contentLoaded({content, actions}) {
     if (content === null) {
       return;
@@ -146,6 +181,12 @@ module.exports = () => ({
   },
 });
 
+/**
+ * @param {Partial<import('typedoc').TypeDocOptions>} options
+ * @param {string} projectName
+ * @param {ParsedProject | null} [externalProject]
+ * @returns {Promise<ParsedProject | null>}
+ */
 async function parseTypes(options, projectName, externalProject) {
   typedoc ??= await import('typedoc');
   const {
@@ -168,7 +209,7 @@ async function parseTypes(options, projectName, externalProject) {
     [new TSConfigReader()],
   );
 
-  app.converter.addUnknownSymbolResolver(ref => {
+  app.converter.addUnknownSymbolResolver((/** @type {LooseObject} */ ref) => {
     const name = ref.symbolReference.path[0].path;
     if (externalProject) {
       let reference = externalProject.nameLookup[name];
@@ -183,8 +224,13 @@ async function parseTypes(options, projectName, externalProject) {
         if (ref.symbolReference.path.length > 0) {
           for (const value of ref.symbolReference.path.slice(1)) {
             reference = reference.children
-              .map(({id}) => externalProject.lookup[id])
-              .find(child => child.name === value.path);
+              .map(
+                (/** @type {{id: number}} */ {id}) =>
+                  externalProject.lookup[id],
+              )
+              .find(
+                (/** @type {LooseObject} */ child) => child.name === value.path,
+              );
           }
         }
 
@@ -195,6 +241,7 @@ async function parseTypes(options, projectName, externalProject) {
     return mdn.getLink(name) ?? undefined;
   });
 
+  /** @type {LooseObject} */
   const project = await app.convert();
   if (!project) return null;
 
@@ -208,6 +255,7 @@ async function parseTypes(options, projectName, externalProject) {
     ReflectionKind.Enum,
   ];
 
+  /** @param {LooseObject} reflection */
   const traverse = reflection => {
     reflection.hasOwnPage = hasOwnPage.includes(reflection.kind);
     reflection.docId = reflection.parent
@@ -281,8 +329,11 @@ async function parseTypes(options, projectName, externalProject) {
   };
   project.traverse(traverse);
 
+  /** @type {ParsedProject['lookup']} */
   const lookup = {};
+  /** @type {ParsedProject['nameLookup']} */
   const nameLookup = {};
+  /** @type {ParsedProject['urlLookup']} */
   const urlLookup = {};
 
   app.serializer.addSerializer({
@@ -290,7 +341,7 @@ async function parseTypes(options, projectName, externalProject) {
     supports() {
       return true;
     },
-    toObject(item, obj) {
+    toObject(/** @type {LooseObject} */ item, /** @type {LooseObject} */ obj) {
       obj.project = project.id;
       return obj;
     },
@@ -304,7 +355,7 @@ async function parseTypes(options, projectName, externalProject) {
         item.kind === ReflectionKind.Module
       );
     },
-    toObject(item, obj) {
+    toObject(/** @type {LooseObject} */ item, /** @type {LooseObject} */ obj) {
       obj.importPath =
         item.name === 'index'
           ? `${project.name}/lib`
@@ -318,7 +369,7 @@ async function parseTypes(options, projectName, externalProject) {
     supports(item) {
       return item instanceof Reflection;
     },
-    toObject(item, obj) {
+    toObject(/** @type {LooseObject} */ item, /** @type {LooseObject} */ obj) {
       obj.experimental = isExperimental(item);
 
       if (!obj.experimental && item instanceof DeclarationReflection) {
@@ -343,7 +394,7 @@ async function parseTypes(options, projectName, externalProject) {
     supports(item) {
       return item instanceof Reflection;
     },
-    toObject(item, obj) {
+    toObject(/** @type {LooseObject} */ item, /** @type {LooseObject} */ obj) {
       urlLookup[item.href] = {
         id: item.id,
         projectId: project.id,
@@ -357,18 +408,22 @@ async function parseTypes(options, projectName, externalProject) {
       obj.docId = item.docId;
       obj.next = item.sidebar?.next;
       obj.previous = item.sidebar?.previous;
-      return {id: item.id, project: project.id};
+      // Other reflections refer to this one by its ID, unlike in TypeDoc's
+      // own JSON output.
+      return /** @type {LooseObject} */ ({id: item.id, project: project.id});
     },
   });
 
+  /** @type {unknown[]} */
   const promises = [];
+  /** @type {string[]} */
   const mdContents = [];
   app.serializer.addSerializer({
     priority: -Infinity,
     supports(item) {
       return item instanceof Comment || item instanceof CommentTag;
     },
-    toObject(item, obj) {
+    toObject(/** @type {LooseObject} */ item, /** @type {LooseObject} */ obj) {
       if (item instanceof CommentTag) {
         obj.contentId = getContentName(project.id, promises.length);
         mdContents.push(obj.contentId);
@@ -396,7 +451,12 @@ async function parseTypes(options, projectName, externalProject) {
       return obj;
     },
   });
-  app.serializer.projectToObject(project, process.cwd().replaceAll('\\', '/'));
+  app.serializer.projectToObject(
+    project,
+    /** @type {import('typedoc').NormalizedPath} */ (
+      process.cwd().replaceAll('\\', '/')
+    ),
+  );
 
   await Promise.all(promises);
 
@@ -411,10 +471,15 @@ async function parseTypes(options, projectName, externalProject) {
   };
 }
 
+/**
+ * @param {number} project
+ * @param {number} index
+ */
 function getContentName(project, index) {
   return `content_${project}_${index}`;
 }
 
+/** @param {LooseObject[]} parts */
 function partsToMarkdown(parts) {
   return parts
     .map(part => {
@@ -433,6 +498,7 @@ function partsToMarkdown(parts) {
     .join('');
 }
 
+/** @param {LooseObject[]} parts */
 function partsToText(parts) {
   return parts
     .map(part => {
@@ -444,6 +510,7 @@ function partsToText(parts) {
     .join('');
 }
 
+/** @param {LooseObject} reflection */
 function isExperimental(reflection) {
   const tags = reflection?.comment?.modifierTags;
   if (!tags) return false;
