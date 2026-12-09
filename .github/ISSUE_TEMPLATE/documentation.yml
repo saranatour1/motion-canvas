@@ -1,0 +1,20 @@
+name: Documentation
+description: Something in the docs is wrong, missing or hard to follow.
+title: 'docs: '
+labels: [documentation]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Name the issue like a commit: `docs: what to fix`.
+  - type: input
+    id: page
+    attributes:
+      label: Which page
+      description: A link to the page, or its title.
+  - type: textarea
+    id: what
+    attributes:
+      label: What's wrong and how to improve it
+    validations:
+      required: true

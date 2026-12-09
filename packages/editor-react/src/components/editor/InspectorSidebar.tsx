@@ -31,6 +31,7 @@ import {
 } from '../ui/sidebar';
 import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
+import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
   FieldRow,
@@ -467,6 +468,7 @@ function SettingsPanel({
           <Select
             onChange={theme => onChange({theme})}
             options={[
+              {value: 'system', label: 'System'},
               {value: 'dark', label: 'Dark'},
               {value: 'light', label: 'Light'},
             ]}
@@ -477,6 +479,7 @@ function SettingsPanel({
           <Select
             onChange={viewportBackground => onChange({viewportBackground})}
             options={[
+              {value: 'system', label: 'System'},
               {value: 'dark', label: 'Dark'},
               {value: 'light', label: 'Light'},
               {value: 'checker', label: 'Checkerboard'},
@@ -510,6 +513,9 @@ function SettingsPanel({
           Ctrl+B opens and closes the left sidebar, and Alt+Ctrl+B the right
           one. Drag the edges to resize them.
         </p>
+      </Section>
+      <Section title="Fonts">
+        <FontsSettings />
       </Section>
       <Section title="Items">
         <FieldRow label="New items go">
