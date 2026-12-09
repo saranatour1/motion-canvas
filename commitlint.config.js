@@ -14,6 +14,7 @@ module.exports = {
         'examples',
         'ffmpeg',
         'hosted-editor',
+        'editor-react',
         'legacy',
         'player',
         'ui',

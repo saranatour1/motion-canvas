@@ -5,6 +5,7 @@ import {
   createRootRoute,
 } from '@tanstack/react-router';
 import type {ReactNode} from 'react';
+import styles from '@motion-canvas/editor-react/styles.css?url';
 
 export const Route = createRootRoute({
   head: () => ({
@@ -13,6 +14,7 @@ export const Route = createRootRoute({
       {name: 'viewport', content: 'width=device-width, initial-scale=1'},
       {title: 'Motion Canvas'},
     ],
+    links: [{rel: 'stylesheet', href: styles}],
   }),
   component: RootComponent,
 });
@@ -27,19 +29,11 @@ function RootComponent() {
 
 function RootDocument({children}: {children: ReactNode}) {
   return (
-    <html lang="en">
+    <html className="dark" lang="en">
       <head>
         <HeadContent />
       </head>
-      <body
-        style={{
-          margin: 0,
-          background: '#141414',
-          color: '#f5f5f5',
-          fontFamily:
-            'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
-        }}
-      >
+      <body>
         {children}
         <Scripts />
       </body>
