@@ -140,7 +140,11 @@ export default defineConfig({
       'packages/template',
       'packages/create/template-*',
     ],
-    options: {typeAware: false, typeCheck: false},
+    options: {
+      typeAware: false,
+      typeCheck: false,
+      reportUnusedDisableDirectives: 'warn',
+    },
   },
   staged: {
     '*': 'vp check --fix',
