@@ -10,6 +10,8 @@ export type ItemField = {
   label: string;
   /** The inspector section the field is listed under. */
   group?: string;
+  /** Whether the field is listed, given the item's values. Always by default. */
+  shown?: (values: ItemValues) => boolean;
 } & (
   | {type: 'number'; min?: number; max?: number; step?: number}
   | {type: 'text'; multiline?: boolean; placeholder?: string}

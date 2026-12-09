@@ -1,4 +1,4 @@
-import type {ItemBounds, ItemContext, ItemValues} from './types';
+import type {ItemBounds, ItemContext, ItemType, ItemValues} from './types';
 
 type Point = [number, number];
 
@@ -188,23 +188,80 @@ interface End {
   x: number;
   y: number;
   bounds: ItemBounds | null;
+  /** Whether the end is attached to an item, rather than free. */
+  attached: boolean;
 }
 
-function endOf(id: unknown, context: ItemContext | undefined): End | null {
-  if (typeof id !== 'string' || !id || !context) return null;
-  const other = context.item(id);
-  if (!other) return null;
-  const scale = Math.abs(Number(other.values.scale ?? 1));
-  const bounds = other.type.bounds?.(other.values) ?? null;
-  return {
-    x: Number(other.values.x ?? 0),
-    y: Number(other.values.y ?? 0),
-    bounds: bounds && {
+/** The size of an item on the canvas: its bounds, scaled. */
+function scaledBounds(type: ItemType, values: ItemValues): ItemBounds | null {
+  const bounds = type.bounds?.(values) ?? null;
+  const scale = Math.abs(Number(values.scale ?? 1));
+  return (
+    bounds && {
       ...bounds,
       width: bounds.width * scale,
       height: bounds.height * scale,
-    },
+    }
+  );
+}
+
+/** The item an end is attached to, if it is attached to one that shows. */
+function attachedItem(id: unknown, context: ItemContext | undefined) {
+  if (typeof id !== 'string' || !id || !context) return null;
+  return context.item(id);
+}
+
+/** Whether an end of a connector is attached to an item that shows. */
+export function isAttached(id: unknown, context: ItemContext | undefined) {
+  return attachedItem(id, context) !== null;
+}
+
+/**
+ * One end of a connector: the item it is attached to, or, while it isn't
+ * attached, the free point it is drawn to.
+ */
+function endOf(
+  id: unknown,
+  freeX: unknown,
+  freeY: unknown,
+  context: ItemContext | undefined,
+): End {
+  const other = attachedItem(id, context);
+  if (!other) {
+    return {
+      x: Number(freeX ?? 0),
+      y: Number(freeY ?? 0),
+      bounds: null,
+      attached: false,
+    };
+  }
+  return {
+    x: Number(other.values.x ?? 0),
+    y: Number(other.values.y ?? 0),
+    bounds: scaledBounds(other.type, other.values),
+    attached: true,
   };
+}
+
+/**
+ * Whether a point in scene coordinates is on an item, judged by its bounds.
+ * Rotation is left out, and items without bounds are never hit.
+ */
+export function containsPoint(
+  type: ItemType,
+  values: ItemValues,
+  x: number,
+  y: number,
+) {
+  const bounds = scaledBounds(type, values);
+  if (!bounds) return false;
+  const dx = x - Number(values.x ?? 0);
+  const dy = y - Number(values.y ?? 0);
+  const halfWidth = Math.max(bounds.width / 2, 1);
+  const halfHeight = Math.max(bounds.height / 2, 1);
+  return bounds.round
+    ? (dx / halfWidth) ** 2 + (dy / halfHeight) ** 2 <= 1
+    : Math.abs(dx) <= halfWidth && Math.abs(dy) <= halfHeight;
 }
 
 function cubic(p0: Point, p1: Point, p2: Point, p3: Point): Point[] {
@@ -289,16 +346,15 @@ export interface ConnectorPath {
 }
 
 /**
- * The path of a connector between two items, or `null` while it isn't
- * connected at both ends.
+ * The path of a connector. Each end runs to the edge of the item it is
+ * attached to, or to its free point while it isn't attached to one.
  */
 export function connectorPath(
   values: ItemValues,
   context: ItemContext | undefined,
-): ConnectorPath | null {
-  const from = endOf(values.from, context);
-  const to = endOf(values.to, context);
-  if (!from || !to) return null;
+): ConnectorPath {
+  const from = endOf(values.from, values.startX, values.startY, context);
+  const to = endOf(values.to, values.endX, values.endY, context);
   // Kept while hidden, so the connector shows again once the items part.
   const hidden: ConnectorPath = {
     points: [
@@ -308,8 +364,9 @@ export function connectorPath(
     visible: false,
   };
 
-  const startGap = Number(values.startGap ?? 0);
-  const endGap = Number(values.endGap ?? 0);
+  // A free end stops where it was drawn, so only attached ends keep a gap.
+  const startGap = from.attached ? Number(values.startGap ?? 0) : 0;
+  const endGap = to.attached ? Number(values.endGap ?? 0) : 0;
   const amount = Number(values.bend ?? 0);
   const turn = Number(values.turn ?? 0.5);
   const dx = to.x - from.x;

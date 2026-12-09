@@ -292,6 +292,7 @@ function Inspector({
         : 'static';
   const groups = new Map<string, typeof itemType.fields>();
   for (const field of itemType.fields) {
+    if (field.shown && !field.shown(values)) continue;
     const group = field.group ?? 'Properties';
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }

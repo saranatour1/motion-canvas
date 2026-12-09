@@ -17,6 +17,12 @@ import {useScenes} from '../../hooks/useScenes';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import {defaultItemTypes} from '../../items/defaults';
 import {valuesAt} from '../../items/keyframes';
+import {
+  entriesContext,
+  moveGroup,
+  type SceneEntry,
+  sceneEntries,
+} from '../../items/graph';
 import {canHoldItems} from '../../items/sceneItems';
 import type {
   EditorItem,
@@ -96,7 +102,8 @@ export function Editor({
   useProjectFonts(project.name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The last selected item is the main one, shown in the inspector.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [tab, setTab] = useState<InspectorTab>('inspect');
 
   const changeSettings = useCallback(
@@ -123,10 +130,11 @@ export function Editor({
 
   // Items belong to a scene, so only an item of the current scene can stay
   // selected.
-  const selected =
-    store.items.find(
-      item => item.id === selectedId && item.scene === current?.name,
-    ) ?? null;
+  const selectedHere = selectedIds.filter(id =>
+    store.items.some(item => item.id === id && item.scene === current?.name),
+  );
+  const selectedId = selectedHere.at(-1) ?? null;
+  const selected = store.items.find(item => item.id === selectedId) ?? null;
   const selectedType = selected
     ? (itemTypes.find(type => type.type === selected.type) ?? null)
     : null;
@@ -136,15 +144,22 @@ export function Editor({
   const ownKeyframe = selected?.keyframes?.find(({id}) => id === keyframeId);
   const selectedKeyframe = ownKeyframe?.id ?? null;
 
-  const select = useCallback((id: string | null) => {
-    setSelectedId(id);
+  const selectMany = useCallback((ids: string[]) => {
+    setSelectedIds(ids);
     setKeyframeId(null);
     // Stay on Motion when it is open, so its tools follow the selection.
-    if (id) setTab(open => (open === 'settings' ? 'inspect' : open));
+    if (ids.length > 0) {
+      setTab(open => (open === 'settings' ? 'inspect' : open));
+    }
   }, []);
 
+  const select = useCallback(
+    (id: string | null) => selectMany(id ? [id] : []),
+    [selectMany],
+  );
+
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
-    setSelectedId(id);
+    setSelectedIds([id]);
     setKeyframeId(keyframe);
     if (keyframe) setTab('motion');
     else setTab(open => (open === 'settings' ? 'inspect' : open));
@@ -200,6 +215,20 @@ export function Editor({
     select(store.add(type, current.name, settings.newItemLayer, values));
   };
 
+  /** The shown items of the current scene, with their current values. */
+  const entries = useCallback(
+    () => sceneEntries(store.items, itemTypes, current?.name, currentValues),
+    [store.items, itemTypes, current, currentValues],
+  );
+
+  /** Adds an arrow drawn on the canvas. */
+  const drawArrow = (values: ItemValues) => {
+    if (!current || !connectorType) return;
+    select(
+      store.add(connectorType, current.name, settings.newItemLayer, values),
+    );
+  };
+
   /** Adds a connector from the selected item to another one. */
   const connect = (from: string, to: string) => {
     if (!current || !connectorType) return;
@@ -209,12 +238,12 @@ export function Editor({
   };
 
   useItemShortcuts({
-    selectedId: selected?.id ?? null,
+    selectedIds: selectedHere,
+    entries,
     selectedKeyframe,
     store,
     select,
     selectKeyframe,
-    currentValues,
     sceneFrame,
   });
   useHistoryShortcuts(store);
@@ -271,19 +300,19 @@ export function Editor({
   const viewport = handle && (
     <Viewport
       currentValues={currentValues}
+      itemTypes={itemTypes}
       items={store.items}
-      onMove={(id, position) => {
-        // A connector follows the items it joins instead.
-        const item = store.items.find(other => other.id === id);
-        if (item && !joinsItems(item.type)) {
-          store.setValues(id, position, sceneFrame());
-        }
-      }}
+      onChange={changes => store.setMany(changes, sceneFrame())}
+      onDrawArrow={
+        connectorType && canAddItems === true ? drawArrow : undefined
+      }
       onResize={(id, values) => store.setValues(id, values, sceneFrame())}
       onSelect={select}
+      onSelectMany={selectMany}
       player={handle.player}
       sceneItems={sceneItems}
-      selectedId={selected?.id ?? null}
+      sceneName={current?.name}
+      selectedIds={selectedHere}
       settings={settings}
       stage={handle.stage}
       typeOf={item => itemTypes.find(type => type.type === item.type)}
@@ -561,30 +590,32 @@ function useHistoryShortcuts(store: ItemsStore) {
 }
 
 /**
- * Delete or Backspace removes the selected keyframe, or the selected item when
- * no keyframe is selected. The arrow keys nudge the item (ten pixels with
- * Shift), keying the position when it moves. Escape clears the keyframe
+ * Delete or Backspace removes the selected keyframe, or the selected items when
+ * no keyframe is selected. The arrow keys nudge the selected items (ten pixels
+ * with Shift), keying the position when it moves, and arrows move their free
+ * ends. Escape clears the keyframe
  * selection, then the item selection. None of these act while a field has
  * focus.
  */
 function useItemShortcuts({
-  selectedId,
+  selectedIds,
+  entries,
   selectedKeyframe,
   store,
   select,
   selectKeyframe,
-  currentValues,
   sceneFrame,
 }: {
-  selectedId: string | null;
+  selectedIds: string[];
+  entries: () => SceneEntry[];
   selectedKeyframe: string | null;
   store: ItemsStore;
   select: (id: string | null) => void;
   selectKeyframe: (id: string, keyframe: string | null) => void;
-  currentValues: (item: EditorItem) => ItemValues;
   sceneFrame: () => number;
 }) {
   useEffect(() => {
+    const selectedId = selectedIds.at(-1);
     if (!selectedId) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -613,7 +644,7 @@ function useItemShortcuts({
           store.removeKeyframe(selectedId, selectedKeyframe);
           selectKeyframe(selectedId, null);
         } else {
-          store.remove(selectedId);
+          store.removeMany(selectedIds);
           select(null);
         }
       } else if (event.key === 'Escape') {
@@ -621,18 +652,10 @@ function useItemShortcuts({
         else select(null);
       } else if (event.key in nudges) {
         event.preventDefault();
-        const item = store.items.find(other => other.id === selectedId);
-        if (!item) return;
-        const values = currentValues(item);
-        // A connector follows the items it joins instead.
-        if (values.x === undefined) return;
         const [dx, dy] = nudges[event.key];
-        store.setValues(
-          selectedId,
-          {
-            x: Number(values.x ?? 0) + dx,
-            y: Number(values.y ?? 0) + dy,
-          },
+        const here = entries();
+        store.setMany(
+          moveGroup(here, selectedIds, dx, dy, entriesContext(here)),
           sceneFrame(),
         );
       }
@@ -640,12 +663,12 @@ function useItemShortcuts({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    selectedId,
+    selectedIds,
+    entries,
     selectedKeyframe,
     store,
     select,
     selectKeyframe,
-    currentValues,
     sceneFrame,
   ]);
 }
