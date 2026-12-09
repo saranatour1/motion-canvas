@@ -10,6 +10,7 @@ export type {
   ItemValue,
   ItemValues,
   Keyframe,
+  LazyNodeConstructor,
   NodeConstructor,
   NodeLibrary,
   SceneNode,
