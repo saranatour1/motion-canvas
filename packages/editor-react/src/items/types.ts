@@ -14,6 +14,7 @@ export type ItemField = {
   | {type: 'number'; min?: number; max?: number; step?: number}
   | {type: 'text'; multiline?: boolean; placeholder?: string}
   | {type: 'color'}
+  | {type: 'font'}
   | {type: 'boolean'}
   | {type: 'select'; options: {value: string; label: string}[]}
 );
