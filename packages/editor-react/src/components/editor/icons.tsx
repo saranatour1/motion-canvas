@@ -344,3 +344,9 @@ export const CaptionsIcon = (props: IconProps) => (
     <path d="M7 15h4M13 15h4M7 11h2M11 11h6" />
   </LineIcon>
 );
+
+export const AspectRatioIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H5V6h14zM7 12h2V9h3V7H7zm10 0h-2v3h-3v2h5z" />
+  </Icon>
+);

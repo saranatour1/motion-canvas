@@ -91,6 +91,30 @@ export function MenuCheckboxItem({
   );
 }
 
+export const MenuRadioGroup = MenuPrimitive.RadioGroup;
+
+/** A menu item that picks one of a group, with a dot when picked. */
+export function MenuRadioItem({
+  className,
+  children,
+  ...props
+}: MenuPrimitive.RadioItem.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.RadioItem
+      className={cn(itemClassName, 'relative ps-7', className)}
+      data-slot="menu-radio-item"
+      {...props}
+    >
+      <MenuPrimitive.RadioItemIndicator className="absolute start-2 flex">
+        <svg aria-hidden="true" fill="currentColor" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" />
+        </svg>
+      </MenuPrimitive.RadioItemIndicator>
+      {children}
+    </MenuPrimitive.RadioItem>
+  );
+}
+
 export function MenuSeparator({
   className,
   ...props
