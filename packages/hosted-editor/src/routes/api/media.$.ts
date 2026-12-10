@@ -1,33 +1,68 @@
 import {createFileRoute} from '@tanstack/react-router';
 
 // Uploaded images, videos, audio and fonts, at `/api/media/<key>`. They are
-// in R2, and Convex hands out signed links to them (`convex/http.ts`), so
-// this forwards there. Projects keep these paths, so they work on any origin
-// the editor is served from.
+// in R2, and Convex hands out signed links to them (`convex/http.ts`). Projects
+// keep these paths, so they work on any origin the editor is served from.
+//
+// The file is passed through from here instead of redirecting to it. After a
+// redirect to another origin the browser sends `Origin: null`, which R2's CORS
+// rule doesn't allow, so the canvas couldn't load images (it asks for them
+// with CORS, to be able to export them). Served from the editor's own origin,
+// they need no CORS at all.
 
 const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
 const MEDIA_URL = CONVEX_URL
   ? `${CONVEX_URL.replace(/\.convex\.cloud\/?$/, '.convex.site')}/media/`
   : null;
 
+/** The headers of a request that are passed on, so videos can seek. */
+const REQUEST_HEADERS = ['range', 'if-none-match', 'if-modified-since'];
+
+/** The headers of R2's answer that are passed back. */
+const RESPONSE_HEADERS = [
+  'accept-ranges',
+  'content-length',
+  'content-range',
+  'content-type',
+  'etag',
+  'last-modified',
+];
+
+async function forward(request: Request, key: string) {
+  if (!MEDIA_URL) {
+    return new Response('Media needs Convex, and VITE_CONVEX_URL is not set.', {
+      status: 503,
+    });
+  }
+  const headers = new Headers();
+  for (const name of REQUEST_HEADERS) {
+    const value = request.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+  const upstream = await fetch(`${MEDIA_URL}${key}`, {
+    method: request.method,
+    headers,
+    redirect: 'follow',
+  });
+  const answer = new Headers();
+  for (const name of RESPONSE_HEADERS) {
+    const value = upstream.headers.get(name);
+    if (value) answer.set(name, value);
+  }
+  // A key ends with the hash of the file, so the file there never changes.
+  if (upstream.ok) {
+    answer.set('cache-control', 'public, max-age=31536000, immutable');
+  }
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: answer,
+  });
+}
+
 export const Route = createFileRoute('/api/media/$')({
   server: {
     handlers: {
-      GET: ({params}) =>
-        MEDIA_URL
-          ? new Response(null, {
-              status: 302,
-              headers: {
-                location: `${MEDIA_URL}${params._splat ?? ''}`,
-                'cache-control': 'public, max-age=3600',
-              },
-            })
-          : new Response(
-              'Media needs Convex, and VITE_CONVEX_URL is not set.',
-              {
-                status: 503,
-              },
-            ),
+      GET: ({request, params}) => forward(request, params._splat ?? ''),
     },
   },
 });
