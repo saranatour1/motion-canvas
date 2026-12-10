@@ -153,7 +153,7 @@ describe('jobs', () => {
         project: 'demo',
         item: 'nope',
       }),
-    ).rejects.toThrow('There is no item with the id nope.');
+    ).rejects.toThrow('There is no item with the id or name "nope".');
     await expect(
       bob.as.mutation(api.api.captions.transcribe, {
         project: 'demo',
