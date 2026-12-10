@@ -1,7 +1,11 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId} from 'react';
-import {useSceneFrame} from '../../hooks/useSceneFrame';
+import {
+  sceneFrameOf,
+  useSceneFrame,
+  useSceneFrameView,
+} from '../../hooks/useSceneFrame';
 import {ease, easingOptions} from '../../items/easings';
 import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
 import {useCodeError} from '../../items/itemCode';
@@ -281,7 +285,14 @@ function Inspector({
   // A connector joins other items, so it can't be connected itself.
   const joins = itemType.fields.some(field => field.type === 'item');
   const others = targets.filter(target => target.value !== item.id);
-  const frame = useSceneFrame(player, scene);
+  // An item without keyframes looks the same on every frame, so the panel
+  // only follows the playhead for an item that moves. Changes made here read
+  // the frame when they happen.
+  const moves = hasKeyframes(item);
+  const frame = useSceneFrameView(player, scene, current =>
+    moves ? current : 0,
+  );
+  const frameNow = () => sceneFrameOf(player, scene);
   const values = valuesAt(item, itemType, frame);
   const here = keyframeAt(item, frame);
   const keyState = (key: string): KeyState =>
@@ -360,13 +371,13 @@ function Inspector({
                         store.toggleKey(
                           item.id,
                           field.key,
-                          frame,
+                          frameNow(),
                           values[field.key],
                         ),
                     }
               }
               onChange={value =>
-                store.setValues(item.id, {[field.key]: value}, frame)
+                store.setValues(item.id, {[field.key]: value}, frameNow())
               }
               value={values[field.key]}
             />
@@ -374,7 +385,6 @@ function Inspector({
         </Section>
       ))}
       <TimingSection
-        frame={frame}
         item={item}
         itemType={itemType}
         onSelect={onSelect}
@@ -435,7 +445,6 @@ function TimingSection({
   store,
   player,
   scene,
-  frame,
   onSelect,
 }: {
   item: EditorItem;
@@ -443,8 +452,6 @@ function TimingSection({
   store: ItemsStore;
   player: Player;
   scene: Scene | null;
-  /** The frame the scene is on. */
-  frame: number;
   onSelect: (id: string | null) => void;
 }) {
   const startId = useId();
@@ -468,7 +475,13 @@ function TimingSection({
         ),
       `clip:${item.id}`,
     );
-  const inside = frame > clip.start && frame < clip.end;
+  // Only whether the playhead is inside the clip is shown, so the section
+  // re-renders when that changes, not on every frame.
+  const inside = useSceneFrameView(
+    player,
+    scene,
+    frame => frame > clip.start && frame < clip.end,
+  );
 
   return (
     <Section title="Timing">
@@ -496,7 +509,7 @@ function TimingSection({
             const copy = store.split(
               item.id,
               itemType,
-              frame,
+              sceneFrameOf(player, scene),
               sceneLength,
               toSeconds,
             );
