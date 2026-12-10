@@ -1,4 +1,3 @@
-import type {ObjectType, PropertyValidators} from 'convex/values';
 import type {EditorItem} from '../items/types';
 
 /** What an action may need beyond the items and its arguments. */
@@ -21,30 +20,30 @@ export interface ActionContext {
  *
  * @remarks
  * `apply` only reads and returns items, with no DOM, React or network, so the
- * same action runs in the browser and on the server. Its arguments are Convex
- * validators, which check them on the server and describe them to agents.
+ * same action runs in the browser and on the server. `Args` is a plain type:
+ * a backend that takes actions from outside, such as a database function or
+ * an MCP tool, checks them with its own validators, kept in step with it.
  */
-export interface EditorAction<Args extends PropertyValidators = any> {
+export interface EditorAction<Args extends object = any> {
   /** A stable id, written `area.verb`, such as `video.trim`. */
   name: string;
   /** A short label for people, such as in the command palette. */
   title: string;
   /** What it does and what its arguments mean, for agents. */
   description: string;
-  args: Args;
   /**
    * The items after the change. Returning the same array means nothing
    * changed. Throw an `Error` with a message a person or agent can act on.
    */
   apply(
     items: readonly EditorItem[],
-    args: ObjectType<Args>,
+    args: Args,
     context: ActionContext,
   ): EditorItem[];
 }
 
-/** Types an action's arguments from its validators. */
-export function defineAction<Args extends PropertyValidators>(
+/** Defines an action, checking it against `EditorAction`. */
+export function defineAction<Args extends object>(
   action: EditorAction<Args>,
 ): EditorAction<Args> {
   return action;

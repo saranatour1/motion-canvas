@@ -1,34 +1,28 @@
-import {
-  type EditorAction,
-  addItem,
-  removeItem,
-  setCaptions,
-  setClip,
-  trimVideo,
-  updateItem,
-} from '@motion-canvas/editor-react/actions';
-import {ConvexError, v} from 'convex/values';
+import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {internalMutation, mutation} from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {actions, runAction} from '../lib/actions';
+import {type ServedAction, actions, runAction, served} from '../lib/actions';
 
 // One mutation per editor action, so Convex checks each one's arguments and
 // lists them with their types. `project` names the project to change.
 
-function actionMutation<Action extends EditorAction>(action: Action) {
+function actionMutation<Args extends PropertyValidators>({
+  action,
+  args: validators,
+}: ServedAction<Args>) {
   return mutation({
-    args: {project: v.string(), ...action.args},
+    args: {project: v.string(), ...validators},
     handler: async (ctx, {project, ...args}) =>
       runAction(ctx, await requireUser(ctx), project, action, args),
   });
 }
 
-const add = actionMutation(addItem);
-const update = actionMutation(updateItem);
-const remove = actionMutation(removeItem);
-const clip = actionMutation(setClip);
-const trim = actionMutation(trimVideo);
-const captions = actionMutation(setCaptions);
+const add = actionMutation(served.addItem);
+const update = actionMutation(served.updateItem);
+const remove = actionMutation(served.removeItem);
+const clip = actionMutation(served.setClip);
+const trim = actionMutation(served.trimVideo);
+const captions = actionMutation(served.setCaptions);
 
 /**
  * `item.add`, `item.update`, `item.remove`, `clip.set`, `video.trim` and

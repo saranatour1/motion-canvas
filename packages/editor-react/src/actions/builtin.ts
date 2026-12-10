@@ -1,9 +1,9 @@
-import {v} from 'convex/values';
-import {serializeCues} from '../items/captions';
+import {type Cue, serializeCues} from '../items/captions';
 import type {EditorItem, ItemValues} from '../items/types';
 import {defineAction} from './types';
 
-const vValue = v.union(v.string(), v.number(), v.boolean());
+/** A value an action can set, such as a size, a color or a flag. */
+export type ActionValue = string | number | boolean;
 
 function find(items: readonly EditorItem[], id: string) {
   const index = items.findIndex(item => item.id === id);
@@ -21,19 +21,20 @@ function replaced(
   return next;
 }
 
-export const addItem = defineAction({
+export interface AddItemArgs {
+  type: string;
+  scene: string;
+  values?: Record<string, ActionValue>;
+  name?: string;
+  layer?: 'front' | 'back';
+  id?: string;
+}
+
+export const addItem = defineAction<AddItemArgs>({
   name: 'item.add',
   title: 'Add an item',
   description:
     "Adds an item of a type, such as rect, circle, text, image or video, to a scene. Values left out take the type's defaults. Returns with the item last in its scene, so it shows in front.",
-  args: {
-    type: v.string(),
-    scene: v.string(),
-    values: v.optional(v.record(v.string(), vValue)),
-    name: v.optional(v.string()),
-    layer: v.optional(v.union(v.literal('front'), v.literal('back'))),
-    id: v.optional(v.string()),
-  },
   apply(items, args, context) {
     const label = context.label?.(args.type) ?? args.type;
     const count = items.filter(item => item.type === args.type).length;
@@ -50,17 +51,18 @@ export const addItem = defineAction({
   },
 });
 
-export const updateItem = defineAction({
+export interface UpdateItemArgs {
+  id: string;
+  name?: string;
+  hidden?: boolean;
+  values?: Record<string, ActionValue>;
+}
+
+export const updateItem = defineAction<UpdateItemArgs>({
   name: 'item.update',
   title: 'Change an item',
   description:
     "Changes an item's name, whether it is hidden, or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
-  args: {
-    id: v.string(),
-    name: v.optional(v.string()),
-    hidden: v.optional(v.boolean()),
-    values: v.optional(v.record(v.string(), vValue)),
-  },
   apply(items, {id, name, hidden, values}) {
     const index = find(items, id);
     const item = items[index];
@@ -73,27 +75,33 @@ export const updateItem = defineAction({
   },
 });
 
-export const removeItem = defineAction({
+export interface RemoveItemArgs {
+  id: string;
+}
+
+export const removeItem = defineAction<RemoveItemArgs>({
   name: 'item.remove',
   title: 'Delete an item',
   description: 'Deletes an item, with its keyframes.',
-  args: {id: v.string()},
   apply(items, {id}) {
     find(items, id);
     return items.filter(item => item.id !== id);
   },
 });
 
-export const setClip = defineAction({
+export interface SetClipArgs {
+  id: string;
+  /** The first frame, from the start of the scene. */
+  start?: number;
+  /** The frame after the last one. */
+  end?: number;
+}
+
+export const setClip = defineAction<SetClipArgs>({
   name: 'clip.set',
   title: 'Set when an item shows',
   description:
     "Sets the frames an item shows between in its scene: from `start` up to, not including, `end`. Frames count from the scene's first frame. Leave both out to show the item for the whole scene.",
-  args: {
-    id: v.string(),
-    start: v.optional(v.number()),
-    end: v.optional(v.number()),
-  },
   apply(items, {id, start, end}) {
     const index = find(items, id);
     const {clip: _, ...item} = items[index];
@@ -107,17 +115,21 @@ export const setClip = defineAction({
   },
 });
 
-export const trimVideo = defineAction({
+export interface TrimVideoArgs {
+  id: string;
+  /** Seconds into the video file. */
+  from: number;
+  /** Seconds into the video file. */
+  to: number;
+  /** The project frame rate, when it isn't the context's. */
+  fps?: number;
+}
+
+export const trimVideo = defineAction<TrimVideoArgs>({
   name: 'video.trim',
   title: 'Trim a video',
   description:
     "Plays only part of a video item: from `from` to `to`, in seconds of the video file. The item keeps the frame it starts on in its scene, and shows for as long as that part lasts. The file itself is not changed. Pass `fps`, the project's frame rate, when it isn't 60.",
-  args: {
-    id: v.string(),
-    from: v.number(),
-    to: v.number(),
-    fps: v.optional(v.number()),
-  },
   apply(items, {id, from, to, fps: givenFps}, context) {
     const fps = givenFps ?? context.fps;
     const index = find(items, id);
@@ -137,20 +149,19 @@ export const trimVideo = defineAction({
   },
 });
 
-const vTimed = {start: v.number(), end: v.number(), text: v.string()};
+export interface SetCaptionsArgs {
+  /** A captions item. */
+  id?: string;
+  /** The scene whose first captions item changes, when `id` is left out. */
+  scene?: string;
+  cues: Cue[];
+}
 
-export const setCaptions = defineAction({
+export const setCaptions = defineAction<SetCaptionsArgs>({
   name: 'captions.set',
   title: 'Set captions',
   description:
     "Replaces the lines of a captions item. Each cue shows `text` from `start` to `end`, in seconds from the start of the item's scene; `words` optionally times each word for highlighting. Give `id` to change a captions item, or `scene` to change that scene's first captions item, which is added when the scene has none. Pass an empty list to clear the captions.",
-  args: {
-    id: v.optional(v.string()),
-    scene: v.optional(v.string()),
-    cues: v.array(
-      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
-    ),
-  },
   apply(items, {id, scene, cues}, context) {
     const value = serializeCues(cues);
     if (id !== undefined) {

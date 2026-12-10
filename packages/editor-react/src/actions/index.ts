@@ -2,12 +2,19 @@
 // `project/operations.ts`: exported at `@motion-canvas/editor-react/actions`
 // for the server.
 export {
+  type ActionValue,
+  type AddItemArgs,
   addItem,
   builtinActions,
+  type RemoveItemArgs,
   removeItem,
+  type SetCaptionsArgs,
   setCaptions,
+  type SetClipArgs,
   setClip,
+  type TrimVideoArgs,
   trimVideo,
+  type UpdateItemArgs,
   updateItem,
 } from './builtin';
 export {type ActionContext, type EditorAction, defineAction} from './types';
