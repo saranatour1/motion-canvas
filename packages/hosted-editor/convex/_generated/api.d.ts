@@ -9,6 +9,7 @@
  */
 
 import type * as api_actions from '../api/actions.js';
+import type * as api_captions from '../api/captions.js';
 import type * as api_mcp from '../api/mcp.js';
 import type * as api_media from '../api/media.js';
 import type * as api_projects from '../api/projects.js';
@@ -20,8 +21,10 @@ import type * as lib_actions from '../lib/actions.js';
 import type * as lib_appUrl from '../lib/appUrl.js';
 import type * as lib_limits from '../lib/limits.js';
 import type * as lib_projects from '../lib/projects.js';
+import type * as lib_transcribe from '../lib/transcribe.js';
 import type * as lib_usernames from '../lib/usernames.js';
 import type * as model_actions from '../model/actions.js';
+import type * as model_captions from '../model/captions.js';
 import type * as model_mcp from '../model/mcp.js';
 import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
@@ -31,6 +34,7 @@ import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
 
 declare const fullApi: ApiFromModules<{
   'api/actions': typeof api_actions;
+  'api/captions': typeof api_captions;
   'api/mcp': typeof api_mcp;
   'api/media': typeof api_media;
   'api/projects': typeof api_projects;
@@ -42,8 +46,10 @@ declare const fullApi: ApiFromModules<{
   'lib/appUrl': typeof lib_appUrl;
   'lib/limits': typeof lib_limits;
   'lib/projects': typeof lib_projects;
+  'lib/transcribe': typeof lib_transcribe;
   'lib/usernames': typeof lib_usernames;
   'model/actions': typeof model_actions;
+  'model/captions': typeof model_captions;
   'model/mcp': typeof model_mcp;
   'model/media': typeof model_media;
   'model/projects': typeof model_projects;

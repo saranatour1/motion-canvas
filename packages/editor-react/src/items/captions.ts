@@ -142,3 +142,9 @@ export function toSrt(cues: readonly Cue[]): string {
     )
     .join('\n\n');
 }
+
+/** Writes cues as WebVTT (.vtt). */
+export function toVtt(cues: readonly Cue[]): string {
+  const srt = toSrt(cues).replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
+  return srt ? `WEBVTT\n\n${srt}\n` : 'WEBVTT\n';
+}

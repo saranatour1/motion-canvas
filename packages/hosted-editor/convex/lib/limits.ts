@@ -11,3 +11,12 @@ export const MAX_UPLOADED_BYTES = 2 * 1024 * 1024 * 1024;
 
 /** The kinds of files that can be uploaded, by the start of their type. */
 export const UPLOAD_TYPES = ['image/', 'video/', 'audio/', 'font/'];
+
+/**
+ * The largest file a transcription takes. The AI Gateway takes requests of
+ * up to 16 MiB, and base64 makes the file a third larger.
+ */
+export const MAX_TRANSCRIBE_SIZE = 12 * 1024 * 1024;
+
+/** How many jobs, such as transcriptions, a person can have running at once. */
+export const MAX_RUNNING_JOBS = 2;

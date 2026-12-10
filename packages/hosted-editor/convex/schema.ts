@@ -4,7 +4,7 @@ import {vProjectDocument} from './lib/projects';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
-// who uploaded which.
+// who uploaded which. `jobs` tracks long work, such as transcriptions.
 export default defineSchema({
   users: defineTable({
     // Shown in the editor. From GitHub for GitHub accounts.
@@ -44,4 +44,27 @@ export default defineSchema({
   })
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner', ['owner']),
+
+  // Work that takes longer than a mutation, such as transcribing a video.
+  // A job runs in a scheduled action and ends `done`, with its result, or
+  // `failed`, with an error a person or agent can act on.
+  jobs: defineTable({
+    owner: v.id('users'),
+    project: v.string(),
+    kind: v.literal('transcribe'),
+    status: v.union(
+      v.literal('running'),
+      v.literal('done'),
+      v.literal('failed'),
+    ),
+    // The item the job works from, such as the video to transcribe.
+    item: v.string(),
+    language: v.optional(v.string()),
+    // The captions item the job wrote, once it is done.
+    captions: v.optional(v.string()),
+    error: v.optional(v.string()),
+    // What the AI Gateway charged, in US dollars.
+    cost: v.optional(v.number()),
+    updatedAt: v.number(),
+  }).index('by_owner', ['owner']),
 });
