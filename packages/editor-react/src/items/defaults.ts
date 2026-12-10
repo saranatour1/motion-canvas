@@ -10,12 +10,14 @@ import {
   MathIcon,
   PolygonIcon,
   RectangleIcon,
+  VisualizerIcon,
   TextIcon,
   VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
 import {cueAt, parseCues} from './captions';
 import {connectorPath} from './connector';
+import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
@@ -905,6 +907,84 @@ export const defaultItemTypes: ItemType[] = [
             ? opacity * eased
             : opacity,
         scale: values.animation === 'pop' ? scale * (0.8 + 0.2 * eased) : scale,
+      };
+    },
+  },
+  {
+    type: 'visualizer',
+    label: 'Sound visualizer',
+    icon: VisualizerIcon,
+    node: 'Path',
+    // It moves with the sound, not with keyframes.
+    timed: true,
+    fields: [
+      ...transform,
+      {
+        key: 'source',
+        label: 'Sound from video',
+        type: 'item',
+        group: 'Visualizer',
+      },
+      {
+        key: 'style',
+        label: 'Style',
+        type: 'select',
+        group: 'Visualizer',
+        options: [
+          {value: 'bars', label: 'Bars'},
+          {value: 'wave', label: 'Wave'},
+          {value: 'ring', label: 'Ring'},
+        ],
+      },
+      size('width', 'Width'),
+      size('height', 'Height'),
+      {
+        key: 'count',
+        label: 'Bars',
+        type: 'number',
+        min: 2,
+        max: 256,
+        step: 1,
+        group: 'Visualizer',
+      },
+      {
+        key: 'span',
+        label: 'Seconds shown',
+        type: 'number',
+        min: 0.05,
+        step: 0.1,
+        group: 'Visualizer',
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Visualizer'},
+    ],
+    defaults: {
+      ...transformDefaults,
+      source: '',
+      style: 'bars',
+      width: 800,
+      height: 200,
+      count: 48,
+      span: 2,
+      fill: '#ffffff',
+    },
+    bounds: values => box(values.width, values.height),
+    resize: resizeBox,
+    toProps: (values, _time, context) => {
+      const video = context?.item(String(values.source));
+      const src = typeof video?.values.src === 'string' ? video.values.src : '';
+      const time = video
+        ? Number(video.values.start ?? 0) + (video.time ?? 0)
+        : 0;
+      return {
+        data: visualizerPath(src, time, {
+          style: String(values.style) as VisualizerStyle,
+          width: Number(values.width),
+          height: Number(values.height),
+          count: Number(values.count),
+          span: Number(values.span),
+          floor: 4,
+        }),
+        fill: values.fill,
       };
     },
   },

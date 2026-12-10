@@ -42,8 +42,11 @@ export interface ItemBounds {
 
 /** What an item can look up about the other items of its scene. */
 export interface ItemContext {
-  /** The values another item has at this frame, or `null` if it's hidden. */
-  item(id: string): {values: ItemValues; type: ItemType} | null;
+  /**
+   * The values another item has at this frame, and how long it has been
+   * showing, in seconds, or `null` if it's hidden.
+   */
+  item(id: string): {values: ItemValues; type: ItemType; time?: number} | null;
 }
 
 /**

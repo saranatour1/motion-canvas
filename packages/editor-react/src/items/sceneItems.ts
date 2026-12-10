@@ -407,7 +407,15 @@ export class SceneItems {
         );
         const type = item && this.types.get(item.type);
         const result =
-          item && type ? {values: valuesAt(item, type, frame), type} : null;
+          item && type
+            ? {
+                values: valuesAt(item, type, frame),
+                type,
+                time: this.player.status.framesToSeconds(
+                  Math.max(0, frame - clipStart(item)),
+                ),
+              }
+            : null;
         found.set(id, result);
         return result;
       },

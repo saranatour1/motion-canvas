@@ -162,6 +162,12 @@ export const VideoIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const VisualizerIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2" />
+  </LineIcon>
+);
+
 export const CurveIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M4 18C4 6 20 18 20 6" />

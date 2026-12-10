@@ -8,6 +8,7 @@ export {
   Grid,
   Img,
   Line,
+  Path,
   Polygon,
   Rect,
   Txt,
