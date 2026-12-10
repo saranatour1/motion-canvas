@@ -30,6 +30,8 @@ export default defineSchema({
     owner: v.id('users'),
     // The SHA-256 hash of the file, which is its name in R2.
     hash: v.string(),
+    // The file's name when it was uploaded, shown in the media library.
+    name: v.optional(v.string()),
     type: v.string(),
     size: v.number(),
     // Set once the Worker has stored the file and checked its hash.

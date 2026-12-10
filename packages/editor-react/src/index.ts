@@ -21,5 +21,5 @@ export {
   type ProjectDocument,
   parseProjectDocument,
 } from './project/document';
-export type {ProjectStore, UploadMedia} from './project/store';
+export type {MediaFile, ProjectStore, UploadMedia} from './project/store';
 export type {SyncStatus} from './items/useItems';
