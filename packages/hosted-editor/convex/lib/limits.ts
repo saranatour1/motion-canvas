@@ -44,3 +44,6 @@ export const MAX_SHARDS = 50;
 
 /** How long a claimed shard stays with its agent without being finished, before another can claim it. */
 export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
+
+/** The most beats, onsets or loudness values kept for one file. */
+export const MAX_SOUND_POINTS = 20_000;

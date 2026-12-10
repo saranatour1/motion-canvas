@@ -24,6 +24,7 @@ import type * as lib_limits from '../lib/limits.js';
 import type * as lib_media from '../lib/media.js';
 import type * as lib_projects from '../lib/projects.js';
 import type * as lib_shards from '../lib/shards.js';
+import type * as lib_sound from '../lib/sound.js';
 import type * as lib_transcribe from '../lib/transcribe.js';
 import type * as lib_usernames from '../lib/usernames.js';
 import type * as model_actions from '../model/actions.js';
@@ -55,6 +56,7 @@ declare const fullApi: ApiFromModules<{
   'lib/media': typeof lib_media;
   'lib/projects': typeof lib_projects;
   'lib/shards': typeof lib_shards;
+  'lib/sound': typeof lib_sound;
   'lib/transcribe': typeof lib_transcribe;
   'lib/usernames': typeof lib_usernames;
   'model/actions': typeof model_actions;

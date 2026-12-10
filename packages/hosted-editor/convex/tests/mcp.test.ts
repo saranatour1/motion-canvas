@@ -484,6 +484,92 @@ describe('mcp', () => {
     ]);
   });
 
+  test('an agent times animations to what the editor heard', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const hash = 'a'.repeat(64);
+    await t.run(ctx =>
+      ctx.db.insert('media', {
+        owner: alice.userId,
+        hash,
+        key: `${alice.userId}/${hash}`,
+        type: 'video/mp4',
+        size: 10,
+        confirmedAt: Date.now(),
+      }),
+    );
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'video',
+      scene: 'example',
+      id: 'song',
+      values: {src: `https://editor.example/api/media/${alice.userId}/${hash}`},
+    });
+    const early = await tool(t, key, 'get_sound', {
+      project: 'demo',
+      item: 'song',
+    });
+    expect(early.content[0].text).toContain("hasn't listened");
+
+    // Beats every half second, and the editor's report of them.
+    const beats = Array.from({length: 20}, (_, index) => index / 2);
+    await alice.as.mutation(api.api.media.listen, {
+      hash,
+      sound: {
+        bpm: 120,
+        beats,
+        onsets: beats,
+        levels: Array.from({length: 200}, (_, index) => (index % 10) / 10),
+        rate: 20,
+        duration: 10,
+      },
+    });
+    expect((await alice.as.query(api.api.media.list, {}))[0].listened).toBe(
+      true,
+    );
+    // The video plays 2 s to 5 s of the file, from 1 s into the scene.
+    await tool(t, key, 'trim_video', {
+      project: 'demo',
+      id: 'song',
+      from: 2,
+      to: 5,
+    });
+    await tool(t, key, 'set_clip', {
+      project: 'demo',
+      id: 'song',
+      start: 60,
+      end: 240,
+    });
+    const heard = await tool(t, key, 'get_sound', {
+      project: 'demo',
+      item: 'song',
+      levels: true,
+    });
+    expect(heard.structuredContent).toMatchObject({
+      bpm: 120,
+      beats: [1, 1.5, 2, 2.5, 3, 3.5],
+      levelsFrom: 1,
+      rate: 20,
+    });
+    expect(heard.structuredContent.levels).toHaveLength(60);
+
+    const bob = await signIn(t, 'Bob');
+    await expect(
+      bob.as.mutation(api.api.media.listen, {
+        hash,
+        sound: {
+          bpm: 0,
+          beats: [],
+          onsets: [],
+          levels: [],
+          rate: 20,
+          duration: 1,
+        },
+      }),
+    ).rejects.toThrow("isn't one of your uploads");
+  });
+
   test('a read-only agent can look but not change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -497,6 +583,7 @@ describe('mcp', () => {
       'get_job',
       'get_keyframes',
       'get_project',
+      'get_sound',
       'list_projects',
       'list_shards',
     ]);
