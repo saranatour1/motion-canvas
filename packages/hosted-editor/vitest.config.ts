@@ -6,8 +6,14 @@ export default defineConfig({
   test: {
     include: ['convex/tests/**/*.test.ts'],
     // Convex Auth names the issuer of its tokens after the deployment.
-    env: {CONVEX_CLOUD_URL: 'https://test.convex.cloud'},
-    // Convex Auth ships its test helpers as TypeScript, so they are inlined.
-    server: {deps: {inline: ['convex-test', '@convex-dev/auth']}},
+    env: {
+      CONVEX_CLOUD_URL: 'https://test.convex.cloud',
+      CONVEX_SITE_URL: 'https://test.convex.site',
+    },
+    // Convex Auth and the MCP component ship test helpers as TypeScript, so
+    // they are inlined.
+    server: {
+      deps: {inline: ['convex-test', '@convex-dev/auth', '@convex-dev/mcp']},
+    },
   },
 });

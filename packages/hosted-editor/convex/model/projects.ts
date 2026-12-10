@@ -46,3 +46,17 @@ export const applyForUser = internalMutation({
   handler: (ctx, {userId, name, operations}) =>
     applyToProject(ctx, userId, name, operations),
 });
+
+/** The names of a user's projects, newest change first, for agents. */
+export const listForUser = internalQuery({
+  args: {userId: v.id('users')},
+  handler: async (ctx, {userId}) => {
+    const projects = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_name', q => q.eq('owner', userId))
+      .collect();
+    return projects
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map(project => ({name: project.name, updatedAt: project.updatedAt}));
+  },
+});

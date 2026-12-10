@@ -13,7 +13,7 @@ convex/
   model/      where functions are written, one file per feature.
   lib/        plain helpers. No Convex functions here.
   tests/      convex-test suites, one per feature.
-  schema.ts  convex.config.ts  auth.ts  auth.config.ts
+  schema.ts  convex.config.ts  auth.ts  auth.config.ts  http.ts
 ```
 
 The split follows
@@ -56,17 +56,19 @@ callers in `api/`, without losing jump-to-definition.
 
 ## The map
 
-`api/` re-exports only: `api/actions.ts`, `api/media.ts`, `api/projects.ts`,
-`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
+`api/` re-exports only: `api/actions.ts`, `api/mcp.ts`, `api/media.ts`,
+`api/projects.ts`, `api/users.ts`, each the `…Api` object of the `model/` file
+with the same name.
 
 ### model/
 
-| File                | What it owns                                                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                         |
-| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents. |
-| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                          |
-| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                |
+| File                | What it owns                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                             |
+| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                     |
+| `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects` and `get_project`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                                                                              |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                    |
 
 ### lib/ (helpers, no functions)
 
@@ -85,3 +87,20 @@ callers in `api/`, without losing jump-to-definition.
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Its callback URL is `<CONVEX_SITE_URL>/oauth/github/callback`.                                                                         |
 | `APP_URLS`                                           | Comma-separated origins of the editor, for example `http://localhost:4173`. Sign-in returns only to these, and passkeys work only on the first one's domain. |
+
+## Agents (MCP)
+
+`model/mcp.ts` makes the deployment an MCP server at `<CONVEX_SITE_URL>/mcp`,
+with the [`@convex-dev/mcp`](https://www.npmjs.com/package/@convex-dev/mcp)
+component. `http.ts` registers its routes.
+
+- A person pastes that URL into Claude, ChatGPT or Cursor, then approves the
+  agent on the editor's `/connect` page, the first of `APP_URLS`. CLI agents use
+  an API key made on `/agents` instead.
+- Each editor action is one tool, made by `actionTool`. A new action becomes a
+  tool by adding one line there.
+- Tools run as the user who approved the agent, through the internal `…ForUser`
+  functions. `projects:read` connections only see the read tools.
+- To try it on the dev deployment:
+  `npx convex run model/mcp:createApiKeyForUser '{"userId":"<users id>"}'`, then
+  `claude mcp add --transport http motion-canvas <url> --header "Authorization: Bearer <key>"`.
