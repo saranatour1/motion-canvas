@@ -10,12 +10,17 @@ import {
   toSrt,
   toVtt,
 } from '@motion-canvas/editor-react/captions';
+import {
+  defaultItemTypes,
+  describeItemTypes,
+} from '@motion-canvas/editor-react/item-types';
 import {McpServer, createTool} from '@convex-dev/mcp';
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
 import {type ServedAction, served} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
+import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
@@ -135,7 +140,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -188,6 +193,40 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           })),
         };
       },
+    }),
+    get_item_types: tool({
+      description:
+        "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in. x and y count in pixels from the canvas's center, with y going down; the canvas is 1920×1080 unless the person picked another shape in the editor (1080×1080, 1080×1350 or 1080×1920).",
+      args: {},
+      returns: v.object({
+        scenes: v.array(v.string()),
+        types: v.array(
+          v.object({
+            type: v.string(),
+            label: v.string(),
+            fields: v.array(
+              v.object({
+                key: v.string(),
+                label: v.string(),
+                type: v.string(),
+                min: v.optional(v.number()),
+                max: v.optional(v.number()),
+                options: v.optional(v.array(v.string())),
+              }),
+            ),
+            defaults: v.record(
+              v.string(),
+              v.union(v.string(), v.number(), v.boolean()),
+            ),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async () => ({
+        scenes: PROJECT_SCENES,
+        types: describeItemTypes(defaultItemTypes),
+      }),
     }),
     add_item: actionTool(served.addItem),
     add_media: tool({

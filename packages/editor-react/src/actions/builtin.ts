@@ -32,7 +32,7 @@ export const addItem = defineAction<AddItemArgs>({
   name: 'item.add',
   title: 'Add an item',
   description:
-    "Adds an item of a type, such as rect, circle, text, image or video, to a scene. Values left out take the type's defaults. Returns with the item last in its scene, so it shows in front.",
+    "Adds an item of a type, such as rect, circle, text, image or video, to a scene; get_item_types lists the types, their fields and the scenes. Values left out take the type's defaults. Returns with the item last in its scene, so it shows in front.",
   apply(items, args, context) {
     const label = context.label?.(args.type) ?? args.type;
     const count = items.filter(item => item.type === args.type).length;

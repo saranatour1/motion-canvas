@@ -17,6 +17,10 @@ import {
   trimVideo,
   updateItem,
 } from '@motion-canvas/editor-react/actions';
+import {
+  checkChange,
+  defaultItemTypes,
+} from '@motion-canvas/editor-react/item-types';
 import {diffItems} from '@motion-canvas/editor-react/operations';
 import {
   ConvexError,
@@ -26,7 +30,12 @@ import {
 } from 'convex/values';
 import type {Id} from '../_generated/dataModel';
 import type {MutationCtx} from '../_generated/server';
-import {applyToProject, findProject, readDocument} from './projects';
+import {
+  PROJECT_SCENES,
+  applyToProject,
+  findProject,
+  readDocument,
+} from './projects';
 import {type Shard, outsideShard} from './shards';
 
 // The editor's actions, run on a stored project. The same code runs when a
@@ -213,10 +222,13 @@ export async function runActions(
   let next = items;
   for (const [index, {action, args}] of steps.entries()) {
     try {
-      next = action.apply(next, args, {
+      const before = next;
+      next = action.apply(before, args, {
         newId: () => crypto.randomUUID(),
+        label: type => defaultItemTypes.find(kind => kind.type === type)?.label,
         fps: DEFAULT_FPS,
       });
+      checkChange(before, next, defaultItemTypes, PROJECT_SCENES);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       throw new ConvexError(
