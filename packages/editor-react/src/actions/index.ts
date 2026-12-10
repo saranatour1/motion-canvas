@@ -31,5 +31,13 @@ export {
   setKeyframes,
 } from './animation';
 export {type SetEffectArgs, effectCatalog, setEffect} from './effects';
+export {
+  type AddDiagramArgs,
+  type AddDiagramShapeArgs,
+  addDiagram,
+  addDiagramShape,
+  diagramDirections,
+  diagramLines,
+} from './diagram';
 export {type ActionContext, type EditorAction, defineAction} from './types';
 export {findItem} from '../items/find';

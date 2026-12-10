@@ -22,6 +22,7 @@ import {defaultItemTypes} from '../../items/defaults';
 import {valuesAt} from '../../items/keyframes';
 import {
   entriesContext,
+  itemUnder,
   moveGroup,
   type SceneEntry,
   sceneEntries,
@@ -35,6 +36,7 @@ import type {
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
 import {builtinActions} from '../../actions/builtin';
+import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
 import type {EditorAction} from '../../actions/types';
 import {
@@ -55,6 +57,11 @@ import {
   type SidebarSide,
   useSidebar,
 } from '../ui/sidebar';
+import {
+  type DiagramShapeKind,
+  type NextStep,
+  SHAPE_PRESETS,
+} from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
@@ -111,6 +118,9 @@ export interface EditorProps {
    */
   media?: MediaFile[];
 }
+
+/** The space between a diagram step and the next. */
+const STEP_GAP = 120;
 
 /**
  * The editor layout: a bar across the top, a sidebar on each side of the
@@ -277,6 +287,70 @@ export function Editor({
     return id;
   };
 
+  const shapeType = itemTypes.find(type => type.type === 'shape') ?? null;
+
+  /**
+   * Adds a labeled shape for a diagram. With an item selected, the shape
+   * goes after it, below or to its right, joined to it by an arrow, so a
+   * diagram is built one step at a time.
+   */
+  const addDiagramShape = (shape: DiagramShapeKind, next: NextStep) => {
+    if (!current || !shapeType) return;
+    const values: ItemValues = {...shapeType.defaults, ...SHAPE_PRESETS[shape]};
+    const width = Number(values.width);
+    const height = Number(values.height);
+    const entries = sceneEntries(
+      store.items,
+      itemTypes,
+      current.name,
+      currentValues,
+    );
+    const after = entries.find(
+      entry => entry.item.id === selected?.id && !joinsItems(entry.type.type),
+    );
+    // A first shape starts near the top, or the left, so the steps after it
+    // have room on the canvas.
+    const canvas = project.meta.shared.size.get();
+    let x = next === 'down' ? 0 : -canvas.x / 2 + STEP_GAP + width / 2;
+    let y = next === 'down' ? -canvas.y / 2 + STEP_GAP / 2 + height / 2 : 0;
+    if (after) {
+      const scale = Math.abs(Number(after.values.scale ?? 1));
+      const bounds = after.type.bounds?.(after.values) ?? {width: 0, height: 0};
+      x = Number(after.values.x ?? 0);
+      y = Number(after.values.y ?? 0);
+      if (next === 'down') {
+        y += (bounds.height * scale) / 2 + STEP_GAP + height / 2;
+      } else {
+        x += (bounds.width * scale) / 2 + STEP_GAP + width / 2;
+      }
+    }
+    // Step aside from shapes already there, as a branch does.
+    for (
+      let tries = 0;
+      tries < 12 && itemUnder(entries, {x, y}, entry => entry === after);
+      tries++
+    ) {
+      if (next === 'down') x += width + STEP_GAP / 2;
+      else y += height + STEP_GAP / 2;
+    }
+    const id = crypto.randomUUID();
+    runItems(
+      addDiagramShapeAction,
+      {
+        scene: current.name,
+        id,
+        values: {...values, x: Math.round(x), y: Math.round(y)},
+        layer: settings.newItemLayer,
+        ...(after ? {from: after.item.id} : {}),
+      },
+      {
+        label: type => itemTypes.find(item => item.type === type)?.label,
+        fps: 60,
+      },
+    );
+    select(id);
+  };
+
   /** Adds an image or a video from the media library. */
   const addMedia = (file: MediaFile) => {
     const kind = file.type.startsWith('video/') ? 'video' : 'image';
@@ -377,6 +451,7 @@ export function Editor({
       mediaFiles={media}
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
+      onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onSelect={select}
       player={player}
       project={project}
