@@ -32,6 +32,10 @@ type Env = {
   readonly CONVEX_SITE_URL: string;
   readonly AUTH_GITHUB_CLIENT_ID: string;
   readonly AUTH_GITHUB_CLIENT_SECRET: string;
+  readonly R2_ACCESS_KEY_ID: string;
+  readonly R2_BUCKET: string;
+  readonly R2_ENDPOINT: string;
+  readonly R2_SECRET_ACCESS_KEY: string;
 };
 
 /**

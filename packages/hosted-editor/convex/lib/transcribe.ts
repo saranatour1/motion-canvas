@@ -1,8 +1,8 @@
 import type {Cue} from '@motion-canvas/editor-react/captions';
 import {getServiceToken, getServiceUrl} from 'convex/server';
-import {appOrigins} from './appUrl';
 import {MAX_TRANSCRIBE_SIZE} from './limits';
 import type {ProjectDocument} from './projects';
+import {keyFromSrc, r2} from './media';
 
 // Transcribing a video item into captions through the Convex AI Gateway,
 // which holds the provider keys: https://docs.convex.dev/ai-gateway/voice.
@@ -13,10 +13,13 @@ const MODEL = 'openai/whisper-large-v3-turbo';
 /** The frame rate assumed when the caller doesn't give one. */
 export const DEFAULT_FPS = 60;
 
+/** Where a video's file is. */
+export type MediaFile = {key: string} | {url: string};
+
 /** The part of a video file a video item plays, and where in its scene. */
 export interface Source {
-  /** The file's URL, absolute. */
-  url: string;
+  /** An uploaded file, by its R2 key, or a public https URL. */
+  file: MediaFile;
   /** Seconds into the file where the item starts playing. */
   from: number;
   /** Seconds into the file where it stops, or `undefined` for the end. */
@@ -40,12 +43,12 @@ export function findSource(
   if (item.type !== 'video') return `${item.name} isn't a video.`;
   const src = item.values?.src;
   if (typeof src !== 'string' || src === '') return `${item.name} has no file.`;
-  const url = absoluteUrl(src);
-  if (!url) return `${item.name}'s file can't be read from the server.`;
+  const file = mediaFile(src);
+  if (!file) return `${item.name}'s file can't be read from the server.`;
   const from = typeof item.values?.start === 'number' ? item.values.start : 0;
   const clip = item.clip;
   return {
-    url,
+    file,
     from,
     to: clip ? from + (clip.end - clip.start) / fps : undefined,
     at: clip ? clip.start / fps : 0,
@@ -53,16 +56,24 @@ export function findSource(
   };
 }
 
-/** An uploaded file's path (`/api/media/…`) on the editor's origin, or an https URL. */
-function absoluteUrl(src: string) {
+/**
+ * An uploaded file, from its `/api/media/<key>` path on any origin, or a
+ * public https URL. Never an address only one computer can reach.
+ */
+export function mediaFile(src: string): MediaFile | null {
+  const key = keyFromSrc(src);
+  if (key) return {key};
+  let url: URL;
   try {
-    const url = new URL(src, appOrigins()[0]);
-    return url.protocol === 'https:' || url.origin === appOrigins()[0]
-      ? url.href
-      : null;
+    url = new URL(src);
   } catch {
     return null;
   }
+  const local =
+    url.hostname === 'localhost' ||
+    url.hostname.endsWith('.localhost') ||
+    /^(127\.|10\.|192\.168\.|0\.|\[)/.test(url.hostname);
+  return url.protocol === 'https:' && !local ? {url: url.href} : null;
 }
 
 /** The gateway's name for a file's encoding, from its content type. */
@@ -136,10 +147,13 @@ export interface Transcription {
  * person can act on.
  */
 export async function transcribe(
-  url: string,
+  media: MediaFile,
   language: string | undefined,
 ): Promise<Transcription> {
-  const file = await fetch(url);
+  const file =
+    'key' in media
+      ? await fetch(await r2.getUrl(media.key))
+      : await fetch(media.url);
   if (!file.ok) {
     throw new Error(`The video couldn't be downloaded (${file.status}).`);
   }

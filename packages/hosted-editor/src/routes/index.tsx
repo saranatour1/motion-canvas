@@ -5,9 +5,8 @@ import {
   type NodeLibrary,
 } from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
-import {useAuthToken} from '@convex-dev/auth/react';
 import {type ConvexReactClient, useQuery} from 'convex/react';
-import {useEffect, useMemo, useRef, useState} from 'react';
+import {useEffect, useMemo, useState} from 'react';
 import {Account} from '../auth/Account';
 import {SignedIn} from '../auth/SignedIn';
 import {api} from '../lib/api';
@@ -106,16 +105,13 @@ function SignedInEditor({
   project: Project;
   library?: NodeLibrary;
 }) {
-  // Uploads read the token when they start, so a refreshed one is used.
-  const token = useRef<string | null>(null);
-  token.current = useAuthToken();
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
-  const uploadMedia = useMemo(() => createUploadMedia(() => token.current), []);
+  const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const stored = useQuery(api.media.list);
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({
-        url: `/api/media/${file.hash}`,
+        url: file.src,
         name: file.name,
         type: file.type,
         size: file.size,

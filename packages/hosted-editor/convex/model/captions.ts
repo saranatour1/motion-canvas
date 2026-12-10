@@ -15,7 +15,13 @@ import {requireUser} from '../lib/access';
 import {runAction} from '../lib/actions';
 import {MAX_RUNNING_JOBS} from '../lib/limits';
 import {findProject, readDocument} from '../lib/projects';
-import {DEFAULT_FPS, findSource, toCues, transcribe} from '../lib/transcribe';
+import {
+  DEFAULT_FPS,
+  type Source,
+  findSource,
+  toCues,
+  transcribe,
+} from '../lib/transcribe';
 
 // Transcribing a video item into captions. Starting one adds a job and
 // schedules the work; the job ends `done`, with the captions written to the
@@ -68,10 +74,10 @@ async function start(
 ) {
   const stored = await findProject(ctx, owner, project);
   if (!stored) throw new ConvexError(`There is no project named ${project}.`);
-  const source = findSource(
-    readDocument(stored.document),
-    item,
-    fps ?? DEFAULT_FPS,
+  const source = await ownSource(
+    ctx,
+    owner,
+    findSource(readDocument(stored.document), item, fps ?? DEFAULT_FPS),
   );
   if (typeof source === 'string') throw new ConvexError(source);
   const running = await ctx.db
@@ -99,6 +105,24 @@ async function start(
     fps: fps ?? DEFAULT_FPS,
   });
   return job;
+}
+
+/**
+ * The source, when its file is one the owner uploaded or a public URL, or
+ * why it can't be used. Uploads are readable by anyone with the hash, so this
+ * keeps a job from reading someone else's file.
+ */
+async function ownSource(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  source: Source | string,
+): Promise<Source | string> {
+  if (typeof source === 'string' || !('key' in source.file)) return source;
+  const owns = await ctx.runQuery(internal.model.media.ownsKey, {
+    owner,
+    key: source.file.key,
+  });
+  return !owns ? "The video's file isn't one of your uploads." : source;
 }
 
 async function read(ctx: QueryCtx, owner: Id<'users'>, id: Id<'jobs'>) {
@@ -139,7 +163,11 @@ export const source = internalQuery({
     const job = await ctx.db.get(id);
     if (!job || job.status !== 'running') return null;
     const stored = await findProject(ctx, job.owner, job.project);
-    const found = findSource(readDocument(stored?.document), job.item, fps);
+    const found = await ownSource(
+      ctx,
+      job.owner,
+      findSource(readDocument(stored?.document), job.item, fps),
+    );
     return {language: job.language, source: found};
   },
 });
@@ -159,7 +187,7 @@ export const run = internalAction({
       return;
     }
     try {
-      const result = await transcribe(source.url, language);
+      const result = await transcribe(source.file, language);
       await ctx.runMutation(internal.model.captions.finish, {
         job,
         scene: source.scene,
