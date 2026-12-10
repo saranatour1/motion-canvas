@@ -36,7 +36,7 @@ describe('convex layout', () => {
   test('lib/ has no Convex functions', () => {
     for (const file of files('lib')) {
       expect(read(file), file).not.toMatch(
-        /\b(query|mutation|action|internalQuery|internalMutation|internalAction)\(/,
+        /(?<![.\w])(query|mutation|action|internalQuery|internalMutation|internalAction)\(\{/,
       );
     }
   });

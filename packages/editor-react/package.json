@@ -8,6 +8,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./actions": "./src/actions/index.ts",
     "./operations": "./src/project/operations.ts",
     "./styles.css": "./src/styles.css"
   },
@@ -16,6 +17,7 @@
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
+    "convex": "1.51.1",
     "react-resizable-panels": "4.27.2"
   },
   "devDependencies": {

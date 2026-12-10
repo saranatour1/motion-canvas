@@ -3,6 +3,8 @@ import {
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
 import {ConvexError, type Infer, v} from 'convex/values';
+import type {Id} from '../_generated/dataModel';
+import type {MutationCtx, QueryCtx} from '../_generated/server';
 import {MAX_PROJECT_LENGTH} from './limits';
 
 // The project document and the operations that change it. The operations are
@@ -74,4 +76,45 @@ export function applyToDocument(
     throw new ConvexError('The project is too large to save.');
   }
   return next;
+}
+
+/** A user's project by name, or `null`. */
+export function findProject(ctx: QueryCtx, owner: Id<'users'>, name: string) {
+  return ctx.db
+    .query('projects')
+    .withIndex('by_owner_name', q => q.eq('owner', owner).eq('name', name))
+    .unique();
+}
+
+/** A user's project and its revision, or `null`. */
+export async function loadProject(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  name: string,
+) {
+  const project = await findProject(ctx, owner, name);
+  if (!project) return null;
+  return {document: readDocument(project.document), rev: project.rev ?? 0};
+}
+
+/**
+ * Applies operations to a user's project, making it when it doesn't exist,
+ * and returns the new revision.
+ */
+export async function applyToProject(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  name: string,
+  operations: Infer<typeof vItemOperation>[],
+) {
+  const project = await findProject(ctx, owner, name);
+  const document = applyToDocument(readDocument(project?.document), operations);
+  const rev = (project?.rev ?? 0) + 1;
+  const updatedAt = Date.now();
+  if (project) {
+    await ctx.db.patch(project._id, {document, rev, updatedAt});
+  } else {
+    await ctx.db.insert('projects', {owner, name, document, rev, updatedAt});
+  }
+  return {rev};
 }

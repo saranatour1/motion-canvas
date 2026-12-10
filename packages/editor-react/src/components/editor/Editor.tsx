@@ -1,6 +1,6 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   Group,
   Panel,
@@ -31,6 +31,9 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
+import {builtinActions} from '../../actions/builtin';
+import {type EditorActions, EditorActionsContext} from '../../actions/context';
+import type {EditorAction} from '../../actions/types';
 import {
   type EditorSettings,
   defaultSettings,
@@ -86,6 +89,12 @@ export interface EditorProps {
   uploadMedia?: UploadMedia;
   /** Shown beside the project name, such as who is signed in. */
   account?: React.ReactNode;
+  /**
+   * Actions to offer besides the built-in ones (`builtinActions`), for
+   * example from an extension. UI inside the editor, such as a command
+   * palette, lists and runs them with `useEditorActions`.
+   */
+  actions?: EditorAction[];
 }
 
 /**
@@ -107,6 +116,7 @@ export function Editor({
   projectStore,
   uploadMedia,
   account,
+  actions,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -117,6 +127,21 @@ export function Editor({
   );
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(project.name, projectStore);
+  const runItems = store.run;
+  const editorActions = useMemo<EditorActions>(() => {
+    const list = [...builtinActions, ...(actions ?? [])];
+    return {
+      actions: list,
+      run(name, args) {
+        const action = list.find(candidate => candidate.name === name);
+        if (!action) throw new Error(`There is no action named ${name}.`);
+        runItems(action, args, {
+          label: type => itemTypes.find(item => item.type === type)?.label,
+          fps: player?.status.fps ?? 60,
+        });
+      },
+    };
+  }, [actions, runItems, itemTypes, player]);
   useProjectFonts(project.name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
@@ -385,29 +410,31 @@ export function Editor({
   );
 
   return (
-    <UploadMediaContext.Provider value={uploadMedia ?? null}>
-      <SidebarProvider
-        onOpenChange={sidebars => changeSettings({sidebars})}
-        open={settings.sidebars}
-      >
-        <div className="flex h-dvh w-full flex-col bg-background text-foreground">
-          <TopBar
-            account={account}
-            player={player}
-            project={project}
-            sceneName={current?.name}
-            store={store}
-          />
-          <div className="min-h-0 flex-1">
-            {settings.showTimeline && timeline ? (
-              <WorkspaceLayout bottom={timeline} top={workspace} />
-            ) : (
-              workspace
-            )}
+    <EditorActionsContext.Provider value={editorActions}>
+      <UploadMediaContext.Provider value={uploadMedia ?? null}>
+        <SidebarProvider
+          onOpenChange={sidebars => changeSettings({sidebars})}
+          open={settings.sidebars}
+        >
+          <div className="flex h-dvh w-full flex-col bg-background text-foreground">
+            <TopBar
+              account={account}
+              player={player}
+              project={project}
+              sceneName={current?.name}
+              store={store}
+            />
+            <div className="min-h-0 flex-1">
+              {settings.showTimeline && timeline ? (
+                <WorkspaceLayout bottom={timeline} top={workspace} />
+              ) : (
+                workspace
+              )}
+            </div>
           </div>
-        </div>
-      </SidebarProvider>
-    </UploadMediaContext.Provider>
+        </SidebarProvider>
+      </UploadMediaContext.Provider>
+    </EditorActionsContext.Provider>
   );
 }
 

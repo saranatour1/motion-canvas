@@ -29,3 +29,10 @@ export {
   type ItemOperation,
 } from './project/operations';
 export type {SyncStatus} from './items/useItems';
+export {
+  type ActionContext,
+  type EditorAction,
+  builtinActions,
+  defineAction,
+} from './actions';
+export {type EditorActions, useEditorActions} from './actions/context';
