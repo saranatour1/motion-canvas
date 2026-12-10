@@ -1,5 +1,6 @@
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {internalMutation, mutation} from '../_generated/server';
+import {openShard} from '../lib/shards';
 import {requireUser} from '../lib/access';
 import {type ServedAction, actions, runAction, served} from '../lib/actions';
 
@@ -54,10 +55,21 @@ export const runForUser = internalMutation({
     name: v.string(),
     args: v.any(),
     by: v.optional(v.string()),
+    // Limits the change to what a shard covers.
+    shard: v.optional(v.id('jobs')),
   },
-  handler: async (ctx, {userId, project, name, args, by}) => {
+  handler: async (ctx, {userId, project, name, args, by, shard}) => {
     const action = actions.get(name);
     if (!action) throw new ConvexError(`There is no action named ${name}.`);
-    return runAction(ctx, userId, project, action, args, by);
+    const scope = shard && (await openShard(ctx, userId, project, shard));
+    return runAction(
+      ctx,
+      userId,
+      project,
+      action,
+      args,
+      by ?? scope?.claimedBy,
+      scope || undefined,
+    );
   },
 });

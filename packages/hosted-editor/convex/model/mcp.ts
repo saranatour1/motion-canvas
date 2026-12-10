@@ -38,8 +38,13 @@ function actionTool(
   destructive = false,
 ) {
   return tool({
-    description: `${action.description} Changes the project named \`project\`.`,
-    args: {project: v.string(), agent: v.optional(v.string()), ...validators},
+    description: `${action.description} Changes the project named \`project\`. Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
+    args: {
+      project: v.string(),
+      agent: v.optional(v.string()),
+      shard: v.optional(v.id('jobs')),
+      ...validators,
+    },
     returns: v.object({rev: v.number()}),
     annotations: {
       title: action.title,
@@ -49,13 +54,14 @@ function actionTool(
       openWorldHint: false,
     },
     scope: 'projects:edit',
-    handler: (ctx, {project, agent, ...args}, user) =>
+    handler: (ctx, {project, agent, shard, ...args}, user) =>
       ctx.runMutation(internal.model.actions.runForUser, {
         userId: user.userId,
         project,
         name: action.name,
         args,
-        by: agent ?? 'agent',
+        ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
+        ...(shard ? {shard} : {}),
       }),
   });
 }
@@ -71,6 +77,26 @@ const vStep = v.union(
     v.object({name: v.literal(action.name), args: v.object(args)}),
   ),
 );
+
+/** A shard, as the shard tools show it. */
+const vShard = v.object({
+  id: v.id('jobs'),
+  group: v.string(),
+  name: v.string(),
+  task: v.string(),
+  status: v.union(
+    v.literal('open'),
+    v.literal('claimed'),
+    v.literal('done'),
+    v.literal('failed'),
+  ),
+  scene: v.optional(v.string()),
+  items: v.optional(v.array(v.string())),
+  from: v.optional(v.number()),
+  to: v.optional(v.number()),
+  claimedBy: v.optional(v.string()),
+  result: v.optional(v.string()),
+});
 
 /** How long `apply_batch` waits for its batch before returning its job. */
 const BATCH_WAIT = 15_000;
@@ -89,7 +115,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -153,18 +179,30 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     apply_batch: tool({
       description:
         "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add) with the arguments its own tool takes, minus `project`. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
-        AGENT_HINT,
-      args: {project: v.string(), actions: v.array(vStep), agent: vAgent},
+        AGENT_HINT +
+        ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
+      args: {
+        project: v.string(),
+        actions: v.array(vStep),
+        agent: vAgent,
+        shard: v.optional(v.id('jobs')),
+      },
       returns: v.object({
         rev: v.optional(v.number()),
         job: v.optional(v.id('jobs')),
       }),
       annotations: {title: 'Apply a batch of edits', ...editHints},
       scope: 'projects:edit',
-      handler: async (ctx, {project, actions, agent}, user) => {
+      handler: async (ctx, {project, actions, agent, shard}, user) => {
         const job = await ctx.runMutation(
           internal.model.batches.enqueueForUser,
-          {userId: user.userId, project, actions, by: agent ?? 'agent'},
+          {
+            userId: user.userId,
+            project,
+            actions,
+            ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
+            ...(shard ? {shard} : {}),
+          },
         );
         for (let waited = 0; waited < BATCH_WAIT; waited += 250) {
           await sleep(250);
@@ -295,6 +333,82 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           userId: user.userId,
           ...args,
         }),
+    }),
+    create_shards: tool({
+      description:
+        'Splits a job on a project into shards for other agents (subagents) to do at once, as a coordinator. Each shard has a `name`, a `task` saying what to do, and what it covers: a `scene`, and optionally its `items` by id; `from` and `to` (seconds of the scene) say which part of the scene the task is about. An agent working on a shard can only change items in its scene, and only its items when some are listed; items it adds are its own. Give the group a name, tell each subagent the project and group, and have it call claim_shard. Then read the reports with list_shards.',
+      args: {
+        project: v.string(),
+        group: v.string(),
+        shards: v.array(
+          v.object({
+            name: v.string(),
+            task: v.string(),
+            scene: v.optional(v.string()),
+            items: v.optional(v.array(v.string())),
+            from: v.optional(v.number()),
+            to: v.optional(v.number()),
+          }),
+        ),
+      },
+      returns: v.object({
+        shards: v.array(v.object({id: v.id('jobs'), name: v.string()})),
+      }),
+      annotations: {title: 'Create shards', ...editHints},
+      scope: 'projects:edit',
+      handler: async (ctx, args, user) => ({
+        shards: await ctx.runMutation(internal.model.shards.createForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+      }),
+    }),
+    claim_shard: tool({
+      description:
+        'Takes the next open shard of a group for you, `agent` being your name, or gives back the one you already have. Returns its id, task and what it covers, or no shard when all are taken. Pass the id as `shard` to the edit tools and apply_batch, then call finish_shard. A shard nobody finishes within 15 minutes opens again.',
+      args: {project: v.string(), group: v.string(), agent: v.string()},
+      returns: v.object({shard: v.optional(vShard)}),
+      annotations: {title: 'Claim a shard', ...editHints},
+      scope: 'projects:edit',
+      handler: async (ctx, args, user) => {
+        const shard = await ctx.runMutation(
+          internal.model.shards.claimForUser,
+          {userId: user.userId, ...args},
+        );
+        return shard ? {shard} : {};
+      },
+    }),
+    finish_shard: tool({
+      description:
+        "Finishes your shard with `result`, a short report for the coordinator of what you did, or why you couldn't with `failed: true`.",
+      args: {
+        shard: v.id('jobs'),
+        result: v.string(),
+        failed: v.optional(v.boolean()),
+      },
+      returns: v.null(),
+      annotations: {title: 'Finish a shard', ...editHints},
+      scope: 'projects:edit',
+      handler: (ctx, {shard, ...args}, user) =>
+        ctx.runMutation(internal.model.shards.finishForUser, {
+          userId: user.userId,
+          id: shard,
+          ...args,
+        }),
+    }),
+    list_shards: tool({
+      description:
+        "A project's shards, or one group's, in the order they were made: each one's status (open, claimed, done or failed), who has it and their report.",
+      args: {project: v.string(), group: v.optional(v.string())},
+      returns: v.object({shards: v.array(vShard)}),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, args, user) => ({
+        shards: await ctx.runQuery(internal.model.shards.listForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+      }),
     }),
     set_keyframes: actionTool(served.setKeyframes),
     remove_keyframes: actionTool(served.removeKeyframes, true),

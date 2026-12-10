@@ -23,6 +23,7 @@ import {
 import type {Id} from '../_generated/dataModel';
 import type {MutationCtx} from '../_generated/server';
 import {applyToProject, findProject, readDocument} from './projects';
+import {type Shard, outsideShard} from './shards';
 
 // The editor's actions, run on a stored project. The same code runs when a
 // person clicks in the editor. The editor types each action's arguments in
@@ -177,6 +178,7 @@ export async function runActions(
   project: string,
   steps: Step[],
   by?: string,
+  shard?: Shard,
 ) {
   const stored = await findProject(ctx, owner, project);
   const items = readDocument(stored?.document).items;
@@ -196,6 +198,10 @@ export async function runActions(
       );
     }
   }
+  if (shard) {
+    const outside = outsideShard(shard, items, next);
+    if (outside) throw new ConvexError(outside);
+  }
   return applyToProject(ctx, owner, project, diffItems(items, next), by);
 }
 
@@ -207,8 +213,9 @@ export function runAction(
   action: EditorAction,
   args: Record<string, unknown>,
   by?: string,
+  shard?: Shard,
 ) {
-  return runActions(ctx, owner, project, [{action, args}], by);
+  return runActions(ctx, owner, project, [{action, args}], by, shard);
 }
 
 /** The actions of a batch by name, or an error for a name there isn't. */

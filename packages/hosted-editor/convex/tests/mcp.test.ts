@@ -369,6 +369,121 @@ describe('mcp', () => {
     expect(kept).toHaveLength(2);
   });
 
+  test('a coordinator splits work into shards for subagents', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const [id, scene] of [
+      ['a', 'intro'],
+      ['b', 'intro'],
+      ['c', 'outro'],
+    ]) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'circle',
+        scene,
+        id,
+      });
+    }
+    const made = await tool(t, key, 'create_shards', {
+      project: 'demo',
+      group: 'dance',
+      shards: [
+        {name: 'intro a', task: 'Make a bounce', scene: 'intro', items: ['a']},
+        {name: 'outro', task: 'Make everything pulse', scene: 'outro'},
+      ],
+    });
+    expect(made.structuredContent.shards).toHaveLength(2);
+
+    const first = (
+      await tool(t, key, 'claim_shard', {
+        project: 'demo',
+        group: 'dance',
+        agent: 'sub 1',
+      })
+    ).structuredContent.shard;
+    expect(first).toMatchObject({name: 'intro a', status: 'claimed'});
+    const again = await tool(t, key, 'claim_shard', {
+      project: 'demo',
+      group: 'dance',
+      agent: 'sub 1',
+    });
+    expect(again.structuredContent.shard.id).toBe(first.id);
+    const second = (
+      await tool(t, key, 'claim_shard', {
+        project: 'demo',
+        group: 'dance',
+        agent: 'sub 2',
+      })
+    ).structuredContent.shard;
+    expect(second.name).toBe('outro');
+    const none = await tool(t, key, 'claim_shard', {
+      project: 'demo',
+      group: 'dance',
+      agent: 'sub 3',
+    });
+    expect(none.structuredContent.shard).toBeUndefined();
+
+    // Inside the shard: its item, and an item it adds.
+    const ok = await tool(t, key, 'animate', {
+      project: 'demo',
+      shard: first.id,
+      ids: ['a'],
+      preset: 'bounce',
+    });
+    expect(ok.isError).toBeFalsy();
+    const own = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      shard: first.id,
+      actions: [
+        {name: 'item.add', args: {type: 'rect', scene: 'intro', id: 'new'}},
+        {name: 'item.update', args: {id: 'new', values: {width: 10}}},
+      ],
+    });
+    expect(own.isError, JSON.stringify(own)).toBeFalsy();
+    // Outside it: another item of the scene, or another scene.
+    const notMine = await tool(t, key, 'update_item', {
+      project: 'demo',
+      shard: first.id,
+      id: 'b',
+      values: {x: 1},
+    });
+    expect(notMine.content[0].text).toContain("isn't one of shard intro a's");
+    const otherScene = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      shard: second.id,
+      actions: [{name: 'item.remove', args: {id: 'a'}}],
+    });
+    expect(otherScene.content[0].text).toContain("isn't in scene outro");
+
+    const feed = await tool(t, key, 'get_changes', {project: 'demo', since: 3});
+    expect(
+      feed.structuredContent.changes.map((change: {by: string}) => change.by),
+    ).toEqual(['sub 1', 'sub 1']);
+
+    await tool(t, key, 'finish_shard', {shard: first.id, result: 'a bounces'});
+    const late = await tool(t, key, 'animate', {
+      project: 'demo',
+      shard: first.id,
+      ids: ['a'],
+      preset: 'pulse',
+    });
+    expect(late.content[0].text).toContain('already finished');
+    const list = await tool(t, key, 'list_shards', {
+      project: 'demo',
+      group: 'dance',
+    });
+    expect(list.structuredContent.shards).toMatchObject([
+      {
+        name: 'intro a',
+        status: 'done',
+        claimedBy: 'sub 1',
+        result: 'a bounces',
+      },
+      {name: 'outro', status: 'claimed', claimedBy: 'sub 2'},
+    ]);
+  });
+
   test('a read-only agent can look but not change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -383,6 +498,7 @@ describe('mcp', () => {
       'get_keyframes',
       'get_project',
       'list_projects',
+      'list_shards',
     ]);
     const {status} = await call(t, key, 'tools/call', {
       name: 'add_item',
