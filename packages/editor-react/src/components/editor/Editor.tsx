@@ -65,6 +65,11 @@ import {
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
+import {
+  QuickMediaDropHint,
+  QuickMediaStatus,
+  useQuickMedia,
+} from './QuickMedia';
 import {Timeline} from './Timeline';
 import {TopBar} from './TopBar';
 import {Viewport} from './Viewport';
@@ -431,6 +436,12 @@ export function Editor({
     window.location.reload();
   };
 
+  const quickMedia = useQuickMedia({
+    upload: uploadMedia ?? null,
+    canAdd: canAddItems,
+    onAdd: addMedia,
+  });
+
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
       canAddItems={canAddItems}
@@ -557,7 +568,10 @@ export function Editor({
           onOpenChange={sidebars => changeSettings({sidebars})}
           open={settings.sidebars}
         >
-          <div className="flex h-dvh w-full flex-col bg-background text-foreground">
+          <div
+            className="relative flex h-dvh w-full flex-col bg-background text-foreground"
+            {...quickMedia.dropTarget}
+          >
             <TopBar
               account={account}
               player={player}
@@ -572,6 +586,11 @@ export function Editor({
                 workspace
               )}
             </div>
+            {quickMedia.dragging && <QuickMediaDropHint canAdd={canAddItems} />}
+            <QuickMediaStatus
+              onDismiss={quickMedia.dismiss}
+              pending={quickMedia.pending}
+            />
           </div>
         </SidebarProvider>
       </UploadMediaContext.Provider>

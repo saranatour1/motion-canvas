@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {api} from '../_generated/api';
+import {api, internal} from '../_generated/api';
+import {hashBytes} from '../lib/importMedia';
 import {setup, signIn} from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys to what R2 would report stands
@@ -22,6 +23,14 @@ vi.mock('../lib/media', async original => ({
     },
     deleteObject: async (_: unknown, key: string) => {
       bucket.delete(key);
+    },
+    store: async (
+      _: unknown,
+      bytes: Uint8Array,
+      {key, type}: {key: string; type: string},
+    ) => {
+      bucket.set(key, {size: bytes.byteLength, contentType: type});
+      return key;
     },
   },
 }));
@@ -200,5 +209,81 @@ describe('media', () => {
       `https://r2.test/signed/${hash}`,
     );
     expect((await t.fetch('/media/../secrets')).status).toBe(404);
+  });
+
+  describe('added by agents', () => {
+    const png = new Uint8Array([137, 80, 78, 71, 1, 2, 3]);
+    const base64 = btoa(String.fromCharCode(...png));
+
+    test('stores a file from base64 data once, as an upload', async () => {
+      const t = setup();
+      const alice = await signIn(t, 'Alice');
+      const pngHash = await hashBytes(png);
+      const added = await t.action(internal.model.media.importForUser, {
+        userId: alice.userId,
+        data: `data:image/png;base64,${base64}`,
+        name: 'Logo',
+      });
+      expect(added).toEqual({
+        src: `/api/media/${alice.userId}/${pngHash}`,
+        type: 'image/png',
+        size: png.byteLength,
+        name: 'Logo',
+      });
+      // The same file again is stored once.
+      await t.action(internal.model.media.importForUser, {
+        userId: alice.userId,
+        data: base64,
+        type: 'image/png',
+      });
+      const listed = await alice.as.query(api.api.media.list, {});
+      expect(listed).toHaveLength(1);
+      expect(listed[0]).toMatchObject({name: 'Logo', type: 'image/png'});
+    });
+
+    test('downloads a file from a link', async () => {
+      const t = setup();
+      const alice = await signIn(t, 'Alice');
+      const fetched = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(
+          new Response(png, {headers: {'Content-Type': 'image/png'}}),
+        );
+      const added = await t.action(internal.model.media.importForUser, {
+        userId: alice.userId,
+        url: 'https://example.com/pics/cat%20photo.png?size=large',
+      });
+      fetched.mockRestore();
+      expect(added).toMatchObject({type: 'image/png', name: 'cat photo.png'});
+      expect(bucket.get(added.src.replace('/api/media/', ''))).toEqual({
+        size: png.byteLength,
+        contentType: 'image/png',
+      });
+    });
+
+    test('refuses pages, other links and unclear data', async () => {
+      const t = setup();
+      const alice = await signIn(t, 'Alice');
+      const add = (args: {url?: string; data?: string; type?: string}) =>
+        t.action(internal.model.media.importForUser, {
+          userId: alice.userId,
+          ...args,
+        });
+      const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+        new Response('<html></html>', {
+          headers: {'Content-Type': 'text/html; charset=utf-8'},
+        }),
+      );
+      await expect(add({url: 'https://example.com/gallery'})).rejects.toThrow(
+        /not to a page/,
+      );
+      fetched.mockRestore();
+      await expect(add({url: 'file:///etc/passwd'})).rejects.toThrow(
+        /Only http and https/,
+      );
+      await expect(add({data: base64})).rejects.toThrow(/type/);
+      await expect(add({})).rejects.toThrow(/either/);
+      expect(await alice.as.query(api.api.media.list, {})).toEqual([]);
+    });
   });
 });

@@ -47,3 +47,12 @@ export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
 
 /** The most beats, onsets or loudness values kept for one file. */
 export const MAX_SOUND_POINTS = 20_000;
+
+/**
+ * The largest file an agent can add from a link or as data. The whole file is
+ * held in an action's memory, which is at most 64 MiB, while it is stored.
+ */
+export const MAX_IMPORT_SIZE = 20 * 1024 * 1024;
+
+/** How long adding a file from a link may wait on the other site. */
+export const IMPORT_TIMEOUT = 60 * 1000;
