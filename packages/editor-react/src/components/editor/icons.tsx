@@ -329,3 +329,11 @@ export const UploadIcon = (props: IconProps) => (
     <path d="M11 16V7.83l-3.59 3.58L6 10l6-6 6 6-1.41 1.41L13 7.83V16zm-6 2h14v2H5z" />
   </Icon>
 );
+
+export const MediaIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m21 15-4.5-4.5L7 19" />
+  </LineIcon>
+);
