@@ -2,6 +2,7 @@ import {
   type EditorAction,
   addItem,
   removeItem,
+  setCaptions,
   setClip,
   trimVideo,
   updateItem,
@@ -27,9 +28,13 @@ const update = actionMutation(updateItem);
 const remove = actionMutation(removeItem);
 const clip = actionMutation(setClip);
 const trim = actionMutation(trimVideo);
+const captions = actionMutation(setCaptions);
 
-/** `item.add`, `item.update`, `item.remove`, `clip.set` and `video.trim`. */
-export const actionsApi = {add, update, remove, clip, trim};
+/**
+ * `item.add`, `item.update`, `item.remove`, `clip.set`, `video.trim` and
+ * `captions.set`.
+ */
+export const actionsApi = {add, update, remove, clip, trim, captions};
 
 /**
  * Runs any action by name for a user that an agent acts for. The caller

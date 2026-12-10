@@ -337,3 +337,10 @@ export const MediaIcon = (props: IconProps) => (
     <path d="m21 15-4.5-4.5L7 19" />
   </LineIcon>
 );
+
+export const CaptionsIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <path d="M7 15h4M13 15h4M7 11h2M11 11h6" />
+  </LineIcon>
+);

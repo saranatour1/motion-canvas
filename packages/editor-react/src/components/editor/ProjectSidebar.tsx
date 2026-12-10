@@ -28,18 +28,26 @@ import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {
   EyeIcon,
   EyeOffIcon,
+  CaptionsIcon,
   LayersIcon,
   MediaIcon,
   PlusIcon,
   ScenesIcon,
   TrashIcon,
 } from './icons';
+import {CaptionsPanel} from './CaptionsPanel';
 import {MediaPanel} from './MediaPanel';
 
-export type LibraryTab = 'media' | 'elements' | 'scenes' | 'layers';
+export type LibraryTab =
+  | 'media'
+  | 'captions'
+  | 'elements'
+  | 'scenes'
+  | 'layers';
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
+  value === 'captions' ||
   value === 'elements' ||
   value === 'scenes' ||
   value === 'layers';
@@ -219,6 +227,17 @@ export function ProjectSidebar({
     />
   );
 
+  const captions = (
+    <CaptionsPanel
+      items={store.items}
+      onSelect={onSelect}
+      player={player}
+      project={project}
+      scene={currentScene}
+      selectedId={selectedId}
+    />
+  );
+
   return (
     <Sidebar collapsible={collapsible} side={side}>
       <SidebarHeader className="flex-row items-center">
@@ -231,6 +250,7 @@ export function ProjectSidebar({
       </SidebarHeader>
       <SidebarSeparator />
       <LibraryContent
+        captions={captions}
         elements={elementsGroup}
         layers={layersGroup}
         media={media}
@@ -248,6 +268,7 @@ function LibraryContent({
   tab,
   onTabChange,
   media,
+  captions,
   elements,
   scenes,
   layers,
@@ -256,6 +277,7 @@ function LibraryContent({
   tab: LibraryTab;
   onTabChange: (tab: LibraryTab) => void;
   media: React.ReactNode;
+  captions: React.ReactNode;
   elements: React.ReactNode;
   scenes: React.ReactNode;
   layers: React.ReactNode;
@@ -280,6 +302,18 @@ function LibraryContent({
                 <span>Media</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => {
+                  onTabChange('captions');
+                  setOpen(side, true);
+                }}
+                tooltip="Captions"
+              >
+                <CaptionsIcon />
+                <span>Captions</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         {scenes}
@@ -300,14 +334,22 @@ function LibraryContent({
       }}
       value={tab}
     >
-      <TabsList className="w-full px-2" variant="underline">
+      <TabsList
+        className="w-full overflow-x-auto px-2 [scrollbar-width:none]"
+        size="sm"
+        variant="underline"
+      >
         <TabsTab value="media">Media</TabsTab>
+        <TabsTab value="captions">Captions</TabsTab>
         <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="scenes">Scenes</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
       </TabsList>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
         {media}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
+        {captions}
       </TabsPanel>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="elements">
         {elements}
