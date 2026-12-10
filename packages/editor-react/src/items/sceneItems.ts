@@ -16,6 +16,7 @@ import type {
   ItemContext,
   ItemType,
   ItemValues,
+  NodeConstructor,
   NodeLibrary,
   SceneNode,
 } from './types';
@@ -120,6 +121,7 @@ export class SceneItems {
   private readonly placed = new Map<EditableScene, PlacedItem[]>();
   private readonly sources = new Map<string, LoadState>();
   private readonly fonts = new Map<string, LoadState>();
+  private readonly classes = new Map<string, NodeConstructor | LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
   private disposed = false;
@@ -418,7 +420,7 @@ export class SceneItems {
     index: number,
   ): PlacedItem | null {
     const type = this.types.get(item.type);
-    const NodeClass = type && this.library[type.node];
+    const NodeClass = type && this.nodeClass(type.node);
     if (!type || !NodeClass) return null;
 
     const frame = sceneFrame(scene);
@@ -452,6 +454,33 @@ export class SceneItems {
       console.warn(`Could not create "${item.name}".`, error);
       return null;
     }
+  }
+
+  /**
+   * The node class with a name in the library. A class that the library loads
+   * on demand is loaded the first time an item needs it, and the items are
+   * added again once it has arrived.
+   */
+  private nodeClass(name: string): NodeConstructor | null {
+    const entry = this.library[name];
+    if (!entry || typeof entry === 'function') return entry ?? null;
+
+    const state = this.classes.get(name);
+    if (typeof state === 'function') return state;
+    if (state) return null;
+
+    this.classes.set(name, 'loading');
+    entry.load().then(
+      loaded => {
+        this.classes.set(name, loaded);
+        this.scheduleUpdate();
+      },
+      error => {
+        this.classes.set(name, 'failed');
+        console.warn(`Could not load the ${name} node.`, error);
+      },
+    );
+    return null;
   }
 
   /**
