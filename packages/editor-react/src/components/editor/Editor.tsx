@@ -40,6 +40,7 @@ import {
   useEditorSettings,
 } from '../../settings';
 import {
+  type MediaFile,
   type ProjectStore,
   type UploadMedia,
   UploadMediaContext,
@@ -95,6 +96,12 @@ export interface EditorProps {
    * palette, lists and runs them with `useEditorActions`.
    */
   actions?: EditorAction[];
+  /**
+   * The files of the media library, such as everything the person uploaded,
+   * or `undefined` while they load or when the host keeps no list. Files
+   * uploaded in the library are shown either way.
+   */
+  media?: MediaFile[];
 }
 
 /**
@@ -117,6 +124,7 @@ export function Editor({
   uploadMedia,
   account,
   actions,
+  media,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -243,11 +251,11 @@ export function Editor({
       .find(other => other.type === type)
       ?.fields.some(field => field.type === 'item') ?? false;
 
-  const addItem = (type: ItemType) => {
+  const addItem = (type: ItemType, given: ItemValues = {}) => {
     if (!current) return;
     // A new connector starts from the selected item to the newest other one.
     const ends = type.fields.filter(field => field.type === 'item');
-    const values: ItemValues = {};
+    const values: ItemValues = {...given};
     if (ends.length >= 2 && selected && !joinsItems(selected.type)) {
       const other = sceneItemsHere
         .filter(item => item.id !== selected.id && !joinsItems(item.type))
@@ -256,6 +264,13 @@ export function Editor({
       if (other) values[ends[1].key] = other.id;
     }
     select(store.add(type, current.name, settings.newItemLayer, values));
+  };
+
+  /** Adds an image or a video from the media library. */
+  const addMedia = (file: MediaFile) => {
+    const kind = file.type.startsWith('video/') ? 'video' : 'image';
+    const type = itemTypes.find(other => other.type === kind);
+    if (type) addItem(type, {src: file.url});
   };
 
   /** The shown items of the current scene, with their current values. */
@@ -305,7 +320,9 @@ export function Editor({
       collapsible={settings.collapseTo}
       currentScene={current}
       itemTypes={itemTypes}
-      onAdd={addItem}
+      mediaFiles={media}
+      onAdd={type => addItem(type)}
+      onAddMedia={addMedia}
       onSelect={select}
       player={player}
       project={project}

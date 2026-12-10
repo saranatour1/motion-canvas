@@ -53,3 +53,15 @@ export const UploadMediaContext = createContext<UploadMedia | null>(null);
 export function useUploadMedia() {
   return useContext(UploadMediaContext);
 }
+
+/** A file in the media library, such as an uploaded image or video. */
+export interface MediaFile {
+  /** The URL items load the file from. */
+  url: string;
+  /** The file's name when it was uploaded, if it is known. */
+  name: string | null;
+  /** The file's MIME type, such as `image/png`. */
+  type: string;
+  /** The file's size, in bytes. */
+  size: number;
+}

@@ -18,6 +18,8 @@ export function createUploadMedia(token: () => string | null): UploadMedia {
     const url = `/api/media/${hash}`;
     const headers: Record<string, string> = {
       'Content-Type': file.type || 'application/octet-stream',
+      // Shown in the media library. Encoded, since headers are ASCII only.
+      'X-File-Name': encodeURIComponent(file.name),
     };
     const accessToken = token();
     if (accessToken) headers.Authorization = `Bearer ${accessToken}`;

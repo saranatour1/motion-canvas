@@ -32,6 +32,17 @@ function toHex(buffer: ArrayBuffer) {
   ).join('');
 }
 
+/** The file's name, which the editor sends URL-encoded in `X-File-Name`. */
+function fileName(request: Request) {
+  const header = request.headers.get('x-file-name');
+  if (!header) return null;
+  try {
+    return decodeURIComponent(header);
+  } catch {
+    return null;
+  }
+}
+
 /** Serves a file, or the part of it a `Range` header asks for. */
 export async function getMedia(request: Request, hash: string) {
   if (!HASH.test(hash)) return text(404, 'Not found');
@@ -104,7 +115,12 @@ export async function putMedia(request: Request, hash: string) {
   if (!token) return text(401, 'Sign in to upload files.');
   const convex = new ConvexHttpClient(CONVEX_URL, {auth: token});
   try {
-    await convex.mutation(api.media.reserve, {hash, type, size});
+    await convex.mutation(api.media.reserve, {
+      hash,
+      type,
+      size,
+      name: fileName(request) ?? undefined,
+    });
   } catch (error) {
     if (error instanceof ConvexError) {
       const message = String(error.data);

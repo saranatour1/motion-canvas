@@ -1,11 +1,16 @@
 import type {Project} from '@saranatour1/core';
-import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
+import {
+  Editor,
+  type MediaFile,
+  type NodeLibrary,
+} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
 import {useAuthToken} from '@convex-dev/auth/react';
-import type {ConvexReactClient} from 'convex/react';
+import {type ConvexReactClient, useQuery} from 'convex/react';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Account} from '../auth/Account';
 import {SignedIn} from '../auth/SignedIn';
+import {api} from '../lib/api';
 import {Message} from '../components/Message';
 import {convex} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
@@ -106,10 +111,22 @@ function SignedInEditor({
   token.current = useAuthToken();
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(() => token.current), []);
+  const stored = useQuery(api.media.list);
+  const media = useMemo<MediaFile[] | undefined>(
+    () =>
+      stored?.map(file => ({
+        url: `/api/media/${file.hash}`,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      })),
+    [stored],
+  );
   return (
     <Editor
       account={<Account />}
       library={library}
+      media={media}
       project={project}
       projectStore={projectStore}
       sceneLengthVariable="sceneLength"
