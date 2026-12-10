@@ -64,7 +64,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -125,6 +125,50 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     trim_video: actionTool(served.trimVideo),
     set_captions: actionTool(served.setCaptions),
     style_captions: actionTool(served.styleCaptions),
+    set_keyframes: actionTool(served.setKeyframes),
+    remove_keyframes: actionTool(served.removeKeyframes, true),
+    animate: actionTool(served.animate),
+    get_keyframes: tool({
+      description:
+        "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. Pass `fps`, the project's frame rate, when it isn't 60.",
+      args: {project: v.string(), id: v.string(), fps: v.optional(v.number())},
+      returns: v.object({
+        keyframes: v.array(
+          v.object({
+            id: v.string(),
+            time: v.number(),
+            frame: v.number(),
+            values: v.record(
+              v.string(),
+              v.union(v.string(), v.number(), v.boolean()),
+            ),
+            easing: v.string(),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, id, fps}, user) => {
+        const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
+          userId: user.userId,
+          name: project,
+        });
+        const item = stored?.document.items.find(item => item.id === id);
+        if (!item) throw new ConvexError(`There is no item with the id ${id}.`);
+        const rate = fps ?? 60;
+        return {
+          keyframes: [...(item.keyframes ?? [])]
+            .sort((a, b) => a.frame - b.frame)
+            .map(keyframe => ({
+              id: keyframe.id,
+              time: keyframe.frame / rate,
+              frame: keyframe.frame,
+              values: keyframe.values,
+              easing: keyframe.easing,
+            })),
+        };
+      },
+    }),
     transcribe_captions: tool({
       description:
         "Starts transcribing a video item's sound into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is kept, timed to where it plays. Files over 12 MB can't be transcribed yet. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",

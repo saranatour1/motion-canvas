@@ -23,12 +23,25 @@ const remove = actionMutation(served.removeItem);
 const clip = actionMutation(served.setClip);
 const trim = actionMutation(served.trimVideo);
 const captions = actionMutation(served.setCaptions);
+const keyframes = actionMutation(served.setKeyframes);
+const unkey = actionMutation(served.removeKeyframes);
+const animate = actionMutation(served.animate);
 
 /**
  * `item.add`, `item.update`, `item.remove`, `clip.set`, `video.trim` and
- * `captions.set`.
+ * `captions.set`, `keyframes.set`, `keyframes.remove` and `animation.add`.
  */
-export const actionsApi = {add, update, remove, clip, trim, captions};
+export const actionsApi = {
+  add,
+  update,
+  remove,
+  clip,
+  trim,
+  captions,
+  keyframes,
+  unkey,
+  animate,
+};
 
 /**
  * Runs any action by name for a user that an agent acts for. The caller

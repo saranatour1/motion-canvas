@@ -1,6 +1,11 @@
 import {
   type EditorAction,
   addItem,
+  animate,
+  animationPresets,
+  easingNames,
+  removeKeyframes,
+  setKeyframes,
   removeItem,
   setCaptions,
   setClip,
@@ -61,6 +66,9 @@ const vValues = v.record(
   v.union(v.string(), v.number(), v.boolean()),
 );
 
+const literals = <T extends string>(names: readonly [T, T, ...T[]]) =>
+  v.union(...names.map(name => v.literal(name)));
+
 /** Every action the backend can run, with its validators. */
 export const served = {
   addItem: serve(addItem, {
@@ -116,6 +124,35 @@ export const served = {
     ),
     x: v.optional(v.number()),
     y: v.optional(v.number()),
+  }),
+  setKeyframes: serve(setKeyframes, {
+    id: v.string(),
+    keyframes: v.array(
+      v.object({
+        time: v.number(),
+        values: vValues,
+        easing: v.optional(literals(easingNames)),
+      }),
+    ),
+    fps: v.optional(v.number()),
+  }),
+  removeKeyframes: serve(removeKeyframes, {
+    id: v.string(),
+    keyframes: v.optional(v.array(v.string())),
+    fields: v.optional(v.array(v.string())),
+  }),
+  animate: serve(animate, {
+    ids: v.array(v.string()),
+    preset: literals(animationPresets),
+    start: v.optional(v.number()),
+    bpm: v.optional(v.number()),
+    beats: v.optional(v.number()),
+    times: v.optional(v.array(v.number())),
+    duration: v.optional(v.number()),
+    order: v.optional(v.union(v.literal('together'), v.literal('sequence'))),
+    stagger: v.optional(v.number()),
+    amount: v.optional(v.number()),
+    fps: v.optional(v.number()),
   }),
 };
 

@@ -1,5 +1,6 @@
 import {type Cue, serializeCues} from '../items/captions';
 import type {EditorItem, ItemValues} from '../items/types';
+import {animate, removeKeyframes, setKeyframes} from './animation';
 import {defineAction} from './types';
 
 /** A value an action can set, such as a size, a color or a flag. */
@@ -254,4 +255,7 @@ export const builtinActions = [
   trimVideo,
   setCaptions,
   styleCaptions,
+  setKeyframes,
+  removeKeyframes,
+  animate,
 ];
