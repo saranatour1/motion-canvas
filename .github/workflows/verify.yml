@@ -125,6 +125,25 @@ jobs:
           cache: true
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run --filter "@saranatour1/*" test
+  ffmpeg:
+    name: FFmpeg export (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # No macOS: its jobs never got a runner on this repository and were
+        # cancelled after 15 minutes in the queue.
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: 26
+          cache: true
+      # Builds the exporter and the packages it depends on, then renders short
+      # videos with it and checks them with ffprobe.
+      - run: vp run --filter "@saranatour1/ffmpeg..." build
+      - run: vp run --filter "@saranatour1/ffmpeg" test:export
   e2e:
     name: E2E (${{ matrix.browser }})
     runs-on: ubuntu-latest

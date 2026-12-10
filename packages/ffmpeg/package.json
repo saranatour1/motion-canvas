@@ -10,7 +10,9 @@
   "license": "GPLv3",
   "scripts": {
     "dev": "vp pack --watch",
-    "build": "tsc -p client --noEmit && tsc -p server --noEmit && vp pack"
+    "build": "tsc -p client --noEmit && tsc -p server --noEmit && vp pack",
+    "test": "vp test",
+    "test:export": "node scripts/check-export.mjs"
   },
   "repository": {
     "type": "git",

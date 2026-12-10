@@ -18,7 +18,7 @@ export default defineConfig({
     },
     {
       name: 'server',
-      entry: ['server/**/*.ts', '!server/**/*.d.ts'],
+      entry: ['server/**/*.ts', '!server/**/*.test.ts', '!server/**/*.d.ts'],
       root: 'server',
       unbundle: true,
       report: false,

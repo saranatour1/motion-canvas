@@ -52,7 +52,7 @@ function formatFilters(filters: AudioFilter[]): string {
  * @param settings - The exporter's settings.
  * @param output - The path of the video file.
  */
-function buildArguments(
+export function buildArguments(
   settings: FFmpegExporterSettings,
   output: string,
 ): string[] {
