@@ -1,16 +1,11 @@
 import {type Cue, serializeCues} from '../items/captions';
+import {findItem} from '../items/find';
 import type {EditorItem, ItemValues} from '../items/types';
 import {animate, removeKeyframes, setKeyframes} from './animation';
 import {defineAction} from './types';
 
 /** A value an action can set, such as a size, a color or a flag. */
 export type ActionValue = string | number | boolean;
-
-function find(items: readonly EditorItem[], id: string) {
-  const index = items.findIndex(item => item.id === id);
-  if (index === -1) throw new Error(`There is no item with the id ${id}.`);
-  return index;
-}
 
 function replaced(
   items: readonly EditorItem[],
@@ -65,7 +60,7 @@ export const updateItem = defineAction<UpdateItemArgs>({
   description:
     "Changes an item's name, whether it is hidden, or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
   apply(items, {id, name, hidden, values}) {
-    const index = find(items, id);
+    const index = findItem(items, id);
     const item = items[index];
     return replaced(items, index, {
       ...item,
@@ -85,8 +80,8 @@ export const removeItem = defineAction<RemoveItemArgs>({
   title: 'Delete an item',
   description: 'Deletes an item, with its keyframes.',
   apply(items, {id}) {
-    find(items, id);
-    return items.filter(item => item.id !== id);
+    const index = findItem(items, id);
+    return items.filter((_, at) => at !== index);
   },
 });
 
@@ -104,7 +99,7 @@ export const setClip = defineAction<SetClipArgs>({
   description:
     "Sets the frames an item shows between in its scene: from `start` up to, not including, `end`. Frames count from the scene's first frame. Leave both out to show the item for the whole scene.",
   apply(items, {id, start, end}) {
-    const index = find(items, id);
+    const index = findItem(items, id);
     const {clip: _, ...item} = items[index];
     if (start === undefined && end === undefined) {
       return replaced(items, index, item);
@@ -133,7 +128,7 @@ export const trimVideo = defineAction<TrimVideoArgs>({
     "Plays only part of a video item: from `from` to `to`, in seconds of the video file. The item keeps the frame it starts on in its scene, and shows for as long as that part lasts. The file itself is not changed. Pass `fps`, the project's frame rate, when it isn't 60.",
   apply(items, {id, from, to, fps: givenFps}, context) {
     const fps = givenFps ?? context.fps;
-    const index = find(items, id);
+    const index = findItem(items, id);
     const item = items[index];
     if (item.type !== 'video') throw new Error(`${item.name} isn't a video.`);
     if (!(from >= 0 && to > from)) {
@@ -166,7 +161,7 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
   apply(items, {id, scene, cues}, context) {
     const value = serializeCues(cues);
     if (id !== undefined) {
-      const index = find(items, id);
+      const index = findItem(items, id);
       const item = items[index];
       if (item.type !== 'captions') {
         throw new Error(`${item.name} isn't a captions item.`);
@@ -231,7 +226,7 @@ export const styleCaptions = defineAction<StyleCaptionsArgs>({
   description:
     'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), and where the lines show (x and y from the center of the canvas). Values left out stay as they are.',
   apply(items, {id, ...style}) {
-    const index = find(items, id);
+    const index = findItem(items, id);
     const item = items[index];
     if (item.type !== 'captions') {
       throw new Error(`${item.name} isn't a captions item.`);

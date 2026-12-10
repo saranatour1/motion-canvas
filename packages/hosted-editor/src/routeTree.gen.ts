@@ -8,97 +8,97 @@
 // You should NOT make any changes in this file as it will be overwritten.
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
-import {Route as rootRouteImport} from './routes/__root';
-import {Route as IndexRouteImport} from './routes/index';
-import {Route as AgentsRouteImport} from './routes/agents';
-import {Route as ConnectRouteImport} from './routes/connect';
-import {Route as ApiMediaSplatRouteImport} from './routes/api/media.$';
+import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
+import { Route as AgentsRouteImport } from './routes/agents'
+import { Route as ConnectRouteImport } from './routes/connect'
+import { Route as ApiMediaSplatRouteImport } from './routes/api/media.$'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const AgentsRoute = AgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ConnectRoute = ConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
   id: '/api/media/$',
   path: '/api/media/$',
   getParentRoute: () => rootRouteImport,
-} as any);
+} as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
-  '/api/media/$': typeof ApiMediaSplatRoute;
+  '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
+  '/connect': typeof ConnectRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
-  '/api/media/$': typeof ApiMediaSplatRoute;
+  '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
+  '/connect': typeof ConnectRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRoutesById {
-  __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
-  '/api/media/$': typeof ApiMediaSplatRoute;
+  __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
+  '/agents': typeof AgentsRoute
+  '/connect': typeof ConnectRoute
+  '/api/media/$': typeof ApiMediaSplatRoute
 }
 export interface FileRouteTypes {
-  fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/agents' | '/connect' | '/api/media/$';
-  fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/agents' | '/connect' | '/api/media/$';
-  id: '__root__' | '/' | '/agents' | '/connect' | '/api/media/$';
-  fileRoutesById: FileRoutesById;
+  fileRoutesByFullPath: FileRoutesByFullPath
+  fullPaths: '/' | '/agents' | '/connect' | '/api/media/$'
+  fileRoutesByTo: FileRoutesByTo
+  to: '/' | '/agents' | '/connect' | '/api/media/$'
+  id: '__root__' | '/' | '/agents' | '/connect' | '/api/media/$'
+  fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  AgentsRoute: typeof AgentsRoute;
-  ConnectRoute: typeof ConnectRoute;
-  ApiMediaSplatRoute: typeof ApiMediaSplatRoute;
+  IndexRoute: typeof IndexRoute
+  AgentsRoute: typeof AgentsRoute
+  ConnectRoute: typeof ConnectRoute
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
     '/': {
-      id: '/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/agents': {
-      id: '/agents';
-      path: '/agents';
-      fullPath: '/agents';
-      preLoaderRoute: typeof AgentsRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/agents'
+      path: '/agents'
+      fullPath: '/agents'
+      preLoaderRoute: typeof AgentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/connect': {
-      id: '/connect';
-      path: '/connect';
-      fullPath: '/connect';
-      preLoaderRoute: typeof ConnectRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/connect'
+      path: '/connect'
+      fullPath: '/connect'
+      preLoaderRoute: typeof ConnectRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/media/$': {
-      id: '/api/media/$';
-      path: '/api/media/$';
-      fullPath: '/api/media/$';
-      preLoaderRoute: typeof ApiMediaSplatRouteImport;
-      parentRoute: typeof rootRouteImport;
-    };
+      id: '/api/media/$'
+      path: '/api/media/$'
+      fullPath: '/api/media/$'
+      preLoaderRoute: typeof ApiMediaSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,16 +107,16 @@ const rootRouteChildren: RootRouteChildren = {
   AgentsRoute: AgentsRoute,
   ConnectRoute: ConnectRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
-};
+}
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
-  ._addFileTypes<FileRouteTypes>();
+  ._addFileTypes<FileRouteTypes>()
 
-import type {getRouter} from './router.tsx';
-import type {createStart} from '@tanstack/react-start';
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
 declare module '@tanstack/react-start' {
   interface Register {
-    ssr: true;
-    router: Awaited<ReturnType<typeof getRouter>>;
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
   }
 }
