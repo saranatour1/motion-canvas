@@ -5,6 +5,7 @@ export {
   addItem,
   builtinActions,
   removeItem,
+  setCaptions,
   setClip,
   trimVideo,
   updateItem,

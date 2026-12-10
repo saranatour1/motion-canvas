@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {type Cue, parseCues} from '../../items/captions';
 import {clipOf, withClipMoved, withClipTrimmed} from '../../items/clips';
 import type {EditorItem, ItemType} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
@@ -90,6 +91,14 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     text: 'text-primary',
     clip: 'border-primary/60 bg-primary/20',
   },
+  captions: {
+    label: 'Captions',
+    dot: 'bg-lime-500',
+    track: 'bg-lime-500/10',
+    selected: 'bg-lime-500/20',
+    text: 'text-lime-700 dark:text-lime-300',
+    clip: 'border-lime-500/70 bg-lime-500/30',
+  },
   audio: {
     label: 'Audio',
     dot: 'bg-emerald-500',
@@ -134,6 +143,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
 
 /** The track an item goes on, from the node its type makes. */
 function trackOf(type: ItemType | undefined): TrackKind {
+  if (type?.type === 'captions') return 'captions';
   switch (type?.node) {
     case 'Txt':
       return 'text';
@@ -477,7 +487,20 @@ export function Timeline({
         }}
       >
         {sceneSpan}
-        {clipBar(item, kind)}
+        {kind === 'captions' ? (
+          <CueBlocks
+            className={TRACKS.captions.clip}
+            cues={parseCues(item.values.cues)}
+            fps={player.status.fps}
+            onSeek={frame => {
+              onSelect(item.id);
+              player.requestSeek(sceneStart + frame);
+            }}
+            percent={frame => percent(sceneStart + frame)}
+          />
+        ) : (
+          clipBar(item, kind)
+        )}
         <Playhead duration={duration} player={player} />
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
@@ -878,6 +901,46 @@ function useAudioData(player: Player, source: string | undefined) {
     () => resource?.onData.current ?? null,
     () => null,
   );
+}
+
+/** The lines of a captions item, each a block from its start to its end. */
+function CueBlocks({
+  cues,
+  fps,
+  percent,
+  onSeek,
+  className,
+}: {
+  cues: Cue[];
+  fps: number;
+  percent: (frame: number) => string;
+  onSeek: (frame: number) => void;
+  className: string;
+}) {
+  return cues.map((cue, index) => {
+    const start = Math.round(cue.start * fps);
+    const end = Math.round(cue.end * fps);
+    return (
+      <button
+        className={cn(
+          'absolute inset-y-0.5 min-w-1 overflow-hidden rounded-sm border px-1 text-start text-[10px] leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          className,
+        )}
+        key={`${index}-${cue.start}`}
+        onClick={() => onSeek(start)}
+        // Keeps the track under it from seeking to where it was pressed.
+        onPointerDown={event => event.stopPropagation()}
+        style={{
+          left: percent(start),
+          width: `calc(${percent(end)} - ${percent(start)})`,
+        }}
+        title={cue.text}
+        type="button"
+      >
+        <span className="block truncate">{cue.text}</span>
+      </button>
+    );
+  });
 }
 
 /** The outline of a waveform, in columns with values from -1 to 1. */
