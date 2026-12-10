@@ -435,6 +435,15 @@ export function Timeline({
           width: `calc(${percent(sceneStart + clip.end)} - ${percent(sceneStart + clip.start)})`,
         }}
       >
+        {kind === 'video' && typeof item.values.src === 'string' && (
+          <ClipWaveform
+            className={TRACKS.video.text}
+            length={player.status.framesToSeconds(clip.end - clip.start)}
+            player={player}
+            source={item.values.src}
+            start={Number(item.values.start ?? 0)}
+          />
+        )}
         {handle('start')}
         {handle('end')}
       </div>
@@ -466,7 +475,9 @@ export function Timeline({
     >
       <div
         className={cn(
-          'relative h-6 w-full cursor-pointer rounded-md',
+          'relative w-full cursor-pointer rounded-md',
+          // Videos are taller, to show their sound.
+          kind === 'video' ? 'h-10' : 'h-6',
           item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
         )}
         data-slot="keyframe-track"
@@ -880,6 +891,39 @@ function useAudioData(player: Player, source: string | undefined) {
   );
 }
 
+/**
+ * The sound of a video item inside its clip: the part of the video's waveform
+ * from where the clip starts in the video, for as long as the clip lasts.
+ */
+function ClipWaveform({
+  player,
+  source,
+  start,
+  length,
+  className,
+}: {
+  player: Player;
+  source: string;
+  /** Where the clip starts in the video, in seconds. */
+  start: number;
+  /** How long the clip lasts, in seconds. */
+  length: number;
+  className?: string;
+}) {
+  const audio = useAudioData(player, source || undefined);
+  if (!audio || audio.duration <= 0 || length <= 0) return null;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
+      <Waveform
+        className={cn('opacity-80', className)}
+        data={audio}
+        left={`${(-start / length) * 100}%`}
+        width={`${(audio.duration / length) * 100}%`}
+      />
+    </div>
+  );
+}
+
 /** The outline of a waveform, in columns with values from -1 to 1. */
 function waveformPath({peaks, absoluteMax}: AudioData) {
   const samples = Math.floor(peaks.length / 2);
@@ -891,9 +935,10 @@ function waveformPath({peaks, absoluteMax}: AudioData) {
     let low = 0;
     let high = 0;
     const end = Math.min(samples, (column + 1) * step);
+    // Core stores each sample as its maximum, then its minimum.
     for (let sample = column * step; sample < end; sample++) {
-      low = Math.min(low, peaks[sample * 2]);
-      high = Math.max(high, peaks[sample * 2 + 1]);
+      high = Math.max(high, peaks[sample * 2]);
+      low = Math.min(low, peaks[sample * 2 + 1]);
     }
     top.push(`${column},${(-high * scale).toFixed(3)}`);
     bottom.push(`${column},${(-low * scale).toFixed(3)}`);
