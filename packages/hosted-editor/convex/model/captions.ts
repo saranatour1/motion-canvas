@@ -59,7 +59,7 @@ const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
   id: job._id,
   status: job.status,
   project: job.project,
-  item: job.item,
+  item: job.item ?? '',
   ...(job.captions === undefined ? {} : {captions: job.captions}),
   ...(job.error === undefined ? {} : {error: job.error}),
   ...(job.cost === undefined ? {} : {cost: job.cost}),
@@ -172,7 +172,7 @@ export const source = internalQuery({
     const found = await ownSource(
       ctx,
       job.owner,
-      findSource(readDocument(stored?.document), job.item, fps),
+      findSource(readDocument(stored?.document), job.item ?? '', fps),
     );
     return {language: job.language, source: found};
   },

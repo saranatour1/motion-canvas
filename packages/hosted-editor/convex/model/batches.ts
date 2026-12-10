@@ -1,0 +1,120 @@
+import {defineBatchWorkerValidators, ping} from '@convex-dev/batch-worker';
+import {ConvexError, v} from 'convex/values';
+import {components, internal} from '../_generated/api';
+import {internalMutation, internalQuery} from '../_generated/server';
+import {stepsOf, runActions} from '../lib/actions';
+import {MAX_BATCH_ACTIONS} from '../lib/limits';
+
+// Batches of edits from agents. Each batch is a `jobs` row that waits in
+// commit order; the batch worker applies them one after another, each as one
+// change to its project, so many agents can edit at once without their
+// writes conflicting. A batch applies whole or not at all.
+
+/** How many batches the worker applies in one go. */
+const BATCH_SIZE = 10;
+
+const WORKER = 'edits';
+
+/** Queues a batch of actions for a user's project, and returns its job. */
+export const enqueueForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    actions: v.array(v.object({name: v.string(), args: v.any()})),
+    by: v.optional(v.string()),
+  },
+  handler: async (ctx, {userId, project, actions, by}) => {
+    if (actions.length === 0) throw new ConvexError('The batch is empty.');
+    if (actions.length > MAX_BATCH_ACTIONS) {
+      throw new ConvexError(
+        `A batch takes at most ${MAX_BATCH_ACTIONS} actions. Split it.`,
+      );
+    }
+    // Refuses unknown names now, rather than when the batch runs.
+    stepsOf(actions);
+    const job = await ctx.db.insert('jobs', {
+      owner: userId,
+      project,
+      kind: 'batch',
+      status: 'running',
+      actions,
+      ...(by === undefined ? {} : {by}),
+      queuedAt: ctx.db.vars.commitTs,
+      updatedAt: Date.now(),
+    });
+    await ping(ctx, components.batchWorker, {
+      name: WORKER,
+      workQuery: internal.model.batches.next,
+      workerMutation: internal.model.batches.apply,
+    });
+    return job;
+  },
+});
+
+const {vQueryArgs, vQueryReturns, vMutationArgs} = defineBatchWorkerValidators({
+  batch: {jobs: v.array(v.id('jobs'))},
+});
+
+/** The next batches waiting, oldest first. */
+export const next = internalQuery({
+  args: vQueryArgs,
+  returns: vQueryReturns,
+  handler: async (ctx, {cursor}) => {
+    const rows = await ctx.db
+      .query('jobs')
+      .withIndex('by_queue', q => q.gte('queuedAt', cursor ?? 0n))
+      .take(BATCH_SIZE);
+    const waiting = rows.filter(row => row.status === 'running');
+    const last = rows.at(-1)?.queuedAt;
+    if (waiting.length === 0 || last === undefined) {
+      return {kind: 'idle' as const};
+    }
+    return {
+      kind: 'work' as const,
+      batch: {jobs: waiting.map(row => row._id)},
+      cursor: last,
+    };
+  },
+});
+
+/** Applies batches, each as one change, and records how each went. */
+export const apply = internalMutation({
+  args: vMutationArgs,
+  handler: async (ctx, {jobs}) => {
+    for (const id of jobs) {
+      const job = await ctx.db.get(id);
+      if (!job || job.status !== 'running' || !job.actions) continue;
+      try {
+        const {rev} = await runActions(
+          ctx,
+          job.owner,
+          job.project,
+          stepsOf(job.actions),
+          job.by,
+        );
+        await ctx.db.patch(id, {status: 'done', rev, updatedAt: Date.now()});
+      } catch (error) {
+        await ctx.db.patch(id, {
+          status: 'failed',
+          error:
+            error instanceof ConvexError ? String(error.data) : String(error),
+          updatedAt: Date.now(),
+        });
+      }
+    }
+  },
+});
+
+/** How a user's batch went. */
+export const batchForUser = internalQuery({
+  args: {userId: v.id('users'), id: v.id('jobs')},
+  handler: async (ctx, {userId, id}) => {
+    const job = await ctx.db.get(id);
+    if (!job || job.owner !== userId || job.kind !== 'batch') return null;
+    return {
+      status: job.status,
+      ...(job.rev === undefined ? {} : {rev: job.rev}),
+      ...(job.error === undefined ? {} : {error: job.error}),
+    };
+  },
+});

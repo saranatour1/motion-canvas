@@ -39,7 +39,7 @@ function actionTool(
 ) {
   return tool({
     description: `${action.description} Changes the project named \`project\`.`,
-    args: {project: v.string(), ...validators},
+    args: {project: v.string(), agent: v.optional(v.string()), ...validators},
     returns: v.object({rev: v.number()}),
     annotations: {
       title: action.title,
@@ -49,22 +49,47 @@ function actionTool(
       openWorldHint: false,
     },
     scope: 'projects:edit',
-    handler: (ctx, {project, ...args}, user) =>
+    handler: (ctx, {project, agent, ...args}, user) =>
       ctx.runMutation(internal.model.actions.runForUser, {
         userId: user.userId,
         project,
         name: action.name,
         args,
+        by: agent ?? 'agent',
       }),
   });
 }
+
+/** Names the agent in the project's history. */
+const vAgent = v.optional(v.string());
+const AGENT_HINT =
+  " `agent` names you in the project's history, such as `subagent 2`.";
+
+/** Any served action with its arguments, as one step of a batch. */
+const vStep = v.union(
+  ...Object.values(served).map(({action, args}) =>
+    v.object({name: v.literal(action.name), args: v.object(args)}),
+  ),
+);
+
+/** How long `apply_batch` waits for its batch before returning its job. */
+const BATCH_WAIT = 15_000;
+
+const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
+
+const editHints = {
+  readOnlyHint: false,
+  destructiveHint: false,
+  idempotentHint: false,
+  openWorldHint: false,
+} as const;
 
 export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   name: 'motion-canvas',
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -125,6 +150,152 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     trim_video: actionTool(served.trimVideo),
     set_captions: actionTool(served.setCaptions),
     style_captions: actionTool(served.styleCaptions),
+    apply_batch: tool({
+      description:
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add) with the arguments its own tool takes, minus `project`. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
+        AGENT_HINT,
+      args: {project: v.string(), actions: v.array(vStep), agent: vAgent},
+      returns: v.object({
+        rev: v.optional(v.number()),
+        job: v.optional(v.id('jobs')),
+      }),
+      annotations: {title: 'Apply a batch of edits', ...editHints},
+      scope: 'projects:edit',
+      handler: async (ctx, {project, actions, agent}, user) => {
+        const job = await ctx.runMutation(
+          internal.model.batches.enqueueForUser,
+          {userId: user.userId, project, actions, by: agent ?? 'agent'},
+        );
+        for (let waited = 0; waited < BATCH_WAIT; waited += 250) {
+          await sleep(250);
+          const state = await ctx.runQuery(
+            internal.model.batches.batchForUser,
+            {userId: user.userId, id: job},
+          );
+          if (state?.status === 'failed') {
+            throw new ConvexError(state.error ?? 'The batch failed.');
+          }
+          if (state?.status === 'done') return {rev: state.rev};
+        }
+        return {job};
+      },
+    }),
+    get_changes: tool({
+      description:
+        "What changed in a project after revision `since` (all kept changes when left out), oldest first: each change's revision, who made it (`editor` for the person, or the agent's name), when, and the ids of the items it touched, plus checkpoints. `rev` is the project's revision now; `oldest` is the oldest change still kept. Call it with your last `rev` to catch up on what others did.",
+      args: {
+        project: v.string(),
+        since: v.optional(v.number()),
+        limit: v.optional(v.number()),
+      },
+      returns: v.object({
+        rev: v.number(),
+        oldest: v.optional(v.number()),
+        changes: v.array(
+          v.object({
+            rev: v.number(),
+            by: v.string(),
+            at: v.number(),
+            items: v.optional(v.array(v.string())),
+            checkpoint: v.optional(v.string()),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, args, user) =>
+        ctx.runQuery(internal.model.history.changesForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
+    create_checkpoint: tool({
+      description:
+        'Names the project as it is now, to go back to with restore_checkpoint. A checkpoint with the same name moves here. Only the latest 500 changes are kept, so go back before that many more.' +
+        AGENT_HINT,
+      args: {project: v.string(), name: v.string(), agent: vAgent},
+      returns: v.object({rev: v.number()}),
+      annotations: {title: 'Create a checkpoint', ...editHints},
+      scope: 'projects:edit',
+      handler: (ctx, {agent, ...args}, user) =>
+        ctx.runMutation(internal.model.history.checkpointForUser, {
+          userId: user.userId,
+          ...args,
+          by: agent ?? 'agent',
+        }),
+    }),
+    restore_checkpoint: tool({
+      description:
+        "Takes the project back to a checkpoint, by name, or to a revision (`rev`), undoing every change after it, including other agents' and the person's. It is itself a new change, so it can be undone the same way." +
+        AGENT_HINT,
+      args: {
+        project: v.string(),
+        checkpoint: v.optional(v.string()),
+        rev: v.optional(v.number()),
+        agent: vAgent,
+      },
+      returns: v.object({rev: v.number()}),
+      annotations: {
+        title: 'Restore a checkpoint',
+        ...editHints,
+        destructiveHint: true,
+      },
+      scope: 'projects:edit',
+      handler: (ctx, {agent, ...args}, user) =>
+        ctx.runMutation(internal.model.history.restoreForUser, {
+          userId: user.userId,
+          ...args,
+          by: agent ?? 'agent',
+        }),
+    }),
+    create_draft: tool({
+      description:
+        "Copies a project into a draft and returns the draft's project name, which every other tool takes as `project`. Work there without touching the project, then merge_draft or discard_draft.",
+      args: {project: v.string(), draft: v.string()},
+      returns: v.object({project: v.string()}),
+      annotations: {title: 'Create a draft', ...editHints},
+      scope: 'projects:edit',
+      handler: (ctx, args, user) =>
+        ctx.runMutation(internal.model.history.draftForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
+    merge_draft: tool({
+      description:
+        "Applies a draft's changes to its project as one change, then deletes the draft. An item that changed in the project too since the draft was made takes the draft's version; their ids come back as `conflicts`." +
+        AGENT_HINT,
+      args: {draft: v.string(), agent: vAgent},
+      returns: v.object({
+        project: v.string(),
+        rev: v.number(),
+        conflicts: v.array(v.string()),
+      }),
+      annotations: {title: 'Merge a draft', ...editHints},
+      scope: 'projects:edit',
+      handler: (ctx, {draft, agent}, user) =>
+        ctx.runMutation(internal.model.history.mergeDraftForUser, {
+          userId: user.userId,
+          draft,
+          by: agent ?? 'agent',
+        }),
+    }),
+    discard_draft: tool({
+      description: 'Deletes a draft without changing its project.',
+      args: {draft: v.string()},
+      returns: v.null(),
+      annotations: {
+        title: 'Discard a draft',
+        ...editHints,
+        destructiveHint: true,
+      },
+      scope: 'projects:edit',
+      handler: (ctx, args, user) =>
+        ctx.runMutation(internal.model.history.discardDraftForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
     set_keyframes: actionTool(served.setKeyframes),
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),

@@ -1,0 +1,229 @@
+import {
+  applyOperations,
+  diffItems,
+} from '@motion-canvas/editor-react/operations';
+import {ConvexError, v} from 'convex/values';
+import type {Doc, Id} from '../_generated/dataModel';
+import {
+  type MutationCtx,
+  type QueryCtx,
+  internalMutation,
+  internalQuery,
+} from '../_generated/server';
+import {changesSince, itemsAt, touched} from '../lib/changes';
+import {MAX_KEPT_CHANGES} from '../lib/limits';
+import {applyToProject, findProject, readDocument} from '../lib/projects';
+
+// A project's history for agents: the change feed, checkpoints to go back
+// to, and drafts, which are copies an agent works on and then merges back or
+// discards. All of it reads the `changes` rows that every edit writes.
+
+type Item = {id: string};
+
+async function requireProject(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  name: string,
+): Promise<Doc<'projects'>> {
+  const project = await findProject(ctx, owner, name);
+  if (!project) throw new ConvexError(`There is no project named ${name}.`);
+  return project;
+}
+
+/** What changed in a project after a revision, oldest first. */
+export const changesForUser = internalQuery({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    since: v.optional(v.number()),
+    limit: v.optional(v.number()),
+  },
+  handler: async (ctx, {userId, project: name, since, limit}) => {
+    const project = await requireProject(ctx, userId, name);
+    const rows = await changesSince(ctx, project._id, since ?? 0).take(
+      Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES),
+    );
+    const oldest = await ctx.db
+      .query('changes')
+      .withIndex('by_project_rev', q => q.eq('project', project._id))
+      .first();
+    return {
+      rev: project.rev ?? 0,
+      // Changes before this one are forgotten.
+      ...(oldest ? {oldest: oldest.rev} : {}),
+      changes: rows.map(row => ({
+        rev: row.rev,
+        by: row.by,
+        at: row.at,
+        ...(row.checkpoint === undefined
+          ? {items: [...new Set(touched(row))]}
+          : {checkpoint: row.checkpoint}),
+      })),
+    };
+  },
+});
+
+/** Marks a project's revision now with a name, to go back to later. */
+export const checkpointForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    name: v.string(),
+    by: v.optional(v.string()),
+  },
+  handler: async (ctx, {userId, project: projectName, name, by}) => {
+    const project = await requireProject(ctx, userId, projectName);
+    const old = await ctx.db
+      .query('changes')
+      .withIndex('by_project_checkpoint', q =>
+        q.eq('project', project._id).eq('checkpoint', name),
+      )
+      .collect();
+    for (const row of old) await ctx.db.delete(row._id);
+    const rev = project.rev ?? 0;
+    await ctx.db.insert('changes', {
+      project: project._id,
+      rev,
+      by: by ?? 'agent',
+      checkpoint: name,
+      at: Date.now(),
+    });
+    return {rev};
+  },
+});
+
+/** Takes a project back to a checkpoint or a revision, as a new change. */
+export const restoreForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    checkpoint: v.optional(v.string()),
+    rev: v.optional(v.number()),
+    by: v.optional(v.string()),
+  },
+  handler: async (ctx, {userId, project: name, checkpoint, rev, by}) => {
+    const project = await requireProject(ctx, userId, name);
+    let target = rev;
+    if (checkpoint !== undefined) {
+      const marker = await ctx.db
+        .query('changes')
+        .withIndex('by_project_checkpoint', q =>
+          q.eq('project', project._id).eq('checkpoint', checkpoint),
+        )
+        .first();
+      if (!marker) {
+        throw new ConvexError(`There is no checkpoint named ${checkpoint}.`);
+      }
+      target = marker.rev;
+    }
+    if (target === undefined) {
+      throw new ConvexError('Give a checkpoint or a revision to go back to.');
+    }
+    const items = readDocument(project.document).items as Item[];
+    const since = await changesSince(ctx, project._id, target).collect();
+    const oldest = await ctx.db
+      .query('changes')
+      .withIndex('by_project_rev', q => q.eq('project', project._id))
+      .first();
+    if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
+      throw new ConvexError(
+        `Revision ${target} is older than the history kept, so the project can't go back to it.`,
+      );
+    }
+    const before = itemsAt(items, since);
+    if (typeof before === 'string') throw new ConvexError(before);
+    const operations = diffItems(items, before);
+    if (operations.length === 0) return {rev: project.rev ?? 0};
+    return applyToProject(ctx, userId, name, operations, by ?? 'agent');
+  },
+});
+
+/** The name of a project's draft. */
+const draftName = (project: string, draft: string) => `${project}~${draft}`;
+
+/** Copies a project into a draft, which tools edit by its name. */
+export const draftForUser = internalMutation({
+  args: {userId: v.id('users'), project: v.string(), draft: v.string()},
+  handler: async (ctx, {userId, project: name, draft}) => {
+    const project = await requireProject(ctx, userId, name);
+    if (project.draftOf) throw new ConvexError(`${name} is already a draft.`);
+    const copy = draftName(name, draft);
+    if (await findProject(ctx, userId, copy)) {
+      throw new ConvexError(`There is already a draft named ${draft}.`);
+    }
+    await ctx.db.insert('projects', {
+      owner: userId,
+      name: copy,
+      document: readDocument(project.document),
+      rev: 0,
+      updatedAt: Date.now(),
+      draftOf: project._id,
+      baseRev: project.rev ?? 0,
+    });
+    return {project: copy};
+  },
+});
+
+async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
+  const draft = await requireProject(ctx, owner, name);
+  const base = draft.draftOf && (await ctx.db.get(draft.draftOf));
+  if (!base) throw new ConvexError(`${name} isn't a draft of a project.`);
+  return {draft, base};
+}
+
+async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
+  const rows = await changesSince(ctx, draft._id, -1).collect();
+  for (const row of rows) await ctx.db.delete(row._id);
+  await ctx.db.delete(draft._id);
+}
+
+/**
+ * Applies a draft's changes to its project, as one change, and deletes the
+ * draft. An item changed in both keeps the draft's version; those are listed
+ * as conflicts.
+ */
+export const mergeDraftForUser = internalMutation({
+  args: {userId: v.id('users'), draft: v.string(), by: v.optional(v.string())},
+  handler: async (ctx, {userId, draft: name, by}) => {
+    const {draft, base} = await requireDraft(ctx, userId, name);
+    const edits = await changesSince(ctx, draft._id, 0).collect();
+    const items = readDocument(base.document).items as Item[];
+    let merged = items;
+    for (const change of edits) {
+      if (change.checkpoint !== undefined) continue;
+      if (!change.operations) {
+        throw new ConvexError(
+          `Change ${change.rev} of the draft was too large to keep, so it can't be merged.`,
+        );
+      }
+      merged = applyOperations(merged, change.operations);
+    }
+    const theirs = new Set(
+      (await changesSince(ctx, base._id, draft.baseRev ?? 0).collect()).flatMap(
+        touched,
+      ),
+    );
+    const conflicts = [...new Set(edits.flatMap(touched))].filter(id =>
+      theirs.has(id),
+    );
+    const {rev} = await applyToProject(
+      ctx,
+      userId,
+      base.name,
+      diffItems(items, merged),
+      by ?? `draft ${name}`,
+    );
+    await drop(ctx, draft);
+    return {project: base.name, rev, conflicts};
+  },
+});
+
+/** Deletes a draft without changing its project. */
+export const discardDraftForUser = internalMutation({
+  args: {userId: v.id('users'), draft: v.string()},
+  handler: async (ctx, {userId, draft: name}) => {
+    const {draft} = await requireDraft(ctx, userId, name);
+    await drop(ctx, draft);
+    return null;
+  },
+});

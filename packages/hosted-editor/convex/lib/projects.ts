@@ -5,6 +5,7 @@ import {
 import {ConvexError, type Infer, v} from 'convex/values';
 import type {Id} from '../_generated/dataModel';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
+import {EDITOR, recordChange} from './changes';
 import {MAX_PROJECT_LENGTH} from './limits';
 
 // The project document and the operations that change it. The operations are
@@ -99,22 +100,33 @@ export async function loadProject(
 
 /**
  * Applies operations to a user's project, making it when it doesn't exist,
- * and returns the new revision.
+ * and returns the new revision. The change goes into the project's history
+ * as made `by` the editor or an agent.
  */
 export async function applyToProject(
   ctx: MutationCtx,
   owner: Id<'users'>,
   name: string,
   operations: Infer<typeof vItemOperation>[],
+  by: string = EDITOR,
 ) {
   const project = await findProject(ctx, owner, name);
+  const items = readDocument(project?.document).items as Item[];
   const document = applyToDocument(readDocument(project?.document), operations);
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
-  if (project) {
-    await ctx.db.patch(project._id, {document, rev, updatedAt});
+  let id = project?._id;
+  if (id) {
+    await ctx.db.patch(id, {document, rev, updatedAt});
   } else {
-    await ctx.db.insert('projects', {owner, name, document, rev, updatedAt});
+    id = await ctx.db.insert('projects', {
+      owner,
+      name,
+      document,
+      rev,
+      updatedAt,
+    });
   }
+  await recordChange(ctx, {project: id, rev, by, items, operations});
   return {rev};
 }

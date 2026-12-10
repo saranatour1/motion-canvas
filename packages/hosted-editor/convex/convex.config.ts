@@ -2,6 +2,7 @@ import auth from '@convex-dev/auth/convex.config.js';
 import authGithub from '@convex-dev/auth/components/github/convex.config.js';
 import authPasskey from '@convex-dev/auth/components/passkey/convex.config.js';
 import authUsername from '@convex-dev/auth/components/username/convex.config.js';
+import batchWorker from '@convex-dev/batch-worker/convex.config.js';
 import mcp from '@convex-dev/mcp/convex.config.js';
 import r2 from '@convex-dev/r2/convex.config.js';
 import {defineApp} from 'convex/server';
@@ -47,5 +48,8 @@ app.use(r2, {
     R2_SECRET_ACCESS_KEY: app.env.R2_SECRET_ACCESS_KEY,
   },
 });
+// Applies queued batches of edits one after another (`model/batches.ts`),
+// so many agents can send edits to one project without conflicting.
+app.use(batchWorker);
 
 export default app;
