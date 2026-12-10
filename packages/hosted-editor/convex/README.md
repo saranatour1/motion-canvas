@@ -22,11 +22,15 @@ code is organized by feature in `model/`, and the public API is organized for
 callers in `api/`, without losing jump-to-definition.
 
 - `model/<feature>.ts` writes the queries and mutations. Public ones leave the
-  file only inside one object, `export const projectsApi = {load, save}`. Convex
-  doesn't register functions inside an object, so they exist once, where `api/`
-  re-exports them. Internal functions are exported directly and stay at
+  file only inside one object, `export const projectsApi = {load, apply}`.
+  Convex doesn't register functions inside an object, so they exist once, where
+  `api/` re-exports them. Internal functions are exported directly and stay at
   `internal.model.<feature>.<name>`.
-- `api/<feature>.ts` is one line, `export const {load, save} = projectsApi;`.
+- Write the work once, for a user id, then wrap it: a public function for the
+  editor that finds the user with `requireUser`, and an internal `…ForUser`
+  function for agents, which come with a verified user id and no session
+  (`model/projects.ts`).
+- `api/<feature>.ts` is one line, `export const {load, apply} = projectsApi;`.
   That is what registers them.
 - The root keeps only the files Convex reads from there. `auth.ts` stays at the
   root too: Convex Auth sets sign-in up from it, and the app reaches it as
@@ -57,11 +61,11 @@ the `…Api` object of the `model/` file with the same name.
 
 ### model/
 
-| File                | What it owns                                                                                                      |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `model/projects.ts` | Saved projects: loading and saving a person's project document by name.                                           |
-| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.           |
-| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create. |
+| File                | What it owns                                                                                                                                     |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents. |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                          |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                |
 
 ### lib/ (helpers, no functions)
 
@@ -70,6 +74,7 @@ the `…Api` object of the `model/` file with the same name.
 | `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
 | `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
 | `lib/limits.ts`    | Every cap in one place.                                                               |
+| `lib/projects.ts`  | The stored project document, and applying the editor's item operations to it.         |
 | `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
 
 ### Environment variables

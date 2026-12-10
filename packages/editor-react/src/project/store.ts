@@ -1,20 +1,44 @@
 import {createContext, useContext} from 'react';
-import type {ProjectDocument} from './document';
+import type {EditorItem} from '../items/types';
+import type {ItemOperation} from './operations';
+
+/** A project as a store holds it. */
+export interface StoredProject {
+  /** The saved document. The editor reads it with `parseProjectDocument`. */
+  document: unknown;
+  /** Goes up with every change, wherever it was made. */
+  rev: number;
+}
 
 /**
  * Where the editor saves projects besides the browser, such as a database.
  *
  * @remarks
  * The editor always keeps a copy in the browser's local storage, so it opens
- * at once and keeps changes made while the store can't be reached.
+ * at once and keeps changes made while the store can't be reached. It sends
+ * the store operations, not whole documents, so changes made elsewhere at the
+ * same time, by another tab or an agent, are kept.
  */
 export interface ProjectStore {
+  /** The saved project, or `null` when there is none yet. */
+  load(project: string): Promise<StoredProject | null>;
   /**
-   * The saved project, as it was stored, or `null` when there is none yet.
-   * The editor reads it with `parseProjectDocument`.
+   * Applies changes to the saved items, making the project when it doesn't
+   * exist yet, and resolves to the new revision.
    */
-  load(project: string): Promise<unknown>;
-  save(project: string, document: ProjectDocument): Promise<void>;
+  apply(
+    project: string,
+    operations: ItemOperation<EditorItem>[],
+  ): Promise<{rev: number}>;
+  /**
+   * Calls `onChange` with the saved project whenever it changes, until the
+   * returned function is called. Without it, the editor only sees changes
+   * made elsewhere the next time it opens the project.
+   */
+  watch?(
+    project: string,
+    onChange: (project: StoredProject | null) => void,
+  ): () => void;
 }
 
 /**

@@ -2,17 +2,20 @@ import type {ProjectStore} from '@motion-canvas/editor-react';
 import type {ConvexReactClient} from 'convex/react';
 import {api} from '../lib/api';
 
-/** Saves the signed-in person's projects to Convex. */
+/**
+ * Saves the signed-in person's projects to Convex, and reports changes made
+ * elsewhere, such as in another tab or by an agent, as they happen.
+ */
 export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   return {
-    async load(project) {
-      const document = await client.query(api.projects.load, {name: project});
-      return document === null ? null : JSON.parse(document);
-    },
-    async save(project, document) {
-      await client.mutation(api.projects.save, {
-        name: project,
-        document: JSON.stringify(document),
+    load: project => client.query(api.projects.load, {name: project}),
+    apply: (project, operations) =>
+      client.mutation(api.projects.apply, {name: project, operations}),
+    watch(project, onChange) {
+      const watch = client.watchQuery(api.projects.load, {name: project});
+      return watch.onUpdate(() => {
+        const result = watch.localQueryResult();
+        if (result !== undefined) onChange(result);
       });
     },
   };
