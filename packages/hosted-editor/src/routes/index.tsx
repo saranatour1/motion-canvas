@@ -2,12 +2,13 @@ import type {Project} from '@saranatour1/core';
 import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
 import {ConvexAuthProvider, useAuthToken} from '@convex-dev/auth/react';
-import {useConvexAuth} from 'convex/react';
+import {useConvexAuth, useQuery} from 'convex/react';
 import type {ConvexReactClient} from 'convex/react';
 import {useEffect, useMemo, useRef, useState} from 'react';
 import {Account} from '../auth/Account';
+import {PickUsername} from '../auth/PickUsername';
 import {SignIn} from '../auth/SignIn';
-import {authApi} from '../lib/api';
+import {api, authApi} from '../lib/api';
 import {convex} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
 import {createUploadMedia} from '../storage/uploadMedia';
@@ -116,9 +117,13 @@ function SignedInEditor({
   token.current = useAuthToken();
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(() => token.current), []);
+  const me = useQuery(api.users.me, isAuthenticated ? {} : 'skip');
 
   if (isLoading) return <Message>Signing in</Message>;
   if (!isAuthenticated) return <SignIn />;
+  // A new passkey account picks its username before the editor opens.
+  if (me === undefined) return <Message>Signing in</Message>;
+  if (me?.needsUsername) return <PickUsername />;
   return (
     <Editor
       account={<Account />}

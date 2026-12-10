@@ -6,8 +6,12 @@ import {v} from 'convex/values';
 // who uploaded which.
 export default defineSchema({
   users: defineTable({
+    // Shown in the editor. From GitHub for GitHub accounts.
     name: v.optional(v.string()),
+    // The avatar URL.
     image: v.optional(v.string()),
+    // GitHub's numeric user id, which stays the same when the login changes.
+    githubId: v.optional(v.string()),
     githubLogin: v.optional(v.string()),
   }),
 

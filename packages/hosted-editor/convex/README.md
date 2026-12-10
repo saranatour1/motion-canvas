@@ -57,19 +57,20 @@ the `…Api` object of the `model/` file with the same name.
 
 ### model/
 
-| File                | What it owns                                                                                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `model/projects.ts` | Saved projects: loading and saving a person's project document by name.                                 |
-| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person. |
-| `model/users.ts`    | The signed-in person (`me`), and the users GitHub and passkey sign-in create.                           |
+| File                | What it owns                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `model/projects.ts` | Saved projects: loading and saving a person's project document by name.                                           |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.           |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create. |
 
 ### lib/ (helpers, no functions)
 
-| File            | What it is                                                                          |
-| --------------- | ----------------------------------------------------------------------------------- |
-| `lib/access.ts` | `requireUser`: the signed-in person, or an error.                                   |
-| `lib/appUrl.ts` | The web origins the editor is served from, from `APP_URLS`, and the passkey domain. |
-| `lib/limits.ts` | Every cap in one place.                                                             |
+| File               | What it is                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
+| `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
+| `lib/limits.ts`    | Every cap in one place.                                                               |
+| `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
 
 ### Environment variables
 

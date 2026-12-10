@@ -15,6 +15,7 @@ import type * as auth from '../auth.js';
 import type * as lib_access from '../lib/access.js';
 import type * as lib_appUrl from '../lib/appUrl.js';
 import type * as lib_limits from '../lib/limits.js';
+import type * as lib_usernames from '../lib/usernames.js';
 import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
 import type * as model_users from '../model/users.js';
@@ -29,6 +30,7 @@ declare const fullApi: ApiFromModules<{
   'lib/access': typeof lib_access;
   'lib/appUrl': typeof lib_appUrl;
   'lib/limits': typeof lib_limits;
+  'lib/usernames': typeof lib_usernames;
   'model/media': typeof model_media;
   'model/projects': typeof model_projects;
   'model/users': typeof model_users;
