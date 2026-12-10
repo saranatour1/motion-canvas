@@ -39,7 +39,10 @@ export default defineSchema({
     name: v.optional(v.string()),
     type: v.string(),
     size: v.number(),
-    // Set once the Worker has stored the file and checked its hash.
+    // Where it is in R2, `<owner>/<hash>`. Missing on files uploaded before
+    // that, which are stored under the hash alone.
+    key: v.optional(v.string()),
+    // Set once the file is in R2 and its size and type are checked.
     confirmedAt: v.optional(v.number()),
   })
     .index('by_owner_hash', ['owner', 'hash'])

@@ -20,6 +20,7 @@ import type * as lib_access from '../lib/access.js';
 import type * as lib_actions from '../lib/actions.js';
 import type * as lib_appUrl from '../lib/appUrl.js';
 import type * as lib_limits from '../lib/limits.js';
+import type * as lib_media from '../lib/media.js';
 import type * as lib_projects from '../lib/projects.js';
 import type * as lib_transcribe from '../lib/transcribe.js';
 import type * as lib_usernames from '../lib/usernames.js';
@@ -45,6 +46,7 @@ declare const fullApi: ApiFromModules<{
   'lib/actions': typeof lib_actions;
   'lib/appUrl': typeof lib_appUrl;
   'lib/limits': typeof lib_limits;
+  'lib/media': typeof lib_media;
   'lib/projects': typeof lib_projects;
   'lib/transcribe': typeof lib_transcribe;
   'lib/usernames': typeof lib_usernames;
@@ -88,4 +90,5 @@ export declare const components: {
   authPasskey: import('@convex-dev/auth/components/passkey/_generated/component.js').ComponentApi<'authPasskey'>;
   authUsername: import('@convex-dev/auth/components/username/_generated/component.js').ComponentApi<'authUsername'>;
   mcp: import('@convex-dev/mcp/_generated/component.js').ComponentApi<'mcp'>;
+  r2: import('@convex-dev/r2/_generated/component.js').ComponentApi<'r2'>;
 };

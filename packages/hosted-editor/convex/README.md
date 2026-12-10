@@ -38,12 +38,11 @@ callers in `api/`, without losing jump-to-definition.
 
 ## Calling things
 
-| From                       | Public function                                        | Internal function                       |
-| -------------------------- | ------------------------------------------------------ | --------------------------------------- |
-| The app (`src/`)           | `api.projects.load`, with `api` from `src/lib/api.ts`  | not reachable                           |
-| Sign-in (`src/`)           | `authApi.startSignInWithGithub`, from `src/lib/api.ts` |                                         |
-| The Worker (`src/server/`) | `api.media.reserve`, as the person uploading           | not reachable                           |
-| Backend code and tests     | `api.api.projects.load` (from `_generated/api`)        | `internal.model.users.createGithubUser` |
+| From                   | Public function                                        | Internal function                       |
+| ---------------------- | ------------------------------------------------------ | --------------------------------------- |
+| The app (`src/`)       | `api.projects.load`, with `api` from `src/lib/api.ts`  | not reachable                           |
+| Sign-in (`src/`)       | `authApi.startSignInWithGithub`, from `src/lib/api.ts` |                                         |
+| Backend code and tests | `api.api.projects.load` (from `_generated/api`)        | `internal.model.users.createGithubUser` |
 
 ## Adding a function
 
@@ -68,27 +67,29 @@ callers in `api/`, without losing jump-to-definition.
 | `model/captions.ts` | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                           |
 | `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                                                                                          |
 | `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects`, `get_project`, captions tools (transcribe, import and export subtitles) and `get_job`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
-| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                                                                                                                                                   |
+| `model/media.ts`    | Uploads: the browser reserves each one, puts it to R2 with a signed link from the R2 component, then confirms it. Limits per person.                                                                                                                                      |
 | `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                                                                                         |
 
 ### lib/ (helpers, no functions)
 
-| File                | What it is                                                                                              |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| `lib/access.ts`     | `requireUser`: the signed-in person, or an error.                                                       |
-| `lib/appUrl.ts`     | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.                     |
-| `lib/limits.ts`     | Every cap in one place.                                                                                 |
-| `lib/actions.ts`    | Every action the backend runs, with its validators (`served`), and running one on a stored project.     |
-| `lib/transcribe.ts` | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays. |
-| `lib/projects.ts`   | The stored project document, and applying the editor's item operations to it.                           |
-| `lib/usernames.ts`  | The temporary usernames new passkey accounts start with, until their owner picks one.                   |
+| File                | What it is                                                                                                      |
+| ------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `lib/access.ts`     | `requireUser`: the signed-in person, or an error.                                                               |
+| `lib/appUrl.ts`     | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.                             |
+| `lib/limits.ts`     | Every cap in one place.                                                                                         |
+| `lib/actions.ts`    | Every action the backend runs, with its validators (`served`), and running one on a stored project.             |
+| `lib/transcribe.ts` | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.         |
+| `lib/media.ts`      | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths. |
+| `lib/projects.ts`   | The stored project document, and applying the editor's item operations to it.                                   |
+| `lib/usernames.ts`  | The temporary usernames new passkey accounts start with, until their owner picks one.                           |
 
 ### Environment variables
 
-| Name                                                 | What it is                                                                                                                                                   |
-| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Its callback URL is `<CONVEX_SITE_URL>/oauth/github/callback`.                                                                         |
-| `APP_URLS`                                           | Comma-separated origins of the editor, for example `http://localhost:4173`. Sign-in returns only to these, and passkeys work only on the first one's domain. |
+| Name                                                                   | What it is                                                                                                                                                                                                                                                             |
+| ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET`                   | The GitHub OAuth app. Its callback URL is `<CONVEX_SITE_URL>/oauth/github/callback`.                                                                                                                                                                                   |
+| `APP_URLS`                                                             | Comma-separated origins of the editor, for example `http://localhost:4173`. Sign-in returns only to these, and passkeys work only on the first one's domain.                                                                                                           |
+| `R2_BUCKET`, `R2_ENDPOINT`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | Uploaded media, through the R2 component: an R2 API token with Object Read & Write on the bucket. Dev uses `motion-canvas-media-dev`, production `motion-canvas-media`. The bucket needs a CORS rule allowing GET and PUT with `Content-Type` from the editor origins. |
 
 ## Agents (MCP)
 

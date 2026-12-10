@@ -7,7 +7,7 @@ import {
   vi,
 } from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
-import {audioFormat, toCues} from '../lib/transcribe';
+import {audioFormat, mediaFile, toCues} from '../lib/transcribe';
 import {setup, signIn, type Test} from './test.setup';
 
 // The AI Gateway isn't reachable in tests, so the download and the gateway
@@ -36,16 +36,31 @@ const said = {
   cost: 0.0001,
 };
 
+const hash = 'f'.repeat(64);
+
+/** A user with a stored upload, and a project with a video of it. */
 async function withVideo(t: Test, name: string) {
   const user = await signIn(t, name);
+  const key = `${user.userId}/${hash}`;
+  await t.run(ctx =>
+    ctx.db.insert('media', {
+      owner: user.userId,
+      hash,
+      key,
+      type: 'video/mp4',
+      size: 10,
+      confirmedAt: Date.now(),
+    }),
+  );
   await user.as.mutation(api.api.actions.add, {
     project: 'demo',
     type: 'video',
     scene: 'example',
     id: 'clip',
-    values: {src: '/api/media/abc'},
+    // From any origin, as an editor running anywhere saves it.
+    values: {src: `http://localhost:4173/api/media/${key}`},
   });
-  return user;
+  return {...user, key};
 }
 
 const items = async (as: Awaited<ReturnType<typeof signIn>>['as']) =>
@@ -67,10 +82,7 @@ describe('jobs', () => {
     );
     await t.finishAllScheduledFunctions(vi.runAllTimers);
 
-    expect(transcribe).toHaveBeenCalledWith(
-      'http://localhost:4173/api/media/abc',
-      'en',
-    );
+    expect(transcribe).toHaveBeenCalledWith({key: alice.key}, 'en');
     const done = await alice.as.query(api.api.captions.job, {id: job});
     expect(done).toMatchObject({status: 'done', cost: 0.0001});
     const captions = (await items(alice.as)).find(
@@ -125,6 +137,21 @@ describe('jobs', () => {
       }),
     ).rejects.toThrow('There is no project named demo.');
 
+    // Bob's video of Alice's upload isn't his to transcribe.
+    await bob.as.mutation(api.api.actions.add, {
+      project: 'demo',
+      type: 'video',
+      scene: 'example',
+      id: 'theirs',
+      values: {src: `/api/media/${alice.key}`},
+    });
+    await expect(
+      bob.as.mutation(api.api.captions.transcribe, {
+        project: 'demo',
+        item: 'theirs',
+      }),
+    ).rejects.toThrow("isn't one of your uploads");
+
     const job = await alice.as.mutation(api.api.captions.transcribe, {
       project: 'demo',
       item: 'clip',
@@ -170,6 +197,19 @@ describe('transcription helpers', () => {
         words: [{start: 6, end: 7, text: 'Inside'}],
       },
     ]);
+  });
+
+  test('reads uploads from storage, and only public https links', () => {
+    const key = `abc123/${hash}`;
+    expect(mediaFile(`/api/media/${key}`)).toEqual({key});
+    expect(mediaFile(`http://localhost:4173/api/media/${hash}`)).toEqual({
+      key: hash,
+    });
+    expect(mediaFile('https://example.com/a.mp4')).toEqual({
+      url: 'https://example.com/a.mp4',
+    });
+    expect(mediaFile('http://localhost:4173/video.mp4')).toBeNull();
+    expect(mediaFile('https://127.0.0.1/video.mp4')).toBeNull();
   });
 
   test('names file encodings the way the gateway does', () => {

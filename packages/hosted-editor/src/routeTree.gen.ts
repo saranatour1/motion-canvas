@@ -12,7 +12,7 @@ import {Route as rootRouteImport} from './routes/__root';
 import {Route as IndexRouteImport} from './routes/index';
 import {Route as AgentsRouteImport} from './routes/agents';
 import {Route as ConnectRouteImport} from './routes/connect';
-import {Route as ApiMediaHashRouteImport} from './routes/api/media.$hash';
+import {Route as ApiMediaSplatRouteImport} from './routes/api/media.$';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -29,9 +29,9 @@ const ConnectRoute = ConnectRouteImport.update({
   path: '/connect',
   getParentRoute: () => rootRouteImport,
 } as any);
-const ApiMediaHashRoute = ApiMediaHashRouteImport.update({
-  id: '/api/media/$hash',
-  path: '/api/media/$hash',
+const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
+  id: '/api/media/$',
+  path: '/api/media/$',
   getParentRoute: () => rootRouteImport,
 } as any);
 
@@ -39,34 +39,34 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
   '/agents': typeof AgentsRoute;
   '/connect': typeof ConnectRoute;
-  '/api/media/$hash': typeof ApiMediaHashRoute;
+  '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
   '/agents': typeof AgentsRoute;
   '/connect': typeof ConnectRoute;
-  '/api/media/$hash': typeof ApiMediaHashRoute;
+  '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/': typeof IndexRoute;
   '/agents': typeof AgentsRoute;
   '/connect': typeof ConnectRoute;
-  '/api/media/$hash': typeof ApiMediaHashRoute;
+  '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/agents' | '/connect' | '/api/media/$hash';
+  fullPaths: '/' | '/agents' | '/connect' | '/api/media/$';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/agents' | '/connect' | '/api/media/$hash';
-  id: '__root__' | '/' | '/agents' | '/connect' | '/api/media/$hash';
+  to: '/' | '/agents' | '/connect' | '/api/media/$';
+  id: '__root__' | '/' | '/agents' | '/connect' | '/api/media/$';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
   AgentsRoute: typeof AgentsRoute;
   ConnectRoute: typeof ConnectRoute;
-  ApiMediaHashRoute: typeof ApiMediaHashRoute;
+  ApiMediaSplatRoute: typeof ApiMediaSplatRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -92,11 +92,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConnectRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/api/media/$hash': {
-      id: '/api/media/$hash';
-      path: '/api/media/$hash';
-      fullPath: '/api/media/$hash';
-      preLoaderRoute: typeof ApiMediaHashRouteImport;
+    '/api/media/$': {
+      id: '/api/media/$';
+      path: '/api/media/$';
+      fullPath: '/api/media/$';
+      preLoaderRoute: typeof ApiMediaSplatRouteImport;
       parentRoute: typeof rootRouteImport;
     };
   }
@@ -106,7 +106,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   ConnectRoute: ConnectRoute,
-  ApiMediaHashRoute: ApiMediaHashRoute,
+  ApiMediaSplatRoute: ApiMediaSplatRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

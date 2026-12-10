@@ -1,12 +1,13 @@
 import type {UploadMedia} from '@motion-canvas/editor-react';
+import type {ConvexReactClient} from 'convex/react';
+import {api} from '../lib/api';
 
 /**
- * Uploads a file to the Worker's media route, which keeps it in R2 under the
- * SHA-256 hash of its contents, so the same file is only stored once. The
- * route only takes uploads from someone signed in, so the request carries
- * their access token.
+ * Uploads a file straight to R2 through Convex's R2 component. Convex checks
+ * the person's limits and gives a signed link to put the file to, then checks
+ * the stored file. A file the person already stored isn't sent again.
  */
-export function createUploadMedia(token: () => string | null): UploadMedia {
+export function createUploadMedia(client: ConvexReactClient): UploadMedia {
   return async file => {
     const digest = await crypto.subtle.digest(
       'SHA-256',
@@ -15,20 +16,25 @@ export function createUploadMedia(token: () => string | null): UploadMedia {
     const hash = Array.from(new Uint8Array(digest), byte =>
       byte.toString(16).padStart(2, '0'),
     ).join('');
-    const url = `/api/media/${hash}`;
-    const headers: Record<string, string> = {
-      'Content-Type': file.type || 'application/octet-stream',
-      // Shown in the media library. Encoded, since headers are ASCII only.
-      'X-File-Name': encodeURIComponent(file.name),
-    };
-    const accessToken = token();
-    if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
-    const response = await fetch(url, {method: 'PUT', headers, body: file});
-    if (!response.ok) {
+    const type = file.type || 'application/octet-stream';
+    const {src, uploadUrl} = await client.mutation(api.media.reserve, {
+      hash,
+      type,
+      size: file.size,
+      name: file.name,
+    });
+    if (!uploadUrl) return src;
+    const response = await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: {'Content-Type': type},
+      body: file,
+    }).catch(() => null);
+    if (!response?.ok) {
+      await client.mutation(api.media.release, {hash});
       throw new Error(
-        `The file could not be uploaded: ${response.status} ${await response.text()}`,
+        `The file could not be uploaded${response ? `: ${response.status}` : ''}.`,
       );
     }
-    return url;
+    return client.action(api.media.confirm, {hash});
   };
 }
