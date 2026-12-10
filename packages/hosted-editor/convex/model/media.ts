@@ -11,8 +11,14 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES, UPLOAD_TYPES} from '../lib/limits';
-import {isHash, mediaKey, mediaPath, r2} from '../lib/media';
+import {
+  MAX_SOUND_POINTS,
+  MAX_UPLOAD_SIZE,
+  MAX_UPLOADED_BYTES,
+  UPLOAD_TYPES,
+} from '../lib/limits';
+import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
+import {vSound} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
@@ -189,6 +195,7 @@ const list = query({
         type: file.type,
         size: file.size,
         uploadedAt: file.confirmedAt ?? file._creationTime,
+        listened: file.sound !== undefined,
       }));
   },
 });
@@ -203,4 +210,63 @@ export const ownsKey = internalQuery({
   },
 });
 
-export const mediaApi = {reserve, confirm, release, list};
+/**
+ * A signed link to one of the signed-in person's files, for the editor to
+ * read it with CORS. The `/api/media/` link redirects through other origins,
+ * which drops the page's origin, so R2 refuses a script reading it.
+ */
+const link = action({
+  args: {hash: v.string()},
+  handler: async (ctx, {hash}): Promise<string> => {
+    const owner = await getAuthUserId(
+      ctx as unknown as Parameters<typeof getAuthUserId>[0],
+    );
+    if (owner === null) throw new ConvexError('Sign in first.');
+    const file = await ctx.runQuery(internal.model.media.upload, {owner, hash});
+    if (!file || file.confirmedAt === undefined) {
+      throw new ConvexError("That file isn't one of your uploads.");
+    }
+    return r2.getUrl(keyOf(file), {expiresIn: LINK_LIFETIME});
+  },
+});
+
+/**
+ * Keeps what the editor heard in one of the signed-in person's video or
+ * audio files, for agents to time animations to.
+ */
+const listen = mutation({
+  args: {hash: v.string(), sound: vSound},
+  handler: async (ctx, {hash, sound}) => {
+    const owner = await requireUser(ctx);
+    const file = await findUpload(ctx, owner, hash);
+    if (!file || file.confirmedAt === undefined) {
+      throw new ConvexError("That file isn't one of your uploads.");
+    }
+    if (!/^(audio|video)\//.test(file.type)) {
+      throw new ConvexError('Only video and audio files have sound.');
+    }
+    const points = Math.max(
+      sound.beats.length,
+      sound.onsets.length,
+      sound.levels.length,
+    );
+    if (points > MAX_SOUND_POINTS) {
+      throw new ConvexError('The sound analysis is too long to keep.');
+    }
+    await ctx.db.patch(file._id, {sound});
+  },
+});
+
+/** What the editor heard in a user's file at a key, or `null`. */
+export const soundForUser = internalQuery({
+  args: {userId: v.id('users'), key: v.string()},
+  handler: async (ctx, {userId, key}) => {
+    const file = await findUpload(ctx, userId, key.slice(-64));
+    if (!file || file.confirmedAt === undefined || keyOf(file) !== key) {
+      return null;
+    }
+    return {sound: file.sound ?? null};
+  },
+});
+
+export const mediaApi = {reserve, confirm, release, list, link, listen};

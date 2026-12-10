@@ -12,6 +12,8 @@ import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
 import {type ServedAction, served} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
+import {soundInScene} from '../lib/sound';
+import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
 
 // The editor as an MCP server, so people can work on their projects from
@@ -115,7 +117,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), or set_keyframes for any field; see them with get_keyframes. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -409,6 +411,55 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           ...args,
         }),
       }),
+    }),
+    get_sound: tool({
+      description:
+        "What the editor heard in a video item's sound, for timing animations to it: `bpm` (0 when there is no steady beat), `beats` on that tempo, and `onsets` where notes, hits or words start, all in seconds of the item's scene and only for the part it plays. Pass the beats as `times` to animate to move on the music. With `levels: true`, also how loud it is, from 0 to 1, `rate` times a second from `levelsFrom`. The editor listens to each uploaded video once it's open in a browser. Pass `fps`, the project's frame rate, when it isn't 60.",
+      args: {
+        project: v.string(),
+        item: v.string(),
+        levels: v.optional(v.boolean()),
+        fps: v.optional(v.number()),
+      },
+      returns: v.object({
+        bpm: v.number(),
+        beats: v.array(v.number()),
+        onsets: v.array(v.number()),
+        levels: v.optional(v.array(v.number())),
+        levelsFrom: v.optional(v.number()),
+        rate: v.optional(v.number()),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, item, levels, fps}, user) => {
+        const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
+          userId: user.userId,
+          name: project,
+        });
+        if (!stored) {
+          throw new ConvexError(`There is no project named ${project}.`);
+        }
+        const source = findSource(stored.document, item, fps ?? DEFAULT_FPS);
+        if (typeof source === 'string') throw new ConvexError(source);
+        if (!('key' in source.file)) {
+          throw new ConvexError(
+            'Only uploaded videos have their sound analyzed. Upload the file in the editor.',
+          );
+        }
+        const found = await ctx.runQuery(internal.model.media.soundForUser, {
+          userId: user.userId,
+          key: source.file.key,
+        });
+        if (!found) {
+          throw new ConvexError("The video's file isn't one of your uploads.");
+        }
+        if (!found.sound) {
+          throw new ConvexError(
+            "The editor hasn't listened to this video yet. Ask the person to open the project in the editor; it takes a few seconds.",
+          );
+        }
+        return soundInScene(found.sound, source, levels ?? false);
+      },
     }),
     set_keyframes: actionTool(served.setKeyframes),
     remove_keyframes: actionTool(served.removeKeyframes, true),

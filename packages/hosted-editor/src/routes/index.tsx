@@ -13,6 +13,7 @@ import {api} from '../lib/api';
 import {Message} from '../components/Message';
 import {convex} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
+import {useListenToMedia} from '../storage/listenToMedia';
 import {createUploadMedia} from '../storage/uploadMedia';
 
 const PROJECT_SRC = '/project/project.js';
@@ -108,6 +109,7 @@ function SignedInEditor({
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const stored = useQuery(api.media.list);
+  useListenToMedia(client, stored);
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({

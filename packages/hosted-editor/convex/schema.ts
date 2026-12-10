@@ -1,5 +1,6 @@
 import {defineSchema, defineTable} from 'convex/server';
 import {v} from 'convex/values';
+import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
@@ -76,6 +77,10 @@ export default defineSchema({
     key: v.optional(v.string()),
     // Set once the file is in R2 and its size and type are checked.
     confirmedAt: v.optional(v.number()),
+    // What the editor heard in a video or audio file: its tempo, beats,
+    // onsets and loudness, in seconds of the file. Agents time animations
+    // to it. Missing until an editor has listened to the file.
+    sound: v.optional(vSound),
   })
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner', ['owner']),
