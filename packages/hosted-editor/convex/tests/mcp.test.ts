@@ -623,6 +623,39 @@ describe('mcp', () => {
     ).rejects.toThrow("isn't one of your uploads");
   });
 
+  test('an agent draws a flowchart from Mermaid text', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+
+    const added = await tool(t, key, 'add_diagram', {
+      project: 'demo',
+      scene: 'example',
+      text: 'flowchart LR\nA[Idea] --> B{Worth it?}\nB -->|yes| C(Build)',
+      reveal: 0.5,
+    });
+    expect(added.isError).toBeFalsy();
+    const {items} = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(
+      items.map((item: {type: string; name: string}) => [item.type, item.name]),
+    ).toEqual([
+      ['connector', 'Idea → Worth it?'],
+      ['connector', 'Worth it? → Build'],
+      ['shape', 'Idea'],
+      ['shape', 'Worth it?'],
+      ['shape', 'Build'],
+      ['text', 'yes'],
+    ]);
+
+    const refused = await tool(t, key, 'add_diagram', {
+      project: 'demo',
+      scene: 'example',
+      text: '%% nothing here',
+    });
+    expect(refused.isError).toBe(true);
+  });
+
   test('a read-only agent can look but not change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
