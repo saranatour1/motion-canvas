@@ -36,6 +36,7 @@ import {
   TrashIcon,
 } from './icons';
 import {CaptionsPanel} from './CaptionsPanel';
+import {DiagramPanel} from './DiagramPanel';
 import {MediaPanel} from './MediaPanel';
 
 export type LibraryTab =
@@ -135,21 +136,24 @@ export function ProjectSidebar({
       <SidebarGroupLabel>Add to the scene</SidebarGroupLabel>
       <SidebarGroupContent>
         {canAddItems === true ? (
-          <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
-            {itemTypes.map(type => (
-              <SidebarMenuItem key={type.type}>
-                <SidebarMenuButton
-                  className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
-                  onClick={() => onAdd(type)}
-                  tooltip={`Add a ${type.label.toLowerCase()}`}
-                  variant="outline"
-                >
-                  <type.icon />
-                  <span>{type.label}</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-            ))}
-          </SidebarMenu>
+          <>
+            <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
+              {itemTypes.map(type => (
+                <SidebarMenuItem key={type.type}>
+                  <SidebarMenuButton
+                    className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
+                    onClick={() => onAdd(type)}
+                    tooltip={`Add a ${type.label.toLowerCase()}`}
+                    variant="outline"
+                  >
+                    <type.icon />
+                    <span>{type.label}</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ))}
+            </SidebarMenu>
+            <DiagramPanel scene={currentScene?.name} />
+          </>
         ) : (
           <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
             {canAddItems}

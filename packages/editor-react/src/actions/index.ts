@@ -30,4 +30,10 @@ export {
   type SetKeyframesArgs,
   setKeyframes,
 } from './animation';
+export {
+  type AddDiagramArgs,
+  addDiagram,
+  diagramDirections,
+  diagramLines,
+} from './diagram';
 export {type ActionContext, type EditorAction, defineAction} from './types';

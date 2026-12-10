@@ -178,6 +178,13 @@ function edgeDistance(bounds: ItemBounds | null, dx: number, dy: number) {
     const denominator = Math.hypot(dx * halfHeight, dy * halfWidth);
     return denominator === 0 ? 0 : (halfWidth * halfHeight) / denominator;
   }
+  if (bounds.diamond) {
+    // Where |x| / halfWidth + |y| / halfHeight = 1.
+    const denominator =
+      Math.abs(dx) / Math.max(halfWidth, 1e-6) +
+      Math.abs(dy) / Math.max(halfHeight, 1e-6);
+    return denominator === 0 ? 0 : 1 / denominator;
+  }
   const alongX = dx === 0 ? Infinity : halfWidth / Math.abs(dx);
   const alongY = dy === 0 ? Infinity : halfHeight / Math.abs(dy);
   const distance = Math.min(alongX, alongY);
@@ -259,6 +266,9 @@ export function containsPoint(
   const dy = y - Number(values.y ?? 0);
   const halfWidth = Math.max(bounds.width / 2, 1);
   const halfHeight = Math.max(bounds.height / 2, 1);
+  if (bounds.diamond) {
+    return Math.abs(dx) / halfWidth + Math.abs(dy) / halfHeight <= 1;
+  }
   return bounds.round
     ? (dx / halfWidth) ** 2 + (dy / halfHeight) ** 2 <= 1
     : Math.abs(dx) <= halfWidth && Math.abs(dy) <= halfHeight;

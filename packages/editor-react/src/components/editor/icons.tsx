@@ -180,6 +180,22 @@ export const CurveIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const LabeledShapeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <path d="M8 10h8M9.5 14h5" />
+  </LineIcon>
+);
+
+export const DiagramIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="6" rx="1" width="8" x="8" y="2" />
+    <rect height="5" rx="1" width="7" x="2" y="17" />
+    <rect height="5" rx="1" width="7" x="15" y="17" />
+    <path d="M12 8v4M5.5 17v-3h13v3" />
+  </LineIcon>
+);
+
 export const ConnectorIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <rect height="6" rx="1" width="6" x="2" y="3" />
