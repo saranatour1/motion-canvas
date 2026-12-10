@@ -800,6 +800,13 @@ export const defaultItemTypes: ItemType[] = [
             width: Number(values.width),
             time: Number(values.start) + time,
             loop: Boolean(values.loop),
+            // While the preview plays, the video plays along and is only
+            // seeked when it drifts, instead of being seeked on every frame,
+            // which shows stale frames. Renders still seek exactly.
+            playing: true,
+            // The sound plays from its own element, which follows the
+            // player's mute and volume.
+            muted: true,
           }
         : null,
   },

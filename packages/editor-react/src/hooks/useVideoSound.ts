@@ -6,7 +6,7 @@ import type {EditorItem, ItemType} from '../items/types';
 import {sceneFrameOf} from './useSceneFrame';
 
 /** How far, in seconds, the sound may drift from the picture before a seek. */
-const MAX_DRIFT = 0.3;
+const MAX_DRIFT = 0.15;
 
 /**
  * Plays the sound of the current scene's video items while the player plays.
@@ -14,8 +14,10 @@ const MAX_DRIFT = 0.3;
  * @remarks
  * The editor sets a video's time on every frame instead of playing it, so the
  * video node only shows pictures. Its sound comes from an audio element per
- * item, which plays along with the player and seeks back into step when it
- * drifts. It follows the player's mute, volume and speed, and stays quiet
+ * item, which plays along with the player. When the player falls behind the
+ * sound, as on a machine that can't draw every frame in time, the player skips
+ * ahead to the sound, so the sound never stutters. When the sound falls
+ * behind, as while it loads, the sound seeks back into step. It follows the player's mute, volume and speed, and stays quiet
  * outside the item's clip and while the item is hidden.
  */
 export function useVideoSound(
@@ -42,6 +44,8 @@ export function useVideoSound(
       const fps = player.status.fps;
       const playing = !state.paused && !state.muted;
       const kept = new Set<string>();
+      // The player catches up with one sound at most per frame.
+      let caughtUp = false;
 
       for (const item of items) {
         const type = itemTypes.find(other => other.type === item.type);
@@ -81,8 +85,26 @@ export function useVideoSound(
           // Refused when the page hasn't been interacted with yet, which the
           // next play after a click fixes.
           sound.play().catch(() => {});
-        } else if (Math.abs(sound.currentTime - time) > MAX_DRIFT) {
-          sound.currentTime = time;
+        } else {
+          const ahead = sound.currentTime - time;
+          if (
+            ahead > MAX_DRIFT &&
+            !caughtUp &&
+            scene &&
+            state.speed === 1 &&
+            !values.loop
+          ) {
+            // The picture is late: skip to where the sound is.
+            caughtUp = true;
+            const start = Number(values.start ?? 0);
+            player.requestSeek(
+              scene.firstFrame +
+                clipStart(item) +
+                Math.round((sound.currentTime - start) * fps),
+            );
+          } else if (Math.abs(ahead) > MAX_DRIFT) {
+            sound.currentTime = time;
+          }
         }
       }
 

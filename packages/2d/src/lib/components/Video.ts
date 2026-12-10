@@ -44,6 +44,10 @@ export interface VideoProps extends RectProps {
    */
   time?: SignalValue<number>;
   play?: boolean;
+  /**
+   * {@inheritDoc Video.muted}
+   */
+  muted?: SignalValue<boolean>;
 }
 
 @nodeName('Video')
@@ -107,6 +111,16 @@ export class Video extends Rect {
   @initial(1)
   @signal()
   declare public readonly playbackRate: SimpleSignal<number, this>;
+
+  /**
+   * Whether the video plays without sound, for when its sound comes from
+   * somewhere else.
+   *
+   * @defaultValue false
+   */
+  @initial(false)
+  @signal()
+  declare public readonly muted: SimpleSignal<boolean, this>;
 
   @initial(0)
   @signal()
@@ -201,6 +215,7 @@ export class Video extends Rect {
     const time = this.clampTime(this.time());
 
     video.playbackRate = this.playbackRate();
+    video.muted = this.muted();
 
     if (!video.paused) {
       video.pause();
@@ -221,6 +236,7 @@ export class Video extends Rect {
     const time = this.clampTime(this.time());
 
     video.playbackRate = this.playbackRate();
+    video.muted = this.muted();
 
     if (this.lastTime === time) {
       return video;
@@ -328,6 +344,13 @@ export class Video extends Rect {
         this.time(() => this.clampTime(offset + (time() - start) * value));
       }
     }
+  }
+
+  public override dispose() {
+    // A playing video would go on playing, and be heard, once its node is
+    // gone.
+    Video.pool[`${this.key}/${this.src()}`]?.pause();
+    super.dispose();
   }
 
   public play() {
