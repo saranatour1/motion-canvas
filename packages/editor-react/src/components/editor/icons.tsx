@@ -93,6 +93,12 @@ export const RightPanelIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const MinusIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 12h14" />
+  </LineIcon>
+);
+
 export const PlusIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M12 5v14M5 12h14" />
