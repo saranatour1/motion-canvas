@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.23.0](https://github.com/saranatour1/motion-canvas/compare/v3.22.0...v3.23.0) (2026-12-10)
+
+
+### Features
+
+* an action registry that the editor, Convex and agents share ([#169](https://github.com/saranatour1/motion-canvas/issues/169)) ([34cdccc](https://github.com/saranatour1/motion-canvas/commit/34cdccc51deb4ddcd8c58d23d024bb816ea52236))
+* caption tools for agents, with transcription through the Convex AI Gateway ([#174](https://github.com/saranatour1/motion-canvas/issues/174)) ([7f44819](https://github.com/saranatour1/motion-canvas/commit/7f44819adf6e48baf6e7966cd4cfcab6d6394aae))
+* connect agents through the Convex MCP component ([#170](https://github.com/saranatour1/motion-canvas/issues/170)) ([83cf8e7](https://github.com/saranatour1/motion-canvas/commit/83cf8e7a6a3e283da92e869e2a5c91dffd9a71b1))
+* **editor-react:** captions item, Captions tab and caption track ([#172](https://github.com/saranatour1/motion-canvas/issues/172)) ([8d55213](https://github.com/saranatour1/motion-canvas/commit/8d552136b72782daf2b93e8d179264af882a0c0a))
+* **editor-react:** full-width timeline and a top bar with Export ([#166](https://github.com/saranatour1/motion-canvas/issues/166)) ([5f78587](https://github.com/saranatour1/motion-canvas/commit/5f78587dcd134e0f33fbed7ea3188143498caafd))
+* **editor-react:** media library tab for uploading and adding images and videos ([#167](https://github.com/saranatour1/motion-canvas/issues/167)) ([342a684](https://github.com/saranatour1/motion-canvas/commit/342a68417f875e0d0cf83761544ceecc28a540cf))
+* **editor-react:** preview bar with timecode and video shape picker ([#176](https://github.com/saranatour1/motion-canvas/issues/176)) ([785eb64](https://github.com/saranatour1/motion-canvas/commit/785eb648c60405e3bedc3614af8a3e758eb25c8f))
+* **hosted-editor:** sign-in, Convex projects and R2 media ([#164](https://github.com/saranatour1/motion-canvas/issues/164)) ([6b56f57](https://github.com/saranatour1/motion-canvas/commit/6b56f57b6f256ce0d9f23bfe2a51390edc931c01))
+* save project edits as item operations, with live updates ([#168](https://github.com/saranatour1/motion-canvas/issues/168)) ([3e3cc6b](https://github.com/saranatour1/motion-canvas/commit/3e3cc6bdb0773e66b56de882154d4646bf27d736))
+
+
+### Bug Fixes
+
+* **editor-react:** play video sound, show its waveform, and fit the scene to it ([#171](https://github.com/saranatour1/motion-canvas/issues/171)) ([720c722](https://github.com/saranatour1/motion-canvas/commit/720c72270ee7bb9e8b4b2cce35caa12baefaf8f5))
+* **editor-react:** play videos instead of seeking every frame, keep sound in step ([#175](https://github.com/saranatour1/motion-canvas/issues/175)) ([0d2295d](https://github.com/saranatour1/motion-canvas/commit/0d2295d20334fbeae21ececbd3a67d002808a4cb))
+
 ## [3.22.0](https://github.com/saranatour1/motion-canvas/compare/v3.21.0...v3.22.0) (2026-12-10)
 
 
