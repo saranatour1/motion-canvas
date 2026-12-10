@@ -14,6 +14,7 @@ import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneLength} from '../../hooks/useSceneLength';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
+import {useVideoSound} from '../../hooks/useVideoSound';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import {defaultItemTypes} from '../../items/defaults';
 import {valuesAt} from '../../items/keyframes';
@@ -263,14 +264,51 @@ export function Editor({
       values[ends[0].key] = selected.id;
       if (other) values[ends[1].key] = other.id;
     }
-    select(store.add(type, current.name, settings.newItemLayer, values));
+    const id = store.add(type, current.name, settings.newItemLayer, values);
+    select(id);
+    return id;
   };
 
   /** Adds an image or a video from the media library. */
   const addMedia = (file: MediaFile) => {
     const kind = file.type.startsWith('video/') ? 'video' : 'image';
     const type = itemTypes.find(other => other.type === kind);
-    if (type) addItem(type, {src: file.url});
+    if (!type) return;
+    const id = addItem(type, {src: file.url});
+    if (id && kind === 'video') fitSceneToVideo(id, file.url);
+  };
+
+  /**
+   * Once a new video's length is known, makes the scene at least that long,
+   * where the editor sets the scene's length, and ends the video's clip where
+   * the video ends, so the timeline shows where it stops.
+   */
+  const fitSceneToVideo = (id: string, src: string) => {
+    if (!player || !current) return;
+    const scene = current;
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.addEventListener(
+      'loadedmetadata',
+      () => {
+        const seconds = probe.duration;
+        probe.removeAttribute('src');
+        probe.load();
+        if (!Number.isFinite(seconds) || seconds <= 0) return;
+        const sceneLength = player.status.framesToSeconds(
+          Math.max(scene.lastFrame - scene.firstFrame, 0),
+        );
+        if (sceneLengthVariable && seconds > sceneLength) {
+          // Rounded up to a tenth, so the last frame of the video shows.
+          setSceneSeconds(Math.ceil(seconds * 10) / 10);
+        }
+        store.update(id, {
+          clip: {start: 0, end: player.status.secondsToFrames(seconds)},
+        });
+      },
+      {once: true},
+    );
+    probe.src = src;
   };
 
   /** The shown items of the current scene, with their current values. */
@@ -305,6 +343,7 @@ export function Editor({
     sceneFrame,
   });
   useHistoryShortcuts(store);
+  useVideoSound(player, current, store.items, itemTypes);
 
   const resetAll = () => {
     for (const key of Object.keys(localStorage)) {
