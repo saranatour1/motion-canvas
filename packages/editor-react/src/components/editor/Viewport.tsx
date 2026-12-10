@@ -151,6 +151,7 @@ export function Viewport({
   itemTypes,
   sceneName,
   selectedIds,
+  hoveredId = null,
   onSelect,
   onSelectMany,
   onChange,
@@ -171,6 +172,8 @@ export function Viewport({
   currentValues: (item: EditorItem) => ItemValues;
   /** The selected items of the shown scene. The last one is the main one. */
   selectedIds: string[];
+  /** The item the pointer is over in a list, which gets a lighter outline. */
+  hoveredId?: string | null;
   onSelect: (id: string | null) => void;
   onSelectMany: (ids: string[]) => void;
   /** Changes the values of several items as one step. */
@@ -274,9 +277,12 @@ export function Viewport({
     const sizing = sceneItems ? resizable() : null;
     const ends =
       sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
+    const hovered =
+      hoveredId && !selectedIds.includes(hoveredId) ? hoveredId : null;
     const empty =
       !sceneItems ||
-      ((!settings.showSelection || selectedIds.length === 0) &&
+      ((!settings.showSelection ||
+        (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
         ends.length === 0 &&
         !drag.current);
@@ -287,7 +293,25 @@ export function Viewport({
     const ratio = pixelRatio();
 
     if (settings.showSelection) {
-      for (const id of selectedIds) sceneItems.drawSelection(context, id);
+      const nameOf = (id: string) =>
+        items.find(item => item.id === id)?.name ?? undefined;
+      const main = selectedIds.at(-1);
+      for (const id of selectedIds) {
+        sceneItems.drawSelection(context, id, {
+          ratio,
+          color: ACCENT,
+          // Only the main item is named, so several don't crowd the canvas.
+          label: id === main ? nameOf(id) : undefined,
+        });
+      }
+      if (hovered) {
+        sceneItems.drawSelection(context, hovered, {
+          ratio,
+          color: ACCENT,
+          label: nameOf(hovered),
+          faint: true,
+        });
+      }
     }
 
     context.save();
@@ -318,7 +342,7 @@ export function Viewport({
       const start = sceneItems.toCanvas(current.start.x, current.start.y);
       const end = sceneItems.toCanvas(current.current.x, current.current.y);
       if (current.target) {
-        sceneItems.drawSelection(context, current.target.item.id);
+        sceneItems.drawSelection(context, current.target.item.id, {ratio});
       }
       if (start && end) {
         context.strokeStyle = ACCENT;
@@ -334,7 +358,7 @@ export function Viewport({
         context.fill();
       }
     } else if (current?.kind === 'end' && current.target) {
-      sceneItems.drawSelection(context, current.target);
+      sceneItems.drawSelection(context, current.target, {ratio});
     } else if (current?.kind === 'marquee') {
       const x = Math.min(current.startCanvas.x, current.current.x);
       const y = Math.min(current.startCanvas.y, current.current.y);
@@ -351,6 +375,8 @@ export function Viewport({
     stage,
     sceneItems,
     selectedIds,
+    hoveredId,
+    items,
     settings.showSelection,
     pixelRatio,
     handles,

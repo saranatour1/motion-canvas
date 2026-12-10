@@ -77,6 +77,7 @@ export function ProjectSidebar({
   store,
   selectedId,
   onSelect,
+  onHover,
   onAdd,
   mediaFiles,
   onAddMedia,
@@ -94,6 +95,8 @@ export function ProjectSidebar({
   store: ItemsStore;
   selectedId: string | null;
   onSelect: (id: string | null) => void;
+  /** Tells which layer the pointer is over, so the canvas can outline it. */
+  onHover?: (id: string | null) => void;
   onAdd: (type: ItemType) => void;
   /** The media library's files, or `undefined` without a host list. */
   mediaFiles: MediaFile[] | undefined;
@@ -195,7 +198,11 @@ export function ProjectSidebar({
             {layers.map(item => {
               const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
               return (
-                <SidebarMenuItem key={item.id}>
+                <SidebarMenuItem
+                  key={item.id}
+                  onPointerEnter={() => onHover?.(item.id)}
+                  onPointerLeave={() => onHover?.(null)}
+                >
                   {renaming === item.id ? (
                     <Input
                       aria-label={`Rename ${item.name}`}

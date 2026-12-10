@@ -79,6 +79,21 @@ function sceneFrame(scene: EditableScene) {
   return Math.max(0, scene.playback.frame - scene.firstFrame);
 }
 
+/** The parts of a node that tell where it draws, for its outline. */
+interface OutlinedNode {
+  cacheBBox(): {transformCorners(matrix: DOMMatrix): {x: number; y: number}[]};
+  localToWorld(): DOMMatrix;
+}
+
+function isOutlined(node: unknown): node is OutlinedNode {
+  const candidate = node as Partial<Record<keyof OutlinedNode, unknown>> | null;
+  return (
+    !!candidate &&
+    typeof candidate.cacheBBox === 'function' &&
+    typeof candidate.localToWorld === 'function'
+  );
+}
+
 type LoadState = 'loading' | 'loaded' | 'failed';
 
 /** The parts of a node that tell its size and where it is. */
@@ -206,12 +221,98 @@ export class SceneItems {
     };
   }
 
-  /** Draws the outline of an item onto a canvas the size of the stage. */
-  public drawSelection(context: CanvasRenderingContext2D, id: string) {
+  /**
+   * Draws the outline of an item onto a canvas the size of the stage, so it
+   * can be seen at any zoom and on any background.
+   *
+   * @param ratio - Canvas pixels per CSS pixel, so lines keep their width.
+   * @param label - A name to show above the outline.
+   * @param faint - Draws a lighter outline, as for an item under the pointer.
+   */
+  public drawSelection(
+    context: CanvasRenderingContext2D,
+    id: string,
+    {
+      ratio = 1,
+      color = '#3b82f6',
+      label,
+      faint = false,
+    }: {ratio?: number; color?: string; label?: string; faint?: boolean} = {},
+  ) {
     const scene = this.currentScene();
-    const key = itemKey(id);
-    if (!scene || !scene.getNode(key) || !this.showsNow(scene, id)) return;
-    scene.drawOverlay(key, new DOMMatrix(), context);
+    const node = scene?.getNode(itemKey(id));
+    if (!scene || !isOutlined(node) || !this.showsNow(scene, id)) return;
+    let corners: {x: number; y: number}[];
+    try {
+      corners = scene.execute(() =>
+        node.cacheBBox().transformCorners(node.localToWorld()),
+      );
+    } catch {
+      return;
+    }
+    if (corners.length < 4) return;
+
+    context.save();
+    context.lineJoin = 'round';
+    const outline = () => {
+      context.beginPath();
+      context.moveTo(corners[0].x, corners[0].y);
+      for (const corner of corners.slice(1)) {
+        context.lineTo(corner.x, corner.y);
+      }
+      context.closePath();
+    };
+    // A dark halo under the colored line keeps it visible on light and dark
+    // items alike.
+    outline();
+    context.strokeStyle = 'rgb(0 0 0 / 45%)';
+    context.lineWidth = (faint ? 3 : 4) * ratio;
+    context.globalAlpha = faint ? 0.6 : 1;
+    context.stroke();
+    if (!faint) {
+      context.fillStyle = color;
+      context.globalAlpha = 0.08;
+      context.fill();
+    }
+    context.globalAlpha = faint ? 0.8 : 1;
+    context.strokeStyle = color;
+    context.lineWidth = (faint ? 1.5 : 2) * ratio;
+    if (faint) context.setLineDash([5 * ratio, 3 * ratio]);
+    context.stroke();
+    context.setLineDash([]);
+
+    if (label) {
+      // A faint outline names its item below it, so its name doesn't cover
+      // the name of a selected item above.
+      const below = faint;
+      const anchor = corners.reduce((best, corner) => {
+        const further = below ? corner.y > best.y : corner.y < best.y;
+        return further || (corner.y === best.y && corner.x < best.x)
+          ? corner
+          : best;
+      });
+      const size = 11 * ratio;
+      const padX = 6 * ratio;
+      const height = size + 8 * ratio;
+      context.globalAlpha = 1;
+      context.font = `500 ${size}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+      const width = context.measureText(label).width + padX * 2;
+      const x = Math.min(
+        Math.max(anchor.x, 0),
+        Math.max(context.canvas.width - width, 0),
+      );
+      const y = below
+        ? Math.min(anchor.y + 4 * ratio, context.canvas.height - height)
+        : Math.max(anchor.y - height - 4 * ratio, 0);
+      context.fillStyle = color;
+      context.beginPath();
+      context.roundRect(x, y, width, height, 4 * ratio);
+      context.fill();
+      context.fillStyle = '#ffffff';
+      context.textBaseline = 'middle';
+      context.fillText(label, x + padX, y + height / 2);
+    }
+    context.restore();
   }
 
   /** Whether an item shows at the frame its scene is on. */
