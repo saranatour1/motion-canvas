@@ -205,6 +205,46 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
   },
 });
 
+export interface StyleCaptionsArgs {
+  /** A captions item. */
+  id: string;
+  fontSize?: number;
+  fontFamily?: string;
+  fontWeight?: '400' | '500' | '700' | '900';
+  /** A CSS color, such as `#ffffff`. */
+  fill?: string;
+  /** The outline color. */
+  stroke?: string;
+  /** The outline width. */
+  lineWidth?: number;
+  /** How each line comes in. */
+  animation?: 'none' | 'fade' | 'pop';
+  /** Where the lines show, from the center of the canvas. */
+  x?: number;
+  y?: number;
+}
+
+export const styleCaptions = defineAction<StyleCaptionsArgs>({
+  name: 'captions.style',
+  title: 'Style captions',
+  description:
+    'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), and where the lines show (x and y from the center of the canvas). Values left out stay as they are.',
+  apply(items, {id, ...style}) {
+    const index = find(items, id);
+    const item = items[index];
+    if (item.type !== 'captions') {
+      throw new Error(`${item.name} isn't a captions item.`);
+    }
+    const values = Object.fromEntries(
+      Object.entries(style).filter(([, value]) => value !== undefined),
+    ) as ItemValues;
+    return replaced(items, index, {
+      ...item,
+      values: {...item.values, ...values},
+    });
+  },
+});
+
 /** The actions every editor has. */
 export const builtinActions = [
   addItem,
@@ -213,4 +253,5 @@ export const builtinActions = [
   setClip,
   trimVideo,
   setCaptions,
+  styleCaptions,
 ];

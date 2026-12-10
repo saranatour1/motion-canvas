@@ -1,0 +1,231 @@
+import {setCaptions} from '@motion-canvas/editor-react/actions';
+import {ConvexError, type Infer, v} from 'convex/values';
+import {internal} from '../_generated/api';
+import type {Doc, Id} from '../_generated/dataModel';
+import {
+  type MutationCtx,
+  type QueryCtx,
+  internalAction,
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from '../_generated/server';
+import {requireUser} from '../lib/access';
+import {runAction} from '../lib/actions';
+import {MAX_RUNNING_JOBS} from '../lib/limits';
+import {findProject, readDocument} from '../lib/projects';
+import {DEFAULT_FPS, findSource, toCues, transcribe} from '../lib/transcribe';
+
+// Transcribing a video item into captions. Starting one adds a job and
+// schedules the work; the job ends `done`, with the captions written to the
+// video's scene as `captions.set` would, or `failed`, with why. People start
+// one from the Captions tab, agents from the `transcribe_captions` tool.
+
+export const vTranscribeArgs = {
+  project: v.string(),
+  /** The video item to transcribe. */
+  item: v.string(),
+  /** A captions item to write to, instead of the scene's first one. */
+  into: v.optional(v.string()),
+  /** The spoken language as an ISO-639-1 code, such as `en`. Detected when left out. */
+  language: v.optional(v.string()),
+  /** The project's frame rate, when it isn't 60. */
+  fps: v.optional(v.number()),
+};
+
+const vTranscribe = v.object(vTranscribeArgs);
+type TranscribeArgs = Infer<typeof vTranscribe>;
+
+export const vJob = v.object({
+  id: v.id('jobs'),
+  status: v.union(v.literal('running'), v.literal('done'), v.literal('failed')),
+  project: v.string(),
+  item: v.string(),
+  captions: v.optional(v.string()),
+  error: v.optional(v.string()),
+  cost: v.optional(v.number()),
+  startedAt: v.number(),
+  updatedAt: v.number(),
+});
+
+const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
+  id: job._id,
+  status: job.status,
+  project: job.project,
+  item: job.item,
+  ...(job.captions === undefined ? {} : {captions: job.captions}),
+  ...(job.error === undefined ? {} : {error: job.error}),
+  ...(job.cost === undefined ? {} : {cost: job.cost}),
+  startedAt: job._creationTime,
+  updatedAt: job.updatedAt,
+});
+
+async function start(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  {project, item, into, language, fps}: TranscribeArgs,
+) {
+  const stored = await findProject(ctx, owner, project);
+  if (!stored) throw new ConvexError(`There is no project named ${project}.`);
+  const source = findSource(
+    readDocument(stored.document),
+    item,
+    fps ?? DEFAULT_FPS,
+  );
+  if (typeof source === 'string') throw new ConvexError(source);
+  const running = await ctx.db
+    .query('jobs')
+    .withIndex('by_owner', q => q.eq('owner', owner))
+    .filter(q => q.eq(q.field('status'), 'running'))
+    .collect();
+  if (running.length >= MAX_RUNNING_JOBS) {
+    throw new ConvexError(
+      `${MAX_RUNNING_JOBS} transcriptions are already running. Wait for one to finish.`,
+    );
+  }
+  const job = await ctx.db.insert('jobs', {
+    owner,
+    project,
+    kind: 'transcribe',
+    status: 'running',
+    item,
+    ...(into === undefined ? {} : {captions: into}),
+    ...(language === undefined ? {} : {language}),
+    updatedAt: Date.now(),
+  });
+  await ctx.scheduler.runAfter(0, internal.model.captions.run, {
+    job,
+    fps: fps ?? DEFAULT_FPS,
+  });
+  return job;
+}
+
+async function read(ctx: QueryCtx, owner: Id<'users'>, id: Id<'jobs'>) {
+  const job = await ctx.db.get(id);
+  return job && job.owner === owner ? view(job) : null;
+}
+
+/** Starts transcribing a video item, and returns the job's id. */
+const transcribeVideo = mutation({
+  args: vTranscribeArgs,
+  handler: async (ctx, args) => start(ctx, await requireUser(ctx), args),
+});
+
+/** A job of the signed-in person, or `null`. */
+const job = query({
+  args: {id: v.id('jobs')},
+  handler: async (ctx, {id}) => read(ctx, await requireUser(ctx), id),
+});
+
+export const captionsApi = {transcribe: transcribeVideo, job};
+
+/** `transcribe` for a user that an agent acts for. */
+export const transcribeForUser = internalMutation({
+  args: {userId: v.id('users'), ...vTranscribeArgs},
+  handler: (ctx, {userId, ...args}) => start(ctx, userId, args),
+});
+
+/** `job` for a user that an agent acts for. */
+export const jobForUser = internalQuery({
+  args: {userId: v.id('users'), id: v.id('jobs')},
+  handler: (ctx, {userId, id}) => read(ctx, userId, id),
+});
+
+/** What a running job transcribes, read again in case the project changed. */
+export const source = internalQuery({
+  args: {job: v.id('jobs'), fps: v.number()},
+  handler: async (ctx, {job: id, fps}) => {
+    const job = await ctx.db.get(id);
+    if (!job || job.status !== 'running') return null;
+    const stored = await findProject(ctx, job.owner, job.project);
+    const found = findSource(readDocument(stored?.document), job.item, fps);
+    return {language: job.language, source: found};
+  },
+});
+
+/** Does a job's work: downloads the video, transcribes it and writes captions. */
+export const run = internalAction({
+  args: {job: v.id('jobs'), fps: v.number()},
+  handler: async (ctx, {job, fps}) => {
+    const found = await ctx.runQuery(internal.model.captions.source, {
+      job,
+      fps,
+    });
+    if (!found) return;
+    const {source, language} = found;
+    if (typeof source === 'string') {
+      await ctx.runMutation(internal.model.captions.fail, {job, error: source});
+      return;
+    }
+    try {
+      const result = await transcribe(source.url, language);
+      await ctx.runMutation(internal.model.captions.finish, {
+        job,
+        scene: source.scene,
+        cues: toCues(result.segments, result.words, source),
+        cost: result.cost,
+      });
+    } catch (error) {
+      await ctx.runMutation(internal.model.captions.fail, {
+        job,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+  },
+});
+
+const vTimed = {start: v.number(), end: v.number(), text: v.string()};
+
+/** Writes a finished job's captions and marks it done. */
+export const finish = internalMutation({
+  args: {
+    job: v.id('jobs'),
+    scene: v.string(),
+    cues: v.array(
+      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
+    ),
+    cost: v.optional(v.number()),
+  },
+  handler: async (ctx, {job: id, scene, cues, cost}) => {
+    const job = await ctx.db.get(id);
+    if (!job || job.status !== 'running') return;
+    try {
+      await runAction(ctx, job.owner, job.project, setCaptions, {
+        ...(job.captions === undefined ? {scene} : {id: job.captions}),
+        cues,
+      });
+    } catch (error) {
+      await ctx.db.patch(id, {
+        status: 'failed',
+        error:
+          error instanceof ConvexError ? String(error.data) : String(error),
+        ...(cost === undefined ? {} : {cost}),
+        updatedAt: Date.now(),
+      });
+      return;
+    }
+    const stored = await findProject(ctx, job.owner, job.project);
+    const captions =
+      job.captions ??
+      readDocument(stored?.document).items.find(
+        item => item.type === 'captions' && item.scene === scene,
+      )?.id;
+    await ctx.db.patch(id, {
+      status: 'done',
+      ...(captions === undefined ? {} : {captions}),
+      ...(cost === undefined ? {} : {cost}),
+      updatedAt: Date.now(),
+    });
+  },
+});
+
+/** Marks a job failed, with a message a person or agent can act on. */
+export const fail = internalMutation({
+  args: {job: v.id('jobs'), error: v.string()},
+  handler: async (ctx, {job, error}) => {
+    const current = await ctx.db.get(job);
+    if (!current || current.status !== 'running') return;
+    await ctx.db.patch(job, {status: 'failed', error, updatedAt: Date.now()});
+  },
+});

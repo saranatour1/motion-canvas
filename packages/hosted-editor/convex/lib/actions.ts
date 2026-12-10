@@ -4,6 +4,7 @@ import {
   removeItem,
   setCaptions,
   setClip,
+  styleCaptions,
   trimVideo,
   updateItem,
 } from '@motion-canvas/editor-react/actions';
@@ -94,6 +95,27 @@ export const served = {
     cues: v.array(
       v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
     ),
+  }),
+  styleCaptions: serve(styleCaptions, {
+    id: v.string(),
+    fontSize: v.optional(v.number()),
+    fontFamily: v.optional(v.string()),
+    fontWeight: v.optional(
+      v.union(
+        v.literal('400'),
+        v.literal('500'),
+        v.literal('700'),
+        v.literal('900'),
+      ),
+    ),
+    fill: v.optional(v.string()),
+    stroke: v.optional(v.string()),
+    lineWidth: v.optional(v.number()),
+    animation: v.optional(
+      v.union(v.literal('none'), v.literal('fade'), v.literal('pop')),
+    ),
+    x: v.optional(v.number()),
+    y: v.optional(v.number()),
   }),
 };
 

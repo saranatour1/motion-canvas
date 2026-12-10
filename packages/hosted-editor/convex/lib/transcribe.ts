@@ -1,0 +1,206 @@
+import type {Cue} from '@motion-canvas/editor-react/captions';
+import {getServiceToken, getServiceUrl} from 'convex/server';
+import {appOrigins} from './appUrl';
+import {MAX_TRANSCRIBE_SIZE} from './limits';
+import type {ProjectDocument} from './projects';
+
+// Transcribing a video item into captions through the Convex AI Gateway,
+// which holds the provider keys: https://docs.convex.dev/ai-gateway/voice.
+
+/** The model that transcribes, with word and line timings. */
+const MODEL = 'openai/whisper-large-v3-turbo';
+
+/** The frame rate assumed when the caller doesn't give one. */
+export const DEFAULT_FPS = 60;
+
+/** The part of a video file a video item plays, and where in its scene. */
+export interface Source {
+  /** The file's URL, absolute. */
+  url: string;
+  /** Seconds into the file where the item starts playing. */
+  from: number;
+  /** Seconds into the file where it stops, or `undefined` for the end. */
+  to?: number;
+  /** Seconds into the scene where the item starts. */
+  at: number;
+  scene: string;
+}
+
+/**
+ * Where a video item's sound comes from, or an error message for an item
+ * that has none.
+ */
+export function findSource(
+  document: ProjectDocument,
+  id: string,
+  fps: number,
+): Source | string {
+  const item = document.items.find(item => item.id === id);
+  if (!item) return `There is no item with the id ${id}.`;
+  if (item.type !== 'video') return `${item.name} isn't a video.`;
+  const src = item.values?.src;
+  if (typeof src !== 'string' || src === '') return `${item.name} has no file.`;
+  const url = absoluteUrl(src);
+  if (!url) return `${item.name}'s file can't be read from the server.`;
+  const from = typeof item.values?.start === 'number' ? item.values.start : 0;
+  const clip = item.clip;
+  return {
+    url,
+    from,
+    to: clip ? from + (clip.end - clip.start) / fps : undefined,
+    at: clip ? clip.start / fps : 0,
+    scene: item.scene,
+  };
+}
+
+/** An uploaded file's path (`/api/media/…`) on the editor's origin, or an https URL. */
+function absoluteUrl(src: string) {
+  try {
+    const url = new URL(src, appOrigins()[0]);
+    return url.protocol === 'https:' || url.origin === appOrigins()[0]
+      ? url.href
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The gateway's name for a file's encoding, from its content type. */
+export function audioFormat(type: string): string | null {
+  const subtype = type.split(';')[0].trim().toLowerCase().split('/')[1];
+  const formats: Record<string, string> = {
+    mpeg: 'mp3',
+    mp3: 'mp3',
+    wav: 'wav',
+    'x-wav': 'wav',
+    wave: 'wav',
+    flac: 'flac',
+    mp4: 'mp4',
+    'x-m4a': 'm4a',
+    m4a: 'm4a',
+    ogg: 'ogg',
+    webm: 'webm',
+    aac: 'aac',
+  };
+  return (subtype && formats[subtype]) ?? null;
+}
+
+/** A timed piece of a transcription, in seconds of the file. */
+export interface Segment {
+  start: number;
+  end: number;
+  text: string;
+}
+
+/**
+ * Turns the file's segments into cues for the item's scene: only the part
+ * the item plays, moved to where it plays.
+ */
+export function toCues(
+  segments: readonly Segment[],
+  words: readonly Segment[],
+  source: Pick<Source, 'from' | 'to' | 'at'>,
+): Cue[] {
+  const end = source.to ?? Number.POSITIVE_INFINITY;
+  const inside = (piece: Segment) =>
+    piece.end > source.from && piece.start < end;
+  const place = (piece: Segment) => ({
+    start: Math.max(piece.start, source.from) - source.from + source.at,
+    end: Math.min(piece.end, end) - source.from + source.at,
+    text: piece.text.trim(),
+  });
+  return segments
+    .filter(segment => inside(segment) && segment.text.trim())
+    .map(segment => {
+      const own = words
+        .filter(
+          word =>
+            inside(word) &&
+            word.start >= segment.start &&
+            word.end <= segment.end,
+        )
+        .map(place);
+      return {...place(segment), ...(own.length ? {words: own} : {})};
+    });
+}
+
+/** What the gateway returned, with the cost it charged. */
+export interface Transcription {
+  segments: Segment[];
+  words: Segment[];
+  cost?: number;
+}
+
+/**
+ * Downloads a file and transcribes it. Throws an `Error` with a message a
+ * person can act on.
+ */
+export async function transcribe(
+  url: string,
+  language: string | undefined,
+): Promise<Transcription> {
+  const file = await fetch(url);
+  if (!file.ok) {
+    throw new Error(`The video couldn't be downloaded (${file.status}).`);
+  }
+  const type = file.headers.get('content-type') ?? '';
+  const format = audioFormat(type);
+  if (!format) throw new Error(`Files of type ${type} can't be transcribed.`);
+  const length = Number(file.headers.get('content-length'));
+  if (length > MAX_TRANSCRIBE_SIZE) throw new Error(tooLarge());
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (bytes.byteLength > MAX_TRANSCRIBE_SIZE) throw new Error(tooLarge());
+
+  const response = await fetch(
+    `${await getServiceUrl('ai-gateway')}/v1/audio/transcriptions`,
+    {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${await getServiceToken('ai-gateway')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: MODEL,
+        input_audio: {data: toBase64(bytes), format},
+        response_format: 'verbose_json',
+        timestamp_granularities: ['segment', 'word'],
+        ...(language ? {language} : {}),
+      }),
+    },
+  );
+  const body = (await response.json().catch(() => null)) as {
+    segments?: {start: number; end: number; text: string}[];
+    words?: {start: number; end: number; word?: string; text?: string}[];
+    usage?: {cost?: number};
+    error?: {message?: string};
+  } | null;
+  if (!response.ok || !body) {
+    throw new Error(
+      `Transcription failed: ${body?.error?.message ?? response.statusText}`,
+    );
+  }
+  return {
+    segments: (body.segments ?? []).map(({start, end, text}) => ({
+      start,
+      end,
+      text,
+    })),
+    words: (body.words ?? []).map(word => ({
+      start: word.start,
+      end: word.end,
+      text: word.word ?? word.text ?? '',
+    })),
+    cost: body.usage?.cost,
+  };
+}
+
+const tooLarge = () =>
+  `The file is over ${MAX_TRANSCRIBE_SIZE / 1024 / 1024} MB, the most one transcription takes. Upload a shorter clip or just its sound.`;
+
+function toBase64(bytes: Uint8Array) {
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  }
+  return btoa(binary);
+}

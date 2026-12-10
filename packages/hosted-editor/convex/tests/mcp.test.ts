@@ -135,7 +135,12 @@ describe('mcp', () => {
     const names = (await call(t, key, 'tools/list')).body.result.tools.map(
       (tool: {name: string}) => tool.name,
     );
-    expect(names.sort()).toEqual(['get_project', 'list_projects']);
+    expect(names.sort()).toEqual([
+      'export_subtitles',
+      'get_job',
+      'get_project',
+      'list_projects',
+    ]);
     const {status} = await call(t, key, 'tools/call', {
       name: 'add_item',
       arguments: {project: 'demo', type: 'rect', scene: 'example'},
@@ -152,5 +157,56 @@ describe('mcp', () => {
     );
     const bob = await signIn(t, 'Bob');
     expect(await bob.as.query(api.api.mcp.listConnections, {})).toEqual([]);
+  });
+
+  test('an agent imports, styles and exports captions', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+
+    const imported = await tool(t, key, 'import_subtitles', {
+      project: 'demo',
+      scene: 'example',
+      text: '1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\nAgain',
+    });
+    expect(imported.structuredContent).toMatchObject({lines: 2});
+    const project = await tool(t, key, 'get_project', {project: 'demo'});
+    const captions = project.structuredContent.items[0];
+    expect(captions).toMatchObject({type: 'captions', scene: 'example'});
+
+    const styled = await tool(t, key, 'style_captions', {
+      project: 'demo',
+      id: captions.id,
+      fontSize: 64,
+      animation: 'fade',
+    });
+    expect(styled.isError).toBeFalsy();
+    const bad = await tool(t, key, 'style_captions', {
+      project: 'demo',
+      id: captions.id,
+      animation: 'spin',
+    });
+    expect(bad.isError).toBe(true);
+
+    const vtt = await tool(t, key, 'export_subtitles', {
+      project: 'demo',
+      id: captions.id,
+      format: 'vtt',
+    });
+    expect(vtt.structuredContent.text).toBe(
+      'WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nHello\n\n2\n00:00:03.000 --> 00:00:04.000\nAgain\n',
+    );
+    const after = await tool(t, key, 'get_project', {project: 'demo'});
+    expect(after.structuredContent.items[0].values).toMatchObject({
+      fontSize: 64,
+      animation: 'fade',
+    });
+
+    const empty = await tool(t, key, 'import_subtitles', {
+      project: 'demo',
+      scene: 'example',
+      text: 'not subtitles',
+    });
+    expect(empty.isError).toBe(true);
   });
 });

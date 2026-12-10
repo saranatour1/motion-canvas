@@ -56,30 +56,32 @@ callers in `api/`, without losing jump-to-definition.
 
 ## The map
 
-`api/` re-exports only: `api/actions.ts`, `api/mcp.ts`, `api/media.ts`,
-`api/projects.ts`, `api/users.ts`, each the `…Api` object of the `model/` file
-with the same name.
+`api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/mcp.ts`,
+`api/media.ts`, `api/projects.ts`, `api/users.ts`, each the `…Api` object of the
+`model/` file with the same name.
 
 ### model/
 
-| File                | What it owns                                                                                                                                                                                         |
-| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                             |
-| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                     |
-| `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects` and `get_project`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
-| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                                                                              |
-| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                    |
+| File                | What it owns                                                                                                                                                                                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                                                                                                  |
+| `model/captions.ts` | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                           |
+| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                                                                                          |
+| `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects`, `get_project`, captions tools (transcribe, import and export subtitles) and `get_job`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                                                                                                                                                   |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                                                                                         |
 
 ### lib/ (helpers, no functions)
 
-| File               | What it is                                                                            |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
-| `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
-| `lib/limits.ts`    | Every cap in one place.                                                               |
-| `lib/actions.ts`   | Runs one of the editor's actions on a stored project.                                 |
-| `lib/projects.ts`  | The stored project document, and applying the editor's item operations to it.         |
-| `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
+| File                | What it is                                                                                              |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| `lib/access.ts`     | `requireUser`: the signed-in person, or an error.                                                       |
+| `lib/appUrl.ts`     | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.                     |
+| `lib/limits.ts`     | Every cap in one place.                                                                                 |
+| `lib/actions.ts`    | Every action the backend runs, with its validators (`served`), and running one on a stored project.     |
+| `lib/transcribe.ts` | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays. |
+| `lib/projects.ts`   | The stored project document, and applying the editor's item operations to it.                           |
+| `lib/usernames.ts`  | The temporary usernames new passkey accounts start with, until their owner picks one.                   |
 
 ### Environment variables
 
@@ -98,7 +100,10 @@ component. `http.ts` registers its routes.
   agent on the editor's `/connect` page, the first of `APP_URLS`. CLI agents use
   an API key made on `/agents` instead.
 - Each editor action is one tool, made by `actionTool`. A new action becomes a
-  tool by adding one line there.
+  tool with its validators in `served` (`lib/actions.ts`) and one line there.
+- `transcribe_captions` calls the
+  [Convex AI Gateway](https://docs.convex.dev/ai-gateway/voice), which needs a
+  paid Convex plan and no keys. Files over 12 MB are refused for now.
 - Tools run as the user who approved the agent, through the internal `…ForUser`
   functions. `projects:read` connections only see the read tools.
 - To try it on the dev deployment:
