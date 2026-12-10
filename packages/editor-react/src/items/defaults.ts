@@ -1,13 +1,22 @@
 import {
   ArrowIcon,
+  CaptionsIcon,
   CircleIcon,
+  CodeIcon,
+  ConnectorIcon,
+  CurveIcon,
+  GridIcon,
   ImageIcon,
+  MathIcon,
   PolygonIcon,
   RectangleIcon,
   TextIcon,
+  VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
-import type {ItemField, ItemType, ItemValues} from './types';
+import {cueAt, parseCues} from './captions';
+import {connectorPath} from './connector';
+import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
   {key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform'},
@@ -74,6 +83,44 @@ const size = (key: string, label: string): ItemField => ({
   group: 'Size',
 });
 
+/** A rough size for a block of text, since its real size isn't known. */
+const textBounds = (text: unknown, fontSize: unknown, widthPerChar: number) => {
+  const lines = String(text ?? '').split('\n');
+  const size = Number(fontSize ?? 0);
+  return {
+    width: Math.max(...lines.map(line => line.length)) * size * widthPerChar,
+    height: lines.length * size * 1.25,
+  };
+};
+
+const box = (width: unknown, height: unknown): ItemBounds => ({
+  width: Number(width ?? 0),
+  height: Number(height ?? 0),
+});
+
+const round = (size: unknown): ItemBounds => ({
+  ...box(size, size),
+  round: true,
+});
+
+/** A size after resizing, in whole pixels and never below one. */
+const scaled = (value: unknown, factor: number) =>
+  Math.max(1, Math.round(Number(value ?? 0) * factor));
+
+/** Resizes by changing one field, keeping the item's proportions. */
+const resizeBy = (key: string) => ({
+  keepsProportions: true,
+  resize: (values: ItemValues, factor: {x: number}) => ({
+    [key]: scaled(values[key], factor.x),
+  }),
+});
+
+/** Resizes by changing the width and the height on their own. */
+const resizeBox = (values: ItemValues, factor: {x: number; y: number}) => ({
+  width: scaled(values.width, factor.x),
+  height: scaled(values.height, factor.y),
+});
+
 const shapeProps = (values: ItemValues) => ({
   fill: values.fill,
   stroke: values.stroke,
@@ -104,6 +151,8 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => box(values.width, values.height),
+    resize: resizeBox,
     toProps: values => ({
       ...shapeProps(values),
       width: Number(values.width),
@@ -124,6 +173,8 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => round(values.size),
+    ...resizeBy('size'),
     toProps: values => ({...shapeProps(values), size: Number(values.size)}),
   },
   {
@@ -154,6 +205,8 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#ffffff',
       lineWidth: 0,
     },
+    bounds: values => round(values.size),
+    ...resizeBy('size'),
     toProps: values => ({
       ...shapeProps(values),
       sides: Math.max(3, Math.round(Number(values.sides))),
@@ -204,6 +257,8 @@ export const defaultItemTypes: ItemType[] = [
       fontWeight: '700',
       fill: '#ffffff',
     },
+    bounds: values => textBounds(values.text, values.fontSize, 0.55),
+    ...resizeBy('fontSize'),
     toProps: values => ({
       text: String(values.text),
       fontSize: Number(values.fontSize),
@@ -224,6 +279,7 @@ export const defaultItemTypes: ItemType[] = [
         label: 'Image URL',
         type: 'text',
         placeholder: 'https://…',
+        upload: 'image/*',
         group: 'Image',
       },
       size('width', 'Width'),
@@ -235,6 +291,8 @@ export const defaultItemTypes: ItemType[] = [
       width: 400,
       radius: 0,
     },
+    bounds: values => box(values.width, values.width),
+    ...resizeBy('width'),
     toProps: values =>
       values.src
         ? {
@@ -275,6 +333,7 @@ export const defaultItemTypes: ItemType[] = [
       lineWidth: 8,
       endArrow: true,
     },
+    bounds: values => box(values.length, values.lineWidth),
     toProps: values => {
       const half = Number(values.length) / 2;
       return {
@@ -287,6 +346,558 @@ export const defaultItemTypes: ItemType[] = [
         endArrow: Boolean(values.endArrow),
         lineCap: 'round',
         arrowSize: Number(values.lineWidth) * 2.5,
+      };
+    },
+  },
+  {
+    type: 'curve',
+    label: 'Curve',
+    icon: CurveIcon,
+    node: 'CubicBezier',
+    fields: [
+      ...transform,
+      size('length', 'Length'),
+      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Size'},
+      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      {
+        key: 'lineWidth',
+        label: 'Width',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'end',
+        label: 'Drawn',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+      {
+        key: 'endArrow',
+        label: 'Arrow head',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+    ],
+    defaults: {
+      ...transformDefaults,
+      length: 400,
+      bend: 200,
+      stroke: '#ffffff',
+      lineWidth: 8,
+      end: 1,
+      endArrow: false,
+    },
+    bounds: values => box(values.length, Math.abs(Number(values.bend))),
+    toProps: values => {
+      const half = Number(values.length) / 2;
+      const bend = -Number(values.bend);
+      return {
+        p0: [-half, 0],
+        p1: [-half / 2, bend],
+        p2: [half / 2, bend],
+        p3: [half, 0],
+        stroke: values.stroke,
+        lineWidth: Number(values.lineWidth),
+        end: Number(values.end),
+        endArrow: Boolean(values.endArrow),
+        lineCap: 'round',
+        arrowSize: Number(values.lineWidth) * 2.5,
+      };
+    },
+  },
+  {
+    type: 'connector',
+    label: 'Connector',
+    icon: ConnectorIcon,
+    node: 'Line',
+    // It follows the items its ends are attached to, which may move on
+    // their own.
+    timed: true,
+    fields: [
+      {key: 'from', label: 'From', type: 'item', group: 'Connect'},
+      {key: 'to', label: 'To', type: 'item', group: 'Connect'},
+      // Where each end is drawn while it isn't attached to an item.
+      {
+        key: 'startX',
+        shown: values => !values.from,
+        label: 'Start X',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'startY',
+        shown: values => !values.from,
+        label: 'Start Y',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'endX',
+        shown: values => !values.to,
+        label: 'End X',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'endY',
+        shown: values => !values.to,
+        label: 'End Y',
+        type: 'number',
+        step: 1,
+        group: 'Connect',
+      },
+      {
+        key: 'path',
+        label: 'Path',
+        type: 'select',
+        group: 'Path',
+        options: [
+          {value: 'straight', label: 'Straight'},
+          {value: 'curved', label: 'Curved'},
+          {value: 'elbow', label: 'Elbow'},
+        ],
+      },
+      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Path'},
+      {
+        key: 'turn',
+        label: 'Elbow at',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Path',
+      },
+      {
+        key: 'startGap',
+        label: 'Start gap',
+        type: 'number',
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'endGap',
+        label: 'End gap',
+        type: 'number',
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'radius',
+        label: 'Corner radius',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Path',
+      },
+      {
+        key: 'control1X',
+        label: 'Handle 1 X',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control1Y',
+        label: 'Handle 1 Y',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control2X',
+        label: 'Handle 2 X',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'control2Y',
+        label: 'Handle 2 Y',
+        type: 'number',
+        step: 1,
+        group: 'Fine-tune',
+      },
+      {
+        key: 'formula',
+        label: 'Offset formula',
+        type: 'text',
+        placeholder: 'sin(t * pi * 2) * 30',
+        group: 'Fine-tune',
+      },
+      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      {
+        key: 'lineWidth',
+        label: 'Width',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'lineStyle',
+        label: 'Line',
+        type: 'select',
+        group: 'Appearance',
+        options: [
+          {value: 'solid', label: 'Solid'},
+          {value: 'dashed', label: 'Dashed'},
+          {value: 'dotted', label: 'Dotted'},
+        ],
+      },
+      {
+        key: 'startArrow',
+        label: 'Start arrowhead',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+      {
+        key: 'endArrow',
+        label: 'End arrowhead',
+        type: 'boolean',
+        group: 'Appearance',
+      },
+      {
+        key: 'arrowSize',
+        label: 'Arrowhead size',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Appearance',
+      },
+      {
+        key: 'end',
+        label: 'Drawn',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+      {
+        key: 'opacity',
+        label: 'Opacity',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Appearance',
+      },
+    ],
+    defaults: {
+      from: '',
+      to: '',
+      startX: -150,
+      startY: 0,
+      endX: 150,
+      endY: 0,
+      path: 'straight',
+      bend: 80,
+      turn: 0.5,
+      startGap: 12,
+      endGap: 12,
+      radius: 24,
+      control1X: 0,
+      control1Y: 0,
+      control2X: 0,
+      control2Y: 0,
+      formula: '',
+      stroke: '#ffffff',
+      lineWidth: 6,
+      lineStyle: 'solid',
+      startArrow: false,
+      endArrow: true,
+      arrowSize: 18,
+      end: 1,
+      opacity: 1,
+    },
+    toProps: (values, _time, context) => {
+      const path = connectorPath(values, context);
+      const width = Number(values.lineWidth);
+      return {
+        // The points are in scene coordinates, so the node stays at the
+        // origin.
+        x: 0,
+        y: 0,
+        rotation: 0,
+        scale: 1,
+        opacity: path.visible ? Number(values.opacity) : 0,
+        points: path.points,
+        stroke: values.stroke,
+        lineWidth: width,
+        lineDash:
+          values.lineStyle === 'dashed'
+            ? [width * 3, width * 2]
+            : values.lineStyle === 'dotted'
+              ? [0, width * 2]
+              : [],
+        lineCap: 'round',
+        lineJoin: 'round',
+        radius: values.path === 'elbow' ? Number(values.radius) : 0,
+        startArrow: Boolean(values.startArrow),
+        endArrow: Boolean(values.endArrow),
+        arrowSize: Number(values.arrowSize),
+        end: Number(values.end),
+      };
+    },
+  },
+  {
+    type: 'code',
+    label: 'Code block',
+    icon: CodeIcon,
+    node: 'Code',
+    fields: [
+      ...transform,
+      {
+        key: 'code',
+        label: 'Code',
+        type: 'text',
+        multiline: true,
+        group: 'Code block',
+      },
+      {
+        key: 'fontSize',
+        label: 'Font size',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Code block',
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Code block'},
+    ],
+    defaults: {
+      ...transformDefaults,
+      code: 'const answer = 42;',
+      fontSize: 36,
+      fill: '#ffffff',
+    },
+    bounds: values => textBounds(values.code, values.fontSize, 0.6),
+    ...resizeBy('fontSize'),
+    toProps: values => ({
+      code: String(values.code),
+      fontSize: Number(values.fontSize),
+      fontFamily: 'monospace',
+      fill: values.fill,
+    }),
+  },
+  {
+    type: 'latex',
+    label: 'Math (LaTeX)',
+    icon: MathIcon,
+    node: 'Latex',
+    fields: [
+      ...transform,
+      {
+        key: 'tex',
+        label: 'LaTeX',
+        type: 'text',
+        multiline: true,
+        placeholder: 'e^{i\\pi} + 1 = 0',
+        group: 'Formula',
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Formula'},
+      size('height', 'Height'),
+    ],
+    defaults: {
+      ...transformDefaults,
+      tex: 'e^{i\\pi} + 1 = 0',
+      fill: '#ffffff',
+      height: 120,
+    },
+    bounds: values => box(Number(values.height) * 1.5, values.height),
+    ...resizeBy('height'),
+    toProps: values =>
+      String(values.tex).trim()
+        ? {
+            tex: String(values.tex),
+            fill: values.fill,
+            height: Number(values.height),
+          }
+        : null,
+  },
+  {
+    type: 'grid',
+    label: 'Grid',
+    icon: GridIcon,
+    node: 'Grid',
+    fields: [
+      ...transform,
+      size('width', 'Width'),
+      size('height', 'Height'),
+      size('spacing', 'Spacing'),
+      ...stroke,
+    ],
+    defaults: {
+      ...transformDefaults,
+      width: 800,
+      height: 600,
+      spacing: 80,
+      stroke: '#666666',
+      lineWidth: 2,
+    },
+    bounds: values => box(values.width, values.height),
+    resize: resizeBox,
+    toProps: values => ({
+      width: Number(values.width),
+      height: Number(values.height),
+      spacing: Math.max(1, Number(values.spacing)),
+      stroke: values.stroke,
+      lineWidth: Number(values.lineWidth),
+    }),
+  },
+  {
+    type: 'video',
+    label: 'Video',
+    icon: VideoIcon,
+    node: 'Video',
+    timed: true,
+    fields: [
+      ...transform,
+      {
+        key: 'src',
+        label: 'Video URL',
+        type: 'text',
+        placeholder: 'https://…',
+        upload: 'video/*',
+        group: 'Video',
+      },
+      size('width', 'Width'),
+      {
+        key: 'start',
+        label: 'Start at (s)',
+        type: 'number',
+        min: 0,
+        step: 0.1,
+        group: 'Video',
+      },
+      {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
+    ],
+    defaults: {
+      ...transformDefaults,
+      src: '',
+      width: 640,
+      start: 0,
+      loop: false,
+    },
+    bounds: values => box(values.width, (Number(values.width) * 9) / 16),
+    ...resizeBy('width'),
+    // Cutting off the start of the clip skips that part of the video.
+    trimStart: (values, seconds) => ({
+      ...values,
+      start: Math.max(0, Number(values.start ?? 0) + seconds),
+    }),
+    toProps: (values, time) =>
+      values.src
+        ? {
+            src: String(values.src),
+            width: Number(values.width),
+            time: Number(values.start) + time,
+            loop: Boolean(values.loop),
+          }
+        : null,
+  },
+  {
+    type: 'captions',
+    label: 'Captions',
+    icon: CaptionsIcon,
+    node: 'Txt',
+    timed: true,
+    fields: [
+      ...transform,
+      {
+        key: 'fontSize',
+        label: 'Font size',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Captions',
+      },
+      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Captions'},
+      {
+        key: 'fontWeight',
+        label: 'Weight',
+        type: 'select',
+        group: 'Captions',
+        options: [
+          {value: '400', label: 'Regular'},
+          {value: '500', label: 'Medium'},
+          {value: '700', label: 'Bold'},
+          {value: '900', label: 'Black'},
+        ],
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Captions'},
+      {key: 'stroke', label: 'Outline', type: 'color', group: 'Captions'},
+      {
+        key: 'lineWidth',
+        label: 'Outline width',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Captions',
+      },
+      {
+        key: 'animation',
+        label: 'Animation',
+        type: 'select',
+        group: 'Captions',
+        options: [
+          {value: 'none', label: 'None'},
+          {value: 'fade', label: 'Fade in'},
+          {value: 'pop', label: 'Pop in'},
+        ],
+      },
+    ],
+    defaults: {
+      ...transformDefaults,
+      y: 380,
+      cues: '[]',
+      fontSize: 64,
+      fontFamily: 'system-ui, sans-serif',
+      fontWeight: '700',
+      fill: '#ffffff',
+      stroke: '#000000',
+      lineWidth: 8,
+      animation: 'pop',
+    },
+    bounds: values => {
+      // The longest line, since the one showing changes with time.
+      const longest = parseCues(values.cues).reduce(
+        (text, cue) => (cue.text.length > text.length ? cue.text : text),
+        'Captions',
+      );
+      return textBounds(longest, values.fontSize, 0.55);
+    },
+    ...resizeBy('fontSize'),
+    toProps: (values, time) => {
+      const cue = cueAt(parseCues(values.cues), time);
+      // How far into its line, from 0 to 1 over the first fifth of a second.
+      const entry = cue ? Math.min(1, (time - cue.start) / 0.2) : 1;
+      const eased = 1 - (1 - entry) ** 3;
+      const opacity = Number(values.opacity ?? 1);
+      const scale = Number(values.scale ?? 1);
+      return {
+        text: cue?.text ?? '',
+        fontSize: Number(values.fontSize),
+        fontFamily: toFontFamily(String(values.fontFamily)),
+        fontWeight: Number(values.fontWeight),
+        fill: values.fill,
+        stroke: values.stroke,
+        lineWidth: Number(values.lineWidth ?? 0),
+        // The outline goes behind the letters, so it doesn't thin them.
+        strokeFirst: true,
+        textAlign: 'center',
+        opacity:
+          values.animation === 'fade' || values.animation === 'pop'
+            ? opacity * eased
+            : opacity,
+        scale: values.animation === 'pop' ? scale * (0.8 + 0.2 * eased) : scale,
       };
     },
   },

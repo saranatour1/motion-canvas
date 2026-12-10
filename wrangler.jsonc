@@ -14,6 +14,30 @@
   "assets": {
     "directory": "packages/hosted-editor/.cloudflare/output/v1/workers/default/assets",
   },
+  // Keep every log and trace, and let Cloudflare flag errors it notices.
+  "observability": {
+    "logs": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "invocation_logs": true,
+      "persist": true,
+    },
+    "traces": {
+      "enabled": true,
+      "head_sampling_rate": 1,
+      "persist": true,
+    },
+    "issue_detection": {
+      "enabled": true,
+    },
+  },
+  // Uploaded media. Keep it in step with `packages/hosted-editor/vite.config.ts`.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "motion-canvas-media",
+    },
+  ],
   // `wrangler preview` needs this block, even when empty, to make the preview
   // builds for pull requests.
   "previews": {},

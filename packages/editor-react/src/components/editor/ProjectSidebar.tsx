@@ -1,5 +1,8 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
+import type React from 'react';
+import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
+import {type MediaFile, useUploadMedia} from '../../project/store';
 import type {ItemType} from '../../items/types';
 import {Button} from '../ui/button';
 import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
@@ -18,20 +21,42 @@ import {
   SidebarSeparator,
   type SidebarCollapsible,
   type SidebarSide,
+  useSidebar,
   useSidebarState,
 } from '../ui/sidebar';
+import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {
   EyeIcon,
   EyeOffIcon,
+  CaptionsIcon,
   LayersIcon,
+  MediaIcon,
   PlusIcon,
   ScenesIcon,
   TrashIcon,
 } from './icons';
+import {CaptionsPanel} from './CaptionsPanel';
+import {MediaPanel} from './MediaPanel';
+
+export type LibraryTab =
+  | 'media'
+  | 'captions'
+  | 'elements'
+  | 'scenes'
+  | 'layers';
+
+const isLibraryTab = (value: unknown): value is LibraryTab =>
+  value === 'media' ||
+  value === 'captions' ||
+  value === 'elements' ||
+  value === 'scenes' ||
+  value === 'layers';
 
 /**
- * The project's scenes, the items that can be added to the current scene, and
- * the items already in it.
+ * The library: tabs for the media to add, the items that can be added to the
+ * current scene, the project's scenes, and the items already in the scene.
+ * Collapsed to icons, it shows the scenes, the items to add and the layers
+ * in one column, and a button that opens the media.
  */
 export function ProjectSidebar({
   side,
@@ -46,6 +71,8 @@ export function ProjectSidebar({
   selectedId,
   onSelect,
   onAdd,
+  mediaFiles,
+  onAddMedia,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -60,140 +87,280 @@ export function ProjectSidebar({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   onAdd: (type: ItemType) => void;
+  /** The media library's files, or `undefined` without a host list. */
+  mediaFiles: MediaFile[] | undefined;
+  onAddMedia: (file: MediaFile) => void;
 }) {
+  const [tab, setTab] = usePersistentState<LibraryTab>(
+    'motion-canvas-editor:library-tab',
+    'media',
+    stored => (isLibraryTab(stored) ? stored : null),
+  );
+  const uploadMedia = useUploadMedia();
   const typeMap = new Map(itemTypes.map(type => [type.type, type]));
   // The topmost item comes first, as in a layers panel.
   const layers = store.items
     .filter(item => item.scene === currentScene?.name)
     .reverse();
 
+  const scenesGroup = (
+    <SidebarGroup>
+      <SidebarGroupLabel>Scenes</SidebarGroupLabel>
+      <SidebarGroupContent>
+        <SidebarMenu>
+          {(scenes.length > 0 ? scenes : project.scenes).map((scene, index) => (
+            <SidebarMenuItem key={scene.name}>
+              <SidebarMenuButton
+                isActive={scene.name === currentScene?.name}
+                onClick={() => {
+                  if (player && 'firstFrame' in scene) {
+                    player.requestSeek(scene.firstFrame);
+                  }
+                }}
+                tooltip={`Go to ${scene.name}`}
+              >
+                <ScenesIcon />
+                <span>{scene.name}</span>
+              </SidebarMenuButton>
+              <SidebarMenuBadge>{index + 1}</SidebarMenuBadge>
+            </SidebarMenuItem>
+          ))}
+        </SidebarMenu>
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+
+  const elementsGroup = (
+    <SidebarGroup>
+      <SidebarGroupLabel>Add to the scene</SidebarGroupLabel>
+      <SidebarGroupContent>
+        {canAddItems === true ? (
+          <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
+            {itemTypes.map(type => (
+              <SidebarMenuItem key={type.type}>
+                <SidebarMenuButton
+                  className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
+                  onClick={() => onAdd(type)}
+                  tooltip={`Add a ${type.label.toLowerCase()}`}
+                  variant="outline"
+                >
+                  <type.icon />
+                  <span>{type.label}</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            ))}
+          </SidebarMenu>
+        ) : (
+          <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
+            {canAddItems}
+          </p>
+        )}
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+
+  const layersGroup = (
+    <SidebarGroup>
+      <SidebarGroupLabel>
+        <LayersIcon />
+        Layers
+      </SidebarGroupLabel>
+      <SidebarGroupContent>
+        {layers.length === 0 ? (
+          <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
+            Items you add to this scene are listed here.
+          </p>
+        ) : (
+          <SidebarMenu>
+            {layers.map(item => {
+              const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
+              return (
+                <SidebarMenuItem key={item.id}>
+                  <SidebarMenuButton
+                    className="pr-14"
+                    isActive={item.id === selectedId}
+                    onClick={() => onSelect(item.id)}
+                    tooltip={item.name}
+                  >
+                    <Icon className={item.hidden ? 'opacity-40' : ''} />
+                    <span className={item.hidden ? 'opacity-60' : ''}>
+                      {item.name}
+                    </span>
+                  </SidebarMenuButton>
+                  <SidebarMenuAction
+                    aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
+                    className="right-7"
+                    onClick={() =>
+                      store.update(item.id, {hidden: !item.hidden})
+                    }
+                    showOnHover={!item.hidden}
+                    title={item.hidden ? 'Show' : 'Hide'}
+                  >
+                    {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
+                  </SidebarMenuAction>
+                  <SidebarMenuAction
+                    aria-label={`Delete ${item.name}`}
+                    onClick={() => {
+                      store.remove(item.id);
+                      if (item.id === selectedId) onSelect(null);
+                    }}
+                    showOnHover
+                    title="Delete"
+                  >
+                    <TrashIcon />
+                  </SidebarMenuAction>
+                </SidebarMenuItem>
+              );
+            })}
+          </SidebarMenu>
+        )}
+      </SidebarGroupContent>
+    </SidebarGroup>
+  );
+
+  const media = (
+    <MediaPanel
+      canAdd={canAddItems}
+      files={mediaFiles}
+      onAdd={onAddMedia}
+      upload={uploadMedia}
+    />
+  );
+
+  const captions = (
+    <CaptionsPanel
+      items={store.items}
+      onSelect={onSelect}
+      player={player}
+      project={project}
+      scene={currentScene}
+      selectedId={selectedId}
+    />
+  );
+
   return (
     <Sidebar collapsible={collapsible} side={side}>
       <SidebarHeader className="flex-row items-center">
         <h2 className="min-w-0 flex-1 truncate px-2 font-medium text-sm group-data-[collapsible=icon]/sidebar:hidden">
-          {project.name}
+          Library
         </h2>
         {canAddItems === true && (
           <AddItemMenu itemTypes={itemTypes} onAdd={onAdd} side={side} />
         )}
       </SidebarHeader>
       <SidebarSeparator />
+      <LibraryContent
+        captions={captions}
+        elements={elementsGroup}
+        layers={layersGroup}
+        media={media}
+        onTabChange={setTab}
+        scenes={scenesGroup}
+        side={side}
+        tab={tab}
+      />
+    </Sidebar>
+  );
+}
+
+function LibraryContent({
+  side,
+  tab,
+  onTabChange,
+  media,
+  captions,
+  elements,
+  scenes,
+  layers,
+}: {
+  side: SidebarSide;
+  tab: LibraryTab;
+  onTabChange: (tab: LibraryTab) => void;
+  media: React.ReactNode;
+  captions: React.ReactNode;
+  elements: React.ReactNode;
+  scenes: React.ReactNode;
+  layers: React.ReactNode;
+}) {
+  const {collapsed} = useSidebarState();
+  const {setOpen} = useSidebar();
+
+  if (collapsed) {
+    return (
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Scenes</SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {(scenes.length > 0 ? scenes : project.scenes).map(
-                (scene, index) => (
-                  <SidebarMenuItem key={scene.name}>
-                    <SidebarMenuButton
-                      isActive={scene.name === currentScene?.name}
-                      onClick={() => {
-                        if (player && 'firstFrame' in scene) {
-                          player.requestSeek(scene.firstFrame);
-                        }
-                      }}
-                      tooltip={`Go to ${scene.name}`}
-                    >
-                      <ScenesIcon />
-                      <span>{scene.name}</span>
-                    </SidebarMenuButton>
-                    <SidebarMenuBadge>{index + 1}</SidebarMenuBadge>
-                  </SidebarMenuItem>
-                ),
-              )}
-            </SidebarMenu>
-          </SidebarGroupContent>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => {
+                  onTabChange('media');
+                  setOpen(side, true);
+                }}
+                tooltip="Media"
+              >
+                <MediaIcon />
+                <span>Media</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                onClick={() => {
+                  onTabChange('captions');
+                  setOpen(side, true);
+                }}
+                tooltip="Captions"
+              >
+                <CaptionsIcon />
+                <span>Captions</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
         </SidebarGroup>
-
-        <SidebarGroup>
-          <SidebarGroupLabel>Add to the scene</SidebarGroupLabel>
-          <SidebarGroupContent>
-            {canAddItems === true ? (
-              <SidebarMenu className="grid grid-cols-2 gap-1 group-data-[collapsible=icon]/sidebar:flex">
-                {itemTypes.map(type => (
-                  <SidebarMenuItem key={type.type}>
-                    <SidebarMenuButton
-                      onClick={() => onAdd(type)}
-                      tooltip={`Add a ${type.label.toLowerCase()}`}
-                      variant="outline"
-                    >
-                      <type.icon />
-                      <span>{type.label}</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            ) : (
-              <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
-                {canAddItems}
-              </p>
-            )}
-          </SidebarGroupContent>
-        </SidebarGroup>
-
+        {scenes}
+        {elements}
         {/* In the icon rail, this sets the layers apart from the add buttons
             above them, since both show item icons. */}
-        <SidebarSeparator className="hidden group-data-[collapsible=icon]/sidebar:block" />
-
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            <LayersIcon />
-            Layers
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            {layers.length === 0 ? (
-              <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
-                Items you add to this scene are listed here.
-              </p>
-            ) : (
-              <SidebarMenu>
-                {layers.map(item => {
-                  const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
-                  return (
-                    <SidebarMenuItem key={item.id}>
-                      <SidebarMenuButton
-                        className="pr-14"
-                        isActive={item.id === selectedId}
-                        onClick={() => onSelect(item.id)}
-                        tooltip={item.name}
-                      >
-                        <Icon className={item.hidden ? 'opacity-40' : ''} />
-                        <span className={item.hidden ? 'opacity-60' : ''}>
-                          {item.name}
-                        </span>
-                      </SidebarMenuButton>
-                      <SidebarMenuAction
-                        aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
-                        className="right-7"
-                        onClick={() =>
-                          store.update(item.id, {hidden: !item.hidden})
-                        }
-                        showOnHover={!item.hidden}
-                        title={item.hidden ? 'Show' : 'Hide'}
-                      >
-                        {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                      </SidebarMenuAction>
-                      <SidebarMenuAction
-                        aria-label={`Delete ${item.name}`}
-                        onClick={() => {
-                          store.remove(item.id);
-                          if (item.id === selectedId) onSelect(null);
-                        }}
-                        showOnHover
-                        title="Delete"
-                      >
-                        <TrashIcon />
-                      </SidebarMenuAction>
-                    </SidebarMenuItem>
-                  );
-                })}
-              </SidebarMenu>
-            )}
-          </SidebarGroupContent>
-        </SidebarGroup>
+        <SidebarSeparator />
+        {layers}
       </SidebarContent>
-    </Sidebar>
+    );
+  }
+
+  return (
+    <Tabs
+      className="min-h-0 flex-1 gap-0"
+      onValueChange={value => {
+        if (isLibraryTab(value)) onTabChange(value);
+      }}
+      value={tab}
+    >
+      <TabsList
+        className="w-full overflow-x-auto px-2 [scrollbar-width:none]"
+        size="sm"
+        variant="underline"
+      >
+        <TabsTab value="media">Media</TabsTab>
+        <TabsTab value="captions">Captions</TabsTab>
+        <TabsTab value="elements">Elements</TabsTab>
+        <TabsTab value="scenes">Scenes</TabsTab>
+        <TabsTab value="layers">Layers</TabsTab>
+      </TabsList>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
+        {media}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
+        {captions}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="elements">
+        {elements}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="scenes">
+        {scenes}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
+        {layers}
+      </TabsPanel>
+    </Tabs>
   );
 }
 

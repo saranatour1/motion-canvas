@@ -1,0 +1,62 @@
+import {v} from 'convex/values';
+import {
+  internalMutation,
+  internalQuery,
+  mutation,
+  query,
+} from '../_generated/server';
+import {requireUser} from '../lib/access';
+import {applyToProject, loadProject, vItemOperation} from '../lib/projects';
+
+// Each function is written once for a given user (`lib/projects.ts`), then
+// wrapped twice: for the editor, as the signed-in person, and for agents,
+// which come with a verified user id instead of a session.
+
+const vProjectArgs = {name: v.string()};
+const vApplyArgs = {name: v.string(), operations: v.array(vItemOperation)};
+
+/** The signed-in person's project and its revision, or `null`. */
+const load = query({
+  args: vProjectArgs,
+  handler: async (ctx, {name}) =>
+    loadProject(ctx, await requireUser(ctx), name),
+});
+
+/**
+ * Applies item operations to the signed-in person's project, making it when
+ * it doesn't exist yet, and returns the new revision.
+ */
+const apply = mutation({
+  args: vApplyArgs,
+  handler: async (ctx, {name, operations}) =>
+    applyToProject(ctx, await requireUser(ctx), name, operations),
+});
+
+export const projectsApi = {load, apply};
+
+/** `load` for a user that an agent acts for. */
+export const loadForUser = internalQuery({
+  args: {userId: v.id('users'), ...vProjectArgs},
+  handler: (ctx, {userId, name}) => loadProject(ctx, userId, name),
+});
+
+/** `apply` for a user that an agent acts for. */
+export const applyForUser = internalMutation({
+  args: {userId: v.id('users'), ...vApplyArgs},
+  handler: (ctx, {userId, name, operations}) =>
+    applyToProject(ctx, userId, name, operations),
+});
+
+/** The names of a user's projects, newest change first, for agents. */
+export const listForUser = internalQuery({
+  args: {userId: v.id('users')},
+  handler: async (ctx, {userId}) => {
+    const projects = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_name', q => q.eq('owner', userId))
+      .collect();
+    return projects
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map(project => ({name: project.name, updatedAt: project.updatedAt}));
+  },
+});

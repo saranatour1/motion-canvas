@@ -1,6 +1,6 @@
 {
   "name": "@saranatour1/vite-plugin",
-  "version": "3.20.0",
+  "version": "3.22.0",
   "description": "A Vite plugin for Motion Canvas projects",
   "type": "module",
   "main": "lib/index.js",

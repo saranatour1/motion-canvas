@@ -1,0 +1,127 @@
+import {
+  type EditorAction,
+  addItem,
+  removeItem,
+  setCaptions,
+  setClip,
+  trimVideo,
+  updateItem,
+} from '@motion-canvas/editor-react/actions';
+import {diffItems} from '@motion-canvas/editor-react/operations';
+import {
+  ConvexError,
+  type ObjectType,
+  type PropertyValidators,
+  v,
+} from 'convex/values';
+import type {Id} from '../_generated/dataModel';
+import type {MutationCtx} from '../_generated/server';
+import {applyToProject, findProject, readDocument} from './projects';
+
+// The editor's actions, run on a stored project. The same code runs when a
+// person clicks in the editor. The editor types each action's arguments in
+// plain TypeScript; here they get the Convex validators that check them when
+// they come from outside, from a client or an agent.
+
+/** The frame rate actions assume when they aren't given one. */
+const DEFAULT_FPS = 60;
+
+/** An action with the validators for its arguments. */
+export interface ServedAction<Args extends PropertyValidators> {
+  action: EditorAction<ObjectType<Args>>;
+  args: Args;
+}
+
+type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+/**
+ * Pairs an action with validators for its arguments. It doesn't compile
+ * when the validators accept other arguments than the action's type.
+ */
+export function serve<
+  Args extends object,
+  Validators extends PropertyValidators,
+>(
+  action: EditorAction<Args>,
+  args: Validators &
+    (Same<ObjectType<Validators>, Args> extends true
+      ? unknown
+      : {"The validators don't match the action's arguments": never}),
+): ServedAction<Validators> {
+  return {
+    action: action as unknown as EditorAction<ObjectType<Validators>>,
+    args,
+  };
+}
+
+const vTimed = {start: v.number(), end: v.number(), text: v.string()};
+const vValues = v.record(
+  v.string(),
+  v.union(v.string(), v.number(), v.boolean()),
+);
+
+/** Every action the backend can run, with its validators. */
+export const served = {
+  addItem: serve(addItem, {
+    type: v.string(),
+    scene: v.string(),
+    values: v.optional(vValues),
+    name: v.optional(v.string()),
+    layer: v.optional(v.union(v.literal('front'), v.literal('back'))),
+    id: v.optional(v.string()),
+  }),
+  updateItem: serve(updateItem, {
+    id: v.string(),
+    name: v.optional(v.string()),
+    hidden: v.optional(v.boolean()),
+    values: v.optional(vValues),
+  }),
+  removeItem: serve(removeItem, {id: v.string()}),
+  setClip: serve(setClip, {
+    id: v.string(),
+    start: v.optional(v.number()),
+    end: v.optional(v.number()),
+  }),
+  trimVideo: serve(trimVideo, {
+    id: v.string(),
+    from: v.number(),
+    to: v.number(),
+    fps: v.optional(v.number()),
+  }),
+  setCaptions: serve(setCaptions, {
+    id: v.optional(v.string()),
+    scene: v.optional(v.string()),
+    cues: v.array(
+      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
+    ),
+  }),
+};
+
+/** Every action the backend can run, by name. */
+export const actions = new Map<string, EditorAction>(
+  Object.values(served).map(({action}) => [action.name, action]),
+);
+
+/** Runs an action on a user's project and returns the new revision. */
+export async function runAction(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  project: string,
+  action: EditorAction,
+  args: Record<string, unknown>,
+) {
+  const stored = await findProject(ctx, owner, project);
+  const items = readDocument(stored?.document).items;
+  let next;
+  try {
+    next = action.apply(items, args, {
+      newId: () => crypto.randomUUID(),
+      fps: DEFAULT_FPS,
+    });
+  } catch (error) {
+    throw new ConvexError(
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+  return applyToProject(ctx, owner, project, diffItems(items, next));
+}

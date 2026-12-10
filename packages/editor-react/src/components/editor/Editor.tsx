@@ -1,6 +1,6 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useState} from 'react';
+import {useCallback, useEffect, useMemo, useState} from 'react';
 import {
   Group,
   Panel,
@@ -11,11 +11,19 @@ import {
 import {useProjectFonts} from '../../fonts/useFonts';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
+import {useSceneLength} from '../../hooks/useSceneLength';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
+import {useVideoSound} from '../../hooks/useVideoSound';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import {defaultItemTypes} from '../../items/defaults';
 import {valuesAt} from '../../items/keyframes';
+import {
+  entriesContext,
+  moveGroup,
+  type SceneEntry,
+  sceneEntries,
+} from '../../items/graph';
 import {canHoldItems} from '../../items/sceneItems';
 import type {
   EditorItem,
@@ -24,24 +32,32 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
+import {builtinActions} from '../../actions/builtin';
+import {type EditorActions, EditorActionsContext} from '../../actions/context';
+import type {EditorAction} from '../../actions/types';
 import {
   type EditorSettings,
   defaultSettings,
   useEditorSettings,
 } from '../../settings';
-import {Button} from '../ui/button';
+import {
+  type MediaFile,
+  type ProjectStore,
+  type UploadMedia,
+  UploadMediaContext,
+} from '../../project/store';
+import type {TimelineTracks} from '../../timelineTracks';
 import {
   SidebarInset,
   SidebarProvider,
   type SidebarSide,
-  SidebarTrigger,
   useSidebar,
 } from '../ui/sidebar';
-import {LeftPanelIcon, RedoIcon, RightPanelIcon, UndoIcon} from './icons';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
 import {Timeline} from './Timeline';
+import {TopBar} from './TopBar';
 import {Viewport} from './Viewport';
 
 const separator =
@@ -58,11 +74,41 @@ export interface EditorProps {
   library?: NodeLibrary;
   /** The kinds of items that can be added. Defaults to `defaultItemTypes`. */
   itemTypes?: ItemType[];
+  /**
+   * The project variable the scenes take their length from, in seconds. When
+   * it's given, the timeline has a field to change the length.
+   */
+  sceneLengthVariable?: string;
+  /**
+   * Where projects are saved besides the browser. Without it, items are kept
+   * in this browser only.
+   */
+  projectStore?: ProjectStore;
+  /**
+   * Uploads a file picked for an image or a video and resolves to its URL.
+   * Without it, those items take a URL only.
+   */
+  uploadMedia?: UploadMedia;
+  /** Shown beside the project name, such as who is signed in. */
+  account?: React.ReactNode;
+  /**
+   * Actions to offer besides the built-in ones (`builtinActions`), for
+   * example from an extension. UI inside the editor, such as a command
+   * palette, lists and runs them with `useEditorActions`.
+   */
+  actions?: EditorAction[];
+  /**
+   * The files of the media library, such as everything the person uploaded,
+   * or `undefined` while they load or when the host keeps no list. Files
+   * uploaded in the library are shown either way.
+   */
+  media?: MediaFile[];
 }
 
 /**
- * The editor layout: a sidebar on each side, the viewport, and the playback
- * bar and timeline under it.
+ * The editor layout: a bar across the top, a sidebar on each side of the
+ * viewport and its playback bar, and the timeline across the whole width at
+ * the bottom.
  *
  * @remarks
  * The left sidebar lists the scenes, the items that can be added to the
@@ -74,20 +120,56 @@ export function Editor({
   project,
   library,
   itemTypes = defaultItemTypes,
+  sceneLengthVariable,
+  projectStore,
+  uploadMedia,
+  account,
+  actions,
+  media,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
+  const [sceneSeconds, setSceneSeconds] = useSceneLength(
+    player,
+    project,
+    sceneLengthVariable,
+  );
   const [settings, setSettings] = useEditorSettings();
-  const store = useItems(project.name);
+  const store = useItems(project.name, projectStore);
+  const runItems = store.run;
+  const editorActions = useMemo<EditorActions>(() => {
+    const list = [...builtinActions, ...(actions ?? [])];
+    return {
+      actions: list,
+      run(name, args) {
+        const action = list.find(candidate => candidate.name === name);
+        if (!action) throw new Error(`There is no action named ${name}.`);
+        runItems(action, args, {
+          label: type => itemTypes.find(item => item.type === type)?.label,
+          fps: player?.status.fps ?? 60,
+        });
+      },
+    };
+  }, [actions, runItems, itemTypes, player]);
   useProjectFonts(project.name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // The last selected item is the main one, shown in the inspector.
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [tab, setTab] = useState<InspectorTab>('inspect');
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
       setSettings(previous => ({...previous, ...change})),
+    [setSettings],
+  );
+
+  const changeTracks = useCallback(
+    (change: Partial<TimelineTracks>) =>
+      setSettings(previous => ({
+        ...previous,
+        timelineTracks: {...previous.timelineTracks, ...change},
+      })),
     [setSettings],
   );
 
@@ -100,10 +182,11 @@ export function Editor({
 
   // Items belong to a scene, so only an item of the current scene can stay
   // selected.
-  const selected =
-    store.items.find(
-      item => item.id === selectedId && item.scene === current?.name,
-    ) ?? null;
+  const selectedHere = selectedIds.filter(id =>
+    store.items.some(item => item.id === id && item.scene === current?.name),
+  );
+  const selectedId = selectedHere.at(-1) ?? null;
+  const selected = store.items.find(item => item.id === selectedId) ?? null;
   const selectedType = selected
     ? (itemTypes.find(type => type.type === selected.type) ?? null)
     : null;
@@ -113,16 +196,25 @@ export function Editor({
   const ownKeyframe = selected?.keyframes?.find(({id}) => id === keyframeId);
   const selectedKeyframe = ownKeyframe?.id ?? null;
 
-  const select = useCallback((id: string | null) => {
-    setSelectedId(id);
+  const selectMany = useCallback((ids: string[]) => {
+    setSelectedIds(ids);
     setKeyframeId(null);
-    if (id) setTab('inspect');
+    // Stay on Motion when it is open, so its tools follow the selection.
+    if (ids.length > 0) {
+      setTab(open => (open === 'settings' ? 'inspect' : open));
+    }
   }, []);
 
+  const select = useCallback(
+    (id: string | null) => selectMany(id ? [id] : []),
+    [selectMany],
+  );
+
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
-    setSelectedId(id);
+    setSelectedIds([id]);
     setKeyframeId(keyframe);
-    setTab('inspect');
+    if (keyframe) setTab('motion');
+    else setTab(open => (open === 'settings' ? 'inspect' : open));
   }, []);
 
   /** The current scene's frame, which keyframes count by. */
@@ -148,21 +240,110 @@ export function Editor({
       ? 'Items can only be added to 2D scenes.'
       : true;
 
-  const addItem = (type: ItemType) => {
+  /** The items of the current scene, for fields that pick another item. */
+  const sceneItemsHere = store.items.filter(
+    item => item.scene === current?.name,
+  );
+  const connectorType =
+    itemTypes.find(type => type.type === 'connector') ?? null;
+  /** Whether items of a type join others, so they have no place of their own. */
+  const joinsItems = (type: string) =>
+    itemTypes
+      .find(other => other.type === type)
+      ?.fields.some(field => field.type === 'item') ?? false;
+
+  const addItem = (type: ItemType, given: ItemValues = {}) => {
     if (!current) return;
-    select(store.add(type, current.name, settings.newItemLayer));
+    // A new connector starts from the selected item to the newest other one.
+    const ends = type.fields.filter(field => field.type === 'item');
+    const values: ItemValues = {...given};
+    if (ends.length >= 2 && selected && !joinsItems(selected.type)) {
+      const other = sceneItemsHere
+        .filter(item => item.id !== selected.id && !joinsItems(item.type))
+        .at(-1);
+      values[ends[0].key] = selected.id;
+      if (other) values[ends[1].key] = other.id;
+    }
+    const id = store.add(type, current.name, settings.newItemLayer, values);
+    select(id);
+    return id;
+  };
+
+  /** Adds an image or a video from the media library. */
+  const addMedia = (file: MediaFile) => {
+    const kind = file.type.startsWith('video/') ? 'video' : 'image';
+    const type = itemTypes.find(other => other.type === kind);
+    if (!type) return;
+    const id = addItem(type, {src: file.url});
+    if (id && kind === 'video') fitSceneToVideo(id, file.url);
+  };
+
+  /**
+   * Once a new video's length is known, makes the scene at least that long,
+   * where the editor sets the scene's length, and ends the video's clip where
+   * the video ends, so the timeline shows where it stops.
+   */
+  const fitSceneToVideo = (id: string, src: string) => {
+    if (!player || !current) return;
+    const scene = current;
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.addEventListener(
+      'loadedmetadata',
+      () => {
+        const seconds = probe.duration;
+        probe.removeAttribute('src');
+        probe.load();
+        if (!Number.isFinite(seconds) || seconds <= 0) return;
+        const sceneLength = player.status.framesToSeconds(
+          Math.max(scene.lastFrame - scene.firstFrame, 0),
+        );
+        if (sceneLengthVariable && seconds > sceneLength) {
+          // Rounded up to a tenth, so the last frame of the video shows.
+          setSceneSeconds(Math.ceil(seconds * 10) / 10);
+        }
+        store.update(id, {
+          clip: {start: 0, end: player.status.secondsToFrames(seconds)},
+        });
+      },
+      {once: true},
+    );
+    probe.src = src;
+  };
+
+  /** The shown items of the current scene, with their current values. */
+  const entries = useCallback(
+    () => sceneEntries(store.items, itemTypes, current?.name, currentValues),
+    [store.items, itemTypes, current, currentValues],
+  );
+
+  /** Adds an arrow drawn on the canvas. */
+  const drawArrow = (values: ItemValues) => {
+    if (!current || !connectorType) return;
+    select(
+      store.add(connectorType, current.name, settings.newItemLayer, values),
+    );
+  };
+
+  /** Adds a connector from the selected item to another one. */
+  const connect = (from: string, to: string) => {
+    if (!current || !connectorType) return;
+    select(
+      store.add(connectorType, current.name, settings.newItemLayer, {from, to}),
+    );
   };
 
   useItemShortcuts({
-    selectedId: selected?.id ?? null,
+    selectedIds: selectedHere,
+    entries,
     selectedKeyframe,
     store,
     select,
     selectKeyframe,
-    currentValues,
     sceneFrame,
   });
   useHistoryShortcuts(store);
+  useVideoSound(player, current, store.items, itemTypes);
 
   const resetAll = () => {
     for (const key of Object.keys(localStorage)) {
@@ -178,7 +359,9 @@ export function Editor({
       collapsible={settings.collapseTo}
       currentScene={current}
       itemTypes={itemTypes}
-      onAdd={addItem}
+      mediaFiles={media}
+      onAdd={type => addItem(type)}
+      onAddMedia={addMedia}
       onSelect={select}
       player={player}
       project={project}
@@ -193,6 +376,10 @@ export function Editor({
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
+      onConnect={connectorType ? connect : undefined}
+      targets={sceneItemsHere
+        .filter(item => !joinsItems(item.type))
+        .map(item => ({value: item.id, label: item.name}))}
       onReset={resetAll}
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
@@ -212,106 +399,98 @@ export function Editor({
   const viewport = handle && (
     <Viewport
       currentValues={currentValues}
+      itemTypes={itemTypes}
       items={store.items}
-      onMove={(id, position) => store.setValues(id, position, sceneFrame())}
+      onChange={changes => store.setMany(changes, sceneFrame())}
+      onDrawArrow={
+        connectorType && canAddItems === true ? drawArrow : undefined
+      }
+      onResize={(id, values) => store.setValues(id, values, sceneFrame())}
       onSelect={select}
+      onSelectMany={selectMany}
       player={handle.player}
       sceneItems={sceneItems}
-      selectedId={selected?.id ?? null}
+      sceneName={current?.name}
+      selectedIds={selectedHere}
       settings={settings}
       stage={handle.stage}
+      typeOf={item => itemTypes.find(type => type.type === item.type)}
     />
   );
 
-  const playback = handle && (
-    <div className="flex h-full flex-col">
-      <PlaybackBar player={handle.player} />
-      {settings.showTimeline && (
-        <div className="min-h-0 flex-1">
-          <Timeline
-            onSelect={select}
-            onSelectKeyframe={selectKeyframe}
-            player={handle.player}
-            scene={current}
-            scenes={scenes}
-            selectedId={selected?.id ?? null}
-            selectedKeyframe={selectedKeyframe}
-            store={store}
-          />
-        </div>
-      )}
-    </div>
+  const timeline = handle && (
+    <Timeline
+      itemTypes={itemTypes}
+      onSelect={select}
+      onSelectKeyframe={selectKeyframe}
+      onTracksChange={changeTracks}
+      player={handle.player}
+      project={project}
+      scene={current}
+      sceneLength={
+        sceneLengthVariable
+          ? {seconds: sceneSeconds, onChange: setSceneSeconds}
+          : undefined
+      }
+      scenes={scenes}
+      selectedId={selected?.id ?? null}
+      selectedKeyframe={selectedKeyframe}
+      store={store}
+      tracks={settings.timelineTracks}
+    />
+  );
+
+  const workspace = (
+    <MainLayout
+      center={
+        <SidebarInset>
+          <div className="min-h-0 flex-1">{viewport}</div>
+          {handle && <PlaybackBar player={handle.player} />}
+        </SidebarInset>
+      }
+      collapseTo={settings.collapseTo}
+      // Keyed so that the panels are set up again for the new size of a
+      // collapsed sidebar.
+      key={settings.collapseTo}
+      left={
+        settings.swapSidebars
+          ? renderInspectorSidebar('left')
+          : renderProjectSidebar('left')
+      }
+      right={
+        settings.swapSidebars
+          ? renderProjectSidebar('right')
+          : renderInspectorSidebar('right')
+      }
+    />
   );
 
   return (
-    <SidebarProvider
-      onOpenChange={sidebars => changeSettings({sidebars})}
-      open={settings.sidebars}
-    >
-      <div className="h-dvh w-full bg-background text-foreground">
-        <MainLayout
-          center={
-            <SidebarInset>
-              <header className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
-                <SidebarTrigger side="left">
-                  <LeftPanelIcon />
-                </SidebarTrigger>
-                <Button
-                  aria-label="Undo"
-                  className={store.canUndo ? undefined : 'opacity-50'}
-                  onClick={store.undo}
-                  size="icon-sm"
-                  title={`Undo (${MOD_KEY}+Z)`}
-                  variant="ghost"
-                >
-                  <UndoIcon />
-                </Button>
-                <Button
-                  aria-label="Redo"
-                  className={store.canRedo ? undefined : 'opacity-50'}
-                  onClick={store.redo}
-                  size="icon-sm"
-                  title={`Redo (${MOD_KEY}+Shift+Z)`}
-                  variant="ghost"
-                >
-                  <RedoIcon />
-                </Button>
-                <span className="min-w-0 flex-1 truncate text-center text-muted-foreground text-xs">
-                  {current?.name ?? project.name}
-                </span>
-                <SidebarTrigger side="right">
-                  <RightPanelIcon />
-                </SidebarTrigger>
-              </header>
-              <div className="min-h-0 flex-1">
-                {settings.showTimeline ? (
-                  <CenterLayout bottom={playback} top={viewport} />
-                ) : (
-                  <div className="flex h-full flex-col">
-                    <div className="min-h-0 flex-1">{viewport}</div>
-                    {playback}
-                  </div>
-                )}
-              </div>
-            </SidebarInset>
-          }
-          collapseTo={settings.collapseTo}
-          // Keyed so that the panels are set up again for the new size of a
-          // collapsed sidebar.
-          key={settings.collapseTo}
-          left={
-            settings.swapSidebars
-              ? renderInspectorSidebar('left')
-              : renderProjectSidebar('left')
-          }
-          right={
-            settings.swapSidebars
-              ? renderProjectSidebar('right')
-              : renderInspectorSidebar('right')
-          }
-        />
-      </div>
-    </SidebarProvider>
+    <EditorActionsContext.Provider value={editorActions}>
+      <UploadMediaContext.Provider value={uploadMedia ?? null}>
+        <SidebarProvider
+          onOpenChange={sidebars => changeSettings({sidebars})}
+          open={settings.sidebars}
+        >
+          <div className="flex h-dvh w-full flex-col bg-background text-foreground">
+            <TopBar
+              account={account}
+              player={player}
+              project={project}
+              sceneName={current?.name}
+              store={store}
+            />
+            <div className="min-h-0 flex-1">
+              {settings.showTimeline && timeline ? (
+                <WorkspaceLayout bottom={timeline} top={workspace} />
+              ) : (
+                workspace
+              )}
+            </div>
+          </div>
+        </SidebarProvider>
+      </UploadMediaContext.Provider>
+    </EditorActionsContext.Provider>
   );
 }
 
@@ -395,7 +574,11 @@ function SidebarPanel({
   );
 }
 
-function CenterLayout({
+/**
+ * The sidebars and the canvas on top, and the timeline across the whole width
+ * under them.
+ */
+function WorkspaceLayout({
   top,
   bottom,
 }: {
@@ -403,7 +586,7 @@ function CenterLayout({
   bottom: React.ReactNode;
 }) {
   const layout = useDefaultLayout({
-    id: `${LAYOUT_KEY}:center`,
+    id: `${LAYOUT_KEY}:workspace`,
     storage: localStorage,
   });
 
@@ -413,20 +596,16 @@ function CenterLayout({
       onLayoutChanged={layout.onLayoutChanged}
       orientation="vertical"
     >
-      <Panel defaultSize="75" id="viewport" minSize={160}>
+      <Panel defaultSize="68" id="workspace" minSize={240}>
         {top}
       </Panel>
       <Separator className={`h-px ${separator}`} />
-      <Panel id="playback" minSize={96}>
+      <Panel id="timeline" minSize={96}>
         {bottom}
       </Panel>
     </Group>
   );
 }
-
-/** The modifier key that shortcuts use, as the keyboard labels it. */
-const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
 /**
  * Ctrl+Z (Cmd+Z on a Mac) undoes the last change to the items, and
@@ -460,30 +639,32 @@ function useHistoryShortcuts(store: ItemsStore) {
 }
 
 /**
- * Delete or Backspace removes the selected keyframe, or the selected item when
- * no keyframe is selected. The arrow keys nudge the item (ten pixels with
- * Shift), keying the position when it moves. Escape clears the keyframe
+ * Delete or Backspace removes the selected keyframe, or the selected items when
+ * no keyframe is selected. The arrow keys nudge the selected items (ten pixels
+ * with Shift), keying the position when it moves, and arrows move their free
+ * ends. Escape clears the keyframe
  * selection, then the item selection. None of these act while a field has
  * focus.
  */
 function useItemShortcuts({
-  selectedId,
+  selectedIds,
+  entries,
   selectedKeyframe,
   store,
   select,
   selectKeyframe,
-  currentValues,
   sceneFrame,
 }: {
-  selectedId: string | null;
+  selectedIds: string[];
+  entries: () => SceneEntry[];
   selectedKeyframe: string | null;
   store: ItemsStore;
   select: (id: string | null) => void;
   selectKeyframe: (id: string, keyframe: string | null) => void;
-  currentValues: (item: EditorItem) => ItemValues;
   sceneFrame: () => number;
 }) {
   useEffect(() => {
+    const selectedId = selectedIds.at(-1);
     if (!selectedId) return;
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -512,7 +693,7 @@ function useItemShortcuts({
           store.removeKeyframe(selectedId, selectedKeyframe);
           selectKeyframe(selectedId, null);
         } else {
-          store.remove(selectedId);
+          store.removeMany(selectedIds);
           select(null);
         }
       } else if (event.key === 'Escape') {
@@ -520,16 +701,10 @@ function useItemShortcuts({
         else select(null);
       } else if (event.key in nudges) {
         event.preventDefault();
-        const item = store.items.find(other => other.id === selectedId);
-        if (!item) return;
-        const values = currentValues(item);
         const [dx, dy] = nudges[event.key];
-        store.setValues(
-          selectedId,
-          {
-            x: Number(values.x ?? 0) + dx,
-            y: Number(values.y ?? 0) + dy,
-          },
+        const here = entries();
+        store.setMany(
+          moveGroup(here, selectedIds, dx, dy, entriesContext(here)),
           sceneFrame(),
         );
       }
@@ -537,12 +712,12 @@ function useItemShortcuts({
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [
-    selectedId,
+    selectedIds,
+    entries,
     selectedKeyframe,
     store,
     select,
     selectKeyframe,
-    currentValues,
     sceneFrame,
   ]);
 }

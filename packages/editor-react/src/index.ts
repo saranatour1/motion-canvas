@@ -10,8 +10,34 @@ export type {
   ItemValue,
   ItemValues,
   Keyframe,
+  LazyNodeConstructor,
   NodeConstructor,
   NodeLibrary,
   SceneNode,
 } from './items/types';
 export {type EditorSettings, defaultSettings} from './settings';
+export {
+  PROJECT_SCHEMA_VERSION,
+  type ProjectDocument,
+  parseProjectDocument,
+} from './project/document';
+export type {
+  MediaFile,
+  ProjectStore,
+  StoredProject,
+  UploadMedia,
+} from './project/store';
+export {
+  applyOperations,
+  diffItems,
+  type IdentifiedItem,
+  type ItemOperation,
+} from './project/operations';
+export type {SyncStatus} from './items/useItems';
+export {
+  type ActionContext,
+  type EditorAction,
+  builtinActions,
+  defineAction,
+} from './actions';
+export {type EditorActions, useEditorActions} from './actions/context';

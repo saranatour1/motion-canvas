@@ -1,0 +1,106 @@
+# convex/
+
+The hosted editor's backend: saved projects, who uploaded which media file, and
+sign-in. Start here, then open the file the map points to.
+`tests/layout.test.ts` checks the rules below and fails if the map misses a
+file.
+
+## The layout
+
+```
+convex/
+  api/        the API the app calls. Thin files that only re-export.
+  model/      where functions are written, one file per feature.
+  lib/        plain helpers. No Convex functions here.
+  tests/      convex-test suites, one per feature.
+  schema.ts  convex.config.ts  auth.ts  auth.config.ts  http.ts
+```
+
+The split follows
+[ianmacartney/code-organization-pattern](https://github.com/ianmacartney/code-organization-pattern):
+code is organized by feature in `model/`, and the public API is organized for
+callers in `api/`, without losing jump-to-definition.
+
+- `model/<feature>.ts` writes the queries and mutations. Public ones leave the
+  file only inside one object, `export const projectsApi = {load, apply}`.
+  Convex doesn't register functions inside an object, so they exist once, where
+  `api/` re-exports them. Internal functions are exported directly and stay at
+  `internal.model.<feature>.<name>`.
+- Write the work once, for a user id, then wrap it: a public function for the
+  editor that finds the user with `requireUser`, and an internal `…ForUser`
+  function for agents, which come with a verified user id and no session
+  (`model/projects.ts`).
+- `api/<feature>.ts` is one line, `export const {load, apply} = projectsApi;`.
+  That is what registers them.
+- The root keeps only the files Convex reads from there. `auth.ts` stays at the
+  root too: Convex Auth sets sign-in up from it, and the app reaches it as
+  `authApi`.
+
+## Calling things
+
+| From                       | Public function                                        | Internal function                       |
+| -------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| The app (`src/`)           | `api.projects.load`, with `api` from `src/lib/api.ts`  | not reachable                           |
+| Sign-in (`src/`)           | `authApi.startSignInWithGithub`, from `src/lib/api.ts` |                                         |
+| The Worker (`src/server/`) | `api.media.reserve`, as the person uploading           | not reachable                           |
+| Backend code and tests     | `api.api.projects.load` (from `_generated/api`)        | `internal.model.users.createGithubUser` |
+
+## Adding a function
+
+1. Write it in the feature's file in `model/`, or a new `model/<feature>.ts`.
+2. Public: add its name to the file's `…Api` object, and to the matching
+   `export const {…}` line in `api/<feature>.ts`. Internal: export it directly.
+3. Check who is calling first, with `requireUser(ctx)` from `lib/access.ts`.
+4. New file? Add it to the map below. Then run `pnpm exec convex codegen`,
+   `pnpm typecheck` and `pnpm test`.
+
+## The map
+
+`api/` re-exports only: `api/actions.ts`, `api/mcp.ts`, `api/media.ts`,
+`api/projects.ts`, `api/users.ts`, each the `…Api` object of the `model/` file
+with the same name.
+
+### model/
+
+| File                | What it owns                                                                                                                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                             |
+| `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                     |
+| `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects` and `get_project`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                                                                              |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                    |
+
+### lib/ (helpers, no functions)
+
+| File               | What it is                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
+| `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
+| `lib/limits.ts`    | Every cap in one place.                                                               |
+| `lib/actions.ts`   | Runs one of the editor's actions on a stored project.                                 |
+| `lib/projects.ts`  | The stored project document, and applying the editor's item operations to it.         |
+| `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
+
+### Environment variables
+
+| Name                                                 | What it is                                                                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Its callback URL is `<CONVEX_SITE_URL>/oauth/github/callback`.                                                                         |
+| `APP_URLS`                                           | Comma-separated origins of the editor, for example `http://localhost:4173`. Sign-in returns only to these, and passkeys work only on the first one's domain. |
+
+## Agents (MCP)
+
+`model/mcp.ts` makes the deployment an MCP server at `<CONVEX_SITE_URL>/mcp`,
+with the [`@convex-dev/mcp`](https://www.npmjs.com/package/@convex-dev/mcp)
+component. `http.ts` registers its routes.
+
+- A person pastes that URL into Claude, ChatGPT or Cursor, then approves the
+  agent on the editor's `/connect` page, the first of `APP_URLS`. CLI agents use
+  an API key made on `/agents` instead.
+- Each editor action is one tool, made by `actionTool`. A new action becomes a
+  tool by adding one line there.
+- Tools run as the user who approved the agent, through the internal `…ForUser`
+  functions. `projects:read` connections only see the read tools.
+- To try it on the dev deployment:
+  `npx convex run model/mcp:createApiKeyForUser '{"userId":"<users id>"}'`, then
+  `claude mcp add --transport http motion-canvas <url> --header "Authorization: Bearer <key>"`.

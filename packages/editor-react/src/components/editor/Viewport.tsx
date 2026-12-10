@@ -1,11 +1,34 @@
 import type {Player, Stage} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useRef} from 'react';
+import {useCallback, useEffect, useRef, useState} from 'react';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
+import {
+  connectorEnds,
+  type EndName,
+  endKeys,
+  entriesContext,
+  itemUnder,
+  joinsItems,
+  moveGroup,
+  type Point,
+  type SceneEntry,
+  sceneEntries,
+} from '../../items/graph';
+import {
+  handlePoint,
+  type ItemBox,
+  RESIZE_HANDLES,
+  type ResizeHandle,
+  resizeCursor,
+  resizeTo,
+} from '../../items/resize';
 import type {SceneItems} from '../../items/sceneItems';
-import type {EditorItem, ItemValues} from '../../items/types';
+import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
+import {Toggle} from '../ui/toggle';
+import {Toolbar, ToolbarButton} from '../ui/toolbar';
+import {ConnectorIcon, PointerIcon} from './icons';
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
@@ -23,26 +46,117 @@ const backgrounds: Record<
   },
 };
 
-interface Drag {
-  id: string;
-  pointer: number;
-  start: {x: number; y: number};
-  origin: {x: number; y: number};
+/** The radius of an arrow's end handle, in CSS pixels. */
+const HANDLE = 6;
+/** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
+const DRAG_START = 3;
+const ACCENT = '#3b82f6';
+/** The size of a resize handle, in CSS pixels. */
+const RESIZE_SIZE = 8;
+/** How close to a resize handle, in CSS pixels, the pointer grabs it. */
+const RESIZE_REACH = 7;
+
+/** Where a resize handle is on the canvas, in its pixels. */
+function handleOnCanvas(box: ItemBox, handle: ResizeHandle) {
+  const point = handlePoint(box, handle);
+  return box.toCanvas.transformPoint(new DOMPoint(point.x, point.y));
 }
+
+/** The cursor for a resize handle, by which way it points from the center. */
+function cursorFor(box: ItemBox, handle: ResizeHandle) {
+  const center = box.toCanvas.transformPoint(new DOMPoint(0, 0));
+  const at = handleOnCanvas(box, handle);
+  return resizeCursor(Math.atan2(at.y - center.y, at.x - center.x));
+}
+
+type Tool = 'select' | 'arrow';
+
+type Change = {id: string; values: ItemValues};
+
+type Drag =
+  | {
+      kind: 'resize';
+      pointer: number;
+      id: string;
+      handle: ResizeHandle;
+      type: ItemType;
+      /** The item's size and place when the drag started. */
+      box: ItemBox;
+      /** The item's values when the drag started. */
+      values: ItemValues;
+    }
+  | {
+      kind: 'move';
+      pointer: number;
+      start: Point;
+      startCanvas: Point;
+      /** The grabbed item's position, which snaps; the others keep their offset. */
+      anchor: Point | null;
+      grabbed: string;
+      ids: string[];
+      entries: SceneEntry[];
+      moved: boolean;
+    }
+  | {
+      kind: 'end';
+      pointer: number;
+      id: string;
+      name: EndName;
+      startCanvas: Point;
+      entries: SceneEntry[];
+      moved: boolean;
+      target: string | null;
+    }
+  | {
+      kind: 'draw';
+      pointer: number;
+      from: SceneEntry | null;
+      start: Point;
+      startCanvas: Point;
+      current: Point;
+      currentCanvas: Point;
+      target: SceneEntry | null;
+      entries: SceneEntry[];
+    }
+  | {
+      kind: 'marquee';
+      pointer: number;
+      startCanvas: Point;
+      current: Point;
+      additive: boolean;
+      entries: SceneEntry[];
+    };
+
+const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 /**
  * Shows the stage's canvas, scaled to fit the panel while keeping the
- * project's aspect ratio. Clicking an item selects it, dragging moves it, and
- * the selected item gets an outline.
+ * project's aspect ratio.
+ *
+ * @remarks
+ * With the select tool, clicking an item selects it, Shift-click adds or
+ * removes it, dragging moves every selected item, and dragging on an empty
+ * spot selects what the box covers. The ends of a selected arrow have handles
+ * that can be dragged onto an item to attach them, or off it to free them.
+ * A single selected item that can be resized has handles on its corners and
+ * edges, and Shift keeps its proportions while one is dragged.
+ * With the arrow tool, dragging draws an arrow, attaching each end to the item
+ * it starts or ends on.
  */
 export function Viewport({
   stage,
   player,
   sceneItems,
   items,
-  selectedId,
+  itemTypes,
+  sceneName,
+  selectedIds,
   onSelect,
-  onMove,
+  onSelectMany,
+  onChange,
+  onDrawArrow,
+  onResize,
+  typeOf,
   currentValues,
   settings,
 }: {
@@ -50,11 +164,22 @@ export function Viewport({
   player: Player;
   sceneItems: SceneItems | null;
   items: EditorItem[];
+  itemTypes: ItemType[];
+  /** The scene shown, whose items can be picked. */
+  sceneName: string | undefined;
   /** An item's values at the current frame, with its keyframes applied. */
   currentValues: (item: EditorItem) => ItemValues;
-  selectedId: string | null;
+  /** The selected items of the shown scene. The last one is the main one. */
+  selectedIds: string[];
   onSelect: (id: string | null) => void;
-  onMove: (id: string, position: {x: number; y: number}) => void;
+  onSelectMany: (ids: string[]) => void;
+  /** Changes the values of several items as one step. */
+  onChange: (changes: Change[]) => void;
+  /** Adds an arrow. Without it, the arrow tool isn't offered. */
+  onDrawArrow?: (values: ItemValues) => void;
+  /** Gives an item a new size, and the position that keeps a side in place. */
+  onResize: (id: string, values: ItemValues) => void;
+  typeOf: (item: EditorItem) => ItemType | undefined;
   settings: Pick<
     EditorSettings,
     'viewportBackground' | 'showSelection' | 'snap'
@@ -63,7 +188,37 @@ export function Viewport({
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLDivElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
+  /** Whether the overlay has anything drawn on it. */
+  const overlayDrawn = useRef(true);
+  /** The canvas size the frame was last fitted to. */
+  const fitted = useRef({width: 0, height: 0});
   const drag = useRef<Drag | null>(null);
+  const [tool, setTool] = useState<Tool>('select');
+  const canDraw = onDrawArrow !== undefined;
+  const activeTool: Tool = canDraw ? tool : 'select';
+
+  const entriesNow = useCallback(
+    () => sceneEntries(items, itemTypes, sceneName, currentValues),
+    [items, itemTypes, sceneName, currentValues],
+  );
+
+  /** Canvas pixels per CSS pixel. */
+  const pixelRatio = useCallback(() => {
+    const width = frame.current?.getBoundingClientRect().width ?? 0;
+    return width > 0 ? stage.finalBuffer.width / width : 1;
+  }, [stage]);
+
+  /** The selected item, when it's the only one and can be resized. */
+  const resizable = useCallback(() => {
+    if (!sceneItems || selectedIds.length !== 1 || !settings.showSelection) {
+      return null;
+    }
+    const item = items.find(other => other.id === selectedIds[0]);
+    const type = item && typeOf(item);
+    if (!item || !type?.resize) return null;
+    const box = sceneItems.itemBox(item.id);
+    return box ? {item, type, box} : null;
+  }, [sceneItems, selectedIds, settings.showSelection, items, typeOf]);
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -80,7 +235,29 @@ export function Viewport({
     );
     inner.style.width = `${canvas.width * scale}px`;
     inner.style.height = `${canvas.height * scale}px`;
+    fitted.current = {width: canvas.width, height: canvas.height};
   }, [stage]);
+
+  /** Where the ends of the selected arrows are, on the canvas. */
+  const handles = useCallback(
+    (entries: SceneEntry[]) => {
+      if (!sceneItems) return [];
+      const context = entriesContext(entries);
+      const found: {id: string; name: EndName; at: Point}[] = [];
+      for (const entry of entries) {
+        if (!selectedIds.includes(entry.item.id) || !joinsItems(entry.type)) {
+          continue;
+        }
+        const ends = connectorEnds(entry, context);
+        for (const name of ['start', 'end'] as const) {
+          const at = sceneItems.toCanvas(ends[name].x, ends[name].y);
+          if (at) found.push({id: entry.item.id, name, at});
+        }
+      }
+      return found;
+    },
+    [sceneItems, selectedIds],
+  );
 
   const drawOverlay = useCallback(() => {
     const canvas = overlay.current;
@@ -90,11 +267,96 @@ export function Viewport({
     if (canvas.height !== height) canvas.height = height;
     const context = canvas.getContext('2d');
     if (!context) return;
+
+    // Most frames have nothing to show, such as during playback with nothing
+    // selected. An overlay that is already clear is left alone, so the
+    // browser doesn't redraw a full-size empty layer on every frame.
+    const sizing = sceneItems ? resizable() : null;
+    const ends =
+      sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
+    const empty =
+      !sceneItems ||
+      ((!settings.showSelection || selectedIds.length === 0) &&
+        !sizing &&
+        ends.length === 0 &&
+        !drag.current);
+    if (empty && !overlayDrawn.current) return;
     context.clearRect(0, 0, width, height);
-    if (settings.showSelection && selectedId && sceneItems) {
-      sceneItems.drawSelection(context, selectedId);
+    overlayDrawn.current = !empty;
+    if (!sceneItems || empty) return;
+    const ratio = pixelRatio();
+
+    if (settings.showSelection) {
+      for (const id of selectedIds) sceneItems.drawSelection(context, id);
     }
-  }, [stage, sceneItems, selectedId, settings.showSelection]);
+
+    context.save();
+    if (sizing) {
+      const size = RESIZE_SIZE * ratio;
+      context.fillStyle = '#ffffff';
+      context.strokeStyle = 'rgb(0 0 0 / 60%)';
+      context.lineWidth = ratio;
+      for (const handle of RESIZE_HANDLES) {
+        const point = handleOnCanvas(sizing.box, handle);
+        context.fillRect(point.x - size / 2, point.y - size / 2, size, size);
+        context.strokeRect(point.x - size / 2, point.y - size / 2, size, size);
+      }
+    }
+
+    context.lineWidth = 2 * ratio;
+    for (const {at} of ends) {
+      context.beginPath();
+      context.arc(at.x, at.y, HANDLE * ratio, 0, Math.PI * 2);
+      context.fillStyle = '#ffffff';
+      context.fill();
+      context.strokeStyle = ACCENT;
+      context.stroke();
+    }
+
+    const current = drag.current;
+    if (current?.kind === 'draw') {
+      const start = sceneItems.toCanvas(current.start.x, current.start.y);
+      const end = sceneItems.toCanvas(current.current.x, current.current.y);
+      if (current.target) {
+        sceneItems.drawSelection(context, current.target.item.id);
+      }
+      if (start && end) {
+        context.strokeStyle = ACCENT;
+        context.setLineDash([6 * ratio, 4 * ratio]);
+        context.beginPath();
+        context.moveTo(start.x, start.y);
+        context.lineTo(end.x, end.y);
+        context.stroke();
+        context.setLineDash([]);
+        context.fillStyle = ACCENT;
+        context.beginPath();
+        context.arc(end.x, end.y, 4 * ratio, 0, Math.PI * 2);
+        context.fill();
+      }
+    } else if (current?.kind === 'end' && current.target) {
+      sceneItems.drawSelection(context, current.target);
+    } else if (current?.kind === 'marquee') {
+      const x = Math.min(current.startCanvas.x, current.current.x);
+      const y = Math.min(current.startCanvas.y, current.current.y);
+      const boxWidth = Math.abs(current.current.x - current.startCanvas.x);
+      const boxHeight = Math.abs(current.current.y - current.startCanvas.y);
+      context.fillStyle = 'rgb(59 130 246 / 12%)';
+      context.fillRect(x, y, boxWidth, boxHeight);
+      context.strokeStyle = ACCENT;
+      context.lineWidth = ratio;
+      context.strokeRect(x, y, boxWidth, boxHeight);
+    }
+    context.restore();
+  }, [
+    stage,
+    sceneItems,
+    selectedIds,
+    settings.showSelection,
+    pixelRatio,
+    handles,
+    entriesNow,
+    resizable,
+  ]);
 
   useEffect(() => {
     const inner = frame.current;
@@ -115,13 +377,21 @@ export function Viewport({
   }, [fit]);
 
   // The canvas can change size when the settings change, and the selected
-  // item can move on any frame, so both are updated after every render.
+  // items can move on any frame, so both are updated after every render.
   useEffect(() => {
     let request = 0;
     const update = () => {
       cancelAnimationFrame(request);
       request = requestAnimationFrame(() => {
-        fit();
+        // The container's own size changes are handled by the observer
+        // above, so this only fits again when the canvas changed size.
+        const {width, height} = stage.finalBuffer;
+        if (
+          width !== fitted.current.width ||
+          height !== fitted.current.height
+        ) {
+          fit();
+        }
         drawOverlay();
       });
     };
@@ -131,9 +401,33 @@ export function Viewport({
       cancelAnimationFrame(request);
       unsubscribe();
     };
-  }, [player, fit, drawOverlay, items]);
+  }, [player, stage, fit, drawOverlay]);
 
-  const toCanvas = (event: React.PointerEvent) => {
+  // A picks the arrow tool and V the select tool. Escape leaves the arrow
+  // tool. None of these act while a field has focus.
+  useEffect(() => {
+    if (!canDraw) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (
+        target?.closest(
+          'input, textarea, select, [role="slider"], [role="menuitem"], [contenteditable="true"]',
+        ) ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      ) {
+        return;
+      }
+      const key = event.key.toLowerCase();
+      if (key === 'a') setTool('arrow');
+      else if (key === 'v' || key === 'escape') setTool('select');
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [canDraw]);
+
+  const canvasPoint = (event: React.PointerEvent) => {
     const rect = frame.current!.getBoundingClientRect();
     const canvas = stage.finalBuffer;
     return {
@@ -147,10 +441,338 @@ export function Viewport({
       ? Math.round(value / settings.snap) * settings.snap
       : Math.round(value);
 
-  const endDrag = (event: React.PointerEvent<HTMLDivElement>) => {
-    if (drag.current?.pointer !== event.pointerId) return;
+  /** The resize handle of the selected item under a point on the canvas. */
+  const resizeHandleAt = (point: Point) => {
+    const target = resizable();
+    if (!target) return null;
+    const reach = RESIZE_REACH * pixelRatio();
+    const handle = RESIZE_HANDLES.find(candidate => {
+      const at = handleOnCanvas(target.box, candidate);
+      return (
+        Math.abs(at.x - point.x) <= reach && Math.abs(at.y - point.y) <= reach
+      );
+    });
+    return handle ? {...target, handle} : null;
+  };
+
+  /** The item, other than an arrow, under a point that an arrow can join. */
+  const targetAt = (
+    entries: SceneEntry[],
+    scene: Point,
+    canvas: Point,
+    skip?: (entry: SceneEntry) => boolean,
+  ) => {
+    const id = sceneItems?.itemAt(canvas.x, canvas.y);
+    const hit = entries.find(entry => entry.item.id === id);
+    if (hit && !joinsItems(hit.type) && !skip?.(hit)) return hit;
+    return itemUnder(entries, scene, skip);
+  };
+
+  const centerOf = (entry: SceneEntry) => ({
+    x: Number(entry.values.x ?? 0),
+    y: Number(entry.values.y ?? 0),
+  });
+
+  const finishMarquee = (current: Extract<Drag, {kind: 'marquee'}>) => {
+    if (!sceneItems) return;
+    const ratio = pixelRatio();
+    if (distance(current.startCanvas, current.current) < DRAG_START * ratio) {
+      if (!current.additive) onSelect(null);
+      return;
+    }
+    const a = sceneItems.toScene(current.startCanvas.x, current.startCanvas.y);
+    const b = sceneItems.toScene(current.current.x, current.current.y);
+    if (!a || !b) return;
+    const left = Math.min(a.x, b.x);
+    const right = Math.max(a.x, b.x);
+    const top = Math.min(a.y, b.y);
+    const bottom = Math.max(a.y, b.y);
+    const inside = (point: Point) =>
+      point.x >= left &&
+      point.x <= right &&
+      point.y >= top &&
+      point.y <= bottom;
+    const context = entriesContext(current.entries);
+    const picked = current.entries
+      .filter(entry => {
+        if (joinsItems(entry.type)) {
+          const ends = connectorEnds(entry, context);
+          return inside(ends.start) && inside(ends.end);
+        }
+        return (
+          entry.values.x !== undefined &&
+          entry.values.y !== undefined &&
+          inside(centerOf(entry))
+        );
+      })
+      .map(entry => entry.item.id);
+    onSelectMany(
+      current.additive
+        ? [...selectedIds.filter(id => !picked.includes(id)), ...picked]
+        : picked,
+    );
+  };
+
+  const finishDraw = (current: Extract<Drag, {kind: 'draw'}>) => {
+    if (!onDrawArrow) return;
+    const ratio = pixelRatio();
+    if (
+      !current.target &&
+      distance(current.startCanvas, current.currentCanvas) < 8 * ratio
+    ) {
+      return;
+    }
+    const start = current.from ? centerOf(current.from) : current.start;
+    const end = current.target ? centerOf(current.target) : current.current;
+    onDrawArrow({
+      from: current.from?.item.id ?? '',
+      to: current.target?.item.id ?? '',
+      startX: start.x,
+      startY: start.y,
+      endX: end.x,
+      endY: end.y,
+    });
+  };
+
+  const endDrag = (
+    event: React.PointerEvent<HTMLDivElement>,
+    commit: boolean,
+  ) => {
+    const current = drag.current;
+    if (current?.pointer !== event.pointerId) return;
     drag.current = null;
     event.currentTarget.style.cursor = '';
+    if (commit) {
+      if (current.kind === 'move' && !current.moved && current.ids.length > 1) {
+        // A click on one of several selected items picks just that one.
+        onSelect(current.grabbed);
+      } else if (current.kind === 'marquee') {
+        finishMarquee(current);
+      } else if (current.kind === 'draw') {
+        finishDraw(current);
+      }
+    }
+    drawOverlay();
+  };
+
+  const pointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!sceneItems || event.button !== 0) return;
+    const canvas = canvasPoint(event);
+    const scene = sceneItems.toScene(canvas.x, canvas.y);
+    if (!scene) return;
+    const entries = entriesNow();
+    const pointer = event.pointerId;
+    const capture = () =>
+      event.currentTarget.setPointerCapture(event.pointerId);
+
+    // The ends of a selected arrow come first, since they sit on items.
+    const reach = (HANDLE + 3) * pixelRatio();
+    const handle = handles(entries).find(
+      ({at}) => distance(at, canvas) <= reach,
+    );
+    if (handle) {
+      drag.current = {
+        kind: 'end',
+        pointer,
+        id: handle.id,
+        name: handle.name,
+        startCanvas: canvas,
+        entries,
+        moved: false,
+        target: null,
+      };
+      capture();
+      return;
+    }
+
+    const sizing = resizeHandleAt(canvas);
+    if (sizing) {
+      drag.current = {
+        kind: 'resize',
+        pointer,
+        id: sizing.item.id,
+        handle: sizing.handle,
+        type: sizing.type,
+        box: sizing.box,
+        values: currentValues(sizing.item),
+      };
+      capture();
+      event.currentTarget.style.cursor = cursorFor(sizing.box, sizing.handle);
+      return;
+    }
+
+    if (activeTool === 'arrow') {
+      const from = targetAt(entries, scene, canvas);
+      const start = from
+        ? centerOf(from)
+        : {x: snap(scene.x), y: snap(scene.y)};
+      drag.current = {
+        kind: 'draw',
+        pointer,
+        from,
+        start,
+        startCanvas: canvas,
+        current: start,
+        currentCanvas: canvas,
+        target: null,
+        entries,
+      };
+      capture();
+      return;
+    }
+
+    const id = sceneItems.itemAt(canvas.x, canvas.y);
+    const grabbed = entries.find(entry => entry.item.id === id);
+    if (!id || !grabbed) {
+      drag.current = {
+        kind: 'marquee',
+        pointer,
+        startCanvas: canvas,
+        current: canvas,
+        additive: event.shiftKey,
+        entries,
+      };
+      capture();
+      return;
+    }
+
+    if (event.shiftKey) {
+      onSelectMany(
+        selectedIds.includes(id)
+          ? selectedIds.filter(other => other !== id)
+          : [...selectedIds, id],
+      );
+      return;
+    }
+
+    const ids = selectedIds.includes(id) ? selectedIds : [id];
+    if (!selectedIds.includes(id)) onSelect(id);
+    const anchor =
+      !joinsItems(grabbed.type) && grabbed.values.x !== undefined
+        ? centerOf(grabbed)
+        : null;
+    drag.current = {
+      kind: 'move',
+      pointer,
+      start: scene,
+      startCanvas: canvas,
+      anchor,
+      grabbed: id,
+      ids,
+      entries,
+      moved: false,
+    };
+    capture();
+    event.currentTarget.style.cursor = 'grabbing';
+  };
+
+  const pointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+    const current = drag.current;
+    if (!current) {
+      // Show which way a resize handle under the pointer resizes.
+      const hovered = resizeHandleAt(canvasPoint(event));
+      event.currentTarget.style.cursor = hovered
+        ? cursorFor(hovered.box, hovered.handle)
+        : '';
+      return;
+    }
+    if (current.pointer !== event.pointerId || !sceneItems) return;
+    const canvas = canvasPoint(event);
+
+    if (current.kind === 'resize') {
+      const local = current.box.toCanvas
+        .inverse()
+        .transformPoint(new DOMPoint(canvas.x, canvas.y));
+      const {factor, center} = resizeTo(
+        current.box,
+        current.handle,
+        local,
+        !!current.type.keepsProportions || event.shiftKey,
+      );
+      const position = current.box.toScene.transformPoint(
+        new DOMPoint(center.x, center.y),
+      );
+      onResize(current.id, {
+        ...current.type.resize?.(current.values, factor),
+        x: Math.round(position.x),
+        y: Math.round(position.y),
+      });
+      return;
+    }
+
+    const scene = sceneItems.toScene(canvas.x, canvas.y);
+    if (!scene) return;
+
+    if (current.kind === 'move') {
+      const rawX = scene.x - current.start.x;
+      const rawY = scene.y - current.start.y;
+      const dx = current.anchor
+        ? snap(current.anchor.x + rawX) - current.anchor.x
+        : snap(rawX);
+      const dy = current.anchor
+        ? snap(current.anchor.y + rawY) - current.anchor.y
+        : snap(rawY);
+      if (!current.moved) {
+        if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
+          return;
+        }
+        current.moved = true;
+      }
+      onChange(
+        moveGroup(
+          current.entries,
+          current.ids,
+          dx,
+          dy,
+          entriesContext(current.entries),
+        ),
+      );
+    } else if (current.kind === 'end') {
+      if (!current.moved) {
+        if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
+          return;
+        }
+        current.moved = true;
+      }
+      const target = targetAt(
+        current.entries,
+        scene,
+        canvas,
+        entry => entry.item.id === current.id,
+      );
+      const keys = endKeys[current.name];
+      const at = target
+        ? centerOf(target)
+        : {x: snap(scene.x), y: snap(scene.y)};
+      current.target = target?.item.id ?? null;
+      onChange([
+        {
+          id: current.id,
+          values: {
+            [keys.item]: target?.item.id ?? '',
+            [keys.x]: at.x,
+            [keys.y]: at.y,
+          },
+        },
+      ]);
+      drawOverlay();
+    } else if (current.kind === 'draw') {
+      const target = targetAt(
+        current.entries,
+        scene,
+        canvas,
+        entry => entry.item.id === current.from?.item.id,
+      );
+      current.target = target;
+      current.current = target
+        ? centerOf(target)
+        : {x: snap(scene.x), y: snap(scene.y)};
+      current.currentCanvas = canvas;
+      drawOverlay();
+    } else {
+      current.current = canvas;
+      drawOverlay();
+    }
   };
 
   const prefersDark = usePrefersDark();
@@ -164,7 +786,7 @@ export function Viewport({
   return (
     <div
       className={cn(
-        'flex h-full w-full items-center justify-center overflow-hidden',
+        'relative flex h-full w-full items-center justify-center overflow-hidden',
         background.className,
       )}
       data-slot="viewport"
@@ -175,44 +797,48 @@ export function Viewport({
       ref={container}
       style={background.style}
     >
+      {canDraw && sceneItems && (
+        <Toolbar
+          aria-label="Canvas tools"
+          className="absolute top-3 left-3 z-10 gap-1 shadow-sm"
+        >
+          <ToolbarButton
+            aria-label="Select and move (V)"
+            render={
+              <Toggle
+                onPressedChange={() => setTool('select')}
+                pressed={activeTool === 'select'}
+                size="sm"
+              />
+            }
+            title="Select and move (V)"
+          >
+            <PointerIcon />
+          </ToolbarButton>
+          <ToolbarButton
+            aria-label="Draw arrows (A)"
+            render={
+              <Toggle
+                onPressedChange={() => setTool('arrow')}
+                pressed={activeTool === 'arrow'}
+                size="sm"
+              />
+            }
+            title="Draw arrows (A): drag from one item to another"
+          >
+            <ConnectorIcon />
+          </ToolbarButton>
+        </Toolbar>
+      )}
       <div
-        className="relative shrink-0 touch-none"
-        onPointerCancel={endDrag}
-        onPointerDown={event => {
-          if (!sceneItems || event.button !== 0) return;
-          const point = toCanvas(event);
-          const id = sceneItems.itemAt(point.x, point.y);
-          onSelect(id);
-          const item = id ? items.find(other => other.id === id) : null;
-          const start = sceneItems.toScene(point.x, point.y);
-          if (!item || !start) return;
-          const values = currentValues(item);
-          drag.current = {
-            id: item.id,
-            pointer: event.pointerId,
-            start,
-            origin: {
-              x: Number(values.x ?? 0),
-              y: Number(values.y ?? 0),
-            },
-          };
-          event.currentTarget.setPointerCapture(event.pointerId);
-          event.currentTarget.style.cursor = 'grabbing';
-        }}
-        onPointerMove={event => {
-          const current = drag.current;
-          if (!current || current.pointer !== event.pointerId || !sceneItems) {
-            return;
-          }
-          const point = toCanvas(event);
-          const position = sceneItems.toScene(point.x, point.y);
-          if (!position) return;
-          onMove(current.id, {
-            x: snap(current.origin.x + position.x - current.start.x),
-            y: snap(current.origin.y + position.y - current.start.y),
-          });
-        }}
-        onPointerUp={endDrag}
+        className={cn(
+          'relative shrink-0 touch-none',
+          activeTool === 'arrow' && 'cursor-crosshair',
+        )}
+        onPointerCancel={event => endDrag(event, false)}
+        onPointerDown={pointerDown}
+        onPointerMove={pointerMove}
+        onPointerUp={event => endDrag(event, true)}
         ref={frame}
       >
         <canvas

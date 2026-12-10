@@ -13,13 +13,17 @@
     "preview": "vp preview",
     "deploy": "vp run build && node scripts/deploy.mjs",
     "deploy:check": "vp run build && node scripts/deploy.mjs --dry-run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vp test --config vitest.config.ts"
   },
   "dependencies": {
+    "@convex-dev/auth": "2.1.0",
+    "@convex-dev/mcp": "0.1.0-alpha.7",
     "@motion-canvas/editor-react": "workspace:*",
     "@saranatour1/core": "workspace:*",
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
+    "convex": "1.51.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
@@ -30,6 +34,7 @@
     "@saranatour1/vite-plugin": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.3",
+    "convex-test": "0.0.76",
     "tailwindcss": "4.3.5",
     "vite": "catalog:",
     "vite-plus": "catalog:",

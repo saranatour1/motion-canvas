@@ -1,11 +1,22 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
+import {clipStart, showsAt} from './clips';
+import {
+  compileItemCode,
+  errorMessage,
+  hasCode,
+  keepCodeErrors,
+  setCodeError,
+} from './itemCode';
 import {hasKeyframes, valuesAt} from './keyframes';
+import type {ItemBox} from './resize';
 import type {
   EditorItem,
+  ItemContext,
   ItemType,
   ItemValues,
+  NodeConstructor,
   NodeLibrary,
   SceneNode,
 } from './types';
@@ -31,7 +42,7 @@ interface EditableScene {
       handler: (event: [SceneRenderEvent, CanvasRenderingContext2D]) => void,
     ): () => void;
   };
-  getView(): {add(node: SceneNode): unknown};
+  getView(): {add(node: SceneNode): unknown; localToParent?(): DOMMatrix};
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
   drawOverlay(
@@ -66,6 +77,25 @@ function sceneFrame(scene: EditableScene) {
 
 type LoadState = 'loading' | 'loaded' | 'failed';
 
+/** The parts of a node that tell its size and where it is. */
+interface SizedNode {
+  width(): number;
+  height(): number;
+  localToWorld(): DOMMatrix;
+  localToParent(): DOMMatrix;
+}
+
+function isSized(node: unknown): node is SizedNode {
+  const candidate = node as Partial<Record<keyof SizedNode, unknown>> | null;
+  return (
+    !!candidate &&
+    typeof candidate.width === 'function' &&
+    typeof candidate.height === 'function' &&
+    typeof candidate.localToWorld === 'function' &&
+    typeof candidate.localToParent === 'function'
+  );
+}
+
 /** An item's node in a scene, with the props it was last given. */
 interface PlacedItem {
   item: EditorItem;
@@ -89,8 +119,9 @@ interface PlacedItem {
 export class SceneItems {
   private items: EditorItem[] = [];
   private readonly placed = new Map<EditableScene, PlacedItem[]>();
-  private readonly images = new Map<string, LoadState>();
+  private readonly sources = new Map<string, LoadState>();
   private readonly fonts = new Map<string, LoadState>();
+  private readonly classes = new Map<string, NodeConstructor | LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
   private disposed = false;
@@ -115,6 +146,9 @@ export class SceneItems {
   /** Replaces the items and redraws the current frame. */
   public setItems(items: EditorItem[], types?: Map<string, ItemType>) {
     this.items = items;
+    keepCodeErrors(
+      new Set(items.filter(item => hasCode(item.code)).map(item => item.id)),
+    );
     if (types) this.types = types;
     this.scheduleUpdate();
   }
@@ -128,7 +162,28 @@ export class SceneItems {
     while (node && !node.key.startsWith(KEY_PREFIX)) {
       node = node.parent();
     }
-    return node ? node.key.slice(KEY_PREFIX.length) : null;
+    if (!node) return null;
+    const id = node.key.slice(KEY_PREFIX.length);
+    // An item outside its clip is still there, but can't be seen.
+    return this.showsNow(scene, id) ? id : null;
+  }
+
+  /** The size of an item and where it is, or `null` if it isn't shown. */
+  public itemBox(id: string): ItemBox | null {
+    const scene = this.currentScene();
+    if (!scene || !this.showsNow(scene, id)) return null;
+    const node = scene.getNode(itemKey(id));
+    if (!isSized(node)) return null;
+    try {
+      return scene.execute(() => ({
+        width: node.width(),
+        height: node.height(),
+        toCanvas: node.localToWorld(),
+        toScene: node.localToParent(),
+      }));
+    } catch {
+      return null;
+    }
   }
 
   /** Converts a point on the canvas, in its pixels, to scene coordinates. */
@@ -136,12 +191,29 @@ export class SceneItems {
     return this.currentScene()?.transformMousePosition(x, y) ?? null;
   }
 
+  /** Converts a point in scene coordinates to the canvas, in its pixels. */
+  public toCanvas(x: number, y: number): {x: number; y: number} | null {
+    const view = this.currentScene()?.getView();
+    const matrix = view?.localToParent?.();
+    if (!matrix) return null;
+    return {
+      x: matrix.a * x + matrix.c * y + matrix.e,
+      y: matrix.b * x + matrix.d * y + matrix.f,
+    };
+  }
+
   /** Draws the outline of an item onto a canvas the size of the stage. */
   public drawSelection(context: CanvasRenderingContext2D, id: string) {
     const scene = this.currentScene();
     const key = itemKey(id);
-    if (!scene || !scene.getNode(key)) return;
+    if (!scene || !scene.getNode(key) || !this.showsNow(scene, id)) return;
     scene.drawOverlay(key, new DOMMatrix(), context);
+  }
+
+  /** Whether an item shows at the frame its scene is on. */
+  private showsNow(scene: EditableScene, id: string) {
+    const item = this.items.find(other => other.id === id);
+    return !item || showsAt(item, sceneFrame(scene));
   }
 
   public dispose() {
@@ -205,48 +277,101 @@ export class SceneItems {
     this.placed.set(scene, created);
   }
 
-  /** Gives the items that have keyframes their values at the scene's frame. */
+  /**
+   * Gives the items that have keyframes their values at the scene's frame,
+   * and the items that change with time, such as videos, their props there,
+   * then runs the code of the items that have some.
+   */
   private animate(scene: EditableScene) {
     const placed = this.placed.get(scene);
     if (!placed) return;
     const frame = sceneFrame(scene);
+    const context = this.context(scene, frame);
     for (const entry of placed) {
-      if (!hasKeyframes(entry.item)) continue;
-      const props = this.nodeProps(
-        entry.type,
-        valuesAt(entry.item, entry.type, frame),
-      );
-      if (!props) continue;
-      const node = entry.node as unknown as Record<string, unknown>;
-      for (const [name, value] of Object.entries(props)) {
-        const serialized = JSON.stringify(value);
-        if (entry.applied.get(name) === serialized) continue;
-        const setter = node[name];
-        if (typeof setter !== 'function') continue;
-        try {
-          setter.call(node, value);
-          entry.applied.set(name, serialized);
-        } catch (error) {
-          console.warn(
-            `Could not set "${name}" of "${entry.item.name}".`,
-            error,
-          );
-        }
+      const {item} = entry;
+      const code = hasCode(item.code) ? item.code : null;
+      if (!code && !item.clip && !hasKeyframes(item) && !entry.type.timed) {
+        continue;
+      }
+      // Outside its clip, the item is there but can't be seen.
+      if (!showsAt(item, frame)) {
+        this.setProps(entry, {opacity: 0}, false);
+        continue;
+      }
+      const values = valuesAt(item, entry.type, frame);
+      const props = this.nodeProps(item, entry.type, values, frame, context);
+      // Code may have changed any prop on the frame before, so every prop is
+      // set again before it runs.
+      if (props) this.setProps(entry, props, code !== null);
+      if (code) this.runCode(entry, code, frame, values);
+    }
+  }
+
+  private setProps(
+    entry: PlacedItem,
+    props: Record<string, unknown>,
+    always: boolean,
+  ) {
+    const node = entry.node as unknown as Record<string, unknown>;
+    for (const [name, value] of Object.entries(props)) {
+      const serialized = JSON.stringify(value);
+      if (!always && entry.applied.get(name) === serialized) continue;
+      const setter = node[name];
+      if (typeof setter !== 'function') continue;
+      try {
+        setter.call(node, value);
+        entry.applied.set(name, serialized);
+      } catch (error) {
+        console.warn(`Could not set "${name}" of "${entry.item.name}".`, error);
       }
     }
   }
 
   /**
-   * The props of an item's node for some values, or `null` when the item
-   * can't be shown, for instance while its image loads.
+   * Runs an item's code. An error is kept for the inspector to show, and
+   * doesn't stop the scene from drawing.
+   */
+  private runCode(
+    entry: PlacedItem,
+    code: string,
+    frame: number,
+    values: ItemValues,
+  ) {
+    const {run, error} = compileItemCode(entry.item.id, code);
+    if (!run) {
+      setCodeError(entry.item.id, error);
+      return;
+    }
+    const time = this.player.status.framesToSeconds(frame);
+    try {
+      run(entry.node, frame, time, {...values});
+      setCodeError(entry.item.id, null);
+    } catch (thrown) {
+      setCodeError(entry.item.id, errorMessage(thrown));
+    }
+  }
+
+  /**
+   * The props of an item's node for some values at a frame of its scene, or
+   * `null` when the item can't be shown, for instance while its image loads.
    */
   private nodeProps(
+    item: EditorItem,
     type: ItemType,
     values: ItemValues,
+    frame: number,
+    context: ItemContext,
   ): Record<string, unknown> | null {
-    const props = type.toProps ? type.toProps(values) : values;
+    // Time counts from when the item starts showing.
+    const time = this.player.status.framesToSeconds(
+      Math.max(0, frame - clipStart(item)),
+    );
+    const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
-    if (typeof props.src === 'string' && !this.imageReady(props.src)) {
+    if (
+      typeof props.src === 'string' &&
+      !this.sourceReady(props.src, type.node === 'Video')
+    ) {
       return null;
     }
     if (
@@ -255,13 +380,37 @@ export class SceneItems {
     ) {
       return null;
     }
+    // An item type can place its node itself, as a connector does, by
+    // returning these props.
     return {
-      ...props,
       x: Number(values.x ?? 0),
       y: Number(values.y ?? 0),
       rotation: Number(values.rotation ?? 0),
       scale: Number(values.scale ?? 1),
       opacity: Number(values.opacity ?? 1),
+      ...props,
+    };
+  }
+
+  /** Looks up the other items of a scene at a frame, for connectors. */
+  private context(scene: EditableScene, frame: number): ItemContext {
+    const found = new Map<string, ReturnType<ItemContext['item']>>();
+    return {
+      item: id => {
+        if (found.has(id)) return found.get(id) ?? null;
+        const item = this.items.find(
+          other =>
+            other.id === id &&
+            other.scene === scene.name &&
+            !other.hidden &&
+            showsAt(other, frame),
+        );
+        const type = item && this.types.get(item.type);
+        const result =
+          item && type ? {values: valuesAt(item, type, frame), type} : null;
+        found.set(id, result);
+        return result;
+      },
     };
   }
 
@@ -271,11 +420,19 @@ export class SceneItems {
     index: number,
   ): PlacedItem | null {
     const type = this.types.get(item.type);
-    const NodeClass = type && this.library[type.node];
+    const NodeClass = type && this.nodeClass(type.node);
     if (!type || !NodeClass) return null;
 
-    const props = this.nodeProps(type, valuesAt(item, type, sceneFrame(scene)));
+    const frame = sceneFrame(scene);
+    const props = this.nodeProps(
+      item,
+      type,
+      valuesAt(item, type, frame),
+      frame,
+      this.context(scene, frame),
+    );
     if (!props) return null;
+    if (!showsAt(item, frame)) props.opacity = 0;
 
     try {
       const node = scene.execute(
@@ -300,25 +457,64 @@ export class SceneItems {
   }
 
   /**
-   * Loads an image before its node is made, because a node whose image fails
-   * to load stops the whole scene from rendering.
+   * The node class with a name in the library. A class that the library loads
+   * on demand is loaded the first time an item needs it, and the items are
+   * added again once it has arrived.
    */
-  private imageReady(src: string): boolean {
-    const state = this.images.get(src);
+  private nodeClass(name: string): NodeConstructor | null {
+    const entry = this.library[name];
+    if (!entry || typeof entry === 'function') return entry ?? null;
+
+    const state = this.classes.get(name);
+    if (typeof state === 'function') return state;
+    if (state) return null;
+
+    this.classes.set(name, 'loading');
+    entry.load().then(
+      loaded => {
+        this.classes.set(name, loaded);
+        this.scheduleUpdate();
+      },
+      error => {
+        this.classes.set(name, 'failed');
+        console.warn(`Could not load the ${name} node.`, error);
+      },
+    );
+    return null;
+  }
+
+  /**
+   * Loads an image or a video before its node is made, because a node whose
+   * source fails to load stops the whole scene from rendering.
+   */
+  private sourceReady(src: string, video: boolean): boolean {
+    const key = video ? `video:${src}` : src;
+    const state = this.sources.get(key);
     if (state) return state === 'loaded';
 
-    this.images.set(src, 'loading');
-    const image = new Image();
-    image.crossOrigin = 'anonymous';
-    image.addEventListener('load', () => {
-      this.images.set(src, 'loaded');
+    this.sources.set(key, 'loading');
+    const loaded = () => {
+      this.sources.set(key, 'loaded');
       this.scheduleUpdate();
-    });
-    image.addEventListener('error', () => {
-      this.images.set(src, 'failed');
-      console.warn(`Could not load the image at ${src}.`);
-    });
-    image.src = src;
+    };
+    const kind = video ? 'video' : 'image';
+    const failed = () => {
+      this.sources.set(key, 'failed');
+      console.warn(`Could not load the ${kind} at ${src}.`);
+    };
+    if (video) {
+      const element = document.createElement('video');
+      element.preload = 'auto';
+      element.addEventListener('canplay', loaded, {once: true});
+      element.addEventListener('error', failed, {once: true});
+      element.src = src;
+    } else {
+      const image = new Image();
+      image.crossOrigin = 'anonymous';
+      image.addEventListener('load', loaded);
+      image.addEventListener('error', failed);
+      image.src = src;
+    }
     return false;
   }
 

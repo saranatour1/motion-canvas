@@ -1,7 +1,20 @@
 import type {Project} from '@saranatour1/core';
-import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
+import {
+  Editor,
+  type MediaFile,
+  type NodeLibrary,
+} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
-import {useEffect, useState} from 'react';
+import {useAuthToken} from '@convex-dev/auth/react';
+import {type ConvexReactClient, useQuery} from 'convex/react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {Account} from '../auth/Account';
+import {SignedIn} from '../auth/SignedIn';
+import {api} from '../lib/api';
+import {Message} from '../components/Message';
+import {convex} from '../lib/convex';
+import {convexProjectStore} from '../storage/convexProjectStore';
+import {createUploadMedia} from '../storage/uploadMedia';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
@@ -51,15 +64,73 @@ function Home() {
     };
   }, []);
 
-  if (state.status === 'ready') {
-    return <Editor library={state.library} project={state.project} />;
+  if (state.status !== 'ready') {
+    return (
+      <Message>
+        {state.status === 'loading'
+          ? 'Loading the project'
+          : 'The project could not be loaded'}
+      </Message>
+    );
+  }
+
+  // Without Convex, projects stay in the browser and nobody signs in.
+  if (!convex) {
+    return (
+      <Editor
+        library={state.library}
+        project={state.project}
+        sceneLengthVariable="sceneLength"
+      />
+    );
   }
 
   return (
-    <main className="flex h-dvh items-center justify-center text-muted-foreground text-sm">
-      {state.status === 'loading'
-        ? 'Loading the project'
-        : 'The project could not be loaded'}
-    </main>
+    <SignedIn client={convex}>
+      <SignedInEditor
+        client={convex}
+        library={state.library}
+        project={state.project}
+      />
+    </SignedIn>
+  );
+}
+
+/** The editor for someone signed in, saving to their account. */
+function SignedInEditor({
+  client,
+  project,
+  library,
+}: {
+  client: ConvexReactClient;
+  project: Project;
+  library?: NodeLibrary;
+}) {
+  // Uploads read the token when they start, so a refreshed one is used.
+  const token = useRef<string | null>(null);
+  token.current = useAuthToken();
+  const projectStore = useMemo(() => convexProjectStore(client), [client]);
+  const uploadMedia = useMemo(() => createUploadMedia(() => token.current), []);
+  const stored = useQuery(api.media.list);
+  const media = useMemo<MediaFile[] | undefined>(
+    () =>
+      stored?.map(file => ({
+        url: `/api/media/${file.hash}`,
+        name: file.name,
+        type: file.type,
+        size: file.size,
+      })),
+    [stored],
+  );
+  return (
+    <Editor
+      account={<Account />}
+      library={library}
+      media={media}
+      project={project}
+      projectStore={projectStore}
+      sceneLengthVariable="sceneLength"
+      uploadMedia={uploadMedia}
+    />
   );
 }

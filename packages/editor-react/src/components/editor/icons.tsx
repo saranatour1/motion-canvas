@@ -137,6 +137,52 @@ export const ArrowIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const CodeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="m8 7-5 5 5 5M16 7l5 5-5 5" />
+  </LineIcon>
+);
+
+export const MathIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M18 5H6l6 7-6 7h12" />
+  </LineIcon>
+);
+
+export const GridIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 4h16v16H4zM4 12h16M12 4v16" />
+  </LineIcon>
+);
+
+export const VideoIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="13" x="3" y="5" />
+    <path d="m16 10 5-3v10l-5-3" />
+  </LineIcon>
+);
+
+export const CurveIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 18C4 6 20 18 20 6" />
+  </LineIcon>
+);
+
+export const ConnectorIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="6" rx="1" width="6" x="2" y="3" />
+    <circle cx="18" cy="18" r="3" />
+    <path d="M8 6h4a3 3 0 0 1 3 3v4" />
+    <path d="m12.5 11 2.5 2.5 2.5-2.5" />
+  </LineIcon>
+);
+
+export const PointerIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M5 3l14 7.5-6.2 1.7L10 19z" />
+  </Icon>
+);
+
 export const EyeIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z" />
@@ -193,6 +239,35 @@ export const SettingsIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const SystemThemeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="12" rx="2" width="18" x="3" y="4" />
+    <path d="M8 20h8M12 16v4" />
+  </LineIcon>
+);
+
+export const LightThemeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
+  </LineIcon>
+);
+
+export const DarkThemeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+  </LineIcon>
+);
+
+/** An easing curve, for the Motion tab. */
+export const MotionIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 20C10 20 14 4 21 4" />
+    <circle cx="3" cy="20" r="1.5" />
+    <circle cx="21" cy="4" r="1.5" />
+  </LineIcon>
+);
+
 export const ArrowUpIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M12 19V5M6 11l6-6 6 6" />
@@ -226,5 +301,46 @@ export const RedoIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="m15 14 5-5-5-5" />
     <path d="M20 9H9a5 5 0 0 0 0 10h3" />
+  </LineIcon>
+);
+
+export const ExportIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 15V3" />
+    <path d="m7 8 5-5 5 5" />
+    <path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4" />
+  </LineIcon>
+);
+
+export const ChevronDownIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M6 9l6 6 6-6" />
+  </LineIcon>
+);
+
+export const SplitIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M9.64 7.64A4 4 0 0 0 6 2a4 4 0 1 0 1.64 7.64L10 12l-2.36 2.36A4 4 0 0 0 6 14a4 4 0 1 0 3.64 2.36L12 14l7 7h3v-1zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4m0 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4M19 3l-6 6 2 2 7-7V3z" />
+  </Icon>
+);
+
+export const UploadIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M11 16V7.83l-3.59 3.58L6 10l6-6 6 6-1.41 1.41L13 7.83V16zm-6 2h14v2H5z" />
+  </Icon>
+);
+
+export const MediaIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <circle cx="9" cy="10" r="1.5" />
+    <path d="m21 15-4.5-4.5L7 19" />
+  </LineIcon>
+);
+
+export const CaptionsIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="14" rx="2" width="18" x="3" y="5" />
+    <path d="M7 15h4M13 15h4M7 11h2M11 11h6" />
   </LineIcon>
 );

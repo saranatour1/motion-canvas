@@ -8,6 +8,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./actions": "./src/actions/index.ts",
+    "./captions": "./src/items/captions.ts",
+    "./operations": "./src/project/operations.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

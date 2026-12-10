@@ -10,14 +10,41 @@ export type ItemField = {
   label: string;
   /** The inspector section the field is listed under. */
   group?: string;
+  /** Whether the field is listed, given the item's values. Always by default. */
+  shown?: (values: ItemValues) => boolean;
 } & (
   | {type: 'number'; min?: number; max?: number; step?: number}
-  | {type: 'text'; multiline?: boolean; placeholder?: string}
+  | {
+      type: 'text';
+      multiline?: boolean;
+      placeholder?: string;
+      /**
+       * Lets a file be uploaded in place of typing a URL, when the editor can
+       * upload: the file types to offer, as an `accept` list like `image/*`.
+       */
+      upload?: string;
+    }
   | {type: 'color'}
   | {type: 'font'}
   | {type: 'boolean'}
   | {type: 'select'; options: {value: string; label: string}[]}
+  /** Another item of the same scene, stored by its id. */
+  | {type: 'item'}
 );
+
+/** The size of an item before its scale, to find where its edge is. */
+export interface ItemBounds {
+  width: number;
+  height: number;
+  /** Whether the item is round, so its edge is an ellipse. */
+  round?: boolean;
+}
+
+/** What an item can look up about the other items of its scene. */
+export interface ItemContext {
+  /** The values another item has at this frame, or `null` if it's hidden. */
+  item(id: string): {values: ItemValues; type: ItemType} | null;
+}
 
 /**
  * A kind of item that can be added to a scene, such as a rectangle or a text.
@@ -38,9 +65,46 @@ export interface ItemType {
   /**
    * Turns the values into the node's props, besides the position, rotation,
    * scale and opacity, which every item has. Returning `null` leaves the item
-   * out, for instance while it has no image yet.
+   * out, for instance while it has no image yet. `time` is how long the item
+   * has been showing, in seconds: from the start of its clip, or of its scene
+   * when it has no clip.
    */
-  toProps?: (values: ItemValues) => Record<string, unknown> | null;
+  toProps?: (
+    values: ItemValues,
+    time: number,
+    context?: ItemContext,
+  ) => Record<string, unknown> | null;
+  /**
+   * The item's size before its scale, so that a connector can stop at its
+   * edge. Items without bounds are joined at their center.
+   */
+  bounds?: (values: ItemValues) => ItemBounds;
+  /**
+   * Whether the props change with time even without keyframes, as a video's
+   * do, so they are set again before every frame.
+   */
+  timed?: boolean;
+  /**
+   * The values that give the item a new size, from the values it had and how
+   * much wider (`x`) and taller (`y`) it gets. Items without it can't be
+   * resized on the canvas.
+   */
+  resize?: (values: ItemValues, factor: {x: number; y: number}) => ItemValues;
+  /** Whether resizing keeps the item's proportions, as a circle's are. */
+  keepsProportions?: boolean;
+  /**
+   * The values after the start of the item's clip moves later by some
+   * seconds, so that a video skips ahead instead of starting over.
+   */
+  trimStart?: (values: ItemValues, seconds: number) => ItemValues;
+}
+
+/** When an item shows, in frames counted from the first frame of its scene. */
+export interface ItemClip {
+  /** The first frame the item shows on. */
+  start: number;
+  /** The frame the item stops showing on. */
+  end: number;
 }
 
 /** How the values move from the keyframe before to this one. */
@@ -86,6 +150,13 @@ export interface EditorItem {
    */
   values: ItemValues;
   keyframes?: Keyframe[];
+  /** When the item shows. Without a clip it shows for its whole scene. */
+  clip?: ItemClip;
+  /**
+   * The item's own code, which runs before every frame the item is drawn in.
+   * It gets `node`, `frame` and `time` in the item's scene, and `values`.
+   */
+  code?: string;
 }
 
 /**
@@ -109,4 +180,15 @@ export type NodeConstructor = new (props: Record<string, unknown>) => SceneNode;
  * project's scenes: the hosted editor loads them from a second entry of the
  * project bundle.
  */
-export type NodeLibrary = Record<string, NodeConstructor | undefined>;
+export type NodeLibrary = Record<
+  string,
+  NodeConstructor | LazyNodeConstructor | undefined
+>;
+
+/**
+ * A node class that is loaded the first time an item needs it, for classes
+ * that pull in large dependencies, such as `Latex` with MathJax.
+ */
+export interface LazyNodeConstructor {
+  load(): Promise<NodeConstructor>;
+}

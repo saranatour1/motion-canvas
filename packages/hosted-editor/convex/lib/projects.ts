@@ -1,0 +1,120 @@
+import {
+  type ItemOperation,
+  applyOperations,
+} from '@motion-canvas/editor-react/operations';
+import {ConvexError, type Infer, v} from 'convex/values';
+import type {Id} from '../_generated/dataModel';
+import type {MutationCtx, QueryCtx} from '../_generated/server';
+import {MAX_PROJECT_LENGTH} from './limits';
+
+// The project document and the operations that change it. The operations are
+// the editor's own (`@motion-canvas/editor-react/operations`), so a change
+// made here means the same as one made in the browser.
+
+/** The version of the document this backend writes. Keep it in step with the editor. */
+export const PROJECT_SCHEMA_VERSION = 1;
+
+/**
+ * The document as stored. Items are the editor's to shape: this backend
+ * only relies on each having a string `id`.
+ */
+export const vProjectDocument = v.object({
+  schemaVersion: v.number(),
+  items: v.array(v.any()),
+});
+
+export type ProjectDocument = Infer<typeof vProjectDocument>;
+
+/** One change to the items: the editor's `ItemOperation`. */
+export const vItemOperation = v.union(
+  v.object({op: v.literal('put'), item: v.any(), index: v.number()}),
+  v.object({op: v.literal('remove'), id: v.string()}),
+);
+
+type Item = {id: string};
+
+/** Reads a stored document, including one saved as JSON text. */
+export function readDocument(
+  stored: string | ProjectDocument | undefined,
+): ProjectDocument {
+  if (stored === undefined) {
+    return {schemaVersion: PROJECT_SCHEMA_VERSION, items: []};
+  }
+  if (typeof stored !== 'string') return stored;
+  const parsed: unknown = JSON.parse(stored);
+  // Before version 1, the editor kept a bare list of items.
+  if (Array.isArray(parsed)) {
+    return {schemaVersion: PROJECT_SCHEMA_VERSION, items: parsed};
+  }
+  return parsed as ProjectDocument;
+}
+
+/**
+ * Applies operations to a document. Refuses ones that would leave it
+ * unreadable or too large, and documents from a newer editor.
+ */
+export function applyToDocument(
+  document: ProjectDocument,
+  operations: Infer<typeof vItemOperation>[],
+): ProjectDocument {
+  if (document.schemaVersion > PROJECT_SCHEMA_VERSION) {
+    throw new ConvexError(
+      'This project was saved by a newer editor. Reload to update.',
+    );
+  }
+  for (const operation of operations) {
+    if (operation.op === 'put' && typeof operation.item?.id !== 'string') {
+      throw new ConvexError('Every item needs a string id.');
+    }
+  }
+  const items = applyOperations(
+    document.items as Item[],
+    operations as ItemOperation<Item>[],
+  );
+  const next = {schemaVersion: PROJECT_SCHEMA_VERSION, items};
+  if (JSON.stringify(next).length > MAX_PROJECT_LENGTH) {
+    throw new ConvexError('The project is too large to save.');
+  }
+  return next;
+}
+
+/** A user's project by name, or `null`. */
+export function findProject(ctx: QueryCtx, owner: Id<'users'>, name: string) {
+  return ctx.db
+    .query('projects')
+    .withIndex('by_owner_name', q => q.eq('owner', owner).eq('name', name))
+    .unique();
+}
+
+/** A user's project and its revision, or `null`. */
+export async function loadProject(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  name: string,
+) {
+  const project = await findProject(ctx, owner, name);
+  if (!project) return null;
+  return {document: readDocument(project.document), rev: project.rev ?? 0};
+}
+
+/**
+ * Applies operations to a user's project, making it when it doesn't exist,
+ * and returns the new revision.
+ */
+export async function applyToProject(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  name: string,
+  operations: Infer<typeof vItemOperation>[],
+) {
+  const project = await findProject(ctx, owner, name);
+  const document = applyToDocument(readDocument(project?.document), operations);
+  const rev = (project?.rev ?? 0) + 1;
+  const updatedAt = Date.now();
+  if (project) {
+    await ctx.db.patch(project._id, {document, rev, updatedAt});
+  } else {
+    await ctx.db.insert('projects', {owner, name, document, rev, updatedAt});
+  }
+  return {rev};
+}

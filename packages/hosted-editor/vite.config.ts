@@ -23,6 +23,10 @@ export default defineConfig({
           compatibilityDate: '2026-12-01',
           compatibilityFlags: ['nodejs_compat'],
           entrypoint: '@tanstack/react-start/server-entry',
+          // Uploaded media. Create the bucket once with
+          // `wrangler r2 bucket create motion-canvas-media`; `vp dev` keeps a
+          // local one in `.wrangler`. Keep it in step with `wrangler.jsonc`.
+          env: {MEDIA: {type: 'r2', name: 'motion-canvas-media'}},
         },
       }),
     }),

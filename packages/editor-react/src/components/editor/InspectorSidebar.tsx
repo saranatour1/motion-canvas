@@ -1,17 +1,30 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId} from 'react';
-import {useSceneFrame} from '../../hooks/useSceneFrame';
-import {easingOptions} from '../../items/easings';
+import {
+  sceneFrameOf,
+  useSceneFrame,
+  useSceneFrameView,
+} from '../../hooks/useSceneFrame';
+import {ease, easingOptions} from '../../items/easings';
+import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
+import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
   isAnimated,
   keyframeAt,
   keysToKey,
+  sortedKeyframes,
   valuesAt,
 } from '../../items/keyframes';
-import type {EditorItem, ItemType, ItemValues} from '../../items/types';
+import type {
+  EasingName,
+  EditorItem,
+  ItemType,
+  ItemValues,
+} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
+import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
@@ -31,10 +44,12 @@ import {
 } from '../ui/sidebar';
 import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
+import {Toggle} from '../ui/toggle';
 import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
   FieldRow,
+  fieldControl,
   type KeyState,
   NumberInput,
   Select,
@@ -42,14 +57,20 @@ import {
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CodeIcon,
   CopyIcon,
   InspectIcon,
   KeyframeIcon,
+  MotionIcon,
   SettingsIcon,
+  SplitIcon,
   TrashIcon,
 } from './icons';
 
-export type InspectorTab = 'inspect' | 'settings';
+export type InspectorTab = 'inspect' | 'motion' | 'code' | 'settings';
+
+const selectItemHint =
+  'Select an item in the layers list or on the canvas to edit it.';
 
 /**
  * The selected item's properties, and the editor's and project's settings.
@@ -71,6 +92,8 @@ export function InspectorSidebar({
   settings,
   onSettingsChange,
   onReset,
+  onConnect,
+  targets = [],
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -89,6 +112,10 @@ export function InspectorSidebar({
   settings: EditorSettings;
   onSettingsChange: (change: Partial<EditorSettings>) => void;
   onReset: () => void;
+  /** Adds a connector from one item to another. */
+  onConnect?: (from: string, to: string) => void;
+  /** The items of the scene that can be connected, by id. */
+  targets?: {value: string; label: string}[];
 }) {
   return (
     <Sidebar collapsible={collapsible} side={side}>
@@ -101,6 +128,8 @@ export function InspectorSidebar({
         >
           <TabsList className="w-full" size="sm">
             <TabsTab value="inspect">Inspect</TabsTab>
+            <TabsTab value="motion">Motion</TabsTab>
+            <TabsTab value="code">Code</TabsTab>
             <TabsTab value="settings">Settings</TabsTab>
           </TabsList>
           <TabsPanel className="min-h-0 overflow-auto" value="inspect">
@@ -108,7 +137,24 @@ export function InspectorSidebar({
               <Inspector
                 item={item}
                 itemType={itemType}
+                onConnect={onConnect}
                 onSelect={onSelect}
+                player={player}
+                scene={scene}
+                store={store}
+                targets={targets}
+              />
+            ) : (
+              <p className="px-2 py-1 text-muted-foreground text-xs">
+                {selectItemHint}
+              </p>
+            )}
+          </TabsPanel>
+          <TabsPanel className="min-h-0 overflow-auto" value="motion">
+            {item && itemType && player ? (
+              <MotionPanel
+                item={item}
+                itemType={itemType}
                 onSelectKeyframe={onSelectKeyframe}
                 player={player}
                 scene={scene}
@@ -116,8 +162,20 @@ export function InspectorSidebar({
                 store={store}
               />
             ) : (
+              <>
+                <p className="px-2 py-1 text-muted-foreground text-xs">
+                  {selectItemHint} Its keyframes and easing are shown here.
+                </p>
+                <KeyframeExample />
+              </>
+            )}
+          </TabsPanel>
+          <TabsPanel className="min-h-0 overflow-auto" value="code">
+            {item && itemType ? (
+              <CodePanel item={item} itemType={itemType} store={store} />
+            ) : (
               <p className="px-2 py-1 text-muted-foreground text-xs">
-                Select an item in the layers list or on the canvas to edit it.
+                {selectItemHint} Code that runs on every frame goes here.
               </p>
             )}
           </TabsPanel>
@@ -173,6 +231,24 @@ function CollapsedRail({
         </SidebarMenuItem>
         <SidebarMenuItem>
           <SidebarMenuButton
+            isActive={tab === 'motion'}
+            onClick={() => open('motion')}
+            tooltip="Motion"
+          >
+            <MotionIcon />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
+            isActive={tab === 'code'}
+            onClick={() => open('code')}
+            tooltip="Code"
+          >
+            <CodeIcon />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+        <SidebarMenuItem>
+          <SidebarMenuButton
             isActive={tab === 'settings'}
             onClick={() => open('settings')}
             tooltip="Settings"
@@ -190,22 +266,33 @@ function Inspector({
   itemType,
   store,
   onSelect,
+  onConnect,
   player,
   scene,
-  selectedKeyframe,
-  onSelectKeyframe,
+  targets,
 }: {
   item: EditorItem;
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onConnect?: (from: string, to: string) => void;
   player: Player;
   scene: Scene | null;
-  selectedKeyframe: string | null;
-  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  targets: {value: string; label: string}[];
 }) {
   const nameId = useId();
-  const frame = useSceneFrame(player, scene);
+  const connectId = useId();
+  // A connector joins other items, so it can't be connected itself.
+  const joins = itemType.fields.some(field => field.type === 'item');
+  const others = targets.filter(target => target.value !== item.id);
+  // An item without keyframes looks the same on every frame, so the panel
+  // only follows the playhead for an item that moves. Changes made here read
+  // the frame when they happen.
+  const moves = hasKeyframes(item);
+  const frame = useSceneFrameView(player, scene, current =>
+    moves ? current : 0,
+  );
+  const frameNow = () => sceneFrameOf(player, scene);
   const values = valuesAt(item, itemType, frame);
   const here = keyframeAt(item, frame);
   const keyState = (key: string): KeyState =>
@@ -214,10 +301,9 @@ function Inspector({
       : isAnimated(item, key)
         ? 'animated'
         : 'static';
-  const seek = (target: number) =>
-    player.requestSeek((scene?.firstFrame ?? 0) + target);
   const groups = new Map<string, typeof itemType.fields>();
   for (const field of itemType.fields) {
+    if (field.shown && !field.shown(values)) continue;
     const group = field.group ?? 'Properties';
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }
@@ -255,35 +341,56 @@ function Inspector({
             }
           />
         </FieldRow>
+        {onConnect && !joins && others.length > 0 && (
+          <FieldRow htmlFor={connectId} label="Connect to">
+            <Select
+              id={connectId}
+              onChange={to => {
+                if (to) onConnect(item.id, to);
+              }}
+              options={[{value: '', label: 'Pick an item'}, ...others]}
+              value=""
+            />
+          </FieldRow>
+        )}
       </Section>
       {[...groups].map(([group, fields]) => (
         <Section key={group} title={group}>
           {fields.map(field => (
             <FieldControl
               field={field}
+              items={others}
               key={field.key}
-              keyframe={{
-                state: keyState(field.key),
-                onToggle: () =>
-                  store.toggleKey(item.id, field.key, frame, values[field.key]),
-              }}
+              keyframe={
+                // Which items a connector joins doesn't animate.
+                field.type === 'item'
+                  ? undefined
+                  : {
+                      state: keyState(field.key),
+                      onToggle: () =>
+                        store.toggleKey(
+                          item.id,
+                          field.key,
+                          frameNow(),
+                          values[field.key],
+                        ),
+                    }
+              }
               onChange={value =>
-                store.setValues(item.id, {[field.key]: value}, frame)
+                store.setValues(item.id, {[field.key]: value}, frameNow())
               }
               value={values[field.key]}
             />
           ))}
         </Section>
       ))}
-      <MotionSection
-        frame={frame}
+      <TimingSection
         item={item}
         itemType={itemType}
-        onSeek={seek}
-        onSelectKeyframe={onSelectKeyframe}
-        selectedKeyframe={selectedKeyframe}
+        onSelect={onSelect}
+        player={player}
+        scene={scene}
         store={store}
-        values={values}
       />
       <div className="flex flex-wrap gap-1 px-2 py-3">
         <Button
@@ -325,6 +432,350 @@ function Inspector({
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * When the item shows: the start and end of its clip, a button that splits
+ * the clip at the playhead and one that shows the item for the whole scene.
+ */
+function TimingSection({
+  item,
+  itemType,
+  store,
+  player,
+  scene,
+  onSelect,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+  player: Player;
+  scene: Scene | null;
+  onSelect: (id: string | null) => void;
+}) {
+  const startId = useId();
+  const endId = useId();
+  const sceneLength = scene
+    ? Math.max(scene.lastFrame - scene.firstFrame, 1)
+    : 1;
+  const clip = clipOf(item, sceneLength);
+  const toSeconds = (frames: number) => player.status.framesToSeconds(frames);
+  const setEdge = (edge: 'start' | 'end', seconds: number) =>
+    store.edit(
+      item.id,
+      current =>
+        withClipTrimmed(
+          current,
+          itemType,
+          edge,
+          player.status.secondsToFrames(seconds),
+          sceneLength,
+          toSeconds,
+        ),
+      `clip:${item.id}`,
+    );
+  // Only whether the playhead is inside the clip is shown, so the section
+  // re-renders when that changes, not on every frame.
+  const inside = useSceneFrameView(
+    player,
+    scene,
+    frame => frame > clip.start && frame < clip.end,
+  );
+
+  return (
+    <Section title="Timing">
+      <FieldRow htmlFor={startId} label="Shows from (s)">
+        <NumberInput
+          id={startId}
+          min={0}
+          onChange={value => setEdge('start', value)}
+          step={0.1}
+          value={toSeconds(clip.start)}
+        />
+      </FieldRow>
+      <FieldRow htmlFor={endId} label="Until (s)">
+        <NumberInput
+          id={endId}
+          min={0}
+          onChange={value => setEdge('end', value)}
+          step={0.1}
+          value={toSeconds(clip.end)}
+        />
+      </FieldRow>
+      <div className="flex flex-wrap gap-1">
+        <Button
+          onClick={() => {
+            const copy = store.split(
+              item.id,
+              itemType,
+              sceneFrameOf(player, scene),
+              sceneLength,
+              toSeconds,
+            );
+            if (copy) onSelect(copy);
+          }}
+          size="sm"
+          title={
+            inside
+              ? 'Cut the clip in two at the playhead'
+              : 'Move the playhead inside the clip to split it'
+          }
+          variant="outline"
+        >
+          <SplitIcon />
+          Split at playhead
+        </Button>
+        {item.clip && (
+          <Button
+            onClick={() => store.edit(item.id, withoutClip, `clip:${item.id}`)}
+            size="sm"
+            variant="outline"
+          >
+            Show for whole scene
+          </Button>
+        )}
+      </div>
+    </Section>
+  );
+}
+
+/** The Motion tab: the selected item's keyframes and how it moves between them. */
+function MotionPanel({
+  item,
+  itemType,
+  store,
+  player,
+  scene,
+  selectedKeyframe,
+  onSelectKeyframe,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+  player: Player;
+  scene: Scene | null;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+}) {
+  const frame = useSceneFrame(player, scene);
+  const values = valuesAt(item, itemType, frame);
+  const seek = (target: number) =>
+    player.requestSeek((scene?.firstFrame ?? 0) + target);
+
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+          <itemType.icon />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-sm">{item.name}</p>
+          <p className="text-muted-foreground text-xs">{itemType.label}</p>
+        </div>
+      </div>
+      <MotionSection
+        frame={frame}
+        item={item}
+        itemType={itemType}
+        onSeek={seek}
+        onSelectKeyframe={onSelectKeyframe}
+        selectedKeyframe={selectedKeyframe}
+        store={store}
+        values={values}
+      />
+      <KeyframeList
+        frame={frame}
+        item={item}
+        onSeek={seek}
+        onSelectKeyframe={onSelectKeyframe}
+        selectedKeyframe={selectedKeyframe}
+      />
+      {!hasKeyframes(item) && <KeyframeExample />}
+    </div>
+  );
+}
+
+/** Every keyframe of the item, in order. Picking one goes to its frame. */
+function KeyframeList({
+  item,
+  frame,
+  selectedKeyframe,
+  onSelectKeyframe,
+  onSeek,
+}: {
+  item: EditorItem;
+  frame: number;
+  selectedKeyframe: string | null;
+  onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  onSeek: (frame: number) => void;
+}) {
+  const keyframes = sortedKeyframes(item);
+  if (keyframes.length === 0) return null;
+  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
+
+  return (
+    <Section title="Keyframes">
+      <ul className="-mx-1 flex flex-col">
+        {keyframes.map((keyframe, index) => {
+          const active =
+            keyframe.id === selectedKeyframe ||
+            (!selectedKeyframe && keyframe.frame === frame);
+          const count = Object.keys(keyframe.values).length;
+          return (
+            <li key={keyframe.id}>
+              <button
+                aria-current={active ? 'true' : undefined}
+                className="flex w-full cursor-pointer items-center gap-2 rounded-md px-1 py-1.5 text-left text-xs outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring aria-[current=true]:bg-accent"
+                onClick={() => {
+                  onSelectKeyframe(item.id, keyframe.id);
+                  onSeek(keyframe.frame);
+                }}
+                type="button"
+              >
+                <KeyframeIcon
+                  className="size-3.5 shrink-0 text-primary"
+                  filled={active}
+                />
+                <span className="w-16 shrink-0 font-medium tabular-nums">
+                  Frame {keyframe.frame}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                  {index === 0
+                    ? 'Start'
+                    : (labels.get(keyframe.easing) ?? keyframe.easing)}
+                </span>
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {count === 1 ? '1 field' : `${count} fields`}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </Section>
+  );
+}
+
+/** The keyframes of the example in {@link KeyframeExample}. */
+const exampleKeyframes: {
+  frame: number;
+  easing: EasingName | null;
+  sets: string;
+}[] = [
+  {frame: 0, easing: null, sets: 'X −300'},
+  {frame: 30, easing: 'easeInOutCubic', sets: 'X 0, Scale 1.5'},
+  {frame: 60, easing: 'easeOutBack', sets: 'X 300, Scale 1'},
+];
+
+/**
+ * What keyframes look like, shown until an item has keyframes of its own.
+ * It only shows an example and changes nothing.
+ */
+function KeyframeExample() {
+  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
+  const last = exampleKeyframes[exampleKeyframes.length - 1].frame;
+  const x = (frame: number) => 12 + (frame / last) * 176;
+
+  return (
+    <Section title="Example">
+      <figure className="flex flex-col gap-2 rounded-lg border border-dashed p-2">
+        <p className="text-muted-foreground text-xs">
+          A circle that slides right and grows on the way would have these
+          keyframes:
+        </p>
+        <svg
+          aria-label="Three keyframes on a track, at frames 0, 30 and 60"
+          className="h-12 w-full text-primary"
+          role="img"
+          viewBox="0 0 200 48"
+        >
+          <path
+            className="text-border"
+            d="M12 18H188"
+            stroke="currentColor"
+            strokeWidth="2"
+          />
+          {exampleKeyframes.map(({frame}) => (
+            <g key={frame}>
+              <path d={`M${x(frame)} 11l7 7-7 7-7-7z`} fill="currentColor" />
+              <text
+                className="fill-muted-foreground"
+                fontSize="9"
+                textAnchor="middle"
+                x={x(frame)}
+                y="42"
+              >
+                {frame}
+              </text>
+            </g>
+          ))}
+        </svg>
+        <ul className="flex flex-col">
+          {exampleKeyframes.map(({frame, easing, sets}) => (
+            <li
+              className="flex items-center gap-2 px-1 py-1 text-xs"
+              key={frame}
+            >
+              <KeyframeIcon className="size-3.5 shrink-0 text-primary" />
+              <span className="w-16 shrink-0 font-medium tabular-nums">
+                Frame {frame}
+              </span>
+              <span className="w-20 shrink-0 truncate text-muted-foreground">
+                {easing ? labels.get(easing) : 'Start'}
+              </span>
+              <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                {sets}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <EasingCurve easing="easeOutBack" label="Overshoot" />
+        <figcaption className="text-muted-foreground text-xs">
+          Each keyframe sets values at a frame. Between two keyframes the item
+          moves, and the later keyframe's easing shapes the move: Overshoot,
+          drawn above, goes past the end and settles back.
+        </figcaption>
+      </figure>
+    </Section>
+  );
+}
+
+/** A small drawing of how an easing moves, from the start at the bottom left. */
+function EasingCurve({easing, label}: {easing: EasingName; label: string}) {
+  const steps = 48;
+  // Values run from 0 to 1, with room for easings that overshoot.
+  const y = (value: number) => 80 - value * 60;
+  const points = Array.from({length: steps + 1}, (_, index) => {
+    const progress = index / steps;
+    return `${(8 + progress * 184).toFixed(1)},${y(ease(easing, progress)).toFixed(1)}`;
+  });
+
+  return (
+    <svg
+      aria-label={`${label} easing curve`}
+      className="h-24 w-full rounded-lg border bg-muted/48 text-primary"
+      preserveAspectRatio="none"
+      role="img"
+      viewBox="0 0 200 100"
+    >
+      <path
+        className="text-border"
+        d={`M8 ${y(0)}H192M8 ${y(1)}H192`}
+        stroke="currentColor"
+        strokeDasharray="3 3"
+        vectorEffect="non-scaling-stroke"
+      />
+      <polyline
+        fill="none"
+        points={points.join(' ')}
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="2"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
   );
 }
 
@@ -391,14 +842,38 @@ function MotionSection({
             />
             <span className="text-muted-foreground text-xs">frame</span>
           </FieldRow>
-          <FieldRow htmlFor={easingId} label="Easing in">
-            <Select
-              id={easingId}
-              onChange={easing => store.setEasing(item.id, focused.id, easing)}
-              options={easingOptions}
-              value={focused.easing}
+          <div className="flex flex-col gap-2">
+            <span className="text-muted-foreground text-xs" id={easingId}>
+              Easing in
+            </span>
+            <EasingCurve
+              easing={focused.easing}
+              label={
+                easingOptions.find(({value}) => value === focused.easing)
+                  ?.label ?? focused.easing
+              }
             />
-          </FieldRow>
+            <div
+              aria-labelledby={easingId}
+              className="grid grid-cols-2 gap-1"
+              role="group"
+            >
+              {easingOptions.map(option => (
+                <Toggle
+                  className="justify-start text-xs sm:text-xs"
+                  key={option.value}
+                  onPressedChange={() =>
+                    store.setEasing(item.id, focused.id, option.value)
+                  }
+                  pressed={focused.easing === option.value}
+                  size="sm"
+                  variant="outline"
+                >
+                  {option.label}
+                </Toggle>
+              ))}
+            </div>
+          </div>
           <p className="text-muted-foreground text-xs">
             Sets {Object.keys(focused.values).length} of the fields. The easing
             shapes the move from the keyframe before this one.
@@ -444,6 +919,57 @@ function MotionSection({
         </div>
       )}
     </Section>
+  );
+}
+
+/** The Code tab: the selected item's own code, and the error it last gave. */
+function CodePanel({
+  item,
+  itemType,
+  store,
+}: {
+  item: EditorItem;
+  itemType: ItemType;
+  store: ItemsStore;
+}) {
+  const hintId = useId();
+  const error = useCodeError(item.id);
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-2 px-2 pt-1 pb-2">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-md border bg-muted text-muted-foreground">
+          <itemType.icon />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-medium text-sm">{item.name}</p>
+          <p className="text-muted-foreground text-xs">{itemType.label}</p>
+        </div>
+      </div>
+      <Section title="Code">
+        <textarea
+          aria-describedby={hintId}
+          aria-label="Code"
+          className={cn(
+            fieldControl,
+            'min-h-40 resize-y py-1.5 font-mono text-xs sm:text-xs',
+          )}
+          onChange={event =>
+            store.update(item.id, {code: event.currentTarget.value})
+          }
+          placeholder="node.rotation(time * 90);"
+          spellCheck={false}
+          value={item.code ?? ''}
+        />
+        <p className="text-muted-foreground text-xs" id={hintId}>
+          Runs before every frame. Use node, time in seconds, frame and values.
+        </p>
+        {error && (
+          <p className="text-destructive-foreground text-xs" role="alert">
+            {error}
+          </p>
+        )}
+      </Section>
+    </div>
   );
 }
 

@@ -2,3 +2,7 @@
 /.wrangler
 /.tanstack
 /.cloudflare
+
+# Written by `convex dev`: the deployment and its URL.
+.env.local
+.env*.local
