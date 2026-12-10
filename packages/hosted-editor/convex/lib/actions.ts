@@ -11,6 +11,7 @@ import {
   setKeyframes,
   removeItem,
   setCaptions,
+  setEffect,
   setClip,
   styleCaptions,
   trimVideo,
@@ -144,6 +145,13 @@ export const served = {
     id: v.string(),
     keyframes: v.optional(v.array(v.string())),
     fields: v.optional(v.array(v.string())),
+  }),
+  setEffect: serve(setEffect, {
+    id: v.string(),
+    effect: v.string(),
+    values: v.optional(vValues),
+    position: v.optional(v.number()),
+    remove: v.optional(v.boolean()),
   }),
   animate: serve(animate, {
     ids: v.array(v.string()),

@@ -30,6 +30,7 @@ export {
   type SetKeyframesArgs,
   setKeyframes,
 } from './animation';
+export {type SetEffectArgs, effectCatalog, setEffect} from './effects';
 export {
   type AddDiagramArgs,
   type AddDiagramShapeArgs,
