@@ -242,7 +242,19 @@ export async function runActions(
     const outside = outsideShard(shard, items, next);
     if (outside) throw new ConvexError(outside);
   }
-  return applyToProject(ctx, owner, project, diffItems(items, next), by);
+  const operations = diffItems(items, next);
+  const {rev} = await applyToProject(ctx, owner, project, operations, by);
+  // What the change did, so an agent can check it without reading the
+  // whole project again.
+  const changed = new Set(
+    operations.flatMap(op => (op.op === 'put' ? [op.item.id] : [])),
+  );
+  const kept = new Set(next.map(item => item.id));
+  return {
+    rev,
+    changed: next.filter(item => changed.has(item.id)),
+    removed: items.filter(item => !kept.has(item.id)).map(item => item.id),
+  };
 }
 
 /** Runs an action on a user's project and returns the new revision. */
