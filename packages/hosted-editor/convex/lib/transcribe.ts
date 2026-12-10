@@ -1,4 +1,5 @@
 import type {Cue} from '@motion-canvas/editor-react/captions';
+import {findItem} from '@motion-canvas/editor-react/actions';
 import {getServiceToken, getServiceUrl} from 'convex/server';
 import {MAX_TRANSCRIBE_SIZE, TRANSCRIBE_TIMEOUT} from './limits';
 import type {ProjectDocument} from './projects';
@@ -38,8 +39,12 @@ export function findSource(
   id: string,
   fps: number,
 ): Source | string {
-  const item = document.items.find(item => item.id === id);
-  if (!item) return `There is no item with the id ${id}.`;
+  let item;
+  try {
+    item = document.items[findItem(document.items, id)];
+  } catch (error) {
+    return (error as Error).message;
+  }
   if (item.type !== 'video') return `${item.name} isn't a video.`;
   const src = item.values?.src;
   if (typeof src !== 'string' || src === '') return `${item.name} has no file.`;

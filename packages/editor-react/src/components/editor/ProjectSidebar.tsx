@@ -1,10 +1,12 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
+import {useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
 import {type MediaFile, useUploadMedia} from '../../project/store';
 import type {ItemType} from '../../items/types';
 import {Button} from '../ui/button';
+import {Input} from '../ui/input';
 import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
 import {
   Sidebar,
@@ -105,6 +107,13 @@ export function ProjectSidebar({
     stored => (isLibraryTab(stored) ? stored : null),
   );
   const uploadMedia = useUploadMedia();
+  // The item whose name is being edited in the layers list.
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const rename = (id: string, name: string) => {
+    setRenaming(null);
+    const label = name.trim();
+    if (label !== '') store.update(id, {name: label});
+  };
   const typeMap = new Map(itemTypes.map(type => [type.type, type]));
   // The topmost item comes first, as in a layers panel.
   const layers = store.items
@@ -187,17 +196,42 @@ export function ProjectSidebar({
               const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
               return (
                 <SidebarMenuItem key={item.id}>
-                  <SidebarMenuButton
-                    className="pr-14"
-                    isActive={item.id === selectedId}
-                    onClick={() => onSelect(item.id)}
-                    tooltip={item.name}
-                  >
-                    <Icon className={item.hidden ? 'opacity-40' : ''} />
-                    <span className={item.hidden ? 'opacity-60' : ''}>
-                      {item.name}
-                    </span>
-                  </SidebarMenuButton>
+                  {renaming === item.id ? (
+                    <Input
+                      aria-label={`Rename ${item.name}`}
+                      autoFocus
+                      className="pr-14"
+                      defaultValue={item.name}
+                      onBlur={event =>
+                        rename(item.id, event.currentTarget.value)
+                      }
+                      onFocus={event => event.currentTarget.select()}
+                      onKeyDown={event => {
+                        if (event.key === 'Enter') {
+                          rename(item.id, event.currentTarget.value);
+                        } else if (event.key === 'Escape') {
+                          setRenaming(null);
+                        }
+                      }}
+                      size="sm"
+                    />
+                  ) : (
+                    <SidebarMenuButton
+                      className="pr-14"
+                      isActive={item.id === selectedId}
+                      onClick={() => onSelect(item.id)}
+                      onDoubleClick={() => setRenaming(item.id)}
+                      onKeyDown={event => {
+                        if (event.key === 'F2') setRenaming(item.id);
+                      }}
+                      tooltip={item.name}
+                    >
+                      <Icon className={item.hidden ? 'opacity-40' : ''} />
+                      <span className={item.hidden ? 'opacity-60' : ''}>
+                        {item.name}
+                      </span>
+                    </SidebarMenuButton>
+                  )}
                   <SidebarMenuAction
                     aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
                     className="right-7"
