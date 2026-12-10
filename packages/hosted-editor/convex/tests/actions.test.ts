@@ -102,6 +102,51 @@ describe('actions', () => {
     ).rejects.toThrow('There is no action named item.explode.');
   });
 
+  test('sets captions, adding a captions item when the scene has none', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await alice.as.mutation(api.api.actions.captions, {
+      project: 'demo',
+      scene: 'example',
+      cues: [
+        {start: 2, end: 3, text: ' Second '},
+        {start: 0, end: 1.5, text: 'First'},
+        // Ends before it starts, so it's dropped.
+        {start: 4, end: 4, text: 'Never'},
+      ],
+    });
+    const [added] = await items(alice.as);
+    expect(added).toMatchObject({type: 'captions', scene: 'example'});
+    expect(JSON.parse(String(added.values.cues))).toEqual([
+      {start: 0, end: 1.5, text: 'First'},
+      {start: 2, end: 3, text: 'Second'},
+    ]);
+
+    // The scene's captions item is changed, not a second one added.
+    await alice.as.mutation(api.api.actions.captions, {
+      project: 'demo',
+      scene: 'example',
+      cues: [],
+    });
+    const after = await items(alice.as);
+    expect(after).toHaveLength(1);
+    expect(after[0].values.cues).toBe('[]');
+
+    await alice.as.mutation(api.api.actions.add, {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+    });
+    await expect(
+      alice.as.mutation(api.api.actions.captions, {
+        project: 'demo',
+        id: 'box',
+        cues: [],
+      }),
+    ).rejects.toThrow("isn't a captions item");
+  });
+
   test('refuses anyone signed out', async () => {
     const t = setup();
     await expect(

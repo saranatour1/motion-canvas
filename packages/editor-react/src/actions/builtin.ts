@@ -1,3 +1,4 @@
+import {type Cue, serializeCues} from '../items/captions';
 import type {EditorItem, ItemValues} from '../items/types';
 import {defineAction} from './types';
 
@@ -148,6 +149,62 @@ export const trimVideo = defineAction<TrimVideoArgs>({
   },
 });
 
+export interface SetCaptionsArgs {
+  /** A captions item. */
+  id?: string;
+  /** The scene whose first captions item changes, when `id` is left out. */
+  scene?: string;
+  cues: Cue[];
+}
+
+export const setCaptions = defineAction<SetCaptionsArgs>({
+  name: 'captions.set',
+  title: 'Set captions',
+  description:
+    "Replaces the lines of a captions item. Each cue shows `text` from `start` to `end`, in seconds from the start of the item's scene; `words` optionally times each word for highlighting. Give `id` to change a captions item, or `scene` to change that scene's first captions item, which is added when the scene has none. Pass an empty list to clear the captions.",
+  apply(items, {id, scene, cues}, context) {
+    const value = serializeCues(cues);
+    if (id !== undefined) {
+      const index = find(items, id);
+      const item = items[index];
+      if (item.type !== 'captions') {
+        throw new Error(`${item.name} isn't a captions item.`);
+      }
+      return replaced(items, index, {
+        ...item,
+        values: {...item.values, cues: value},
+      });
+    }
+    if (scene === undefined) {
+      throw new Error('Give the id of a captions item, or a scene.');
+    }
+    const index = items.findIndex(
+      item => item.type === 'captions' && item.scene === scene,
+    );
+    if (index !== -1) {
+      const item = items[index];
+      return replaced(items, index, {
+        ...item,
+        values: {...item.values, cues: value},
+      });
+    }
+    const label = context.label?.('captions') ?? 'Captions';
+    const count = items.filter(item => item.type === 'captions').length;
+    return [
+      ...items,
+      {
+        id: context.newId(),
+        type: 'captions',
+        name: `${label} ${count + 1}`,
+        scene,
+        hidden: false,
+        layer: 'front',
+        values: {cues: value},
+      },
+    ];
+  },
+});
+
 /** The actions every editor has. */
 export const builtinActions = [
   addItem,
@@ -155,4 +212,5 @@ export const builtinActions = [
   removeItem,
   setClip,
   trimVideo,
+  setCaptions,
 ];

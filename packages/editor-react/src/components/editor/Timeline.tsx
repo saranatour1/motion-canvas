@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {type Cue, parseCues} from '../../items/captions';
 import {clipOf, withClipMoved, withClipTrimmed} from '../../items/clips';
 import type {EditorItem, ItemType} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
@@ -90,6 +91,14 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
     text: 'text-primary',
     clip: 'border-primary/60 bg-primary/20',
   },
+  captions: {
+    label: 'Captions',
+    dot: 'bg-lime-500',
+    track: 'bg-lime-500/10',
+    selected: 'bg-lime-500/20',
+    text: 'text-lime-700 dark:text-lime-300',
+    clip: 'border-lime-500/70 bg-lime-500/30',
+  },
   audio: {
     label: 'Audio',
     dot: 'bg-emerald-500',
@@ -134,6 +143,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
 
 /** The track an item goes on, from the node its type makes. */
 function trackOf(type: ItemType | undefined): TrackKind {
+  if (type?.type === 'captions') return 'captions';
   switch (type?.node) {
     case 'Txt':
       return 'text';
@@ -435,6 +445,15 @@ export function Timeline({
           width: `calc(${percent(sceneStart + clip.end)} - ${percent(sceneStart + clip.start)})`,
         }}
       >
+        {kind === 'video' && typeof item.values.src === 'string' && (
+          <ClipWaveform
+            className={TRACKS.video.text}
+            length={player.status.framesToSeconds(clip.end - clip.start)}
+            player={player}
+            source={item.values.src}
+            start={Number(item.values.start ?? 0)}
+          />
+        )}
         {handle('start')}
         {handle('end')}
       </div>
@@ -466,7 +485,9 @@ export function Timeline({
     >
       <div
         className={cn(
-          'relative h-6 w-full cursor-pointer rounded-md',
+          'relative w-full cursor-pointer rounded-md',
+          // Videos are taller, to show their sound.
+          kind === 'video' ? 'h-10' : 'h-6',
           item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
         )}
         data-slot="keyframe-track"
@@ -477,7 +498,20 @@ export function Timeline({
         }}
       >
         {sceneSpan}
-        {clipBar(item, kind)}
+        {kind === 'captions' ? (
+          <CueBlocks
+            className={TRACKS.captions.clip}
+            cues={parseCues(item.values.cues)}
+            fps={player.status.fps}
+            onSeek={frame => {
+              onSelect(item.id);
+              player.requestSeek(sceneStart + frame);
+            }}
+            percent={frame => percent(sceneStart + frame)}
+          />
+        ) : (
+          clipBar(item, kind)
+        )}
         <Playhead duration={duration} player={player} />
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
@@ -880,6 +914,79 @@ function useAudioData(player: Player, source: string | undefined) {
   );
 }
 
+/** The lines of a captions item, each a block from its start to its end. */
+function CueBlocks({
+  cues,
+  fps,
+  percent,
+  onSeek,
+  className,
+}: {
+  cues: Cue[];
+  fps: number;
+  percent: (frame: number) => string;
+  onSeek: (frame: number) => void;
+  className: string;
+}) {
+  return cues.map((cue, index) => {
+    const start = Math.round(cue.start * fps);
+    const end = Math.round(cue.end * fps);
+    return (
+      <button
+        className={cn(
+          'absolute inset-y-0.5 min-w-1 overflow-hidden rounded-sm border px-1 text-start text-[10px] leading-4 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+          className,
+        )}
+        key={`${index}-${cue.start}`}
+        onClick={() => onSeek(start)}
+        // Keeps the track under it from seeking to where it was pressed.
+        onPointerDown={event => event.stopPropagation()}
+        style={{
+          left: percent(start),
+          width: `calc(${percent(end)} - ${percent(start)})`,
+        }}
+        title={cue.text}
+        type="button"
+      >
+        <span className="block truncate">{cue.text}</span>
+      </button>
+    );
+  });
+}
+
+/**
+ * The sound of a video item inside its clip: the part of the video's waveform
+ * from where the clip starts in the video, for as long as the clip lasts.
+ */
+function ClipWaveform({
+  player,
+  source,
+  start,
+  length,
+  className,
+}: {
+  player: Player;
+  source: string;
+  /** Where the clip starts in the video, in seconds. */
+  start: number;
+  /** How long the clip lasts, in seconds. */
+  length: number;
+  className?: string;
+}) {
+  const audio = useAudioData(player, source || undefined);
+  if (!audio || audio.duration <= 0 || length <= 0) return null;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
+      <Waveform
+        className={cn('opacity-80', className)}
+        data={audio}
+        left={`${(-start / length) * 100}%`}
+        width={`${(audio.duration / length) * 100}%`}
+      />
+    </div>
+  );
+}
+
 /** The outline of a waveform, in columns with values from -1 to 1. */
 function waveformPath({peaks, absoluteMax}: AudioData) {
   const samples = Math.floor(peaks.length / 2);
@@ -891,9 +998,10 @@ function waveformPath({peaks, absoluteMax}: AudioData) {
     let low = 0;
     let high = 0;
     const end = Math.min(samples, (column + 1) * step);
+    // Core stores each sample as its maximum, then its minimum.
     for (let sample = column * step; sample < end; sample++) {
-      low = Math.min(low, peaks[sample * 2]);
-      high = Math.max(high, peaks[sample * 2 + 1]);
+      high = Math.max(high, peaks[sample * 2]);
+      low = Math.min(low, peaks[sample * 2 + 1]);
     }
     top.push(`${column},${(-high * scale).toFixed(3)}`);
     bottom.push(`${column},${(-low * scale).toFixed(3)}`);

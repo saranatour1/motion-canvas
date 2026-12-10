@@ -2,6 +2,7 @@ import {
   type EditorAction,
   addItem,
   removeItem,
+  setCaptions,
   setClip,
   trimVideo,
   updateItem,
@@ -53,6 +54,7 @@ export function serve<
   };
 }
 
+const vTimed = {start: v.number(), end: v.number(), text: v.string()};
 const vValues = v.record(
   v.string(),
   v.union(v.string(), v.number(), v.boolean()),
@@ -85,6 +87,13 @@ export const served = {
     from: v.number(),
     to: v.number(),
     fps: v.optional(v.number()),
+  }),
+  setCaptions: serve(setCaptions, {
+    id: v.optional(v.string()),
+    scene: v.optional(v.string()),
+    cues: v.array(
+      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
+    ),
   }),
 };
 

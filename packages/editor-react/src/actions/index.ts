@@ -8,6 +8,8 @@ export {
   builtinActions,
   type RemoveItemArgs,
   removeItem,
+  type SetCaptionsArgs,
+  setCaptions,
   type SetClipArgs,
   setClip,
   type TrimVideoArgs,

@@ -1,5 +1,6 @@
 import {
   ArrowIcon,
+  CaptionsIcon,
   CircleIcon,
   CodeIcon,
   ConnectorIcon,
@@ -13,6 +14,7 @@ import {
   VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
+import {cueAt, parseCues} from './captions';
 import {connectorPath} from './connector';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
@@ -800,5 +802,103 @@ export const defaultItemTypes: ItemType[] = [
             loop: Boolean(values.loop),
           }
         : null,
+  },
+  {
+    type: 'captions',
+    label: 'Captions',
+    icon: CaptionsIcon,
+    node: 'Txt',
+    timed: true,
+    fields: [
+      ...transform,
+      {
+        key: 'fontSize',
+        label: 'Font size',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Captions',
+      },
+      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Captions'},
+      {
+        key: 'fontWeight',
+        label: 'Weight',
+        type: 'select',
+        group: 'Captions',
+        options: [
+          {value: '400', label: 'Regular'},
+          {value: '500', label: 'Medium'},
+          {value: '700', label: 'Bold'},
+          {value: '900', label: 'Black'},
+        ],
+      },
+      {key: 'fill', label: 'Color', type: 'color', group: 'Captions'},
+      {key: 'stroke', label: 'Outline', type: 'color', group: 'Captions'},
+      {
+        key: 'lineWidth',
+        label: 'Outline width',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Captions',
+      },
+      {
+        key: 'animation',
+        label: 'Animation',
+        type: 'select',
+        group: 'Captions',
+        options: [
+          {value: 'none', label: 'None'},
+          {value: 'fade', label: 'Fade in'},
+          {value: 'pop', label: 'Pop in'},
+        ],
+      },
+    ],
+    defaults: {
+      ...transformDefaults,
+      y: 380,
+      cues: '[]',
+      fontSize: 64,
+      fontFamily: 'system-ui, sans-serif',
+      fontWeight: '700',
+      fill: '#ffffff',
+      stroke: '#000000',
+      lineWidth: 8,
+      animation: 'pop',
+    },
+    bounds: values => {
+      // The longest line, since the one showing changes with time.
+      const longest = parseCues(values.cues).reduce(
+        (text, cue) => (cue.text.length > text.length ? cue.text : text),
+        'Captions',
+      );
+      return textBounds(longest, values.fontSize, 0.55);
+    },
+    ...resizeBy('fontSize'),
+    toProps: (values, time) => {
+      const cue = cueAt(parseCues(values.cues), time);
+      // How far into its line, from 0 to 1 over the first fifth of a second.
+      const entry = cue ? Math.min(1, (time - cue.start) / 0.2) : 1;
+      const eased = 1 - (1 - entry) ** 3;
+      const opacity = Number(values.opacity ?? 1);
+      const scale = Number(values.scale ?? 1);
+      return {
+        text: cue?.text ?? '',
+        fontSize: Number(values.fontSize),
+        fontFamily: toFontFamily(String(values.fontFamily)),
+        fontWeight: Number(values.fontWeight),
+        fill: values.fill,
+        stroke: values.stroke,
+        lineWidth: Number(values.lineWidth ?? 0),
+        // The outline goes behind the letters, so it doesn't thin them.
+        strokeFirst: true,
+        textAlign: 'center',
+        opacity:
+          values.animation === 'fade' || values.animation === 'pop'
+            ? opacity * eased
+            : opacity,
+        scale: values.animation === 'pop' ? scale * (0.8 + 0.2 * eased) : scale,
+      };
+    },
   },
 ];
