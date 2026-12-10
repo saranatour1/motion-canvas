@@ -296,6 +296,9 @@ export function Viewport({
       const nameOf = (id: string) =>
         items.find(item => item.id === id)?.name ?? undefined;
       const main = selectedIds.at(-1);
+      // A picked item shows even when other items cover it.
+      if (hovered) sceneItems.drawOnTop(context, hovered);
+      else if (main) sceneItems.drawOnTop(context, main);
       for (const id of selectedIds) {
         sceneItems.drawSelection(context, id, {
           ratio,
