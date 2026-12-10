@@ -1,0 +1,159 @@
+import {ConvexError, v} from 'convex/values';
+import type {Doc, Id} from '../_generated/dataModel';
+import {
+  type QueryCtx,
+  internalMutation,
+  internalQuery,
+} from '../_generated/server';
+import {MAX_SHARDS, SHARD_CLAIM_TIMEOUT} from '../lib/limits';
+
+// Splitting a job among agents. A coordinating agent cuts the work into
+// shards (by scene, items or time) in a named group; each worker agent claims
+// the next open shard, edits only what it covers, and finishes it with a
+// report the coordinator reads back. Shards are `jobs` rows.
+
+const vShardInput = v.object({
+  name: v.string(),
+  task: v.string(),
+  scene: v.optional(v.string()),
+  items: v.optional(v.array(v.string())),
+  from: v.optional(v.number()),
+  to: v.optional(v.number()),
+});
+
+const view = (job: Doc<'jobs'>) => {
+  const {group, claimedAt: _, ...shard} = job.shard!;
+  return {
+    id: job._id,
+    group,
+    status:
+      job.status === 'running'
+        ? shard.claimedBy === undefined
+          ? ('open' as const)
+          : ('claimed' as const)
+        : job.status,
+    ...shard,
+  };
+};
+
+function shardsOf(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  project: string,
+  group?: string,
+) {
+  return ctx.db
+    .query('jobs')
+    .withIndex('by_owner_project_kind', q =>
+      q.eq('owner', owner).eq('project', project).eq('kind', 'shard'),
+    )
+    .filter(q =>
+      group === undefined ? true : q.eq(q.field('shard.group'), group),
+    )
+    .collect();
+}
+
+/** Splits work on a project into shards for other agents to claim. */
+export const createForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    group: v.string(),
+    shards: v.array(vShardInput),
+  },
+  handler: async (ctx, {userId, project, group, shards}) => {
+    if (shards.length === 0) throw new ConvexError('Give at least one shard.');
+    if (shards.length > MAX_SHARDS) {
+      throw new ConvexError(`A group takes at most ${MAX_SHARDS} shards.`);
+    }
+    const taken = new Set(
+      (await shardsOf(ctx, userId, project, group)).map(job => job.shard!.name),
+    );
+    const created = [];
+    for (const shard of shards) {
+      if (taken.has(shard.name)) {
+        throw new ConvexError(
+          `Group ${group} already has a shard named ${shard.name}.`,
+        );
+      }
+      taken.add(shard.name);
+      const id = await ctx.db.insert('jobs', {
+        owner: userId,
+        project,
+        kind: 'shard',
+        status: 'running',
+        shard: {group, ...shard},
+        updatedAt: Date.now(),
+      });
+      created.push({id, name: shard.name});
+    }
+    return created;
+  },
+});
+
+/**
+ * Gives an agent the next open shard of a group, oldest first, or the one it
+ * already holds. A shard held longer than the claim timeout without being
+ * finished is open again. `null` when none is left.
+ */
+export const claimForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    group: v.string(),
+    agent: v.string(),
+  },
+  handler: async (ctx, {userId, project, group, agent}) => {
+    const running = (await shardsOf(ctx, userId, project, group)).filter(
+      job => job.status === 'running',
+    );
+    const held = running.find(job => job.shard!.claimedBy === agent);
+    if (held) return view(held);
+    const now = Date.now();
+    const next = running.find(
+      job =>
+        job.shard!.claimedBy === undefined ||
+        (job.shard!.claimedAt ?? 0) < now - SHARD_CLAIM_TIMEOUT,
+    );
+    if (!next) return null;
+    const shard = {...next.shard!, claimedBy: agent, claimedAt: now};
+    await ctx.db.patch(next._id, {shard, updatedAt: now});
+    return view({...next, shard});
+  },
+});
+
+/** Finishes a shard with a report for the coordinator. */
+export const finishForUser = internalMutation({
+  args: {
+    userId: v.id('users'),
+    id: v.id('jobs'),
+    result: v.string(),
+    failed: v.optional(v.boolean()),
+  },
+  handler: async (ctx, {userId, id, result, failed}) => {
+    const job = await ctx.db.get(id);
+    if (!job || job.owner !== userId || !job.shard) {
+      throw new ConvexError(`There is no shard with the id ${id}.`);
+    }
+    if (job.status !== 'running') {
+      throw new ConvexError(`Shard ${job.shard.name} is already finished.`);
+    }
+    await ctx.db.patch(id, {
+      status: failed ? 'failed' : 'done',
+      shard: {...job.shard, result},
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+/** A project's shards, in the order they were made, with their reports. */
+export const listForUser = internalQuery({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    group: v.optional(v.string()),
+  },
+  handler: async (ctx, {userId, project, group}) =>
+    (await shardsOf(ctx, userId, project, group)).map(view),
+});

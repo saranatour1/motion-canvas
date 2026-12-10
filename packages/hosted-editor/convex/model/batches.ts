@@ -4,6 +4,7 @@ import {components, internal} from '../_generated/api';
 import {internalMutation, internalQuery} from '../_generated/server';
 import {stepsOf, runActions} from '../lib/actions';
 import {MAX_BATCH_ACTIONS} from '../lib/limits';
+import {openShard} from '../lib/shards';
 
 // Batches of edits from agents. Each batch is a `jobs` row that waits in
 // commit order; the batch worker applies them one after another, each as one
@@ -22,8 +23,10 @@ export const enqueueForUser = internalMutation({
     project: v.string(),
     actions: v.array(v.object({name: v.string(), args: v.any()})),
     by: v.optional(v.string()),
+    shard: v.optional(v.id('jobs')),
   },
-  handler: async (ctx, {userId, project, actions, by}) => {
+  handler: async (ctx, {userId, project, actions, by, shard}) => {
+    const scope = shard && (await openShard(ctx, userId, project, shard));
     if (actions.length === 0) throw new ConvexError('The batch is empty.');
     if (actions.length > MAX_BATCH_ACTIONS) {
       throw new ConvexError(
@@ -38,7 +41,12 @@ export const enqueueForUser = internalMutation({
       kind: 'batch',
       status: 'running',
       actions,
-      ...(by === undefined ? {} : {by}),
+      ...(by === undefined
+        ? scope && scope.claimedBy !== undefined
+          ? {by: scope.claimedBy}
+          : {}
+        : {by}),
+      ...(shard === undefined ? {} : {inShard: shard}),
       queuedAt: ctx.db.vars.commitTs,
       updatedAt: Date.now(),
     });
@@ -85,12 +93,16 @@ export const apply = internalMutation({
       const job = await ctx.db.get(id);
       if (!job || job.status !== 'running' || !job.actions) continue;
       try {
+        const scope = job.inShard
+          ? await openShard(ctx, job.owner, job.project, job.inShard)
+          : undefined;
         const {rev} = await runActions(
           ctx,
           job.owner,
           job.project,
           stepsOf(job.actions),
           job.by,
+          scope,
         );
         await ctx.db.patch(id, {status: 'done', rev, updatedAt: Date.now()});
       } catch (error) {

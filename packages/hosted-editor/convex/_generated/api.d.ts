@@ -23,6 +23,7 @@ import type * as lib_changes from '../lib/changes.js';
 import type * as lib_limits from '../lib/limits.js';
 import type * as lib_media from '../lib/media.js';
 import type * as lib_projects from '../lib/projects.js';
+import type * as lib_shards from '../lib/shards.js';
 import type * as lib_transcribe from '../lib/transcribe.js';
 import type * as lib_usernames from '../lib/usernames.js';
 import type * as model_actions from '../model/actions.js';
@@ -32,6 +33,7 @@ import type * as model_history from '../model/history.js';
 import type * as model_mcp from '../model/mcp.js';
 import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
+import type * as model_shards from '../model/shards.js';
 import type * as model_users from '../model/users.js';
 
 import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
@@ -52,6 +54,7 @@ declare const fullApi: ApiFromModules<{
   'lib/limits': typeof lib_limits;
   'lib/media': typeof lib_media;
   'lib/projects': typeof lib_projects;
+  'lib/shards': typeof lib_shards;
   'lib/transcribe': typeof lib_transcribe;
   'lib/usernames': typeof lib_usernames;
   'model/actions': typeof model_actions;
@@ -61,6 +64,7 @@ declare const fullApi: ApiFromModules<{
   'model/mcp': typeof model_mcp;
   'model/media': typeof model_media;
   'model/projects': typeof model_projects;
+  'model/shards': typeof model_shards;
   'model/users': typeof model_users;
 }>;
 

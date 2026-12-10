@@ -86,7 +86,11 @@ export default defineSchema({
   jobs: defineTable({
     owner: v.id('users'),
     project: v.string(),
-    kind: v.union(v.literal('transcribe'), v.literal('batch')),
+    kind: v.union(
+      v.literal('transcribe'),
+      v.literal('batch'),
+      v.literal('shard'),
+    ),
     status: v.union(
       v.literal('running'),
       v.literal('done'),
@@ -101,6 +105,25 @@ export default defineSchema({
     queuedAt: v.optional(v.commitTs()),
     // The project's revision after a batch.
     rev: v.optional(v.number()),
+    // A share of a bigger job that a coordinating agent split up for others
+    // to claim: its task, the part of the project it may change, who has it,
+    // and what they reported. `running` until it's finished.
+    shard: v.optional(
+      v.object({
+        group: v.string(),
+        name: v.string(),
+        task: v.string(),
+        scene: v.optional(v.string()),
+        items: v.optional(v.array(v.string())),
+        from: v.optional(v.number()),
+        to: v.optional(v.number()),
+        claimedBy: v.optional(v.string()),
+        claimedAt: v.optional(v.number()),
+        result: v.optional(v.string()),
+      }),
+    ),
+    // The shard a batch works for, which limits what it may change.
+    inShard: v.optional(v.id('jobs')),
     language: v.optional(v.string()),
     // The captions item the job wrote, once it is done.
     captions: v.optional(v.string()),
@@ -110,5 +133,6 @@ export default defineSchema({
     updatedAt: v.number(),
   })
     .index('by_owner', ['owner'])
-    .index('by_queue', ['queuedAt']),
+    .index('by_queue', ['queuedAt'])
+    .index('by_owner_project_kind', ['owner', 'project', 'kind']),
 });

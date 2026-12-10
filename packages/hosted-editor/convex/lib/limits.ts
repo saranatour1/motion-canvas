@@ -38,3 +38,9 @@ export const MAX_KEPT_CHANGES = 500;
 
 /** The most actions one batch of edits takes. */
 export const MAX_BATCH_ACTIONS = 200;
+
+/** The most shards one call splits a job into. */
+export const MAX_SHARDS = 50;
+
+/** How long a claimed shard stays with its agent without being finished, before another can claim it. */
+export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
