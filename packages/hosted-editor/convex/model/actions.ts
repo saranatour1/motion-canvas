@@ -53,10 +53,11 @@ export const runForUser = internalMutation({
     project: v.string(),
     name: v.string(),
     args: v.any(),
+    by: v.optional(v.string()),
   },
-  handler: async (ctx, {userId, project, name, args}) => {
+  handler: async (ctx, {userId, project, name, args, by}) => {
     const action = actions.get(name);
     if (!action) throw new ConvexError(`There is no action named ${name}.`);
-    return runAction(ctx, userId, project, action, args);
+    return runAction(ctx, userId, project, action, args, by);
   },
 });

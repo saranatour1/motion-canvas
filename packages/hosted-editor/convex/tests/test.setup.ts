@@ -3,6 +3,7 @@ import core from '@convex-dev/auth/test';
 import github from '@convex-dev/auth/components/github/test';
 import passkey from '@convex-dev/auth/components/passkey/test';
 import username from '@convex-dev/auth/components/username/test';
+import batchWorker from '@convex-dev/batch-worker/test';
 import mcpTest from '@convex-dev/mcp/test';
 import {convexTest} from 'convex-test';
 import {components} from '../_generated/api';
@@ -22,6 +23,7 @@ export function setup() {
   passkey.registerPasskey(t);
   username.registerUsername(t);
   mcpTest.register(t);
+  batchWorker.register(t);
   return t;
 }
 

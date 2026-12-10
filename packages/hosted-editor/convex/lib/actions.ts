@@ -161,26 +161,61 @@ export const actions = new Map<string, EditorAction>(
   Object.values(served).map(({action}) => [action.name, action]),
 );
 
+/** One action and its arguments, as a batch lists them. */
+export interface Step {
+  action: EditorAction;
+  args: Record<string, unknown>;
+}
+
+/**
+ * Runs actions one after another on a user's project, as one change, and
+ * returns the new revision. Nothing changes when any of them fails.
+ */
+export async function runActions(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  project: string,
+  steps: Step[],
+  by?: string,
+) {
+  const stored = await findProject(ctx, owner, project);
+  const items = readDocument(stored?.document).items;
+  let next = items;
+  for (const [index, {action, args}] of steps.entries()) {
+    try {
+      next = action.apply(next, args, {
+        newId: () => crypto.randomUUID(),
+        fps: DEFAULT_FPS,
+      });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      throw new ConvexError(
+        steps.length > 1
+          ? `Action ${index + 1} (${action.name}) failed: ${message}`
+          : message,
+      );
+    }
+  }
+  return applyToProject(ctx, owner, project, diffItems(items, next), by);
+}
+
 /** Runs an action on a user's project and returns the new revision. */
-export async function runAction(
+export function runAction(
   ctx: MutationCtx,
   owner: Id<'users'>,
   project: string,
   action: EditorAction,
   args: Record<string, unknown>,
+  by?: string,
 ) {
-  const stored = await findProject(ctx, owner, project);
-  const items = readDocument(stored?.document).items;
-  let next;
-  try {
-    next = action.apply(items, args, {
-      newId: () => crypto.randomUUID(),
-      fps: DEFAULT_FPS,
-    });
-  } catch (error) {
-    throw new ConvexError(
-      error instanceof Error ? error.message : String(error),
-    );
-  }
-  return applyToProject(ctx, owner, project, diffItems(items, next));
+  return runActions(ctx, owner, project, [{action, args}], by);
+}
+
+/** The actions of a batch by name, or an error for a name there isn't. */
+export function stepsOf(list: {name: string; args: unknown}[]): Step[] {
+  return list.map(({name, args}) => {
+    const action = actions.get(name);
+    if (!action) throw new ConvexError(`There is no action named ${name}.`);
+    return {action, args: args as Record<string, unknown>};
+  });
 }

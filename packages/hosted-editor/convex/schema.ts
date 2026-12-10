@@ -4,7 +4,8 @@ import {vProjectDocument} from './lib/projects';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
-// who uploaded which. `jobs` tracks long work, such as transcriptions.
+// who uploaded which. `jobs` tracks long work, such as transcriptions and
+// queued batches of edits. `changes` is each project's recent history.
 export default defineSchema({
   users: defineTable({
     // Shown in the editor. From GitHub for GitHub accounts.
@@ -29,7 +30,38 @@ export default defineSchema({
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
     updatedAt: v.number(),
+    // A draft: a copy of this project an agent works on, then merges back
+    // or discards. `baseRev` is the project's revision when it was copied.
+    draftOf: v.optional(v.id('projects')),
+    baseRev: v.optional(v.number()),
   }).index('by_owner_name', ['owner', 'name']),
+
+  // What each change did to a project, so agents can see what changed since a
+  // revision, and a project can go back to a checkpoint. A row with no
+  // operations marks a checkpoint at `rev`. Only recent changes are kept.
+  changes: defineTable({
+    project: v.id('projects'),
+    rev: v.number(),
+    // Who made it: `editor`, or the agent that did.
+    by: v.string(),
+    // The item operations, and the items they replaced: `item` is missing
+    // for an item that didn't exist, so going back removes it. Both are left
+    // out when they don't fit in a row, and the change can't be undone.
+    operations: v.optional(v.array(v.any())),
+    before: v.optional(
+      v.array(
+        v.object({
+          id: v.string(),
+          index: v.number(),
+          item: v.optional(v.any()),
+        }),
+      ),
+    ),
+    checkpoint: v.optional(v.string()),
+    at: v.number(),
+  })
+    .index('by_project_rev', ['project', 'rev'])
+    .index('by_project_checkpoint', ['project', 'checkpoint']),
 
   media: defineTable({
     owner: v.id('users'),
@@ -48,20 +80,27 @@ export default defineSchema({
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner', ['owner']),
 
-  // Work that takes longer than a mutation, such as transcribing a video.
-  // A job runs in a scheduled action and ends `done`, with its result, or
-  // `failed`, with an error a person or agent can act on.
+  // Work that takes longer than a mutation: transcribing a video, or a batch
+  // of edits waiting for the batch worker. A job ends `done`, with its
+  // result, or `failed`, with an error a person or agent can act on.
   jobs: defineTable({
     owner: v.id('users'),
     project: v.string(),
-    kind: v.literal('transcribe'),
+    kind: v.union(v.literal('transcribe'), v.literal('batch')),
     status: v.union(
       v.literal('running'),
       v.literal('done'),
       v.literal('failed'),
     ),
     // The item the job works from, such as the video to transcribe.
-    item: v.string(),
+    item: v.optional(v.string()),
+    // A batch's actions, applied together as one change, and who sent it.
+    actions: v.optional(v.array(v.object({name: v.string(), args: v.any()}))),
+    by: v.optional(v.string()),
+    // When a batch was queued, in commit order, for the batch worker.
+    queuedAt: v.optional(v.commitTs()),
+    // The project's revision after a batch.
+    rev: v.optional(v.number()),
     language: v.optional(v.string()),
     // The captions item the job wrote, once it is done.
     captions: v.optional(v.string()),
@@ -69,5 +108,7 @@ export default defineSchema({
     // What the AI Gateway charged, in US dollars.
     cost: v.optional(v.number()),
     updatedAt: v.number(),
-  }).index('by_owner', ['owner']),
+  })
+    .index('by_owner', ['owner'])
+    .index('by_queue', ['queuedAt']),
 });

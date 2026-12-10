@@ -29,3 +29,12 @@ export const JOB_TIMEOUT = 11 * 60 * 1000;
 
 /** How long a transcription may wait on the AI Gateway. */
 export const TRANSCRIBE_TIMEOUT = 8 * 60 * 1000;
+
+/** The largest change kept whole in a project's history, in characters. */
+export const MAX_CHANGE_LENGTH = 800_000;
+
+/** How many of a project's latest changes are kept, for the feed and checkpoints. */
+export const MAX_KEPT_CHANGES = 500;
+
+/** The most actions one batch of edits takes. */
+export const MAX_BATCH_ACTIONS = 200;

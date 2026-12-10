@@ -223,6 +223,152 @@ describe('mcp', () => {
     });
   });
 
+  test('agents batch edits, read the feed and go back to a checkpoint', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+      agent: 'lead',
+    });
+    const mark = await tool(t, key, 'create_checkpoint', {
+      project: 'demo',
+      name: 'before circles',
+    });
+    expect(mark.structuredContent).toEqual({rev: 1});
+
+    const batch = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      agent: 'subagent 1',
+      actions: [
+        {
+          name: 'item.add',
+          args: {type: 'circle', scene: 'example', id: 'a', values: {x: -50}},
+        },
+        {
+          name: 'item.add',
+          args: {type: 'circle', scene: 'example', id: 'b', values: {x: 50}},
+        },
+        {
+          name: 'animation.add',
+          args: {ids: ['a', 'b'], preset: 'bounce', bpm: 120, beats: 2},
+        },
+        {name: 'item.update', args: {id: 'box', values: {width: 99}}},
+      ],
+    });
+    expect(batch.isError, JSON.stringify(batch)).toBeFalsy();
+    expect(batch.structuredContent).toEqual({rev: 2});
+
+    // A batch that fails part way changes nothing.
+    const bad = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        {name: 'item.remove', args: {id: 'a'}},
+        {name: 'item.remove', args: {id: 'nope'}},
+      ],
+    });
+    expect(bad.isError).toBe(true);
+    expect(bad.content[0].text).toContain('Action 2 (item.remove) failed');
+    // Arguments are checked against the action's own validators.
+    const wrong = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.remove', args: {nope: 1}}],
+    });
+    expect(wrong.isError).toBe(true);
+
+    const feed = await tool(t, key, 'get_changes', {project: 'demo'});
+    expect(feed.structuredContent).toMatchObject({
+      rev: 2,
+      changes: [
+        {rev: 1, by: 'lead', items: ['box']},
+        {rev: 1, checkpoint: 'before circles'},
+        {rev: 2, by: 'subagent 1'},
+      ],
+    });
+    expect(feed.structuredContent.changes[2].items.sort()).toEqual([
+      'a',
+      'b',
+      'box',
+    ]);
+    const since = await tool(t, key, 'get_changes', {
+      project: 'demo',
+      since: 1,
+    });
+    expect(since.structuredContent.changes).toHaveLength(1);
+
+    const back = await tool(t, key, 'restore_checkpoint', {
+      project: 'demo',
+      checkpoint: 'before circles',
+    });
+    expect(back.structuredContent).toEqual({rev: 3});
+    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent.items;
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({id: 'box'});
+    expect(items[0].values.width).not.toBe(99);
+  });
+
+  test('an agent works in a draft, then merges it back', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const id of ['a', 'b']) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'circle',
+        scene: 'example',
+        id,
+      });
+    }
+    const draft = await tool(t, key, 'create_draft', {
+      project: 'demo',
+      draft: 'try',
+    });
+    const name = draft.structuredContent.project;
+    expect(name).toBe('demo~try');
+
+    await tool(t, key, 'update_item', {
+      project: name,
+      id: 'a',
+      values: {fill: '#ff0000'},
+    });
+    await tool(t, key, 'remove_item', {project: name, id: 'b'});
+    // Meanwhile, the person changes the project itself.
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'a',
+      values: {fill: '#00ff00'},
+    });
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'c',
+    });
+
+    const merged = await tool(t, key, 'merge_draft', {draft: name});
+    expect(merged.structuredContent).toMatchObject({
+      project: 'demo',
+      conflicts: ['a'],
+    });
+    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent.items;
+    expect(items.map((item: {id: string}) => item.id)).toEqual(['a', 'c']);
+    expect(items[0].values.fill).toBe('#ff0000');
+    const gone = await tool(t, key, 'get_project', {project: name});
+    expect(gone.structuredContent.items).toEqual([]);
+
+    await tool(t, key, 'create_draft', {project: 'demo', draft: 'scrap'});
+    await tool(t, key, 'remove_item', {project: 'demo~scrap', id: 'a'});
+    await tool(t, key, 'discard_draft', {draft: 'demo~scrap'});
+    const kept = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent.items;
+    expect(kept).toHaveLength(2);
+  });
+
   test('a read-only agent can look but not change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -232,6 +378,7 @@ describe('mcp', () => {
     );
     expect(names.sort()).toEqual([
       'export_subtitles',
+      'get_changes',
       'get_job',
       'get_keyframes',
       'get_project',
