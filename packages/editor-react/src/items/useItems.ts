@@ -7,6 +7,8 @@ import {
   diffItems,
 } from '../project/operations';
 import type {ProjectStore, StoredProject} from '../project/store';
+import {addItem, removeItem} from '../actions/builtin';
+import type {ActionContext, EditorAction} from '../actions/types';
 import {splitClip} from './clips';
 import {
   withKeyToggled,
@@ -353,20 +355,21 @@ export function useItems(projectName: string, store?: ProjectStore) {
       layer: EditorItem['layer'],
       values?: ItemValues,
     ) => {
-      const item: EditorItem = {
-        id: newId(),
-        type: type.type,
-        name: '',
-        scene,
-        hidden: false,
-        layer,
-        values: {...type.defaults, ...values},
-      };
-      commit(previous => {
-        const count = previous.filter(other => other.type === type.type).length;
-        return [...previous, {...item, name: `${type.label} ${count + 1}`}];
-      });
-      return item.id;
+      const id = newId();
+      commit(previous =>
+        addItem.apply(
+          previous,
+          {
+            type: type.type,
+            scene,
+            layer,
+            id,
+            values: {...type.defaults, ...values},
+          },
+          {newId, label: () => type.label, fps: 60},
+        ),
+      );
+      return id;
     },
     [commit],
   );
@@ -511,10 +514,11 @@ export function useItems(projectName: string, store?: ProjectStore) {
 
   const remove = useCallback(
     (id: string) => {
-      commit(previous => {
-        const next = previous.filter(item => item.id !== id);
-        return next.length === previous.length ? previous : next;
-      });
+      commit(previous =>
+        previous.some(item => item.id === id)
+          ? removeItem.apply(previous, {id}, {newId, fps: 60})
+          : previous,
+      );
     },
     [commit],
   );
@@ -583,6 +587,16 @@ export function useItems(projectName: string, store?: ProjectStore) {
     [commit],
   );
 
+  /** Runs an action on the items, as one undo step. */
+  const run = useCallback(
+    <Args extends Record<string, unknown>>(
+      action: EditorAction,
+      args: Args,
+      context: Omit<ActionContext, 'newId'>,
+    ) => commit(previous => action.apply(previous, args, {newId, ...context})),
+    [commit],
+  );
+
   return useMemo(
     () => ({
       items,
@@ -604,6 +618,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
       move,
       undo,
       redo,
+      run,
       canUndo: steps.undo > 0,
       canRedo: steps.redo > 0,
       sync,
@@ -628,6 +643,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
       move,
       undo,
       redo,
+      run,
       steps,
       sync,
     ],

@@ -56,13 +56,14 @@ callers in `api/`, without losing jump-to-definition.
 
 ## The map
 
-`api/` re-exports only: `api/media.ts`, `api/projects.ts`, `api/users.ts`, each
-the `…Api` object of the `model/` file with the same name.
+`api/` re-exports only: `api/actions.ts`, `api/media.ts`, `api/projects.ts`,
+`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
 
 ### model/
 
 | File                | What it owns                                                                                                                                     |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                         |
 | `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents. |
 | `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.                                          |
 | `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                |
@@ -74,6 +75,7 @@ the `…Api` object of the `model/` file with the same name.
 | `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
 | `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
 | `lib/limits.ts`    | Every cap in one place.                                                               |
+| `lib/actions.ts`   | Runs one of the editor's actions on a stored project.                                 |
 | `lib/projects.ts`  | The stored project document, and applying the editor's item operations to it.         |
 | `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
 
