@@ -20,7 +20,9 @@ export function usePlayer(project: Project): PlayerHandle | null {
       ...project.meta.getFullPreviewSettings(),
     };
     const stage = new Stage();
-    const player = new Player(project);
+    // The core player starts muted. The editor starts with sound on, since
+    // browsers let it play once someone has pressed Play.
+    const player = new Player(project, {}, {muted: false});
     stage.configure(settings);
     player.configure(settings);
 
