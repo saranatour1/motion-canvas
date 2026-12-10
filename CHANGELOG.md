@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.22.0](https://github.com/saranatour1/motion-canvas/compare/v3.21.0...v3.22.0) (2026-12-10)
+
+
+### Features
+
+* **editor-react:** connect items with arrows ([#147](https://github.com/saranatour1/motion-canvas/issues/147)) ([777806b](https://github.com/saranatour1/motion-canvas/commit/777806b477681087f0852f4da4f69a8176a0324b)), closes [#146](https://github.com/saranatour1/motion-canvas/issues/146)
+* **editor-react:** custom code per element ([#142](https://github.com/saranatour1/motion-canvas/issues/142)) ([3a4aba7](https://github.com/saranatour1/motion-canvas/commit/3a4aba7b323416888aba91902abe9b55f6a419b5))
+* **editor-react:** draw and move arrows on the canvas ([#154](https://github.com/saranatour1/motion-canvas/issues/154)) ([f1803a6](https://github.com/saranatour1/motion-canvas/commit/f1803a6830e9b3964368a60e25b3cc0e674a290b)), closes [#152](https://github.com/saranatour1/motion-canvas/issues/152)
+* **editor-react:** resize items on the canvas and trim when they show ([#153](https://github.com/saranatour1/motion-canvas/issues/153)) ([7633ce3](https://github.com/saranatour1/motion-canvas/commit/7633ce3c4aa28431c8614ce477f3d2494e5a2ea0)), closes [#151](https://github.com/saranatour1/motion-canvas/issues/151)
+* **editor-react:** show a keyframe example in the Motion tab ([#150](https://github.com/saranatour1/motion-canvas/issues/150)) ([bc212eb](https://github.com/saranatour1/motion-canvas/commit/bc212ebd460c04d2904a445e3054c9139490a12b)), closes [#149](https://github.com/saranatour1/motion-canvas/issues/149)
+
+
+### Performance Improvements
+
+* **editor-react:** leave the canvas overlay alone on frames where it has nothing to show ([#163](https://github.com/saranatour1/motion-canvas/issues/163)) ([afa10a7](https://github.com/saranatour1/motion-canvas/commit/afa10a7dc6ad00bf9a815ec5df462b47b3a1cfd0))
+* **editor-react:** move the timeline playheads without re-rendering the timeline ([#159](https://github.com/saranatour1/motion-canvas/issues/159)) ([86f69ec](https://github.com/saranatour1/motion-canvas/commit/86f69ec8c776f14b14a7fa942871a25c93753130))
+* **editor-react:** re-render the Inspect tab during playback only when it shows something new ([#161](https://github.com/saranatour1/motion-canvas/issues/161)) ([1407f2b](https://github.com/saranatour1/motion-canvas/commit/1407f2ba415c03a96179551e73affcb2aa782379))
+* **hosted-editor:** load the LaTeX renderer only when a LaTeX item needs it ([#157](https://github.com/saranatour1/motion-canvas/issues/157)) ([62853d2](https://github.com/saranatour1/motion-canvas/commit/62853d2c832cdce6196981412cba3315b83d6bb6))
+
 ## [3.21.0](https://github.com/saranatour1/motion-canvas/compare/v3.20.0...v3.21.0) (2026-12-09)
 
 
