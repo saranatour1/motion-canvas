@@ -63,7 +63,7 @@ describe('actions', () => {
     const alice = await signIn(t, 'Alice');
     await expect(
       alice.as.mutation(api.api.actions.remove, {project: 'demo', id: 'nope'}),
-    ).rejects.toThrow('There is no item with the id nope.');
+    ).rejects.toThrow('There is no item with the id or name "nope".');
     await alice.as.mutation(api.api.actions.add, {
       project: 'demo',
       type: 'rect',

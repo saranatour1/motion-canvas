@@ -5,6 +5,7 @@ import type {
   Keyframe,
 } from '../items/types';
 import type {ActionValue} from './builtin';
+import {findItem} from '../items/find';
 import {defineAction} from './types';
 
 // Actions that animate items with keyframes. They only build keyframes, so
@@ -35,12 +36,6 @@ const BASE: Record<string, number> = {
   scale: 1,
   opacity: 1,
 };
-
-function findIndex(items: readonly EditorItem[], id: string) {
-  const index = items.findIndex(item => item.id === id);
-  if (index === -1) throw new Error(`There is no item with the id ${id}.`);
-  return index;
-}
 
 function frameOf(seconds: number, fps: number) {
   if (!(seconds >= 0)) throw new Error("Times can't be negative.");
@@ -108,7 +103,7 @@ export const setKeyframes = defineAction<SetKeyframesArgs>({
   description: `Animates an item: each keyframe sets some of its fields (such as x, y, scale, rotation, opacity or fill) at a time, in seconds into its scene. Between two keyframes that set a field, it moves from one value to the other with the later keyframe's easing: ${easingNames.join(', ')}. Numbers and hex colors move smoothly; other values switch. A keyframe at a time that already has one adds its values to it. Before its first keyframe a field holds the first value, after its last the last value. Pass \`fps\`, the project's frame rate, when it isn't 60.`,
   apply(items, {id, keyframes, fps: givenFps}, context) {
     const fps = givenFps ?? context.fps;
-    const index = findIndex(items, id);
+    const index = findItem(items, id);
     let item = items[index];
     for (const {time, values, easing} of keyframes) {
       if (Object.keys(values).length === 0) {
@@ -136,7 +131,7 @@ export const removeKeyframes = defineAction<RemoveKeyframesArgs>({
   description:
     "Removes an item's keyframes: the ones listed in `keyframes` by id, or all of them. With `fields`, only those fields stop being animated. A field that no keyframe sets any more keeps the value it had in the last removed keyframe that set it.",
   apply(items, {id, keyframes: ids, fields}) {
-    const index = findIndex(items, id);
+    const index = findItem(items, id);
     const item = items[index];
     const all = [...(item.keyframes ?? [])].sort((a, b) => a.frame - b.frame);
     const targeted = (keyframe: Keyframe) =>
@@ -297,7 +292,7 @@ export const animate = defineAction<AnimateArgs>({
 
     const next = [...items];
     args.ids.forEach((id, position) => {
-      const index = findIndex(next, id);
+      const index = findItem(next, id);
       let item = next[index];
       const stored = item.values[shape.field];
       const base = typeof stored === 'number' ? stored : BASE[shape.field];

@@ -31,3 +31,4 @@ export {
   setKeyframes,
 } from './animation';
 export {type ActionContext, type EditorAction, defineAction} from './types';
+export {findItem} from '../items/find';
