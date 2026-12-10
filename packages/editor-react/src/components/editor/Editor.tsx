@@ -174,6 +174,8 @@ export function Editor({
   const {scenes, current} = useScenes(player);
   // The last selected item is the main one, shown in the inspector.
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  /** The item the pointer is over in the layers list or the timeline. */
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>('inspect');
 
   const changeSettings = useCallback(
@@ -452,6 +454,7 @@ export function Editor({
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
+      onHover={setHoveredId}
       onSelect={select}
       player={player}
       project={project}
@@ -501,6 +504,7 @@ export function Editor({
       player={handle.player}
       sceneItems={sceneItems}
       sceneName={current?.name}
+      hoveredId={hoveredId}
       selectedIds={selectedHere}
       settings={settings}
       stage={handle.stage}
@@ -511,6 +515,7 @@ export function Editor({
   const timeline = handle && (
     <Timeline
       itemTypes={itemTypes}
+      onHover={setHoveredId}
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onTracksChange={changeTracks}

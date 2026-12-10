@@ -13,7 +13,12 @@ import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {analyzeSound} from '../../sound/analyze';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
-import {clipOf, withClipMoved, withClipTrimmed} from '../../items/clips';
+import {
+  clipOf,
+  showsAt,
+  withClipMoved,
+  withClipTrimmed,
+} from '../../items/clips';
 import type {EditorItem, ItemType} from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import {cn} from '../../lib/utils';
@@ -223,6 +228,7 @@ export function Timeline({
   selectedKeyframe,
   onSelect,
   onSelectKeyframe,
+  onHover,
   sceneLength: lengthSetting,
 }: {
   player: Player;
@@ -238,6 +244,8 @@ export function Timeline({
   selectedKeyframe: string | null;
   onSelect: (id: string | null) => void;
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
+  /** Tells which item the pointer is over, so the canvas can outline it. */
+  onHover?: (id: string | null) => void;
   /**
    * The length the editor gives the scenes, in seconds, or `null` to leave it
    * to them. Without it the timeline doesn't offer to change the length.
@@ -654,7 +662,15 @@ export function Timeline({
       indent
       key={item.id}
       label={item.name}
-      onLabelClick={() => onSelect(item.id)}
+      onHover={hovered => onHover?.(hovered ? item.id : null)}
+      onLabelClick={() => {
+        onSelect(item.id);
+        // An item can only be seen while its clip plays, so picking it
+        // outside its clip goes to where it starts.
+        if (!showsAt(item, player.playback.frame - sceneStart)) {
+          player.requestSeek(sceneStart + clipOf(item, sceneLength).start);
+        }
+      }}
       selected={item.id === selectedId}
     >
       <div
@@ -1043,23 +1059,32 @@ function Row({
   selected,
   indent,
   onLabelClick,
+  onHover,
   children,
 }: {
   label: string;
   selected?: boolean;
+  /** Called as the pointer enters and leaves the row. */
+  onHover?: (hovered: boolean) => void;
   /** Sets the label in, under its track's header. */
   indent?: boolean;
   onLabelClick?: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <div className="grid shrink-0 grid-cols-[10rem_1fr] items-center gap-2 px-4">
+    <div
+      className="grid shrink-0 grid-cols-[10rem_1fr] items-center gap-2 px-4"
+      onPointerEnter={onHover && (() => onHover(true))}
+      onPointerLeave={onHover && (() => onHover(false))}
+    >
       {onLabelClick ? (
         <button
           className={cn(
-            'cursor-pointer truncate text-start text-xs',
+            'cursor-pointer truncate rounded-sm py-0.5 pe-1 text-start text-xs hover:text-foreground',
             indent && 'ps-4.5',
-            selected ? 'font-medium text-foreground' : 'text-muted-foreground',
+            selected
+              ? 'bg-accent font-medium text-foreground'
+              : 'text-muted-foreground',
           )}
           onClick={onLabelClick}
           type="button"
