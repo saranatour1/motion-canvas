@@ -11,6 +11,7 @@
     "./actions": "./src/actions/index.ts",
     "./captions": "./src/items/captions.ts",
     "./item-types": "./src/items/catalog.ts",
+    "./effects": "./src/items/effects/index.ts",
     "./operations": "./src/project/operations.ts",
     "./sound": "./src/sound/analyze.ts",
     "./styles.css": "./src/styles.css"

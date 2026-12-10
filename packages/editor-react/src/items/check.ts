@@ -1,3 +1,4 @@
+import {EFFECTS_KEY, effectField} from './effects';
 import type {EditorItem, ItemField, ItemType} from './types';
 
 // Checks what a change does to items against the kinds of items there are,
@@ -83,7 +84,11 @@ function checkValues(
   where: string,
 ) {
   for (const [key, value] of Object.entries(values)) {
-    const field = type.fields.find(field => field.key === key);
+    // Any item can have effects: their list, and their parameters as
+    // `fx.<effect>.<param>` values.
+    if (key === EFFECTS_KEY) continue;
+    const field =
+      type.fields.find(field => field.key === key) ?? effectField(key);
     if (!field) {
       if (hiddenKeys(type).includes(key)) continue;
       throw new Error(

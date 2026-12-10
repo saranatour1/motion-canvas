@@ -191,6 +191,26 @@ describe('mcp', () => {
         keyframes: [{time: 0, values: {colour: 'blue'}}],
       }),
     ).toContain('Logo (rect) has no field `colour` in a keyframe');
+    // Effect parameters are fields of every item.
+    expect(
+      (
+        await tool(t, key, 'set_effect', {
+          project: 'demo',
+          id: 'Logo',
+          effect: 'glow',
+          values: {radius: 30},
+        })
+      ).isError,
+    ).toBeFalsy();
+    expect(
+      await error('update_item', {id: 'Logo', values: {'fx.glow.size': 3}}),
+    ).toContain('has no field `fx.glow.size`');
+    await tool(t, key, 'set_effect', {
+      project: 'demo',
+      id: 'Logo',
+      effect: 'glow',
+      remove: true,
+    });
     // Fields it has still work, and nothing was stored by the refused edits.
     await tool(t, key, 'update_item', {
       project: 'demo',
@@ -722,6 +742,7 @@ describe('mcp', () => {
       'get_keyframes',
       'get_project',
       'get_sound',
+      'list_effects',
       'list_projects',
       'list_shards',
     ]);

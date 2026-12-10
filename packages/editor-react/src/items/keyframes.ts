@@ -1,4 +1,5 @@
 import {defaultEasing, ease, isEasingName} from './easings';
+import {effectField} from './effects/fields';
 import type {
   EasingName,
   EditorItem,
@@ -79,7 +80,12 @@ export function valuesAt(
   );
   for (const key of keys) {
     const track = keyframes.filter(keyframe => key in keyframe.values);
-    values[key] = trackValue(track, key, frame, fields.get(key));
+    values[key] = trackValue(
+      track,
+      key,
+      frame,
+      fields.get(key) ?? effectField(key),
+    );
   }
   return values;
 }
