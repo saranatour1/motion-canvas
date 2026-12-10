@@ -20,3 +20,12 @@ export const MAX_TRANSCRIBE_SIZE = 12 * 1024 * 1024;
 
 /** How many jobs, such as transcriptions, a person can have running at once. */
 export const MAX_RUNNING_JOBS = 2;
+
+/**
+ * How long a job may run before it's marked failed. Longer than an action may
+ * run (10 minutes), so a job whose action died still ends.
+ */
+export const JOB_TIMEOUT = 11 * 60 * 1000;
+
+/** How long a transcription may wait on the AI Gateway. */
+export const TRANSCRIBE_TIMEOUT = 8 * 60 * 1000;

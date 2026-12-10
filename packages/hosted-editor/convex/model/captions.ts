@@ -13,7 +13,7 @@ import {
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
 import {runAction} from '../lib/actions';
-import {MAX_RUNNING_JOBS} from '../lib/limits';
+import {JOB_TIMEOUT, MAX_RUNNING_JOBS} from '../lib/limits';
 import {findProject, readDocument} from '../lib/projects';
 import {
   DEFAULT_FPS,
@@ -104,6 +104,12 @@ async function start(
     job,
     fps: fps ?? DEFAULT_FPS,
   });
+  // Ends the job even if its action dies without saying why.
+  await ctx.scheduler.runAfter(JOB_TIMEOUT, internal.model.captions.fail, {
+    job,
+    error:
+      "The transcription didn't finish in time and was stopped. Try again, or a shorter clip.",
+  });
   return job;
 }
 
@@ -176,17 +182,20 @@ export const source = internalQuery({
 export const run = internalAction({
   args: {job: v.id('jobs'), fps: v.number()},
   handler: async (ctx, {job, fps}) => {
-    const found = await ctx.runQuery(internal.model.captions.source, {
-      job,
-      fps,
-    });
-    if (!found) return;
-    const {source, language} = found;
-    if (typeof source === 'string') {
-      await ctx.runMutation(internal.model.captions.fail, {job, error: source});
-      return;
-    }
     try {
+      const found = await ctx.runQuery(internal.model.captions.source, {
+        job,
+        fps,
+      });
+      if (!found) return;
+      const {source, language} = found;
+      if (typeof source === 'string') {
+        await ctx.runMutation(internal.model.captions.fail, {
+          job,
+          error: source,
+        });
+        return;
+      }
       const result = await transcribe(source.file, language);
       await ctx.runMutation(internal.model.captions.finish, {
         job,
