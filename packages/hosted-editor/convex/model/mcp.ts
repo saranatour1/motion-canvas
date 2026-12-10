@@ -1,5 +1,9 @@
 import {getAuthUserId} from '@convex-dev/auth/server';
-import {effectCatalog, setCaptions} from '@motion-canvas/editor-react/actions';
+import {
+  effectCatalog,
+  findItem,
+  setCaptions,
+} from '@motion-canvas/editor-react/actions';
 import {
   parseCues,
   parseSubtitles,
@@ -15,6 +19,7 @@ import {appOrigins} from '../lib/appUrl';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
+import {vImported} from './media';
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -22,6 +27,19 @@ import {vJob, vTranscribeArgs} from './captions';
 // one tool, and every tool acts only for the user who approved the agent.
 
 const tool = createTool<Id<'users'>>();
+
+/** An item by its id or name, or a ConvexError the agent can act on. */
+function itemFor(items: Parameters<typeof findItem>[0], ref: string) {
+  try {
+    return items[findItem(items, ref)];
+  } catch (error) {
+    throw new ConvexError((error as Error).message);
+  }
+}
+
+/** How the edit tools name items, for their descriptions. */
+const ITEM_HINT =
+  " Name items by `id`: an item's id, or its name as get_project shows it, such as `Logo`; a name used by several items is refused.";
 
 const vItem = v.object({
   id: v.string(),
@@ -40,7 +58,7 @@ function actionTool(
   destructive = false,
 ) {
   return tool({
-    description: `${action.description} Changes the project named \`project\`. Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
+    description: `${action.description} Changes the project named \`project\`.${ITEM_HINT} Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
     args: {
       project: v.string(),
       agent: v.optional(v.string()),
@@ -117,7 +135,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -172,6 +190,30 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
     }),
     add_item: actionTool(served.addItem),
+    add_media: tool({
+      description:
+        "Adds an image, video, audio or font file to the user's media, and returns its `src`. Give `url`, a link straight to the file (not to a page showing it), or `data`, the file as base64 or a `data:` URL, with `type` such as image/png for plain base64; use `data` for an image you made. Files can be at most 20 MB; bigger ones are uploaded in the editor. To place it, call add_item with type `image` or `video` and values {src}. The same file added twice is stored once.",
+      args: {
+        url: v.optional(v.string()),
+        data: v.optional(v.string()),
+        type: v.optional(v.string()),
+        name: v.optional(v.string()),
+      },
+      returns: vImported,
+      annotations: {
+        title: 'Add media',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      scope: 'projects:edit',
+      handler: (ctx, args, user) =>
+        ctx.runAction(internal.model.media.importForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
     update_item: actionTool(served.updateItem),
     remove_item: actionTool(served.removeItem, true),
     set_clip: actionTool(served.setClip),
@@ -180,7 +222,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     style_captions: actionTool(served.styleCaptions),
     apply_batch: tool({
       description:
-        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add) with the arguments its own tool takes, minus `project`. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
         AGENT_HINT +
         ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
       args: {
@@ -414,7 +456,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     get_sound: tool({
       description:
-        "What the editor heard in a video item's sound, for timing animations to it: `bpm` (0 when there is no steady beat), `beats` on that tempo, and `onsets` where notes, hits or words start, all in seconds of the item's scene and only for the part it plays. Pass the beats as `times` to animate to move on the music. With `levels: true`, also how loud it is, from 0 to 1, `rate` times a second from `levelsFrom`. The editor listens to each uploaded video once it's open in a browser. Pass `fps`, the project's frame rate, when it isn't 60.",
+        "What the editor heard in a video item's sound (`item` is its id or name), for timing animations to it: `bpm` (0 when there is no steady beat), `beats` on that tempo, and `onsets` where notes, hits or words start, all in seconds of the item's scene and only for the part it plays. Pass the beats as `times` to animate to move on the music. With `levels: true`, also how loud it is, from 0 to 1, `rate` times a second from `levelsFrom`. The editor listens to each uploaded video once it's open in a browser. Pass `fps`, the project's frame rate, when it isn't 60.",
       args: {
         project: v.string(),
         item: v.string(),
@@ -500,7 +542,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     animate: actionTool(served.animate),
     get_keyframes: tool({
       description:
-        "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. Pass `fps`, the project's frame rate, when it isn't 60.",
+        "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. `id` is the item's id or name. Pass `fps`, the project's frame rate, when it isn't 60.",
       args: {project: v.string(), id: v.string(), fps: v.optional(v.number())},
       returns: v.object({
         keyframes: v.array(
@@ -523,8 +565,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           userId: user.userId,
           name: project,
         });
-        const item = stored?.document.items.find(item => item.id === id);
-        if (!item) throw new ConvexError(`There is no item with the id ${id}.`);
+        const item = itemFor(stored?.document.items ?? [], id);
         const rate = fps ?? 60;
         return {
           keyframes: [...(item.keyframes ?? [])]
@@ -611,7 +652,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     export_subtitles: tool({
       description:
-        "A captions item's lines as SubRip (.srt) or WebVTT (.vtt) text, with times from the start of its scene.",
+        "A captions item's lines as SubRip (.srt) or WebVTT (.vtt) text, with times from the start of its scene. `id` is the item's id or name.",
       args: {
         project: v.string(),
         id: v.string(),
@@ -625,9 +666,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           userId: user.userId,
           name: project,
         });
-        const item = stored?.document.items.find(item => item.id === id);
-        if (!item || item.type !== 'captions') {
-          throw new ConvexError(`There is no captions item with the id ${id}.`);
+        const item = itemFor(stored?.document.items ?? [], id);
+        if (item.type !== 'captions') {
+          throw new ConvexError(`${item.name} isn't a captions item.`);
         }
         const cues = parseCues(item.values?.cues);
         return {text: format === 'vtt' ? toVtt(cues) : toSrt(cues)};

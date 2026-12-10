@@ -5,6 +5,7 @@ import {
   withEffect,
   withoutEffect,
 } from '../items/effects';
+import {findItem} from '../items/find';
 import type {ItemValue} from '../items/types';
 import {defineAction} from './types';
 
@@ -22,8 +23,7 @@ export const setEffect = defineAction<SetEffectArgs>({
   description:
     "Adds an effect to an item, such as glow, vignette, chromaticAberration or a wipe, or changes one it has. `values` sets its parameters by name, such as {radius: 30}, for the whole scene; parameters left out keep their value, or the default on a new effect. Effects are drawn in the order of the item's list: `position` moves the effect to an index of it (0 is first). `remove: true` takes the effect off, with its values and keyframes. list_effects lists the effects and their parameters. Each parameter is the item value `fx.<effect>.<param>`, such as `fx.glow.radius`: animate it with set_keyframes.",
   apply(items, {id, effect: name, values, position, remove}) {
-    const index = items.findIndex(item => item.id === id);
-    if (index === -1) throw new Error(`There is no item with the id ${id}.`);
+    const index = findItem(items, id);
     const effect = findEffect(name);
     const item = items[index];
     const next = remove

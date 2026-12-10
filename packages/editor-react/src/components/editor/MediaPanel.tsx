@@ -134,7 +134,8 @@ export function MediaPanel({
             Upload media
           </Button>
           <p className="text-muted-foreground text-xs" id={hintId}>
-            Or drop images and videos here.
+            Or drop images and videos here. You can also paste one, or drop it
+            anywhere, to add it to the scene.
           </p>
         </div>
       )}

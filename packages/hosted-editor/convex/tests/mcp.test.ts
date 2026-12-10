@@ -99,7 +99,60 @@ describe('mcp', () => {
       id: 'x',
     });
     expect(result.isError).toBe(true);
-    expect(JSON.stringify(result.content)).toContain('no item with the id x');
+    expect(result.content[0].text).toContain('no item with the id or name "x"');
+  });
+
+  test('an agent names items by the label the person gave them', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        {name: 'item.add', args: {type: 'rect', scene: 'example', id: 'r1'}},
+        {name: 'item.update', args: {id: 'r1', name: 'Logo'}},
+        // A later step finds the item by the name an earlier one gave it.
+        {name: 'item.update', args: {id: 'logo', values: {x: 50}}},
+      ],
+    });
+    const animated = await tool(t, key, 'animate', {
+      project: 'demo',
+      ids: ['Logo'],
+      preset: 'bounce',
+      start: 1,
+    });
+    expect(animated.isError).toBeFalsy();
+    const keyframes = await tool(t, key, 'get_keyframes', {
+      project: 'demo',
+      id: ' LOGO ',
+    });
+    expect(keyframes.structuredContent.keyframes.length).toBeGreaterThan(0);
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items).toMatchObject([
+      {id: 'r1', name: 'Logo', values: {x: 50}},
+    ]);
+
+    // Two items with one name: the agent is asked for an id.
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'circle',
+      scene: 'example',
+      id: 'c1',
+      name: 'Logo',
+    });
+    const ambiguous = await tool(t, key, 'remove_item', {
+      project: 'demo',
+      id: 'Logo',
+    });
+    expect(ambiguous.isError).toBe(true);
+    expect(ambiguous.content[0].text).toContain(
+      '2 items are named "Logo": r1 (scene example), c1 (scene example)',
+    );
+    // An id still wins over a name.
+    expect(
+      (await tool(t, key, 'remove_item', {project: 'demo', id: 'c1'})).isError,
+    ).toBeFalsy();
   });
 
   test("an agent never reaches another user's project", async () => {
