@@ -15,6 +15,7 @@ import {appOrigins} from '../lib/appUrl';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
+import {vImported} from './media';
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -117,7 +118,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -172,6 +173,30 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
     }),
     add_item: actionTool(served.addItem),
+    add_media: tool({
+      description:
+        "Adds an image, video, audio or font file to the user's media, and returns its `src`. Give `url`, a link straight to the file (not to a page showing it), or `data`, the file as base64 or a `data:` URL, with `type` such as image/png for plain base64; use `data` for an image you made. Files can be at most 20 MB; bigger ones are uploaded in the editor. To place it, call add_item with type `image` or `video` and values {src}. The same file added twice is stored once.",
+      args: {
+        url: v.optional(v.string()),
+        data: v.optional(v.string()),
+        type: v.optional(v.string()),
+        name: v.optional(v.string()),
+      },
+      returns: vImported,
+      annotations: {
+        title: 'Add media',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: true,
+      },
+      scope: 'projects:edit',
+      handler: (ctx, args, user) =>
+        ctx.runAction(internal.model.media.importForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
     update_item: actionTool(served.updateItem),
     remove_item: actionTool(served.removeItem, true),
     set_clip: actionTool(served.setClip),
