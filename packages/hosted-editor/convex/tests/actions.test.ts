@@ -1,5 +1,8 @@
 import {describe, expect, test} from 'vite-plus/test';
+import {addItem, removeItem} from '@motion-canvas/editor-react/actions';
+import {v} from 'convex/values';
 import {api, internal} from '../_generated/api';
+import {serve} from '../lib/actions';
 import {setup, signIn} from './test.setup';
 
 const items = async (as: Awaited<ReturnType<typeof signIn>>['as']) =>
@@ -105,4 +108,14 @@ describe('actions', () => {
       t.mutation(api.api.actions.remove, {project: 'demo', id: 'a'}),
     ).rejects.toThrow('Sign in first.');
   });
+});
+
+test("validators that don't match an action's arguments don't compile", () => {
+  // @ts-expect-error: `scene` is missing.
+  serve(addItem, {type: v.string()});
+  // @ts-expect-error: `id` is a string.
+  serve(removeItem, {id: v.number()});
+  // @ts-expect-error: `extra` isn't an argument.
+  serve(removeItem, {id: v.string(), extra: v.string()});
+  expect(serve(removeItem, {id: v.string()}).action).toBe(removeItem);
 });

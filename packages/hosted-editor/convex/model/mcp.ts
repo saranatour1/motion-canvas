@@ -1,16 +1,9 @@
 import {getAuthUserId} from '@convex-dev/auth/server';
-import {
-  type EditorAction,
-  addItem,
-  removeItem,
-  setClip,
-  trimVideo,
-  updateItem,
-} from '@motion-canvas/editor-react/actions';
 import {McpServer, createTool} from '@convex-dev/mcp';
-import {v} from 'convex/values';
+import {type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
+import {type ServedAction, served} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
 
 // The editor as an MCP server, so people can work on their projects from
@@ -32,10 +25,13 @@ const vItem = v.object({
 });
 
 /** An editor action as a tool that changes the named project. */
-function actionTool(action: EditorAction, destructive = false) {
+function actionTool(
+  {action, args: validators}: ServedAction<PropertyValidators>,
+  destructive = false,
+) {
   return tool({
     description: `${action.description} Changes the project named \`project\`.`,
-    args: {project: v.string(), ...action.args},
+    args: {project: v.string(), ...validators},
     returns: v.object({rev: v.number()}),
     annotations: {
       title: action.title,
@@ -114,11 +110,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         };
       },
     }),
-    add_item: actionTool(addItem),
-    update_item: actionTool(updateItem),
-    remove_item: actionTool(removeItem, true),
-    set_clip: actionTool(setClip),
-    trim_video: actionTool(trimVideo),
+    add_item: actionTool(served.addItem),
+    update_item: actionTool(served.updateItem),
+    remove_item: actionTool(served.removeItem, true),
+    set_clip: actionTool(served.setClip),
+    trim_video: actionTool(served.trimVideo),
   },
 });
 
