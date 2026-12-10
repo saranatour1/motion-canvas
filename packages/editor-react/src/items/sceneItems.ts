@@ -94,6 +94,48 @@ function isOutlined(node: unknown): node is OutlinedNode {
   );
 }
 
+/** A node that can be drawn onto another canvas. */
+interface DrawableNode extends OutlinedNode {
+  parent(): unknown;
+  render(context: CanvasRenderingContext2D): void;
+}
+
+function isDrawable(node: unknown): node is DrawableNode {
+  const candidate = node as Partial<Record<keyof DrawableNode, unknown>> | null;
+  return (
+    isOutlined(node) &&
+    typeof candidate?.render === 'function' &&
+    typeof candidate?.parent === 'function'
+  );
+}
+
+interface Bounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Where a node draws on the canvas, as a box lined up with its edges. */
+function boundsOf(node: OutlinedNode): Bounds | null {
+  const corners = node.cacheBBox().transformCorners(node.localToWorld());
+  if (corners.length === 0) return null;
+  const xs = corners.map(corner => corner.x);
+  const ys = corners.map(corner => corner.y);
+  return {
+    left: Math.min(...xs),
+    top: Math.min(...ys),
+    right: Math.max(...xs),
+    bottom: Math.max(...ys),
+  };
+}
+
+function overlaps(a: Bounds, b: Bounds) {
+  return (
+    a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+  );
+}
+
 type LoadState = 'loading' | 'loaded' | 'failed';
 
 /** The parts of a node that tell its size and where it is. */
@@ -313,6 +355,52 @@ export class SceneItems {
       context.fillText(label, x + padX, y + height / 2);
     }
     context.restore();
+  }
+
+  /**
+   * Draws an item again on top of everything, onto a canvas the size of the
+   * stage, when other items or the scene cover it, so a picked item can be
+   * seen even behind a full-frame video. An item nothing covers is left
+   * alone, since drawing it twice would darken it where it's see-through.
+   */
+  public drawOnTop(context: CanvasRenderingContext2D, id: string) {
+    const scene = this.currentScene();
+    if (!scene || !this.showsNow(scene, id)) return;
+    const placed = this.placed.get(scene) ?? [];
+    const index = placed.findIndex(entry => entry.item.id === id);
+    const entry = placed[index];
+    if (!entry || !isDrawable(entry.node)) return;
+    const node = entry.node;
+    try {
+      scene.execute(() => {
+        const box = boundsOf(node);
+        if (!box) return;
+        // Items in front of the scene stack in their order, so only the
+        // later ones can cover this one. An item behind the scene may be
+        // covered by the scene's own drawing, which can't be checked.
+        const covered =
+          entry.item.layer === 'back' ||
+          placed.slice(index + 1).some(other => {
+            if (other.item.layer === 'back') return false;
+            if (!this.showsNow(scene, other.item.id)) return false;
+            const otherBox = isOutlined(other.node)
+              ? boundsOf(other.node)
+              : null;
+            return otherBox !== null && overlaps(box, otherBox);
+          });
+        if (!covered) return;
+        context.save();
+        const parent = node.parent();
+        const matrix = isOutlined(parent)
+          ? parent.localToWorld()
+          : new DOMMatrix();
+        context.setTransform(matrix);
+        node.render(context);
+        context.restore();
+      });
+    } catch {
+      // A node that can't be drawn outside its scene's render is left out.
+    }
   }
 
   /** Whether an item shows at the frame its scene is on. */
