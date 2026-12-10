@@ -73,7 +73,11 @@ describe('mcp', () => {
       from: 1,
       to: 3,
     });
-    expect(trimmed.structuredContent).toEqual({rev: 2});
+    // The edit returns the item as it is now, to check.
+    expect(trimmed.structuredContent).toMatchObject({
+      rev: 2,
+      items: [{id: 'clip', values: {start: 1}, clip: {start: 0, end: 120}}],
+    });
 
     expect(
       (await tool(t, key, 'list_projects', {})).structuredContent.projects,
@@ -221,6 +225,59 @@ describe('mcp', () => {
       .structuredContent;
     expect(project.items).toHaveLength(1);
     expect(project.items[0].values).toEqual({fill: '#ff0000', width: 300});
+  });
+
+  test('an agent reads only what it needs and sees what its edits did', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const added = await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'circle',
+      scene: 'example',
+      name: 'Ball',
+      values: {fill: '#00ff00'},
+    });
+    expect(added.structuredContent).toMatchObject({
+      rev: 1,
+      items: [{name: 'Ball', type: 'circle', values: {fill: '#00ff00'}}],
+    });
+    await tool(t, key, 'set_captions', {
+      project: 'demo',
+      scene: 'example',
+      cues: [
+        {start: 0, end: 1, text: 'Hello'},
+        {start: 1, end: 2, text: 'there'},
+      ],
+    });
+
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.scenes).toEqual(['example']);
+    const captions = project.items.find(
+      (item: {type: string}) => item.type === 'captions',
+    );
+    // The lines are counted, not sent.
+    expect(captions.lines).toBe(2);
+    expect(captions.values.cues).toBeUndefined();
+
+    const one = (
+      await tool(t, key, 'get_project', {project: 'demo', items: ['ball']})
+    ).structuredContent;
+    expect(one.items).toMatchObject([{name: 'Ball'}]);
+    const none = (
+      await tool(t, key, 'get_project', {project: 'demo', scene: 'outro'})
+    ).structuredContent;
+    expect(none.items).toEqual([]);
+
+    const removed = await tool(t, key, 'remove_item', {
+      project: 'demo',
+      id: 'Ball',
+    });
+    expect(removed.structuredContent).toEqual({
+      rev: 3,
+      removed: [added.structuredContent.items[0].id],
+    });
   });
 
   test("an agent never reaches another user's project", async () => {

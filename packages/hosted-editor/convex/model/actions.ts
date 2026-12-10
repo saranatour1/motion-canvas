@@ -13,8 +13,16 @@ function actionMutation<Args extends PropertyValidators>({
 }: ServedAction<Args>) {
   return mutation({
     args: {project: v.string(), ...validators},
-    handler: async (ctx, {project, ...args}) =>
-      runAction(ctx, await requireUser(ctx), project, action, args),
+    handler: async (ctx, {project, ...args}) => {
+      const {rev} = await runAction(
+        ctx,
+        await requireUser(ctx),
+        project,
+        action,
+        args,
+      );
+      return {rev};
+    },
   });
 }
 

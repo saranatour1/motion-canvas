@@ -55,7 +55,56 @@ const vItem = v.object({
   values: v.record(v.string(), v.union(v.string(), v.number(), v.boolean())),
   clip: v.optional(v.object({start: v.number(), end: v.number()})),
   keyframes: v.optional(v.number()),
+  lines: v.optional(v.number()),
 });
+
+/**
+ * An item as agents see it. A captions item's lines are left out of its
+ * values, as they can be long; `lines` counts them, and export_subtitles
+ * gives their text.
+ */
+function view(item: Parameters<typeof findItem>[0][number]) {
+  const {cues, ...values} = (item.values ?? {}) as Record<
+    string,
+    string | number | boolean
+  >;
+  const captions = item.type === 'captions';
+  return {
+    id: item.id,
+    type: item.type,
+    name: item.name,
+    scene: item.scene,
+    hidden: Boolean(item.hidden),
+    values: captions || cues === undefined ? values : {...values, cues},
+    ...(item.clip ? {clip: item.clip} : {}),
+    ...(item.keyframes?.length ? {keyframes: item.keyframes.length} : {}),
+    ...(captions ? {lines: parseCues(cues).length} : {}),
+  };
+}
+
+/** What an edit returns: the revision, and the items it changed or removed. */
+const vEdited = {
+  rev: v.number(),
+  items: v.optional(v.array(vItem)),
+  removed: v.optional(v.array(v.string())),
+};
+
+/** An edit's result as tools return it. */
+function edited({
+  rev,
+  changed,
+  removed,
+}: {
+  rev: number;
+  changed: Parameters<typeof findItem>[0];
+  removed: string[];
+}) {
+  return {
+    rev,
+    ...(changed.length ? {items: changed.map(view)} : {}),
+    ...(removed.length ? {removed} : {}),
+  };
+}
 
 /** An editor action as a tool that changes the named project. */
 function actionTool(
@@ -63,14 +112,14 @@ function actionTool(
   destructive = false,
 ) {
   return tool({
-    description: `${action.description} Changes the project named \`project\`.${ITEM_HINT} Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
+    description: `${action.description} Changes the project named \`project\`.${ITEM_HINT} Returns the items as they are after the change, to check it did what you meant. Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
     args: {
       project: v.string(),
       agent: v.optional(v.string()),
       shard: v.optional(v.id('jobs')),
       ...validators,
     },
-    returns: v.object({rev: v.number()}),
+    returns: v.object(vEdited),
     annotations: {
       title: action.title,
       readOnlyHint: false,
@@ -79,15 +128,17 @@ function actionTool(
       openWorldHint: false,
     },
     scope: 'projects:edit',
-    handler: (ctx, {project, agent, shard, ...args}, user) =>
-      ctx.runMutation(internal.model.actions.runForUser, {
-        userId: user.userId,
-        project,
-        name: action.name,
-        args,
-        ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
-        ...(shard ? {shard} : {}),
-      }),
+    handler: async (ctx, {project, agent, shard, ...args}, user) =>
+      edited(
+        await ctx.runMutation(internal.model.actions.runForUser, {
+          userId: user.userId,
+          project,
+          name: action.name,
+          args,
+          ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
+          ...(shard ? {shard} : {}),
+        }),
+      ),
   });
 }
 
@@ -140,7 +191,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -167,30 +218,34 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     get_project: tool({
       description:
-        "The items in one of the user's projects: their ids, types, names, scenes, values and clips (in frames). `keyframes` is how many keyframes an item has. Returns no items for a project that doesn't exist yet.",
-      args: {project: v.string()},
-      returns: v.object({rev: v.number(), items: v.array(vItem)}),
+        "The items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
+      args: {
+        project: v.string(),
+        scene: v.optional(v.string()),
+        items: v.optional(v.array(v.string())),
+      },
+      returns: v.object({
+        rev: v.number(),
+        scenes: v.array(v.string()),
+        items: v.array(vItem),
+      }),
       annotations: {readOnlyHint: true, openWorldHint: false},
       scope: 'projects:read',
-      handler: async (ctx, {project}, user) => {
+      handler: async (ctx, {project, scene, items: wanted}, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
         });
+        const all = stored?.document.items ?? [];
+        const picked = wanted
+          ? wanted.map(ref => itemFor(all, ref))
+          : all.filter(item => scene === undefined || item.scene === scene);
         return {
           rev: stored?.rev ?? 0,
-          items: (stored?.document.items ?? []).map(item => ({
-            id: item.id,
-            type: item.type,
-            name: item.name,
-            scene: item.scene,
-            hidden: Boolean(item.hidden),
-            values: item.values ?? {},
-            ...(item.clip ? {clip: item.clip} : {}),
-            ...(item.keyframes?.length
-              ? {keyframes: item.keyframes.length}
-              : {}),
-          })),
+          scenes: [
+            ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
+          ],
+          items: picked.map(view),
         };
       },
     }),
