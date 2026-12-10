@@ -1,5 +1,5 @@
 import {getAuthUserId} from '@convex-dev/auth/server';
-import {setCaptions} from '@motion-canvas/editor-react/actions';
+import {effectCatalog, setCaptions} from '@motion-canvas/editor-react/actions';
 import {
   parseCues,
   parseSubtitles,
@@ -117,7 +117,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items and their ids, then change items with the other tools. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -461,6 +461,40 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         return soundInScene(found.sound, source, levels ?? false);
       },
     }),
+    list_effects: tool({
+      description:
+        "The effects set_effect can put on an item, by group (Color, Blur & shadow, Reveal, Transform, Distort, Stylize, Generate): each one's id, what it does, and its parameters with their type, default and range. Sizes are in pixels of the item; colors are hex, such as #ff8800 or #00000080. Pass `group` to list one group.",
+      args: {group: v.optional(v.string())},
+      returns: v.object({
+        effects: v.array(
+          v.object({
+            id: v.string(),
+            label: v.string(),
+            group: v.string(),
+            description: v.string(),
+            params: v.array(
+              v.object({
+                key: v.string(),
+                type: v.string(),
+                default: v.union(v.string(), v.number()),
+                min: v.optional(v.number()),
+                max: v.optional(v.number()),
+                options: v.optional(v.array(v.string())),
+              }),
+            ),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (_ctx, {group}) => ({
+        effects: effectCatalog().filter(
+          effect =>
+            !group || effect.group.toLowerCase() === group.toLowerCase(),
+        ),
+      }),
+    }),
+    set_effect: actionTool(served.setEffect),
     set_keyframes: actionTool(served.setKeyframes),
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),

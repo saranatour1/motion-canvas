@@ -9,6 +9,7 @@ import {
   keepCodeErrors,
   setCodeError,
 } from './itemCode';
+import {effectProps, effectsMove, hasEffects} from './effects';
 import {hasKeyframes, valuesAt} from './keyframes';
 import type {ItemBox} from './resize';
 import type {
@@ -43,6 +44,9 @@ interface EditableScene {
     ): () => void;
   };
   getView(): {add(node: SceneNode): unknown; localToParent?(): DOMMatrix};
+  /** The scene's size, and its size in pixels of the canvas. */
+  getSize?(): {x: number};
+  getRealSize?(): {x: number};
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
   drawOverlay(
@@ -287,10 +291,17 @@ export class SceneItems {
     if (!placed) return;
     const frame = sceneFrame(scene);
     const context = this.context(scene, frame);
+    const resolution = resolutionScale(scene);
     for (const entry of placed) {
       const {item} = entry;
       const code = hasCode(item.code) ? item.code : null;
-      if (!code && !item.clip && !hasKeyframes(item) && !entry.type.timed) {
+      if (
+        !code &&
+        !item.clip &&
+        !hasKeyframes(item) &&
+        !entry.type.timed &&
+        !effectsMove(item.values)
+      ) {
         continue;
       }
       // Outside its clip, the item is there but can't be seen.
@@ -299,7 +310,15 @@ export class SceneItems {
         continue;
       }
       const values = valuesAt(item, entry.type, frame);
-      const props = this.nodeProps(item, entry.type, values, frame, context);
+      const props = this.nodeProps(
+        item,
+        entry.type,
+        values,
+        frame,
+        context,
+        resolution,
+        entry.applied.has('shaders'),
+      );
       // Code may have changed any prop on the frame before, so every prop is
       // set again before it runs.
       if (props) this.setProps(entry, props, code !== null);
@@ -312,14 +331,13 @@ export class SceneItems {
     props: Record<string, unknown>,
     always: boolean,
   ) {
-    const node = entry.node as unknown as Record<string, unknown>;
     for (const [name, value] of Object.entries(props)) {
       const serialized = JSON.stringify(value);
       if (!always && entry.applied.get(name) === serialized) continue;
-      const setter = node[name];
-      if (typeof setter !== 'function') continue;
+      const {owner, setter} = propSetter(entry.node, name);
+      if (!setter) continue;
       try {
-        setter.call(node, value);
+        setter.call(owner, value);
         entry.applied.set(name, serialized);
       } catch (error) {
         console.warn(`Could not set "${name}" of "${entry.item.name}".`, error);
@@ -361,6 +379,8 @@ export class SceneItems {
     values: ItemValues,
     frame: number,
     context: ItemContext,
+    resolution: number,
+    hadEffects = false,
   ): Record<string, unknown> | null {
     // Time counts from when the item starts showing.
     const time = this.player.status.framesToSeconds(
@@ -382,7 +402,7 @@ export class SceneItems {
     }
     // An item type can place its node itself, as a connector does, by
     // returning these props.
-    return {
+    const placed: Record<string, unknown> = {
       x: Number(values.x ?? 0),
       y: Number(values.y ?? 0),
       rotation: Number(values.rotation ?? 0),
@@ -390,6 +410,14 @@ export class SceneItems {
       opacity: Number(values.opacity ?? 1),
       ...props,
     };
+    // Effects size themselves in the item's pixels, which the canvas draws
+    // bigger at a higher resolution or scale. An item whose effects were
+    // taken off gets the props that undo them.
+    if (hasEffects(values) || hadEffects) {
+      const scale = Math.abs(Number(placed.scale) || 1) * resolution;
+      Object.assign(placed, effectProps(values, time, scale));
+    }
+    return placed;
   }
 
   /** Looks up the other items of a scene at a frame, for connectors. */
@@ -438,26 +466,34 @@ export class SceneItems {
       valuesAt(item, type, frame),
       frame,
       this.context(scene, frame),
+      resolutionScale(scene),
     );
     if (!props) return null;
     if (!showsAt(item, frame)) props.opacity = 0;
 
+    // Props such as `filters.blur` set a part of a prop, so they are set
+    // once the node is made.
+    const given = Object.fromEntries(
+      Object.entries(props).filter(([name]) => !name.includes('.')),
+    );
     try {
       const node = scene.execute(
         () =>
           new NodeClass({
-            ...props,
+            ...given,
             key: itemKey(item.id),
             zIndex: (item.layer === 'back' ? -1000 : 1000) + index,
           }),
       );
-      const applied = new Map(
-        Object.entries(props).map(([name, value]) => [
-          name,
-          JSON.stringify(value),
-        ]),
+      const placed: PlacedItem = {item, type, node, applied: new Map()};
+      for (const [name, value] of Object.entries(given)) {
+        placed.applied.set(name, JSON.stringify(value));
+      }
+      const parts = Object.fromEntries(
+        Object.entries(props).filter(([name]) => name.includes('.')),
       );
-      return {item, type, node, applied};
+      scene.execute(() => this.setProps(placed, parts, true));
+      return placed;
     } catch (error) {
       console.warn(`Could not create "${item.name}".`, error);
       return null;
@@ -567,6 +603,28 @@ export class SceneItems {
       }
     }
   }
+}
+
+/** Pixels of the canvas per pixel of the scene. */
+function resolutionScale(scene: EditableScene) {
+  const size = scene.getSize?.().x;
+  const real = scene.getRealSize?.().x;
+  return size && real ? real / size : 1;
+}
+
+/**
+ * The function that sets a prop of a node, and what to call it on. A name
+ * with dots, such as `filters.blur`, sets a part of a prop.
+ */
+function propSetter(node: SceneNode, name: string) {
+  let owner: unknown = node;
+  let setter: unknown = node;
+  for (const part of name.split('.')) {
+    owner = setter;
+    setter = (setter as Record<string, unknown> | null)?.[part];
+    if (typeof setter !== 'function') return {owner, setter: null};
+  }
+  return {owner, setter: setter as (value: unknown) => unknown};
 }
 
 /** Whether the scene can hold items: it has to be a 2D scene. */
