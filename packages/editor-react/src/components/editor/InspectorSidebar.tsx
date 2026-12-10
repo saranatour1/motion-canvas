@@ -45,6 +45,7 @@ import {
 import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {Toggle} from '../ui/toggle';
+import {EffectsSection} from './EffectsSection';
 import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
@@ -384,6 +385,21 @@ function Inspector({
           ))}
         </Section>
       ))}
+      <Section title="Effects">
+        <EffectsSection
+          fps={player.status.fps}
+          item={item}
+          keyState={keyState}
+          onChange={(key, value) =>
+            store.setValues(item.id, {[key]: value}, frameNow())
+          }
+          onToggleKey={(key, value) =>
+            store.toggleKey(item.id, key, frameNow(), value)
+          }
+          store={store}
+          values={values}
+        />
+      </Section>
       <TimingSection
         item={item}
         itemType={itemType}

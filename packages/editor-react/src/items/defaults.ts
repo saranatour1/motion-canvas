@@ -8,6 +8,7 @@ import {
   GridIcon,
   HtmlIcon,
   ImageIcon,
+  LabeledShapeIcon,
   MathIcon,
   PolygonIcon,
   RectangleIcon,
@@ -131,6 +132,13 @@ const shapeProps = (values: ItemValues) => ({
   lineWidth: Number(values.lineWidth ?? 0),
 });
 
+/** The outlines a labeled shape can have. */
+export const figureOptions = [
+  {value: 'rectangle', label: 'Rectangle'},
+  {value: 'ellipse', label: 'Ellipse'},
+  {value: 'diamond', label: 'Diamond'},
+];
+
 /** The items the editor offers when it isn't given its own list. */
 export const defaultItemTypes: ItemType[] = [
   {
@@ -215,6 +223,93 @@ export const defaultItemTypes: ItemType[] = [
       ...shapeProps(values),
       sides: Math.max(3, Math.round(Number(values.sides))),
       size: Number(values.size),
+    }),
+  },
+  {
+    type: 'shape',
+    label: 'Labeled shape',
+    icon: LabeledShapeIcon,
+    // A box, an ellipse or a diamond with text in it, as diagrams are made
+    // of. The node library has to have a `DiagramShape`.
+    node: 'DiagramShape',
+    fields: [
+      ...transform,
+      {
+        key: 'label',
+        label: 'Text',
+        type: 'text',
+        multiline: true,
+        group: 'Text',
+      },
+      {
+        key: 'fontSize',
+        label: 'Font size',
+        type: 'number',
+        min: 1,
+        step: 1,
+        group: 'Text',
+      },
+      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
+      {
+        key: 'fontWeight',
+        label: 'Weight',
+        type: 'select',
+        group: 'Text',
+        options: [
+          {value: '400', label: 'Regular'},
+          {value: '500', label: 'Medium'},
+          {value: '700', label: 'Bold'},
+        ],
+      },
+      {key: 'labelFill', label: 'Text color', type: 'color', group: 'Text'},
+      {
+        key: 'figure',
+        label: 'Shape',
+        type: 'select',
+        group: 'Size',
+        options: figureOptions,
+      },
+      size('width', 'Width'),
+      size('height', 'Height'),
+      {
+        ...size('radius', 'Corner radius'),
+        shown: values => (values.figure ?? 'rectangle') === 'rectangle',
+      },
+      fill,
+      ...stroke,
+    ],
+    defaults: {
+      ...transformDefaults,
+      label: 'Step',
+      fontSize: 40,
+      fontFamily: 'system-ui, sans-serif',
+      fontWeight: '500',
+      labelFill: '#ffffff',
+      figure: 'rectangle',
+      width: 280,
+      height: 140,
+      radius: 20,
+      fill: '#2f6fb0',
+      stroke: '#ffffff',
+      lineWidth: 0,
+    },
+    bounds: values => ({
+      ...box(values.width, values.height),
+      round: values.figure === 'ellipse',
+      diamond: values.figure === 'diamond',
+    }),
+    resize: resizeBox,
+    toProps: values => ({
+      ...shapeProps(values),
+      width: Number(values.width),
+      height: Number(values.height),
+      radius: values.figure === 'rectangle' ? Number(values.radius) : 0,
+      figure: String(values.figure),
+      label: String(values.label ?? ''),
+      labelFill: values.labelFill,
+      fontSize: Number(values.fontSize),
+      fontFamily: toFontFamily(String(values.fontFamily)),
+      fontWeight: Number(values.fontWeight),
     }),
   },
   {

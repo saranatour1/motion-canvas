@@ -40,6 +40,8 @@ export interface ItemBounds {
   height: number;
   /** Whether the item is round, so its edge is an ellipse. */
   round?: boolean;
+  /** Whether the item is a diamond, with its corners at the middle of each side. */
+  diamond?: boolean;
 }
 
 /** What an item can look up about the other items of its scene. */
