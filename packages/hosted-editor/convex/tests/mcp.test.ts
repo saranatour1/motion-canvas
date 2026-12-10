@@ -128,6 +128,101 @@ describe('mcp', () => {
     ).toHaveLength(1);
   });
 
+  test('an agent makes circles bounce in a wave, then tidies up', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const [id, x] of [
+      ['a', -100],
+      ['b', 0],
+      ['c', 100],
+    ] as const) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'circle',
+        scene: 'example',
+        id,
+        values: {x, y: 20},
+      });
+    }
+
+    // Two beats at 120 bpm, each circle a tenth of a second after the last.
+    const animated = await tool(t, key, 'animate', {
+      project: 'demo',
+      ids: ['a', 'b', 'c'],
+      preset: 'bounce',
+      start: 1,
+      bpm: 120,
+      beats: 2,
+      stagger: 0.1,
+    });
+    expect(animated.isError).toBeFalsy();
+    const c = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'c'});
+    expect(
+      c.structuredContent.keyframes.map(
+        ({time, values}: {time: number; values: {y: number}}) => [
+          time,
+          values.y,
+        ],
+      ),
+    ).toEqual([
+      [1.2, 20],
+      [1.45, -20],
+      [1.7, 20],
+      [1.95, -20],
+      [2.2, 20],
+    ]);
+
+    // One item per beat, in turn.
+    await tool(t, key, 'remove_keyframes', {project: 'demo', id: 'a'});
+    await tool(t, key, 'remove_keyframes', {project: 'demo', id: 'b'});
+    await tool(t, key, 'animate', {
+      project: 'demo',
+      ids: ['a', 'b'],
+      preset: 'pulse',
+      times: [0, 1, 2],
+      order: 'sequence',
+      duration: 0.5,
+    });
+    const a = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'a'});
+    const b = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'b'});
+    expect(a.structuredContent.keyframes).toHaveLength(6);
+    expect(b.structuredContent.keyframes).toHaveLength(3);
+    expect(b.structuredContent.keyframes[1]).toMatchObject({
+      time: 1.2,
+      values: {scale: 1.2},
+      easing: 'easeOutCubic',
+    });
+
+    // Any field, by hand, and then only that field taken out again.
+    await tool(t, key, 'set_keyframes', {
+      project: 'demo',
+      id: 'b',
+      keyframes: [
+        {time: 0, values: {fill: '#ff0000'}},
+        {time: 1, values: {fill: '#0000ff'}, easing: 'linear'},
+      ],
+    });
+    const bad = await tool(t, key, 'set_keyframes', {
+      project: 'demo',
+      id: 'b',
+      keyframes: [{time: 2, values: {x: 1}, easing: 'wobbly'}],
+    });
+    expect(bad.isError).toBe(true);
+    await tool(t, key, 'remove_keyframes', {
+      project: 'demo',
+      id: 'b',
+      fields: ['fill'],
+    });
+    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent.items;
+    expect(items[1]).toMatchObject({
+      id: 'b',
+      values: {fill: '#0000ff'},
+      keyframes: 3,
+    });
+  });
+
   test('a read-only agent can look but not change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -138,6 +233,7 @@ describe('mcp', () => {
     expect(names.sort()).toEqual([
       'export_subtitles',
       'get_job',
+      'get_keyframes',
       'get_project',
       'list_projects',
     ]);

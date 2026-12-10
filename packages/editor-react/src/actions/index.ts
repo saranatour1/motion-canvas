@@ -19,4 +19,15 @@ export {
   type UpdateItemArgs,
   updateItem,
 } from './builtin';
+export {
+  type AnimateArgs,
+  animate,
+  animationPresets,
+  easingNames,
+  type KeyframeArgs,
+  type RemoveKeyframesArgs,
+  removeKeyframes,
+  type SetKeyframesArgs,
+  setKeyframes,
+} from './animation';
 export {type ActionContext, type EditorAction, defineAction} from './types';
