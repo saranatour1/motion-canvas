@@ -15,6 +15,7 @@ import {useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
+import {useSoundLevels} from '../../hooks/useSoundLevels';
 import {useVideoSound} from '../../hooks/useVideoSound';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import {defaultItemTypes} from '../../items/defaults';
@@ -346,6 +347,7 @@ export function Editor({
   });
   useHistoryShortcuts(store);
   useVideoSound(player, current, store.items, itemTypes);
+  useSoundLevels(player, store.items);
 
   const resetAll = () => {
     for (const key of Object.keys(localStorage)) {

@@ -52,3 +52,36 @@ describe('sound', () => {
     expect(heard.beats).toEqual([]);
   });
 });
+
+describe('sound visualizer', async () => {
+  const {setSoundLevels, levelAt} =
+    await import('../../../editor-react/src/sound/levels');
+  const {visualizerPath} =
+    await import('../../../editor-react/src/sound/visualizer');
+  // One second of silence, then one second of loud sound.
+  const pairs = 200;
+  const peaks = Array.from({length: pairs * 2}, (_, index) =>
+    Math.floor(index / 2) < pairs / 2 ? 0 : index % 2 ? -1 : 1,
+  );
+  setSoundLevels('song', peaks, 2);
+  const shape = {width: 100, height: 50, count: 4, span: 1, floor: 2};
+
+  test('follows how loud the sound is', () => {
+    expect(levelAt('song', 0.5)).toBe(0);
+    expect(levelAt('song', 1.5)).toBe(1);
+    expect(levelAt('other', 1.5)).toBe(0);
+  });
+
+  test('draws short bars in silence and tall ones in sound', () => {
+    const quiet = visualizerPath('song', 0.9, {...shape, style: 'bars'});
+    const loud = visualizerPath('song', 1.9, {...shape, style: 'bars'});
+    expect(quiet).not.toBe(loud);
+    expect(loud).toContain('50');
+  });
+
+  test('draws every style', () => {
+    for (const style of ['bars', 'wave', 'ring'] as const) {
+      expect(visualizerPath('song', 1.5, {...shape, style})).toMatch(/^M/);
+    }
+  });
+});
