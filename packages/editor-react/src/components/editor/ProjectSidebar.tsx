@@ -36,7 +36,11 @@ import {
   TrashIcon,
 } from './icons';
 import {CaptionsPanel} from './CaptionsPanel';
-import {DiagramPanel} from './DiagramPanel';
+import {
+  type DiagramShapeKind,
+  DiagramPanel,
+  type NextStep,
+} from './DiagramPanel';
 import {MediaPanel} from './MediaPanel';
 
 export type LibraryTab =
@@ -74,6 +78,7 @@ export function ProjectSidebar({
   onAdd,
   mediaFiles,
   onAddMedia,
+  onAddDiagramShape,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -91,6 +96,8 @@ export function ProjectSidebar({
   /** The media library's files, or `undefined` without a host list. */
   mediaFiles: MediaFile[] | undefined;
   onAddMedia: (file: MediaFile) => void;
+  /** Adds a diagram shape, after the selected item when there is one. */
+  onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
 }) {
   const [tab, setTab] = usePersistentState<LibraryTab>(
     'motion-canvas-editor:library-tab',
@@ -152,7 +159,7 @@ export function ProjectSidebar({
                 </SidebarMenuItem>
               ))}
             </SidebarMenu>
-            <DiagramPanel scene={currentScene?.name} />
+            {onAddDiagramShape && <DiagramPanel onAdd={onAddDiagramShape} />}
           </>
         ) : (
           <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">

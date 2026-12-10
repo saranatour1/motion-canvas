@@ -243,3 +243,52 @@ export const addDiagram = defineAction<AddDiagramArgs>({
     return [...items, ...connectors, ...added, ...labels];
   },
 });
+
+export interface AddDiagramShapeArgs {
+  scene: string;
+  /** The new shape's id. */
+  id: string;
+  /** The shape's values, including where it goes. */
+  values: ItemValues;
+  /** An item to join the new shape to with an arrow, from it to the shape. */
+  from?: string;
+  layer?: 'front' | 'back';
+}
+
+/**
+ * Adds a labeled shape and, when it follows another item, the arrow from
+ * that item to it, as one change.
+ */
+export const addDiagramShape = defineAction<AddDiagramShapeArgs>({
+  name: 'diagram.addShape',
+  title: 'Add a diagram shape',
+  description:
+    'Adds a labeled shape (type `shape`) and, when `from` names an item, a connector from that item to the new shape.',
+  apply(items, {scene, id, values, from, layer = 'front'}, context) {
+    const label = context.label?.('shape') ?? 'Shape';
+    const count = items.filter(item => item.type === 'shape').length;
+    const shape: EditorItem = {
+      id,
+      type: 'shape',
+      name: String(values.label ?? '') || `${label} ${count + 1}`,
+      scene,
+      hidden: false,
+      layer,
+      values,
+    };
+    if (!from) return [...items, shape];
+    const source = items.find(item => item.id === from);
+    if (!source) throw new Error(`There is no item with the id ${from}.`);
+    const connector: EditorItem = {
+      id: context.newId(),
+      type: 'connector',
+      name: `${source.name} → ${shape.name}`,
+      scene,
+      hidden: false,
+      layer,
+      values: {from, to: id},
+    };
+    // The arrow goes under the shapes, so its ends tuck in neatly.
+    return [...items, connector, shape];
+  },
+});

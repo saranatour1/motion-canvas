@@ -32,7 +32,9 @@ export {
 } from './animation';
 export {
   type AddDiagramArgs,
+  type AddDiagramShapeArgs,
   addDiagram,
+  addDiagramShape,
   diagramDirections,
   diagramLines,
 } from './diagram';

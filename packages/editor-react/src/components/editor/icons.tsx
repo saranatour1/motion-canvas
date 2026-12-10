@@ -187,6 +187,30 @@ export const LabeledShapeIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const DiagramBoxIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="12" rx="1" width="18" x="3" y="6" />
+  </LineIcon>
+);
+
+export const DiagramStepIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="12" rx="6" width="18" x="3" y="6" />
+  </LineIcon>
+);
+
+export const DiagramDecisionIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M12 3l9 9-9 9-9-9z" />
+  </LineIcon>
+);
+
+export const DiagramStartIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <ellipse cx="12" cy="12" rx="9" ry="6" />
+  </LineIcon>
+);
+
 export const DiagramIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <rect height="6" rx="1" width="8" x="8" y="2" />
