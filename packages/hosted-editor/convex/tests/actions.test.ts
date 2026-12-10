@@ -20,7 +20,7 @@ describe('actions', () => {
       values: {src: 'https://example.com/a.mp4'},
     });
     expect(await items(alice.as)).toMatchObject([
-      {id: 'clip', type: 'video', name: 'video 1', layer: 'front'},
+      {id: 'clip', type: 'video', name: 'Video 1', layer: 'front'},
     ]);
 
     await alice.as.mutation(api.api.actions.update, {

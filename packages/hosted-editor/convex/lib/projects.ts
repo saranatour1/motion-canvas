@@ -16,6 +16,12 @@ import {MAX_PROJECT_LENGTH} from './limits';
 export const PROJECT_SCHEMA_VERSION = 1;
 
 /**
+ * The scenes every hosted project has, as `project/src/project.ts` lists
+ * them. Items can only be added to these, or to a scene items already use.
+ */
+export const PROJECT_SCENES = ['example'];
+
+/**
  * The document as stored. Items are the editor's to shape: this backend
  * only relies on each having a string `id`.
  */

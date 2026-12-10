@@ -155,6 +155,54 @@ describe('mcp', () => {
     ).toBeFalsy();
   });
 
+  test('a wrong field, type or scene is refused with the right ones', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const types = (await tool(t, key, 'get_item_types', {})).structuredContent;
+    expect(types.scenes).toEqual(['example']);
+    expect(
+      types.types.find((type: {type: string}) => type.type === 'rect'),
+    ).toMatchObject({label: 'Rectangle', defaults: {width: 320}});
+
+    const error = async (name: string, args: Record<string, unknown>) =>
+      (await tool(t, key, name, {project: 'demo', ...args})).content[0].text;
+    expect(
+      await error('add_item', {type: 'square', scene: 'example'}),
+    ).toContain('There is no item type `square`. The types are rect, circle');
+    expect(await error('add_item', {type: 'rect', scene: 'intro'})).toBe(
+      'There is no scene named `intro`. The scenes are example.',
+    );
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      name: 'Logo',
+    });
+    expect(
+      await error('update_item', {id: 'Logo', values: {color: 'red'}}),
+    ).toContain('Logo (rect) has no field `color`. Its fields are x, y,');
+    expect(
+      await error('update_item', {id: 'Logo', values: {width: '300px'}}),
+    ).toBe('Logo\'s `width` must be a number, not "300px".');
+    expect(
+      await error('set_keyframes', {
+        id: 'Logo',
+        keyframes: [{time: 0, values: {colour: 'blue'}}],
+      }),
+    ).toContain('Logo (rect) has no field `colour` in a keyframe');
+    // Fields it has still work, and nothing was stored by the refused edits.
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'Logo',
+      values: {fill: '#ff0000', width: 300},
+    });
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items).toHaveLength(1);
+    expect(project.items[0].values).toEqual({fill: '#ff0000', width: 300});
+  });
+
   test("an agent never reaches another user's project", async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -426,18 +474,21 @@ describe('mcp', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId);
-    for (const [id, scene] of [
-      ['a', 'intro'],
-      ['b', 'intro'],
-      ['c', 'outro'],
-    ]) {
-      await tool(t, key, 'add_item', {
-        project: 'demo',
-        type: 'circle',
-        scene,
-        id,
-      });
-    }
+    // The person's project has two scenes.
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: (
+        [
+          ['a', 'intro'],
+          ['b', 'intro'],
+          ['c', 'outro'],
+        ] as const
+      ).map(([id, scene], index) => ({
+        op: 'put' as const,
+        item: {id, type: 'circle', scene, name: id, hidden: false, values: {}},
+        index,
+      })),
+    });
     const made = await tool(t, key, 'create_shards', {
       project: 'demo',
       group: 'dance',
@@ -509,7 +560,7 @@ describe('mcp', () => {
     });
     expect(otherScene.content[0].text).toContain("isn't in scene outro");
 
-    const feed = await tool(t, key, 'get_changes', {project: 'demo', since: 3});
+    const feed = await tool(t, key, 'get_changes', {project: 'demo', since: 1});
     expect(
       feed.structuredContent.changes.map((change: {by: string}) => change.by),
     ).toEqual(['sub 1', 'sub 1']);
@@ -633,6 +684,7 @@ describe('mcp', () => {
     expect(names.sort()).toEqual([
       'export_subtitles',
       'get_changes',
+      'get_item_types',
       'get_job',
       'get_keyframes',
       'get_project',
