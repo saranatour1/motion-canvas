@@ -17,6 +17,8 @@ export type ItemField = {
   | {
       type: 'text';
       multiline?: boolean;
+      /** Shows the text in a monospace font, for code such as HTML or CSS. */
+      code?: boolean;
       placeholder?: string;
       /**
        * Lets a file be uploaded in place of typing a URL, when the editor can
