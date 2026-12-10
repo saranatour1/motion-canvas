@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vite-plus/test';
 import {api} from '../_generated/api';
-import {setup, signIn} from './setup';
+import {setup, signIn} from './test.setup';
 
 const hash = 'a'.repeat(64);
 

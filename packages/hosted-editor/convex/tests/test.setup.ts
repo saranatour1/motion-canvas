@@ -7,7 +7,11 @@ import {convexTest} from 'convex-test';
 import {components} from '../_generated/api';
 import schema from '../schema';
 
-export const modules = import.meta.glob(['../**/*.ts', '!../**/*.test.ts']);
+export const modules = import.meta.glob([
+  '../**/*.ts',
+  '!../**/*.test.ts',
+  '!../**/*.setup.ts',
+]);
 
 /** A test deployment with the app and the sign-in components. */
 export function setup() {
