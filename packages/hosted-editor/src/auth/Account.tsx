@@ -28,6 +28,7 @@ export function Account() {
         await signOut();
         forgetLocalProjects();
       }}
+      aria-label="Sign out"
       title={`${me?.name ? `Signed in as ${me.name}. ` : ''}Click to sign out.`}
       type="button"
     >
