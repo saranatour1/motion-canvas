@@ -14,7 +14,16 @@ export type ItemField = {
   shown?: (values: ItemValues) => boolean;
 } & (
   | {type: 'number'; min?: number; max?: number; step?: number}
-  | {type: 'text'; multiline?: boolean; placeholder?: string}
+  | {
+      type: 'text';
+      multiline?: boolean;
+      placeholder?: string;
+      /**
+       * Lets a file be uploaded in place of typing a URL, when the editor can
+       * upload: the file types to offer, as an `accept` list like `image/*`.
+       */
+      upload?: string;
+    }
   | {type: 'color'}
   | {type: 'font'}
   | {type: 'boolean'}

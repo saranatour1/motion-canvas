@@ -315,3 +315,9 @@ export const SplitIcon = (props: IconProps) => (
     <path d="M9.64 7.64A4 4 0 0 0 6 2a4 4 0 1 0 1.64 7.64L10 12l-2.36 2.36A4 4 0 0 0 6 14a4 4 0 1 0 3.64 2.36L12 14l7 7h3v-1zM6 8a2 2 0 1 1 0-4 2 2 0 0 1 0 4m0 12a2 2 0 1 1 0-4 2 2 0 0 1 0 4M19 3l-6 6 2 2 7-7V3z" />
   </Icon>
 );
+
+export const UploadIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M11 16V7.83l-3.59 3.58L6 10l6-6 6 6-1.41 1.41L13 7.83V16zm-6 2h14v2H5z" />
+  </Icon>
+);

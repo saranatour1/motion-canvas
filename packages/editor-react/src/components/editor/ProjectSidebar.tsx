@@ -1,6 +1,8 @@
+import type React from 'react';
 import type {Player, Project, Scene} from '@saranatour1/core';
-import type {ItemsStore} from '../../items/useItems';
+import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import type {ItemType} from '../../items/types';
+import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
 import {
@@ -34,6 +36,7 @@ import {
  * the items already in it.
  */
 export function ProjectSidebar({
+  account,
   side,
   collapsible,
   project,
@@ -47,6 +50,7 @@ export function ProjectSidebar({
   onSelect,
   onAdd,
 }: {
+  account?: React.ReactNode;
   side: SidebarSide;
   collapsible: SidebarCollapsible;
   project: Project;
@@ -73,6 +77,8 @@ export function ProjectSidebar({
         <h2 className="min-w-0 flex-1 truncate px-2 font-medium text-sm group-data-[collapsible=icon]/sidebar:hidden">
           {project.name}
         </h2>
+        <SyncLabel status={store.sync} />
+        {account}
         {canAddItems === true && (
           <AddItemMenu itemTypes={itemTypes} onAdd={onAdd} side={side} />
         )}
@@ -229,5 +235,37 @@ function AddItemMenu({
         ))}
       </MenuPopup>
     </Menu>
+  );
+}
+
+const syncLabels: Record<SyncStatus, string | null> = {
+  local: null,
+  loading: 'Opening…',
+  saving: 'Saving…',
+  saved: 'Saved',
+  error: 'Not saved',
+};
+
+/** Whether the project has reached the project store. */
+function SyncLabel({status}: {status: SyncStatus}) {
+  const label = syncLabels[status];
+  if (!label) return null;
+  return (
+    <span
+      aria-live="polite"
+      className={cn(
+        'shrink-0 text-xs group-data-[collapsible=icon]/sidebar:hidden',
+        status === 'error'
+          ? 'text-destructive-foreground'
+          : 'text-muted-foreground',
+      )}
+      title={
+        status === 'error'
+          ? 'Changes are kept in this browser, and are saved again after the next change or when the editor opens.'
+          : undefined
+      }
+    >
+      {label}
+    </span>
   );
 }

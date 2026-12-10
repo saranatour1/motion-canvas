@@ -1,8 +1,14 @@
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {usePersistentState} from '../hooks/usePersistentState';
+import {
+  PROJECT_SCHEMA_VERSION,
+  type ProjectDocument,
+  parseItems,
+  parseProjectDocument,
+} from '../project/document';
+import type {ProjectStore} from '../project/store';
 import {splitClip} from './clips';
 import {
-  parseKeyframes,
   withKeyToggled,
   withKeyframe,
   withKeyframeEasing,
@@ -19,37 +25,6 @@ import type {
   ItemValue,
   ItemValues,
 } from './types';
-
-function parseClip(stored: unknown): EditorItem['clip'] {
-  const clip = stored as {start?: unknown; end?: unknown} | null;
-  if (
-    !clip ||
-    typeof clip.start !== 'number' ||
-    typeof clip.end !== 'number' ||
-    !(clip.end > clip.start)
-  ) {
-    return undefined;
-  }
-  return {start: clip.start, end: clip.end};
-}
-
-function parseItems(stored: unknown): EditorItem[] | null {
-  if (!Array.isArray(stored)) return null;
-  return stored
-    .filter(
-      (item): item is EditorItem =>
-        !!item &&
-        typeof item.id === 'string' &&
-        typeof item.type === 'string' &&
-        typeof item.scene === 'string' &&
-        typeof item.values === 'object',
-    )
-    .map(item => ({
-      ...item,
-      keyframes: parseKeyframes(item.keyframes),
-      clip: parseClip(item.clip),
-    }));
-}
 
 /** How many changes undo can step back through. */
 const HISTORY_LIMIT = 100;
@@ -87,13 +62,42 @@ function typingKind(id: string, values: object): string | undefined {
 }
 
 /**
+ * Where the items are saved, as the editor shows it. `local` means there is
+ * no project store and the items are kept in this browser only.
+ */
+export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'error';
+
+/** How long after the last change the project is saved to the store. */
+const SAVE_DELAY = 800;
+
+const unsavedKey = (projectName: string) =>
+  `motion-canvas-editor:unsaved:${projectName}`;
+
+function setUnsaved(projectName: string, unsaved: boolean) {
+  try {
+    if (unsaved) localStorage.setItem(unsavedKey(projectName), '1');
+    else localStorage.removeItem(unsavedKey(projectName));
+  } catch {
+    // Without local storage, the stored copy wins on the next visit.
+  }
+}
+
+function hasUnsaved(projectName: string) {
+  try {
+    return localStorage.getItem(unsavedKey(projectName)) !== null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * The items added to a project's scenes, with their keyframes, saved in the
- * browser per project.
+ * browser per project, and in the project store when there is one.
  *
  * @remarks
  * Frames passed here count from the first frame of the item's scene.
  */
-export function useItems(projectName: string) {
+export function useItems(projectName: string, store?: ProjectStore) {
   const [items, setItems] = usePersistentState<EditorItem[]>(
     `motion-canvas-editor:items:${projectName}`,
     [],
@@ -119,6 +123,94 @@ export function useItems(projectName: string) {
     history.current = emptyHistory();
     countSteps();
   }, [projectName, countSteps]);
+
+  const [sync, setSync] = useState<SyncStatus>(store ? 'loading' : 'local');
+  // The project whose stored copy has been read. Saving waits for it, so a
+  // project is never saved over before the editor has seen it.
+  const [readyFor, setReadyFor] = useState<string | null>(null);
+  // The items the store has, to skip saving what it already holds.
+  const stored = useRef<EditorItem[] | null>(null);
+  // Saves run one after another, so an older one can't finish last.
+  const saving = useRef<Promise<void>>(Promise.resolve());
+
+  /** Remembers that this browser has changes the store hasn't got yet. */
+  const markChanged = useCallback(() => {
+    if (store) setUnsaved(projectName, true);
+  }, [store, projectName]);
+
+  useEffect(() => {
+    setReadyFor(null);
+    stored.current = null;
+    if (!store) {
+      setSync('local');
+      return;
+    }
+    let cancelled = false;
+    setSync('loading');
+    store.load(projectName).then(
+      saved => {
+        if (cancelled) return;
+        if (saved !== null && saved !== undefined) {
+          const document = parseProjectDocument(saved);
+          if (!document) {
+            console.error(
+              `The saved copy of ${projectName} could not be read, so the editor won't save over it.`,
+            );
+            setSync('error');
+            return;
+          }
+          // Changes made in this browser that didn't reach the store win
+          // over the stored copy, and are saved next.
+          if (!hasUnsaved(projectName)) {
+            stored.current = document.items;
+            latest.current = document.items;
+            setItems(document.items);
+            history.current = emptyHistory();
+            countSteps();
+          }
+        }
+        setSync('saved');
+        setReadyFor(projectName);
+      },
+      error => {
+        if (cancelled) return;
+        console.error(error);
+        setSync('error');
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
+  }, [store, projectName, setItems, countSteps]);
+
+  useEffect(() => {
+    if (!store || readyFor !== projectName || items === stored.current) {
+      return;
+    }
+    setSync('saving');
+    const timer = setTimeout(() => {
+      const document: ProjectDocument = {
+        schemaVersion: PROJECT_SCHEMA_VERSION,
+        items,
+      };
+      saving.current = saving.current
+        .then(() => store.save(projectName, document))
+        .then(
+          () => {
+            stored.current = items;
+            if (latest.current === items) {
+              setUnsaved(projectName, false);
+              setSync('saved');
+            }
+          },
+          error => {
+            console.error(error);
+            setSync('error');
+          },
+        );
+    }, SAVE_DELAY);
+    return () => clearTimeout(timer);
+  }, [store, projectName, readyFor, items]);
 
   /**
    * Makes a change that undo can take back.
@@ -148,9 +240,10 @@ export function useItems(projectName: string) {
 
       latest.current = next;
       setItems(next);
+      markChanged();
       countSteps();
     },
-    [setItems, countSteps],
+    [setItems, markChanged, countSteps],
   );
 
   /** Takes back the last change. */
@@ -162,8 +255,9 @@ export function useItems(projectName: string) {
     record.lastKind = null;
     latest.current = previous;
     setItems(previous);
+    markChanged();
     countSteps();
-  }, [setItems, countSteps]);
+  }, [setItems, markChanged, countSteps]);
 
   /** Makes the last change that was undone again. */
   const redo = useCallback(() => {
@@ -174,8 +268,9 @@ export function useItems(projectName: string) {
     record.lastKind = null;
     latest.current = next;
     setItems(next);
+    markChanged();
     countSteps();
-  }, [setItems, countSteps]);
+  }, [setItems, markChanged, countSteps]);
 
   /** Applies a change to one item. */
   const change = useCallback(
@@ -448,6 +543,7 @@ export function useItems(projectName: string) {
       redo,
       canUndo: steps.undo > 0,
       canRedo: steps.redo > 0,
+      sync,
     }),
     [
       items,
@@ -470,6 +566,7 @@ export function useItems(projectName: string) {
       undo,
       redo,
       steps,
+      sync,
     ],
   );
 }

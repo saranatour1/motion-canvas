@@ -4,9 +4,10 @@ import {COMMON_FONTS} from '../../fonts/fontFamily';
 import {useFonts} from '../../fonts/useFonts';
 import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
+import {type UploadMedia, useUploadMedia} from '../../project/store';
 import {Input} from '../ui/input';
 import {Switch} from '../ui/switch';
-import {KeyframeIcon} from './icons';
+import {KeyframeIcon, UploadIcon} from './icons';
 
 export const fieldControl =
   'w-full rounded-lg border border-input bg-background not-dark:bg-clip-padding px-[calc(--spacing(2.5)-1px)] text-base shadow-xs/5 outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 sm:text-sm dark:bg-input/32';
@@ -247,6 +248,74 @@ export function KeyButton({
   );
 }
 
+/** Picks a file, uploads it and hands back its URL. */
+function UploadButton({
+  accept,
+  label,
+  upload,
+  onUploaded,
+}: {
+  accept: string;
+  label: string;
+  upload: UploadMedia;
+  onUploaded: (url: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<'idle' | 'uploading' | 'failed'>('idle');
+
+  const send = async (file: File) => {
+    setState('uploading');
+    try {
+      onUploaded(await upload(file));
+      setState('idle');
+    } catch (error) {
+      console.error(error);
+      setState('failed');
+    }
+  };
+
+  return (
+    <>
+      <input
+        accept={accept}
+        className="hidden"
+        onChange={event => {
+          const file = event.currentTarget.files?.[0];
+          // Cleared so that picking the same file again uploads it again.
+          event.currentTarget.value = '';
+          if (file) void send(file);
+        }}
+        ref={input}
+        type="file"
+      />
+      <button
+        aria-busy={state === 'uploading'}
+        aria-label={`Upload ${label}`}
+        className={cn(
+          'flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring [&_svg]:size-3.5',
+          state === 'failed'
+            ? 'text-destructive-foreground'
+            : 'text-muted-foreground',
+          state === 'uploading' && 'animate-pulse',
+        )}
+        onClick={() => {
+          if (state !== 'uploading') input.current?.click();
+        }}
+        title={
+          state === 'uploading'
+            ? 'Uploading…'
+            : state === 'failed'
+              ? 'The upload failed. Click to try again.'
+              : `Upload a file for the ${label}`
+        }
+        type="button"
+      >
+        <UploadIcon />
+      </button>
+    </>
+  );
+}
+
 /** The control for one of an item's fields. */
 export function FieldControl({
   field,
@@ -264,6 +333,7 @@ export function FieldControl({
   items?: {value: string; label: string}[];
 }) {
   const id = useId();
+  const uploadMedia = useUploadMedia();
 
   let control: React.ReactNode;
   switch (field.type) {
@@ -338,6 +408,19 @@ export function FieldControl({
           value={String(value ?? '')}
         />
       );
+      if (field.upload && uploadMedia) {
+        control = (
+          <div className="flex min-w-0 items-center gap-1">
+            {control}
+            <UploadButton
+              accept={field.upload}
+              label={field.label.toLowerCase()}
+              onUploaded={onChange}
+              upload={uploadMedia}
+            />
+          </div>
+        );
+      }
       break;
   }
 

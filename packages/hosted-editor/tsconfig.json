@@ -8,7 +8,8 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "allowImportingTsExtensions": true,
     "types": ["vite/client"]
   },
-  "include": ["src", "project", "vite.config.ts", "vite.project.ts"]
+  "include": ["src", "project", "convex", "vite.config.ts", "vite.project.ts"]
 }

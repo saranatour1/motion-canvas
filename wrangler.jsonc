@@ -31,6 +31,13 @@
       "enabled": true,
     },
   },
+  // Uploaded media. Keep it in step with `packages/hosted-editor/vite.config.ts`.
+  "r2_buckets": [
+    {
+      "binding": "MEDIA",
+      "bucket_name": "motion-canvas-media",
+    },
+  ],
   // `wrangler preview` needs this block, even when empty, to make the preview
   // builds for pull requests.
   "previews": {},

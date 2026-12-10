@@ -1,0 +1,80 @@
+# convex/
+
+The hosted editor's backend: saved projects, who uploaded which media file, and
+sign-in. Start here, then open the file the map points to.
+`tests/layout.test.ts` checks the rules below and fails if the map misses a
+file.
+
+## The layout
+
+```
+convex/
+  api/        the API the app calls. Thin files that only re-export.
+  model/      where functions are written, one file per feature.
+  lib/        plain helpers. No Convex functions here.
+  tests/      convex-test suites, one per feature.
+  schema.ts  convex.config.ts  auth.ts  auth.config.ts
+```
+
+The split follows
+[ianmacartney/code-organization-pattern](https://github.com/ianmacartney/code-organization-pattern):
+code is organized by feature in `model/`, and the public API is organized for
+callers in `api/`, without losing jump-to-definition.
+
+- `model/<feature>.ts` writes the queries and mutations. Public ones leave the
+  file only inside one object, `export const projectsApi = {load, save}`. Convex
+  doesn't register functions inside an object, so they exist once, where `api/`
+  re-exports them. Internal functions are exported directly and stay at
+  `internal.model.<feature>.<name>`.
+- `api/<feature>.ts` is one line, `export const {load, save} = projectsApi;`.
+  That is what registers them.
+- The root keeps only the files Convex reads from there. `auth.ts` stays at the
+  root too: Convex Auth sets sign-in up from it, and the app reaches it as
+  `authApi`.
+
+## Calling things
+
+| From                       | Public function                                        | Internal function                       |
+| -------------------------- | ------------------------------------------------------ | --------------------------------------- |
+| The app (`src/`)           | `api.projects.load`, with `api` from `src/lib/api.ts`  | not reachable                           |
+| Sign-in (`src/`)           | `authApi.startSignInWithGithub`, from `src/lib/api.ts` |                                         |
+| The Worker (`src/server/`) | `api.media.reserve`, as the person uploading           | not reachable                           |
+| Backend code and tests     | `api.api.projects.load` (from `_generated/api`)        | `internal.model.users.createGithubUser` |
+
+## Adding a function
+
+1. Write it in the feature's file in `model/`, or a new `model/<feature>.ts`.
+2. Public: add its name to the file's `…Api` object, and to the matching
+   `export const {…}` line in `api/<feature>.ts`. Internal: export it directly.
+3. Check who is calling first, with `requireUser(ctx)` from `lib/access.ts`.
+4. New file? Add it to the map below. Then run `pnpm exec convex codegen`,
+   `pnpm typecheck` and `pnpm test`.
+
+## The map
+
+`api/` re-exports only: `api/media.ts`, `api/projects.ts`, `api/users.ts`, each
+the `…Api` object of the `model/` file with the same name.
+
+### model/
+
+| File                | What it owns                                                                                                      |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `model/projects.ts` | Saved projects: loading and saving a person's project document by name.                                           |
+| `model/media.ts`    | Uploads: the Worker reserves each one as the uploader, then confirms or releases it. Limits per person.           |
+| `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create. |
+
+### lib/ (helpers, no functions)
+
+| File               | What it is                                                                            |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| `lib/access.ts`    | `requireUser`: the signed-in person, or an error.                                     |
+| `lib/appUrl.ts`    | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.   |
+| `lib/limits.ts`    | Every cap in one place.                                                               |
+| `lib/usernames.ts` | The temporary usernames new passkey accounts start with, until their owner picks one. |
+
+### Environment variables
+
+| Name                                                 | What it is                                                                                                                                                   |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_GITHUB_CLIENT_ID`, `AUTH_GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Its callback URL is `<CONVEX_SITE_URL>/oauth/github/callback`.                                                                         |
+| `APP_URLS`                                           | Comma-separated origins of the editor, for example `http://localhost:4173`. Sign-in returns only to these, and passkeys work only on the first one's domain. |
