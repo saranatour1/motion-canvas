@@ -1,7 +1,15 @@
 import {env} from 'cloudflare:workers';
+import {ConvexHttpClient} from 'convex/browser';
+import {ConvexError} from 'convex/values';
+import {api} from '../lib/api';
 
 // Uploaded media, kept in R2 under the SHA-256 hash of their contents. A
 // file's address never changes, so browsers can cache it for good.
+//
+// Only someone signed in can upload. The Worker reserves each upload in
+// Convex as that person, which checks their session and their limits, and
+// confirms it once the file is stored. Reading a file needs its hash only, so
+// images and videos load in the canvas without a token.
 
 const HASH = /^[0-9a-f]{64}$/;
 
@@ -9,6 +17,8 @@ const HASH = /^[0-9a-f]{64}$/;
 const MAX_SIZE = 100 * 1024 * 1024;
 
 const ALLOWED_TYPES = ['image/', 'video/', 'audio/', 'font/'];
+
+const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
 
 const text = (status: number, message: string) =>
   new Response(message, {status, headers: {'content-type': 'text/plain'}});
@@ -85,9 +95,29 @@ export async function putMedia(request: Request, hash: string) {
   }
   if (!request.body) return text(400, 'The upload is empty.');
 
+  if (!CONVEX_URL) {
+    return text(503, 'Uploads need Convex, and VITE_CONVEX_URL is not set.');
+  }
+  const token = request.headers
+    .get('authorization')
+    ?.match(/^Bearer (.+)$/)?.[1];
+  if (!token) return text(401, 'Sign in to upload files.');
+  const convex = new ConvexHttpClient(CONVEX_URL, {auth: token});
+  try {
+    await convex.mutation(api.media.reserve, {hash, type, size});
+  } catch (error) {
+    if (error instanceof ConvexError) {
+      const message = String(error.data);
+      return text(message === 'Sign in first.' ? 401 : 403, message);
+    }
+    throw error;
+  }
+
   const url = `/api/media/${hash}`;
-  const created = () =>
-    Response.json({url}, {status: 201, headers: {location: url}});
+  const created = async () => {
+    await convex.mutation(api.media.confirm, {hash});
+    return Response.json({url}, {status: 201, headers: {location: url}});
+  };
 
   // The same contents are already stored. Uploads never replace a file, so a
   // wrong upload can't overwrite a good one.
@@ -103,6 +133,7 @@ export async function putMedia(request: Request, hash: string) {
 
   if (toHex(await digest.digest) !== hash) {
     await bucket.delete(hash);
+    await convex.mutation(api.media.release, {hash});
     return text(400, 'The file does not match its hash.');
   }
   return created();

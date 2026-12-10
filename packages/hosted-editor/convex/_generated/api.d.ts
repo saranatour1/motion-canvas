@@ -1,0 +1,68 @@
+/* eslint-disable */
+/**
+ * Generated `api` utility.
+ *
+ * THIS CODE IS AUTOMATICALLY GENERATED.
+ *
+ * To regenerate, run `npx convex dev`.
+ * @module
+ */
+
+import type * as api_media from '../api/media.js';
+import type * as api_projects from '../api/projects.js';
+import type * as api_users from '../api/users.js';
+import type * as auth from '../auth.js';
+import type * as lib_access from '../lib/access.js';
+import type * as lib_appUrl from '../lib/appUrl.js';
+import type * as lib_limits from '../lib/limits.js';
+import type * as model_media from '../model/media.js';
+import type * as model_projects from '../model/projects.js';
+import type * as model_users from '../model/users.js';
+
+import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
+
+declare const fullApi: ApiFromModules<{
+  'api/media': typeof api_media;
+  'api/projects': typeof api_projects;
+  'api/users': typeof api_users;
+  auth: typeof auth;
+  'lib/access': typeof lib_access;
+  'lib/appUrl': typeof lib_appUrl;
+  'lib/limits': typeof lib_limits;
+  'model/media': typeof model_media;
+  'model/projects': typeof model_projects;
+  'model/users': typeof model_users;
+}>;
+
+/**
+ * A utility for referencing Convex functions in your app's public API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = api.myModule.myFunction;
+ * ```
+ */
+export declare const api: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, 'public'>
+>;
+
+/**
+ * A utility for referencing Convex functions in your app's internal API.
+ *
+ * Usage:
+ * ```js
+ * const myFunctionReference = internal.myModule.myFunction;
+ * ```
+ */
+export declare const internal: FilterApi<
+  typeof fullApi,
+  FunctionReference<any, 'internal'>
+>;
+
+export declare const components: {
+  auth: import('@convex-dev/auth/_generated/component.js').ComponentApi<'auth'>;
+  authGithub: import('@convex-dev/auth/components/github/_generated/component.js').ComponentApi<'authGithub'>;
+  authPasskey: import('@convex-dev/auth/components/passkey/_generated/component.js').ComponentApi<'authPasskey'>;
+  authUsername: import('@convex-dev/auth/components/username/_generated/component.js').ComponentApi<'authUsername'>;
+};

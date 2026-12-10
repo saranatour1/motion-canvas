@@ -87,6 +87,8 @@ export interface EditorProps {
    * Without it, those items take a URL only.
    */
   uploadMedia?: UploadMedia;
+  /** Shown beside the project name, such as who is signed in. */
+  account?: React.ReactNode;
 }
 
 /**
@@ -106,6 +108,7 @@ export function Editor({
   sceneLengthVariable,
   projectStore,
   uploadMedia,
+  account,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -275,6 +278,7 @@ export function Editor({
 
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
+      account={account}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}

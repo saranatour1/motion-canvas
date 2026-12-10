@@ -1,3 +1,4 @@
+import type React from 'react';
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import type {ItemType} from '../../items/types';
@@ -35,6 +36,7 @@ import {
  * the items already in it.
  */
 export function ProjectSidebar({
+  account,
   side,
   collapsible,
   project,
@@ -48,6 +50,7 @@ export function ProjectSidebar({
   onSelect,
   onAdd,
 }: {
+  account?: React.ReactNode;
   side: SidebarSide;
   collapsible: SidebarCollapsible;
   project: Project;
@@ -75,6 +78,7 @@ export function ProjectSidebar({
           {project.name}
         </h2>
         <SyncLabel status={store.sync} />
+        {account}
         {canAddItems === true && (
           <AddItemMenu itemTypes={itemTypes} onAdd={onAdd} side={side} />
         )}

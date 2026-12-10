@@ -1,17 +1,19 @@
 import type {Project} from '@saranatour1/core';
 import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
-import {useEffect, useState} from 'react';
+import {ConvexAuthProvider, useAuthToken} from '@convex-dev/auth/react';
+import {useConvexAuth} from 'convex/react';
+import type {ConvexReactClient} from 'convex/react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {Account} from '../auth/Account';
+import {SignIn} from '../auth/SignIn';
+import {authApi} from '../lib/api';
+import {convex} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
-import {uploadMedia} from '../storage/uploadMedia';
+import {createUploadMedia} from '../storage/uploadMedia';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
-
-// Projects are saved to Convex when the app is built with its URL, which
-// `convex dev` writes to `.env.local`. Without it, they stay in the browser.
-const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
-const projectStore = CONVEX_URL ? convexProjectStore(CONVEX_URL) : undefined;
 
 export const Route = createFileRoute('/')({
   // The editor needs the canvas and the DOM, so this route renders in the
@@ -58,23 +60,73 @@ function Home() {
     };
   }, []);
 
-  if (state.status === 'ready') {
+  if (state.status !== 'ready') {
+    return (
+      <Message>
+        {state.status === 'loading'
+          ? 'Loading the project'
+          : 'The project could not be loaded'}
+      </Message>
+    );
+  }
+
+  // Without Convex, projects stay in the browser and nobody signs in.
+  if (!convex) {
     return (
       <Editor
         library={state.library}
         project={state.project}
-        projectStore={projectStore}
         sceneLengthVariable="sceneLength"
-        uploadMedia={uploadMedia}
       />
     );
   }
 
   return (
+    <ConvexAuthProvider api={authApi} client={convex}>
+      <SignedInEditor
+        client={convex}
+        library={state.library}
+        project={state.project}
+      />
+    </ConvexAuthProvider>
+  );
+}
+
+function Message({children}: {children: string}) {
+  return (
     <main className="flex h-dvh items-center justify-center text-muted-foreground text-sm">
-      {state.status === 'loading'
-        ? 'Loading the project'
-        : 'The project could not be loaded'}
+      {children}
     </main>
+  );
+}
+
+/** The editor, once someone has signed in, saving to their account. */
+function SignedInEditor({
+  client,
+  project,
+  library,
+}: {
+  client: ConvexReactClient;
+  project: Project;
+  library?: NodeLibrary;
+}) {
+  const {isLoading, isAuthenticated} = useConvexAuth();
+  // Uploads read the token when they start, so a refreshed one is used.
+  const token = useRef<string | null>(null);
+  token.current = useAuthToken();
+  const projectStore = useMemo(() => convexProjectStore(client), [client]);
+  const uploadMedia = useMemo(() => createUploadMedia(() => token.current), []);
+
+  if (isLoading) return <Message>Signing in</Message>;
+  if (!isAuthenticated) return <SignIn />;
+  return (
+    <Editor
+      account={<Account />}
+      library={library}
+      project={project}
+      projectStore={projectStore}
+      sceneLengthVariable="sceneLength"
+      uploadMedia={uploadMedia}
+    />
   );
 }

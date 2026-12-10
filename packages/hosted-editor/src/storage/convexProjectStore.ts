@@ -1,28 +1,16 @@
 import type {ProjectStore} from '@motion-canvas/editor-react';
-import {ConvexHttpClient} from 'convex/browser';
-import {makeFunctionReference} from 'convex/server';
+import type {ConvexReactClient} from 'convex/react';
+import {api} from '../lib/api';
 
-// The functions in `convex/projects.ts`, named by their path, so the app
-// doesn't need the code `convex dev` generates.
-const load = makeFunctionReference<'query', {name: string}, string | null>(
-  'projects:load',
-);
-const save = makeFunctionReference<
-  'mutation',
-  {name: string; document: string},
-  null
->('projects:save');
-
-/** Saves projects to the Convex deployment at the URL. */
-export function convexProjectStore(url: string): ProjectStore {
-  const client = new ConvexHttpClient(url);
+/** Saves the signed-in person's projects to Convex. */
+export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   return {
     async load(project) {
-      const document = await client.query(load, {name: project});
+      const document = await client.query(api.projects.load, {name: project});
       return document === null ? null : JSON.parse(document);
     },
     async save(project, document) {
-      await client.mutation(save, {
+      await client.mutation(api.projects.save, {
         name: project,
         document: JSON.stringify(document),
       });
