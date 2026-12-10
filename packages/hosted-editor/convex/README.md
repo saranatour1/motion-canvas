@@ -70,24 +70,25 @@ callers in `api/`, without losing jump-to-definition.
 | `model/captions.ts` | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                           |
 | `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                                                                                          |
 | `model/mcp.ts`      | The MCP server agents connect to: one tool per editor action, plus `list_projects`, `get_project`, captions tools (transcribe, import and export subtitles) and `get_job`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings. |
-| `model/media.ts`    | Uploads: the browser reserves each one, puts it to R2 with a signed link from the R2 component, then confirms it. Limits per person.                                                                                                                                      |
+| `model/media.ts`    | Uploads: the browser reserves each one, puts it to R2 with a signed link from the R2 component, then confirms it. Limits per person. `importForUser` stores a file an agent sends by link or as data.                                                                     |
 | `model/users.ts`    | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                                                                                         |
 
 ### lib/ (helpers, no functions)
 
-| File                | What it is                                                                                                            |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `lib/access.ts`     | `requireUser`: the signed-in person, or an error.                                                                     |
-| `lib/appUrl.ts`     | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.                                   |
-| `lib/limits.ts`     | Every cap in one place.                                                                                               |
-| `lib/actions.ts`    | Every action the backend runs, with its validators (`served`), and running one on a stored project.                   |
-| `lib/changes.ts`    | Writing each change into `changes`, reading the feed, and working out a project's items at an earlier revision.       |
-| `lib/shards.ts`     | What a shard lets an agent change, and finding a shard that is still open.                                            |
-| `lib/transcribe.ts` | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.               |
-| `lib/media.ts`      | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths.       |
-| `lib/sound.ts`      | What the editor heard in a file (tempo, beats, onsets, loudness), and its times moved to the part a video item plays. |
-| `lib/projects.ts`   | The stored project document, and applying the editor's item operations to it.                                         |
-| `lib/usernames.ts`  | The temporary usernames new passkey accounts start with, until their owner picks one.                                 |
+| File                 | What it is                                                                                                            |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `lib/access.ts`      | `requireUser`: the signed-in person, or an error.                                                                     |
+| `lib/appUrl.ts`      | The web origins the editor is served from, from `APP_URLS`, and the passkey domain.                                   |
+| `lib/limits.ts`      | Every cap in one place.                                                                                               |
+| `lib/actions.ts`     | Every action the backend runs, with its validators (`served`), and running one on a stored project.                   |
+| `lib/changes.ts`     | Writing each change into `changes`, reading the feed, and working out a project's items at an earlier revision.       |
+| `lib/shards.ts`      | What a shard lets an agent change, and finding a shard that is still open.                                            |
+| `lib/transcribe.ts`  | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.               |
+| `lib/media.ts`       | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths.       |
+| `lib/importMedia.ts` | Reading a file an agent adds, from a web link or base64 data, before it is checked and stored.                        |
+| `lib/sound.ts`       | What the editor heard in a file (tempo, beats, onsets, loudness), and its times moved to the part a video item plays. |
+| `lib/projects.ts`    | The stored project document, and applying the editor's item operations to it.                                         |
+| `lib/usernames.ts`   | The temporary usernames new passkey accounts start with, until their owner picks one.                                 |
 
 ### Environment variables
 
