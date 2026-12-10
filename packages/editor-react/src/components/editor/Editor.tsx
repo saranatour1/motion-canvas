@@ -42,20 +42,17 @@ import {
   UploadMediaContext,
 } from '../../project/store';
 import type {TimelineTracks} from '../../timelineTracks';
-import {Button} from '../ui/button';
 import {
   SidebarInset,
   SidebarProvider,
   type SidebarSide,
-  SidebarTrigger,
   useSidebar,
 } from '../ui/sidebar';
-import {LeftPanelIcon, RedoIcon, RightPanelIcon, UndoIcon} from './icons';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
-import {ThemeSwitch} from './ThemeSwitch';
 import {Timeline} from './Timeline';
+import {TopBar} from './TopBar';
 import {Viewport} from './Viewport';
 
 const separator =
@@ -92,8 +89,9 @@ export interface EditorProps {
 }
 
 /**
- * The editor layout: a sidebar on each side, the viewport, and the playback
- * bar and timeline under it.
+ * The editor layout: a bar across the top, a sidebar on each side of the
+ * viewport and its playback bar, and the timeline across the whole width at
+ * the bottom.
  *
  * @remarks
  * The left sidebar lists the scenes, the items that can be added to the
@@ -278,7 +276,6 @@ export function Editor({
 
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
-      account={account}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}
@@ -340,33 +337,51 @@ export function Editor({
     />
   );
 
-  const playback = handle && (
-    <div className="flex h-full flex-col">
-      <PlaybackBar player={handle.player} />
-      {settings.showTimeline && (
-        <div className="min-h-0 flex-1">
-          <Timeline
-            itemTypes={itemTypes}
-            onSelect={select}
-            onSelectKeyframe={selectKeyframe}
-            onTracksChange={changeTracks}
-            player={handle.player}
-            project={project}
-            scene={current}
-            sceneLength={
-              sceneLengthVariable
-                ? {seconds: sceneSeconds, onChange: setSceneSeconds}
-                : undefined
-            }
-            scenes={scenes}
-            selectedId={selected?.id ?? null}
-            selectedKeyframe={selectedKeyframe}
-            store={store}
-            tracks={settings.timelineTracks}
-          />
-        </div>
-      )}
-    </div>
+  const timeline = handle && (
+    <Timeline
+      itemTypes={itemTypes}
+      onSelect={select}
+      onSelectKeyframe={selectKeyframe}
+      onTracksChange={changeTracks}
+      player={handle.player}
+      project={project}
+      scene={current}
+      sceneLength={
+        sceneLengthVariable
+          ? {seconds: sceneSeconds, onChange: setSceneSeconds}
+          : undefined
+      }
+      scenes={scenes}
+      selectedId={selected?.id ?? null}
+      selectedKeyframe={selectedKeyframe}
+      store={store}
+      tracks={settings.timelineTracks}
+    />
+  );
+
+  const workspace = (
+    <MainLayout
+      center={
+        <SidebarInset>
+          <div className="min-h-0 flex-1">{viewport}</div>
+          {handle && <PlaybackBar player={handle.player} />}
+        </SidebarInset>
+      }
+      collapseTo={settings.collapseTo}
+      // Keyed so that the panels are set up again for the new size of a
+      // collapsed sidebar.
+      key={settings.collapseTo}
+      left={
+        settings.swapSidebars
+          ? renderInspectorSidebar('left')
+          : renderProjectSidebar('left')
+      }
+      right={
+        settings.swapSidebars
+          ? renderProjectSidebar('right')
+          : renderInspectorSidebar('right')
+      }
+    />
   );
 
   return (
@@ -375,99 +390,21 @@ export function Editor({
         onOpenChange={sidebars => changeSettings({sidebars})}
         open={settings.sidebars}
       >
-        <div className="h-dvh w-full bg-background text-foreground">
-          <MainLayout
-            center={
-              <SidebarInset>
-                <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-                  <SidebarTrigger side="left">
-                    <LeftPanelIcon />
-                  </SidebarTrigger>
-                  <nav
-                    aria-label="Project and scene"
-                    className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm"
-                  >
-                    <span className="truncate text-muted-foreground">
-                      {project.name}
-                    </span>
-                    {current && (
-                      <>
-                        <span
-                          aria-hidden="true"
-                          className="text-muted-foreground/48"
-                        >
-                          /
-                        </span>
-                        <span className="truncate font-medium">
-                          {current.name}
-                        </span>
-                      </>
-                    )}
-                  </nav>
-                  <span
-                    aria-hidden="true"
-                    className="mx-1 h-5 w-px bg-border"
-                  />
-                  <Button
-                    aria-label="Undo"
-                    className={store.canUndo ? undefined : 'opacity-50'}
-                    onClick={store.undo}
-                    size="icon-sm"
-                    title={`Undo (${MOD_KEY}+Z)`}
-                    variant="ghost"
-                  >
-                    <UndoIcon />
-                  </Button>
-                  <Button
-                    aria-label="Redo"
-                    className={store.canRedo ? undefined : 'opacity-50'}
-                    onClick={store.redo}
-                    size="icon-sm"
-                    title={`Redo (${MOD_KEY}+Shift+Z)`}
-                    variant="ghost"
-                  >
-                    <RedoIcon />
-                  </Button>
-                  <div className="min-w-0 flex-1" />
-                  <ThemeSwitch
-                    onChange={theme => changeSettings({theme})}
-                    value={settings.theme}
-                  />
-                  <span
-                    aria-hidden="true"
-                    className="mx-1 h-5 w-px bg-border"
-                  />
-                  <SidebarTrigger side="right">
-                    <RightPanelIcon />
-                  </SidebarTrigger>
-                </header>
-                <div className="min-h-0 flex-1">
-                  {settings.showTimeline ? (
-                    <CenterLayout bottom={playback} top={viewport} />
-                  ) : (
-                    <div className="flex h-full flex-col">
-                      <div className="min-h-0 flex-1">{viewport}</div>
-                      {playback}
-                    </div>
-                  )}
-                </div>
-              </SidebarInset>
-            }
-            collapseTo={settings.collapseTo}
-            // Keyed so that the panels are set up again for the new size of a
-            // collapsed sidebar.
-            key={settings.collapseTo}
-            left={
-              settings.swapSidebars
-                ? renderInspectorSidebar('left')
-                : renderProjectSidebar('left')
-            }
-            right={
-              settings.swapSidebars
-                ? renderProjectSidebar('right')
-                : renderInspectorSidebar('right')
-            }
+        <div className="flex h-dvh w-full flex-col bg-background text-foreground">
+          <TopBar
+            account={account}
+            player={player}
+            project={project}
+            sceneName={current?.name}
+            store={store}
           />
+          <div className="min-h-0 flex-1">
+            {settings.showTimeline && timeline ? (
+              <WorkspaceLayout bottom={timeline} top={workspace} />
+            ) : (
+              workspace
+            )}
+          </div>
         </div>
       </SidebarProvider>
     </UploadMediaContext.Provider>
@@ -554,7 +491,11 @@ function SidebarPanel({
   );
 }
 
-function CenterLayout({
+/**
+ * The sidebars and the canvas on top, and the timeline across the whole width
+ * under them.
+ */
+function WorkspaceLayout({
   top,
   bottom,
 }: {
@@ -562,7 +503,7 @@ function CenterLayout({
   bottom: React.ReactNode;
 }) {
   const layout = useDefaultLayout({
-    id: `${LAYOUT_KEY}:center`,
+    id: `${LAYOUT_KEY}:workspace`,
     storage: localStorage,
   });
 
@@ -572,20 +513,16 @@ function CenterLayout({
       onLayoutChanged={layout.onLayoutChanged}
       orientation="vertical"
     >
-      <Panel defaultSize="75" id="viewport" minSize={160}>
+      <Panel defaultSize="68" id="workspace" minSize={240}>
         {top}
       </Panel>
       <Separator className={`h-px ${separator}`} />
-      <Panel id="playback" minSize={96}>
+      <Panel id="timeline" minSize={96}>
         {bottom}
       </Panel>
     </Group>
   );
 }
-
-/** The modifier key that shortcuts use, as the keyboard labels it. */
-const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
 /**
  * Ctrl+Z (Cmd+Z on a Mac) undoes the last change to the items, and
