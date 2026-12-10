@@ -149,6 +149,12 @@ export const CodeIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const HtmlIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 4h16v16H4zM4 9h16M9 13l-2 2 2 2M15 13l2 2-2 2" />
+  </LineIcon>
+);
+
 export const MathIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M18 5H6l6 7-6 7h12" />
