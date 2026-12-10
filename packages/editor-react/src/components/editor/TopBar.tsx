@@ -2,6 +2,7 @@ import type {Player, Project} from '@saranatour1/core';
 import type React from 'react';
 import {useMemo} from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {aspectRatio} from '../../hooks/useVideoSize';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
@@ -99,7 +100,8 @@ export function TopBar({
 /** The video's aspect ratio, size, frame rate and length, in one line. */
 function VideoFormat({project, player}: {project: Project; player: Player}) {
   const duration = useSubscribableValue(player.onDurationChanged);
-  const {size} = project.meta.getFullPreviewSettings();
+  // Follows the size when the preview bar changes it.
+  const size = useSubscribableValue(project.meta.shared.size.onChanged);
   const fps = player.status.fps;
   const length = useMemo(
     () =>
@@ -124,14 +126,6 @@ function VideoFormat({project, player}: {project: Project; player: Player}) {
       {parts.join(' · ')}
     </span>
   );
-}
-
-/** The ratio of a size in its smallest whole numbers, such as 16:9. */
-function aspectRatio(width: number, height: number) {
-  let a = Math.round(width);
-  let b = Math.round(height);
-  while (b) [a, b] = [b, a % b];
-  return a ? `${Math.round(width) / a}:${Math.round(height) / a}` : '';
 }
 
 /**

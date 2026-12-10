@@ -12,6 +12,7 @@ import {useProjectFonts} from '../../fonts/useFonts';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneLength} from '../../hooks/useSceneLength';
+import {useVideoSize} from '../../hooks/useVideoSize';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
 import {useVideoSound} from '../../hooks/useVideoSound';
@@ -134,6 +135,7 @@ export function Editor({
     project,
     sceneLengthVariable,
   );
+  const [, setVideoSize] = useVideoSize(handle, project);
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(project.name, projectStore);
   const runItems = store.run;
@@ -445,7 +447,13 @@ export function Editor({
       center={
         <SidebarInset>
           <div className="min-h-0 flex-1">{viewport}</div>
-          {handle && <PlaybackBar player={handle.player} />}
+          {handle && (
+            <PlaybackBar
+              onSizeChange={setVideoSize}
+              player={handle.player}
+              project={project}
+            />
+          )}
         </SidebarInset>
       }
       collapseTo={settings.collapseTo}
