@@ -10,33 +10,43 @@
 
 import {Route as rootRouteImport} from './routes/__root';
 import {Route as IndexRouteImport} from './routes/index';
+import {Route as ApiMediaHashRouteImport} from './routes/api/media.$hash';
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any);
+const ApiMediaHashRoute = ApiMediaHashRouteImport.update({
+  id: '/api/media/$hash',
+  path: '/api/media/$hash',
+  getParentRoute: () => rootRouteImport,
+} as any);
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute;
+  '/api/media/$hash': typeof ApiMediaHashRoute;
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute;
+  '/api/media/$hash': typeof ApiMediaHashRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
   '/': typeof IndexRoute;
+  '/api/media/$hash': typeof ApiMediaHashRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/';
+  fullPaths: '/' | '/api/media/$hash';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/';
-  id: '__root__' | '/';
+  to: '/' | '/api/media/$hash';
+  id: '__root__' | '/' | '/api/media/$hash';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute;
+  ApiMediaHashRoute: typeof ApiMediaHashRoute;
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +58,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport;
       parentRoute: typeof rootRouteImport;
     };
+    '/api/media/$hash': {
+      id: '/api/media/$hash';
+      path: '/api/media/$hash';
+      fullPath: '/api/media/$hash';
+      preLoaderRoute: typeof ApiMediaHashRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  ApiMediaHashRoute: ApiMediaHashRoute,
 };
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

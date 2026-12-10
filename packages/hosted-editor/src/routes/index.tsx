@@ -2,9 +2,16 @@ import type {Project} from '@saranatour1/core';
 import {Editor, type NodeLibrary} from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
 import {useEffect, useState} from 'react';
+import {convexProjectStore} from '../storage/convexProjectStore';
+import {uploadMedia} from '../storage/uploadMedia';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
+
+// Projects are saved to Convex when the app is built with its URL, which
+// `convex dev` writes to `.env.local`. Without it, they stay in the browser.
+const CONVEX_URL = import.meta.env.VITE_CONVEX_URL;
+const projectStore = CONVEX_URL ? convexProjectStore(CONVEX_URL) : undefined;
 
 export const Route = createFileRoute('/')({
   // The editor needs the canvas and the DOM, so this route renders in the
@@ -56,7 +63,9 @@ function Home() {
       <Editor
         library={state.library}
         project={state.project}
+        projectStore={projectStore}
         sceneLengthVariable="sceneLength"
+        uploadMedia={uploadMedia}
       />
     );
   }

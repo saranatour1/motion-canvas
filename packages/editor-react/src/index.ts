@@ -16,3 +16,10 @@ export type {
   SceneNode,
 } from './items/types';
 export {type EditorSettings, defaultSettings} from './settings';
+export {
+  PROJECT_SCHEMA_VERSION,
+  type ProjectDocument,
+  parseProjectDocument,
+} from './project/document';
+export type {ProjectStore, UploadMedia} from './project/store';
+export type {SyncStatus} from './items/useItems';

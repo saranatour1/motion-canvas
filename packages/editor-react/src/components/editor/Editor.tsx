@@ -36,6 +36,11 @@ import {
   defaultSettings,
   useEditorSettings,
 } from '../../settings';
+import {
+  type ProjectStore,
+  type UploadMedia,
+  UploadMediaContext,
+} from '../../project/store';
 import type {TimelineTracks} from '../../timelineTracks';
 import {Button} from '../ui/button';
 import {
@@ -72,6 +77,16 @@ export interface EditorProps {
    * it's given, the timeline has a field to change the length.
    */
   sceneLengthVariable?: string;
+  /**
+   * Where projects are saved besides the browser. Without it, items are kept
+   * in this browser only.
+   */
+  projectStore?: ProjectStore;
+  /**
+   * Uploads a file picked for an image or a video and resolves to its URL.
+   * Without it, those items take a URL only.
+   */
+  uploadMedia?: UploadMedia;
 }
 
 /**
@@ -89,6 +104,8 @@ export function Editor({
   library,
   itemTypes = defaultItemTypes,
   sceneLengthVariable,
+  projectStore,
+  uploadMedia,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -98,7 +115,7 @@ export function Editor({
     sceneLengthVariable,
   );
   const [settings, setSettings] = useEditorSettings();
-  const store = useItems(project.name);
+  const store = useItems(project.name, projectStore);
   useProjectFonts(project.name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
@@ -349,99 +366,107 @@ export function Editor({
   );
 
   return (
-    <SidebarProvider
-      onOpenChange={sidebars => changeSettings({sidebars})}
-      open={settings.sidebars}
-    >
-      <div className="h-dvh w-full bg-background text-foreground">
-        <MainLayout
-          center={
-            <SidebarInset>
-              <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
-                <SidebarTrigger side="left">
-                  <LeftPanelIcon />
-                </SidebarTrigger>
-                <nav
-                  aria-label="Project and scene"
-                  className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm"
-                >
-                  <span className="truncate text-muted-foreground">
-                    {project.name}
-                  </span>
-                  {current && (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="text-muted-foreground/48"
-                      >
-                        /
-                      </span>
-                      <span className="truncate font-medium">
-                        {current.name}
-                      </span>
-                    </>
+    <UploadMediaContext.Provider value={uploadMedia ?? null}>
+      <SidebarProvider
+        onOpenChange={sidebars => changeSettings({sidebars})}
+        open={settings.sidebars}
+      >
+        <div className="h-dvh w-full bg-background text-foreground">
+          <MainLayout
+            center={
+              <SidebarInset>
+                <header className="flex h-12 shrink-0 items-center gap-1 border-b px-2">
+                  <SidebarTrigger side="left">
+                    <LeftPanelIcon />
+                  </SidebarTrigger>
+                  <nav
+                    aria-label="Project and scene"
+                    className="flex min-w-0 items-center gap-1.5 px-1.5 text-sm"
+                  >
+                    <span className="truncate text-muted-foreground">
+                      {project.name}
+                    </span>
+                    {current && (
+                      <>
+                        <span
+                          aria-hidden="true"
+                          className="text-muted-foreground/48"
+                        >
+                          /
+                        </span>
+                        <span className="truncate font-medium">
+                          {current.name}
+                        </span>
+                      </>
+                    )}
+                  </nav>
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 h-5 w-px bg-border"
+                  />
+                  <Button
+                    aria-label="Undo"
+                    className={store.canUndo ? undefined : 'opacity-50'}
+                    onClick={store.undo}
+                    size="icon-sm"
+                    title={`Undo (${MOD_KEY}+Z)`}
+                    variant="ghost"
+                  >
+                    <UndoIcon />
+                  </Button>
+                  <Button
+                    aria-label="Redo"
+                    className={store.canRedo ? undefined : 'opacity-50'}
+                    onClick={store.redo}
+                    size="icon-sm"
+                    title={`Redo (${MOD_KEY}+Shift+Z)`}
+                    variant="ghost"
+                  >
+                    <RedoIcon />
+                  </Button>
+                  <div className="min-w-0 flex-1" />
+                  <ThemeSwitch
+                    onChange={theme => changeSettings({theme})}
+                    value={settings.theme}
+                  />
+                  <span
+                    aria-hidden="true"
+                    className="mx-1 h-5 w-px bg-border"
+                  />
+                  <SidebarTrigger side="right">
+                    <RightPanelIcon />
+                  </SidebarTrigger>
+                </header>
+                <div className="min-h-0 flex-1">
+                  {settings.showTimeline ? (
+                    <CenterLayout bottom={playback} top={viewport} />
+                  ) : (
+                    <div className="flex h-full flex-col">
+                      <div className="min-h-0 flex-1">{viewport}</div>
+                      {playback}
+                    </div>
                   )}
-                </nav>
-                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-                <Button
-                  aria-label="Undo"
-                  className={store.canUndo ? undefined : 'opacity-50'}
-                  onClick={store.undo}
-                  size="icon-sm"
-                  title={`Undo (${MOD_KEY}+Z)`}
-                  variant="ghost"
-                >
-                  <UndoIcon />
-                </Button>
-                <Button
-                  aria-label="Redo"
-                  className={store.canRedo ? undefined : 'opacity-50'}
-                  onClick={store.redo}
-                  size="icon-sm"
-                  title={`Redo (${MOD_KEY}+Shift+Z)`}
-                  variant="ghost"
-                >
-                  <RedoIcon />
-                </Button>
-                <div className="min-w-0 flex-1" />
-                <ThemeSwitch
-                  onChange={theme => changeSettings({theme})}
-                  value={settings.theme}
-                />
-                <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-                <SidebarTrigger side="right">
-                  <RightPanelIcon />
-                </SidebarTrigger>
-              </header>
-              <div className="min-h-0 flex-1">
-                {settings.showTimeline ? (
-                  <CenterLayout bottom={playback} top={viewport} />
-                ) : (
-                  <div className="flex h-full flex-col">
-                    <div className="min-h-0 flex-1">{viewport}</div>
-                    {playback}
-                  </div>
-                )}
-              </div>
-            </SidebarInset>
-          }
-          collapseTo={settings.collapseTo}
-          // Keyed so that the panels are set up again for the new size of a
-          // collapsed sidebar.
-          key={settings.collapseTo}
-          left={
-            settings.swapSidebars
-              ? renderInspectorSidebar('left')
-              : renderProjectSidebar('left')
-          }
-          right={
-            settings.swapSidebars
-              ? renderProjectSidebar('right')
-              : renderInspectorSidebar('right')
-          }
-        />
-      </div>
-    </SidebarProvider>
+                </div>
+              </SidebarInset>
+            }
+            collapseTo={settings.collapseTo}
+            // Keyed so that the panels are set up again for the new size of a
+            // collapsed sidebar.
+            key={settings.collapseTo}
+            left={
+              settings.swapSidebars
+                ? renderInspectorSidebar('left')
+                : renderProjectSidebar('left')
+            }
+            right={
+              settings.swapSidebars
+                ? renderProjectSidebar('right')
+                : renderInspectorSidebar('right')
+            }
+          />
+        </div>
+      </SidebarProvider>
+    </UploadMediaContext.Provider>
   );
 }
 

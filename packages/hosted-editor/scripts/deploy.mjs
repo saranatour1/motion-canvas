@@ -10,7 +10,7 @@
 //
 // Run it through the package scripts, which put `vp` on the PATH.
 import {spawnSync} from 'node:child_process';
-import {readFileSync} from 'node:fs';
+import {readFileSync, writeFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 
 const output = fileURLToPath(
@@ -25,10 +25,25 @@ try {
   process.exit(1);
 }
 
+// Wrangler takes bindings from a config file only, so the R2 buckets set in
+// `vite.config.ts` are written to one next to the build.
+const buckets = [];
+for (const [binding, options] of Object.entries(worker.env ?? {})) {
+  if (options?.type !== 'r2') {
+    console.error(`deploy.mjs doesn't pass on the ${binding} binding yet.`);
+    process.exit(1);
+  }
+  buckets.push({binding, bucket_name: options.name});
+}
+const config = `${output}wrangler.deploy.json`;
+writeFileSync(config, JSON.stringify({r2_buckets: buckets}, null, 2));
+
 const args = [
   'exec',
   'wrangler',
   'deploy',
+  '--config',
+  config,
   `${output}bundle/${worker.manifest.mainModule}`,
   '--name',
   worker.name,
