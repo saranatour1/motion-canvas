@@ -18,16 +18,21 @@ export function FieldRow({
   htmlFor,
   children,
   className,
+  stacked,
 }: {
   label: string;
   htmlFor?: string;
   children: React.ReactNode;
   className?: string;
+  /** Puts the label above the control, which then takes the whole width. */
+  stacked?: boolean;
 }) {
   return (
     <div
       className={cn(
-        'grid grid-cols-[minmax(4.5rem,38%)_1fr] items-center gap-2',
+        stacked
+          ? 'grid grid-cols-1 gap-1'
+          : 'grid grid-cols-[minmax(4.5rem,38%)_1fr] items-center gap-2',
         className,
       )}
     >
@@ -391,9 +396,14 @@ export function FieldControl({
     case 'text':
       control = field.multiline ? (
         <textarea
-          className={cn(fieldControl, 'min-h-16 resize-y py-1.5')}
+          className={cn(
+            fieldControl,
+            'min-h-16 resize-y py-1.5',
+            field.code && 'min-h-28 font-mono text-xs',
+          )}
           id={id}
           onChange={event => onChange(event.currentTarget.value)}
+          spellCheck={field.code ? false : undefined}
           placeholder={field.placeholder}
           value={String(value ?? '')}
         />
@@ -424,8 +434,10 @@ export function FieldControl({
       break;
   }
 
+  // Code needs the width of the panel, so its label goes above it.
+  const stacked = field.type === 'text' && field.code;
   return (
-    <FieldRow htmlFor={id} label={field.label}>
+    <FieldRow htmlFor={id} label={field.label} stacked={stacked}>
       {control}
       {keyframe && (
         <KeyButton

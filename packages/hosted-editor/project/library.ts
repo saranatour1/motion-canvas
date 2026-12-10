@@ -6,6 +6,7 @@ export {
   Code,
   CubicBezier,
   Grid,
+  Html,
   Img,
   Line,
   Path,

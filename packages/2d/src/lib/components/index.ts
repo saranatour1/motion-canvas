@@ -5,6 +5,7 @@ export * from './Code.js';
 export * from './CubicBezier.js';
 export * from './Curve.js';
 export * from './Grid.js';
+export * from './Html.js';
 export * from './Icon.js';
 export * from './Img.js';
 export * from './Knot.js';
