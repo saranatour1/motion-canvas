@@ -79,4 +79,37 @@ describe('media', () => {
       }),
     ).rejects.toThrow('upload space');
   });
+
+  test('lists your stored files, newest first', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const bob = await signIn(t, 'Bob');
+    const upload = async (
+      who: typeof alice,
+      file: string,
+      name?: string,
+      confirm = true,
+    ) => {
+      await who.as.mutation(api.api.media.reserve, {
+        hash: file,
+        type: 'image/png',
+        size: 10,
+        name,
+      });
+      if (confirm) await who.as.mutation(api.api.media.confirm, {hash: file});
+    };
+    await upload(alice, 'a'.repeat(64), 'first.png');
+    await upload(alice, 'b'.repeat(64), '  second.png  ');
+    // Not stored yet, so not listed.
+    await upload(alice, 'c'.repeat(64), 'pending.png', false);
+    await upload(bob, 'd'.repeat(64), 'bob.png');
+
+    const files = await alice.as.query(api.api.media.list, {});
+    expect(files.map(file => file.name)).toEqual(['second.png', 'first.png']);
+    expect(files[0].hash).toBe('b'.repeat(64));
+
+    await expect(t.query(api.api.media.list, {})).rejects.toThrow(
+      'Sign in first.',
+    );
+  });
 });
