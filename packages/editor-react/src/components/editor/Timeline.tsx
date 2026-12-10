@@ -2,6 +2,7 @@ import type {AudioData, Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {
   useCallback,
+  useEffect,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -9,6 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
+import {analyzeSound} from '../../sound/analyze';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
 import {clipOf, withClipMoved, withClipTrimmed} from '../../items/clips';
@@ -37,13 +39,41 @@ import {
   EyeOffIcon,
   KeyframeIcon,
   LayersIcon,
+  MinusIcon,
+  PlusIcon,
 } from './icons';
 
 /** How far, in pixels, a keyframe has to be dragged before it moves. */
 const DRAG_THRESHOLD = 3;
 
-/** The most bars a waveform is drawn with. */
+/** The most bars a waveform is drawn with, when the timeline isn't zoomed. */
 const WAVEFORM_COLUMNS = 1200;
+
+/** How far the timeline zooms in, as a multiple of the whole animation. */
+const MAX_ZOOM = 64;
+
+/** How close, in pixels, a dragged keyframe or clip end snaps to a beat. */
+const SNAP_DISTANCE = 8;
+
+/** The part of the animation the timeline shows, in frames. */
+interface View {
+  start: number;
+  span: number;
+}
+
+/** The beats of each sound, found once per sound. */
+const beatCache = new WeakMap<AudioData, number[]>();
+
+/** Where the beats of a sound are, in seconds into it. */
+function beatsOf(data: AudioData): number[] {
+  let beats = beatCache.get(data);
+  if (!beats) {
+    beats =
+      data.duration > 0 ? analyzeSound(data.peaks, data.duration).beats : [];
+    beatCache.set(data, beats);
+  }
+  return beats;
+}
 
 interface KeyframeDrag {
   item: string;
@@ -175,6 +205,10 @@ function setIn(list: TrackKind[], kind: TrackKind, included: boolean) {
  * Each item's row has a clip bar for when it shows. Dragging either end of
  * the bar trims the clip, and dragging its middle moves the clip, with its
  * keyframes.
+ *
+ * The zoom buttons, or Ctrl or Cmd with the wheel, zoom in, and Shift with the
+ * wheel scrolls. Sounds show their beats, and a dragged keyframe or clip end
+ * snaps to the nearest beat or caption start, unless Alt is held.
  */
 export function Timeline({
   player,
@@ -252,14 +286,144 @@ export function Timeline({
     onTracksChange({order});
   };
 
-  const percent = (value: number) =>
-    `${(Math.min(Math.max(value, 0), duration) / duration) * 100}%`;
+  // Zoomed in, the timeline shows `span` frames from `start`.
+  const [zoom, setZoom] = useState(1);
+  const [viewStart, setViewStart] = useState(0);
+  const span = duration / zoom;
+  const view: View = {
+    start: Math.min(Math.max(viewStart, 0), Math.max(duration - span, 0)),
+    span,
+  };
+  const viewRef = useRef({view, duration});
+  viewRef.current = {view, duration};
 
-  /** The frame under the pointer, on the whole timeline. */
+  /** Zooms to `next`, keeping the frame `anchor` where it is. */
+  const zoomTo = (next: number, anchor?: number) => {
+    const clamped = Math.min(Math.max(next, 1), MAX_ZOOM);
+    const {view, duration} = viewRef.current;
+    const at = anchor ?? view.start + view.span / 2;
+    const ratio = (at - view.start) / view.span;
+    const nextSpan = duration / clamped;
+    setZoom(clamped);
+    setViewStart(
+      Math.min(Math.max(at - ratio * nextSpan, 0), duration - nextSpan),
+    );
+  };
+  const zoomRef = useRef(zoomTo);
+  zoomRef.current = zoomTo;
+
+  const percent = (value: number) =>
+    `${((Math.min(Math.max(value, 0), duration) - view.start) / view.span) * 100}%`;
+
+  /** The frame under the pointer, on the shown part of the timeline. */
   const frameAt = (clientX: number, element: HTMLElement) => {
     const rect = element.getBoundingClientRect();
     const ratio = rect.width > 0 ? (clientX - rect.left) / rect.width : 0;
-    return Math.round(Math.min(Math.max(ratio, 0), 1) * duration);
+    return Math.round(view.start + Math.min(Math.max(ratio, 0), 1) * view.span);
+  };
+
+  // While playing zoomed in, the view turns the page when the playhead
+  // leaves it.
+  useEffect(
+    () =>
+      player.onFrameChanged.subscribe(frame => {
+        const {view, duration} = viewRef.current;
+        if (view.span >= duration || player.onStateChanged.current.paused) {
+          return;
+        }
+        if (frame < view.start || frame > view.start + view.span) {
+          setViewStart(frame);
+        }
+      }),
+    [player],
+  );
+
+  // Ctrl or Cmd with the wheel zooms around the pointer; the wheel sideways,
+  // or with Shift, scrolls a zoomed timeline.
+  useEffect(() => {
+    const element = tracksRef.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      const track = element.querySelector<HTMLElement>(
+        '[data-slot="timeline-ruler"]',
+      );
+      const {view} = viewRef.current;
+      if (event.ctrlKey || event.metaKey) {
+        event.preventDefault();
+        const rect = track?.getBoundingClientRect();
+        const anchor = rect
+          ? view.start +
+            ((event.clientX - rect.left) / Math.max(rect.width, 1)) * view.span
+          : undefined;
+        zoomRef.current(
+          (view.span > 0 ? viewRef.current.duration / view.span : 1) *
+            Math.exp(-event.deltaY * 0.002),
+          anchor,
+        );
+        return;
+      }
+      const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+      if (!sideways || view.span >= viewRef.current.duration) return;
+      event.preventDefault();
+      const width = track?.getBoundingClientRect().width ?? 1;
+      setViewStart(view.start + (sideways / Math.max(width, 1)) * view.span);
+    };
+    element.addEventListener('wheel', onWheel, {passive: false});
+    return () => element.removeEventListener('wheel', onWheel);
+  }, []);
+
+  /**
+   * The frames of the current scene a dragged keyframe or clip end snaps to:
+   * the beats of the project's audio and of the scene's videos, and where
+   * its caption lines start.
+   */
+  const snapFrames = () => {
+    const fps = player.status.fps;
+    const frames: number[] = [];
+    if (audio && audio.duration > 0) {
+      const offset = project.meta.getFullPreviewSettings().audioOffset;
+      for (const beat of beatsOf(audio)) {
+        frames.push(Math.round((offset + beat) * fps) - sceneStart);
+      }
+    }
+    for (const item of items) {
+      const kind = kindOf(item);
+      if (kind === 'captions') {
+        for (const cue of parseCues(item.values.cues)) {
+          frames.push(Math.round(cue.start * fps));
+        }
+      } else if (kind === 'video' && typeof item.values.src === 'string') {
+        const data = item.values.src
+          ? player.audioResources.get(item.values.src).onData.current
+          : null;
+        if (!data || data.duration <= 0) continue;
+        const clip = clipOf(item, sceneLength);
+        const start = Number(item.values.start ?? 0);
+        for (const beat of beatsOf(data)) {
+          const frame = clip.start + Math.round((beat - start) * fps);
+          if (frame >= clip.start && frame <= clip.end) frames.push(frame);
+        }
+      }
+    }
+    return frames.filter(frame => frame >= 0 && frame <= sceneLength);
+  };
+
+  /**
+   * `frame` moved to the nearest beat or caption start within a few pixels,
+   * unless Alt is held.
+   */
+  const snapped = (frame: number, width: number, event: {altKey: boolean}) => {
+    if (event.altKey || width <= 0) return frame;
+    const reach = (SNAP_DISTANCE / width) * view.span;
+    let best = frame;
+    let distance = reach;
+    for (const target of snapFrames()) {
+      if (Math.abs(target - frame) <= distance) {
+        best = target;
+        distance = Math.abs(target - frame);
+      }
+    }
+    return best;
   };
 
   const toSceneFrame = (global: number) =>
@@ -298,7 +462,11 @@ export function Timeline({
     setDrag({
       ...drag,
       moved,
-      frame: toSceneFrame(frameAt(event.clientX, track)),
+      frame: snapped(
+        toSceneFrame(frameAt(event.clientX, track)),
+        track.getBoundingClientRect().width,
+        event,
+      ),
     });
   };
 
@@ -380,7 +548,12 @@ export function Timeline({
     const distance = event.clientX - current.startX;
     if (!current.moved && Math.abs(distance) <= DRAG_THRESHOLD) return;
     current.moved = true;
-    const frames = Math.round((distance * duration) / current.width);
+    let frames = Math.round((distance * view.span) / current.width);
+    if (current.part !== 'move') {
+      // The end being dragged snaps to beats, as keyframes do.
+      const from = clipOf(current.origin, sceneLength)[current.part];
+      frames = snapped(from + frames, current.width, event) - from;
+    }
     changeClip(current.origin, current.part, frames);
   };
 
@@ -448,6 +621,7 @@ export function Timeline({
         {kind === 'video' && typeof item.values.src === 'string' && (
           <ClipWaveform
             className={TRACKS.video.text}
+            detail={zoom}
             length={player.status.framesToSeconds(clip.end - clip.start)}
             player={player}
             source={item.values.src}
@@ -485,9 +659,9 @@ export function Timeline({
     >
       <div
         className={cn(
-          'relative w-full cursor-pointer rounded-md',
+          'relative w-full cursor-pointer overflow-hidden rounded-md',
           // Videos are taller, to show their sound.
-          kind === 'video' ? 'h-10' : 'h-6',
+          kind === 'video' ? 'h-16' : 'h-6',
           item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
         )}
         data-slot="keyframe-track"
@@ -512,7 +686,7 @@ export function Timeline({
         ) : (
           clipBar(item, kind)
         )}
-        <Playhead duration={duration} player={player} />
+        <Playhead player={player} view={view} />
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
             const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
@@ -556,6 +730,7 @@ export function Timeline({
             player={player}
             scene={scene}
             scenes={scenes}
+            view={view}
           />
         );
       case 'audio': {
@@ -568,18 +743,20 @@ export function Timeline({
           <div
             className={cn(
               'relative w-full cursor-pointer overflow-hidden rounded-md',
-              collapsed ? 'h-3' : 'h-8',
+              collapsed ? 'h-3' : 'h-14',
               TRACKS.audio.track,
             )}
             onPointerDown={seekOnTrack}
           >
             <Waveform
+              beats={!collapsed}
               className={TRACKS.audio.text}
               data={audio}
+              detail={zoom}
               left={percent(start)}
               width={`calc(${percent(end)} - ${percent(start)})`}
             />
-            <Playhead duration={duration} player={player} />
+            <Playhead player={player} view={view} />
           </div>
         );
       }
@@ -592,7 +769,7 @@ export function Timeline({
         return (
           <div
             className={cn(
-              'relative h-3 w-full cursor-pointer rounded-md',
+              'relative h-3 w-full cursor-pointer overflow-hidden rounded-md',
               TRACKS[kind].track,
             )}
             onPointerDown={seekOnTrack}
@@ -609,7 +786,7 @@ export function Timeline({
                   style={{left: percent(sceneStart + at)}}
                 />
               ))}
-            <Playhead duration={duration} player={player} />
+            <Playhead player={player} view={view} />
           </div>
         );
       }
@@ -632,6 +809,38 @@ export function Timeline({
             {hiddenCount} hidden
           </span>
         )}
+        <div
+          className="flex items-center gap-0.5"
+          title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
+        >
+          <Button
+            aria-label="Zoom out"
+            onClick={() => zoomTo(zoom / 2)}
+            size="icon-xs"
+            variant="ghost"
+          >
+            <MinusIcon />
+          </Button>
+          <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
+            {new Intl.NumberFormat(undefined, {
+              maximumFractionDigits: 1,
+            }).format(zoom)}
+            x
+          </span>
+          <Button
+            aria-label="Zoom in"
+            onClick={() => zoomTo(zoom * 2)}
+            size="icon-xs"
+            variant="ghost"
+          >
+            <PlusIcon />
+          </Button>
+          {zoom > 1 && (
+            <Button onClick={() => zoomTo(1)} size="xs" variant="ghost">
+              Fit
+            </Button>
+          )}
+        </div>
         {lengthSetting && scene && (
           <label className="ms-auto flex items-center gap-2 text-muted-foreground text-xs">
             Scene length (s)
@@ -876,17 +1085,19 @@ function Row({
  * The line at the current frame. It moves itself as the frame changes,
  * instead of re-rendering, because it changes on every frame of playback.
  */
-function Playhead({player, duration}: {player: Player; duration: number}) {
+function Playhead({player, view}: {player: Player; view: View}) {
   const line = useRef<HTMLDivElement>(null);
+  const {start, span} = view;
   useLayoutEffect(
     () =>
       player.onFrameChanged.subscribe(frame => {
-        const clamped = Math.min(Math.max(frame, 0), duration);
+        const ratio = (frame - start) / span;
         if (line.current) {
-          line.current.style.left = `${(clamped / duration) * 100}%`;
+          line.current.style.left = `${ratio * 100}%`;
+          line.current.style.display = ratio < 0 || ratio > 1 ? 'none' : '';
         }
       }),
-    [player, duration],
+    [player, start, span],
   );
   return (
     <div
@@ -963,8 +1174,11 @@ function ClipWaveform({
   source,
   start,
   length,
+  detail,
   className,
 }: {
+  /** How far the timeline is zoomed in, for how many bars to draw. */
+  detail: number;
   player: Player;
   source: string;
   /** Where the clip starts in the video, in seconds. */
@@ -978,8 +1192,10 @@ function ClipWaveform({
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
       <Waveform
+        beats
         className={cn('opacity-80', className)}
         data={audio}
+        detail={detail}
         left={`${(-start / length) * 100}%`}
         width={`${(audio.duration / length) * 100}%`}
       />
@@ -988,9 +1204,9 @@ function ClipWaveform({
 }
 
 /** The outline of a waveform, in columns with values from -1 to 1. */
-function waveformPath({peaks, absoluteMax}: AudioData) {
+function waveformPath({peaks, absoluteMax}: AudioData, detail: number) {
   const samples = Math.floor(peaks.length / 2);
-  const step = Math.max(Math.ceil(samples / WAVEFORM_COLUMNS), 1);
+  const step = Math.max(Math.ceil(samples / (WAVEFORM_COLUMNS * detail)), 1);
   const scale = absoluteMax > 0 ? 1 / absoluteMax : 1;
   const top: string[] = [];
   const bottom: string[] = [];
@@ -1016,14 +1232,26 @@ function Waveform({
   data,
   left,
   width,
+  detail = 1,
+  beats,
   className,
 }: {
   data: AudioData;
   left: string;
   width: string;
+  /** How far the timeline is zoomed in, for how many bars to draw. */
+  detail?: number;
+  /** Whether to mark the sound's beats. */
+  beats?: boolean;
   className?: string;
 }) {
-  const {path, columns} = useMemo(() => waveformPath(data), [data]);
+  // More bars only at each doubling of the zoom, so zooming stays smooth.
+  const level = 2 ** Math.floor(Math.log2(Math.max(detail, 1)));
+  const {path, columns} = useMemo(
+    () => waveformPath(data, level),
+    [data, level],
+  );
+  const marks = useMemo(() => (beats ? beatsOf(data) : []), [data, beats]);
   return (
     <svg
       aria-hidden="true"
@@ -1033,6 +1261,22 @@ function Waveform({
       viewBox={`0 -1 ${columns} 2`}
     >
       <path d={path} fill="currentColor" />
+      {marks.map(beat => {
+        const x = (beat / data.duration) * columns;
+        return (
+          <line
+            data-slot="beat"
+            key={beat}
+            className="stroke-foreground/40"
+            strokeDasharray="2 2"
+            vectorEffect="non-scaling-stroke"
+            x1={x}
+            x2={x}
+            y1={-1}
+            y2={1}
+          />
+        );
+      })}
     </svg>
   );
 }
@@ -1049,11 +1293,13 @@ function Ruler({
   compact,
   percent,
   frameAt,
+  view,
 }: {
   player: Player;
   scenes: Scene[];
   scene: Scene | null;
   duration: number;
+  view: View;
   /** A thin ruler without the scene names, for a collapsed track. */
   compact?: boolean;
   percent: (value: number) => string;
@@ -1077,7 +1323,7 @@ function Ruler({
       aria-valuemax={duration}
       aria-valuemin={0}
       className={cn(
-        'relative w-full cursor-pointer touch-none rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative w-full cursor-pointer touch-none overflow-hidden rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring',
         compact ? 'h-3' : 'h-7',
       )}
       data-slot="timeline-ruler"
@@ -1135,7 +1381,7 @@ function Ruler({
           {!compact && other.name}
         </div>
       ))}
-      <Playhead duration={duration} player={player} />
+      <Playhead player={player} view={view} />
     </div>
   );
 }
