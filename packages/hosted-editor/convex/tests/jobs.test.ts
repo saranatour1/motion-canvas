@@ -7,6 +7,7 @@ import {
   vi,
 } from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
+import {JOB_TIMEOUT} from '../lib/limits';
 import {audioFormat, mediaFile, toCues} from '../lib/transcribe';
 import {setup, signIn, type Test} from './test.setup';
 
@@ -63,6 +64,12 @@ async function withVideo(t: Test, name: string) {
   return {...user, key};
 }
 
+/** Runs a job's work, but not the timeout that would stop it. */
+async function runJob(t: Test) {
+  vi.advanceTimersByTime(1000);
+  await t.finishInProgressScheduledFunctions();
+}
+
 const items = async (as: Awaited<ReturnType<typeof signIn>>['as']) =>
   (await as.query(api.api.projects.load, {name: 'demo'}))?.document.items ?? [];
 
@@ -80,7 +87,7 @@ describe('jobs', () => {
     expect(await alice.as.query(api.api.captions.job, {id: job})).toMatchObject(
       {status: 'running', item: 'clip'},
     );
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await runJob(t);
 
     expect(transcribe).toHaveBeenCalledWith({key: alice.key}, 'en');
     const done = await alice.as.query(api.api.captions.job, {id: job});
@@ -111,11 +118,28 @@ describe('jobs', () => {
       project: 'demo',
       item: 'clip',
     });
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    await runJob(t);
     expect(await alice.as.query(api.api.captions.job, {id: job})).toMatchObject(
       {status: 'failed', error: 'The file is too long.'},
     );
     expect((await items(alice.as)).map(item => item.type)).toEqual(['video']);
+  });
+
+  test('a job whose work never reports back still ends', async () => {
+    const t = setup();
+    const alice = await withVideo(t, 'Alice');
+    const job = await alice.as.mutation(api.api.captions.transcribe, {
+      project: 'demo',
+      item: 'clip',
+    });
+    const scheduled = await t.run(ctx =>
+      ctx.db.system.query('_scheduled_functions').collect(),
+    );
+    const watchdog = scheduled.find(call => call.name.endsWith(':fail'));
+    expect(watchdog?.scheduledTime).toBeGreaterThanOrEqual(
+      Date.now() + JOB_TIMEOUT - 1000,
+    );
+    expect(watchdog?.args[0]).toMatchObject({job});
   });
 
   test('only videos of your own projects, a few at a time', async () => {

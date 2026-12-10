@@ -1,6 +1,6 @@
 import type {Cue} from '@motion-canvas/editor-react/captions';
 import {getServiceToken, getServiceUrl} from 'convex/server';
-import {MAX_TRANSCRIBE_SIZE} from './limits';
+import {MAX_TRANSCRIBE_SIZE, TRANSCRIBE_TIMEOUT} from './limits';
 import type {ProjectDocument} from './projects';
 import {keyFromSrc, r2} from './media';
 
@@ -180,8 +180,16 @@ export async function transcribe(
         timestamp_granularities: ['segment', 'word'],
         ...(language ? {language} : {}),
       }),
+      signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT),
     },
-  );
+  ).catch((error: unknown) => {
+    if (error instanceof Error && error.name === 'TimeoutError') {
+      throw new Error(
+        `Transcription took over ${TRANSCRIBE_TIMEOUT / 60_000} minutes and was stopped. Try a shorter clip.`,
+      );
+    }
+    throw error;
+  });
   const body = (await response.json().catch(() => null)) as {
     segments?: {start: number; end: number; text: string}[];
     words?: {start: number; end: number; word?: string; text?: string}[];
