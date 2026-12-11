@@ -829,7 +829,8 @@ export function Viewport({
       {canDraw && sceneItems && (
         <Toolbar
           aria-label="Canvas tools"
-          className="absolute top-3 left-3 z-10 gap-1 shadow-sm"
+          // Important, as the toolbar's own `relative` isn't replaced.
+          className="absolute! top-3 left-3 z-10 gap-1 shadow-sm"
         >
           <ToolbarButton
             aria-label="Select and move (V)"

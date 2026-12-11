@@ -118,6 +118,47 @@
 }
 
 /*
+ * Thin, quiet scrollbars: a rounded thumb on no track, which darkens while
+ * the pointer is on it. Chrome and Safari take the -webkit- rules, and
+ * Firefox the standard ones, which can't round the thumb.
+ */
+:root {
+  --scrollbar-thumb: color-mix(in srgb, var(--foreground) 16%, transparent);
+  --scrollbar-thumb-hover: color-mix(
+    in srgb,
+    var(--foreground) 32%,
+    transparent
+  );
+}
+
+@supports selector(::-webkit-scrollbar) {
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: var(--scrollbar-thumb);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+}
+
+/*
  * When the system asks for less motion, the editor's own transitions and
  * animations finish at once. The canvas plays the animation as usual.
  */

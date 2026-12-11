@@ -441,3 +441,23 @@ export const BackdropIcon = (props: IconProps) => (
     <rect height="8" rx="1.5" width="12" x="6" y="8" />
   </LineIcon>
 );
+
+export const CheckIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 12l5 5 9-10" />
+  </LineIcon>
+);
+
+export const SignOutIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="m16 17 5-5-5-5" />
+    <path d="M21 12H9" />
+  </LineIcon>
+);
+
+export const FolderIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />
+  </LineIcon>
+);

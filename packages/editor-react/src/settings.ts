@@ -23,6 +23,8 @@ export interface EditorSettings {
   /** Rounds dragged positions to this step, in pixels. 0 turns it off. */
   snap: number;
   showTimeline: boolean;
+  /** Folds the timeline down to its header, leaving more room above. */
+  timelineCollapsed: boolean;
   /** Which timeline tracks show, in what order, and which are collapsed. */
   timelineTracks: TimelineTracks;
 }
@@ -37,6 +39,7 @@ export const defaultSettings: EditorSettings = {
   newItemLayer: 'front',
   snap: 0,
   showTimeline: true,
+  timelineCollapsed: false,
   timelineTracks: defaultTimelineTracks,
 };
 

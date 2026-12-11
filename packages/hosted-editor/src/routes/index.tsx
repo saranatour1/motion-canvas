@@ -11,11 +11,12 @@ import {createFileRoute} from '@tanstack/react-router';
 import {type ConvexReactClient, useMutation, useQuery} from 'convex/react';
 import {ConvexError} from 'convex/values';
 import {useEffect, useMemo, useState} from 'react';
-import {Account} from '../auth/Account';
+import {useAccount} from '../auth/Account';
+import {AgentSettings} from '../auth/AgentSettings';
 import {SignedIn} from '../auth/SignedIn';
 import {api} from '../lib/api';
 import {Message} from '../components/Message';
-import {convex} from '../lib/convex';
+import {convex, mcpUrl} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
 import {useDrawFrames} from '../storage/drawFrames';
 import {useListenToMedia} from '../storage/listenToMedia';
@@ -171,6 +172,7 @@ function SignedInEditor({
     }),
     [names, create],
   );
+  const account = useAccount();
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const transcribe = useMemo(() => createTranscribe(client), [client]);
@@ -230,7 +232,8 @@ function SignedInEditor({
   );
   return (
     <Editor
-      account={<Account />}
+      account={account}
+      agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activity ?? null}
       clips={clips}
       history={history}
