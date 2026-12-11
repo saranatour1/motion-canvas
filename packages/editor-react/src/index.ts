@@ -29,6 +29,7 @@ export type {
   MediaFile,
   ProjectStore,
   StoredProject,
+  TranscribeItem,
   UploadMedia,
 } from './project/store';
 export {

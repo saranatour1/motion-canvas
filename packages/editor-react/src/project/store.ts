@@ -115,3 +115,23 @@ export interface ActivityHistory {
   /** Takes the project back to how it was right after a revision. */
   restore: (rev: number) => Promise<unknown>;
 }
+
+/**
+ * Transcribes a video or audio item's sound into captions in its scene, and
+ * resolves once the captions are written, or rejects with why it failed.
+ */
+export type TranscribeItem = (
+  project: string,
+  item: string,
+  fps: number,
+) => Promise<void>;
+
+/** Transcribes an item of the open project, by its id. */
+export type TranscribeHere = (item: string, fps: number) => Promise<void>;
+
+export const TranscribeContext = createContext<TranscribeHere | null>(null);
+
+/** The transcribe function the editor was given, if any. */
+export function useTranscribe() {
+  return useContext(TranscribeContext);
+}

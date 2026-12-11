@@ -19,6 +19,7 @@ import {convexProjectStore} from '../storage/convexProjectStore';
 import {useDrawFrames} from '../storage/drawFrames';
 import {useListenToMedia} from '../storage/listenToMedia';
 import {createUploadMedia} from '../storage/uploadMedia';
+import {createTranscribe} from '../storage/transcribe';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
@@ -154,6 +155,7 @@ function SignedInEditor({
   );
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
+  const transcribe = useMemo(() => createTranscribe(client), [client]);
   const stored = useQuery(api.media.list);
   useListenToMedia(client, stored);
   useDrawFrames(client, project, library);
@@ -189,6 +191,7 @@ function SignedInEditor({
       projectStore={projectStore}
       projects={projects}
       sceneLengthVariable="sceneLength"
+      transcribe={transcribe}
       uploadMedia={uploadMedia}
     />
   );
