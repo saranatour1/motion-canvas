@@ -2,6 +2,7 @@ import {defineSchema, defineTable} from 'convex/server';
 import {v} from 'convex/values';
 import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
+import {vVia} from './lib/changes';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -45,6 +46,8 @@ export default defineSchema({
     rev: v.number(),
     // Who made it: `editor`, or the agent that did.
     by: v.string(),
+    // For an agent's change, the AI app it came through and the tool.
+    via: v.optional(vVia),
     // The item operations, and the items they replaced: `item` is missing
     // for an item that didn't exist, so going back removes it. Both are left
     // out when they don't fit in a row, and the change can't be undone.
@@ -140,6 +143,8 @@ export default defineSchema({
         image: v.optional(v.string()),
       }),
     ),
+    // Which AI app sent a batch, for the change it makes.
+    via: v.optional(vVia),
     // A batch only applies while its project is still at this revision.
     expectedRev: v.optional(v.number()),
     language: v.optional(v.string()),

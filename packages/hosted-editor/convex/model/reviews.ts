@@ -1,6 +1,7 @@
 import {ConvexError, v} from 'convex/values';
 import {internalMutation} from '../_generated/server';
 import {type Step, actions, runActions} from '../lib/actions';
+import {vVia} from '../lib/changes';
 import {PROJECT_SCENES, findProject, readDocument} from '../lib/projects';
 import {
   MAX_HANDBACK_NAME,
@@ -39,8 +40,9 @@ export const handBackForUser = internalMutation({
     notes: v.array(vHandBackNote),
     fps: v.optional(v.number()),
     by: v.optional(v.string()),
+    via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project, notes, fps = 60, by}) => {
+  handler: async (ctx, {userId, project, notes, fps = 60, by, via}) => {
     if (notes.length > MAX_HANDBACK_NOTES) {
       throw new ConvexError(
         `Hand back at most ${MAX_HANDBACK_NOTES} places: the ones to watch first. Put the rest in your message.`,
@@ -97,7 +99,16 @@ export const handBackForUser = internalMutation({
       );
     });
     if (steps.length === 0) return {rev: stored?.rev ?? 0, count: 0};
-    const {rev} = await runActions(ctx, userId, project, steps, by);
+    const {rev} = await runActions(
+      ctx,
+      userId,
+      project,
+      steps,
+      by,
+      undefined,
+      undefined,
+      via,
+    );
     return {rev, count: notes.length};
   },
 });

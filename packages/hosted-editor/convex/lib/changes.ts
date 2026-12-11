@@ -2,7 +2,7 @@ import {
   type ItemOperation,
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
-import type {Infer} from 'convex/values';
+import {type Infer, v} from 'convex/values';
 import type {Doc, Id} from '../_generated/dataModel';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
 import {MAX_CHANGE_LENGTH, MAX_KEPT_CHANGES} from './limits';
@@ -16,6 +16,14 @@ import type {vItemOperation} from './projects';
 type Operation = Infer<typeof vItemOperation>;
 type Item = {id: string};
 type Before = NonNullable<Doc<'changes'>['before']>;
+
+/**
+ * Which AI app made a change, and with which of its tools: the name the
+ * connection has (what the app calls itself when it connects, or the API
+ * key's name) and the MCP tool or action, for the activity log.
+ */
+export const vVia = v.object({app: v.string(), tool: v.string()});
+export type Via = Infer<typeof vVia>;
 
 /** Who changed a project from the editor. */
 export const EDITOR = 'editor';
@@ -48,6 +56,7 @@ export async function recordChange(
     project: Id<'projects'>;
     rev: number;
     by: string;
+    via?: Via;
     items: readonly Item[];
     operations: Operation[];
   },
@@ -60,6 +69,7 @@ export async function recordChange(
     project: change.project,
     rev: change.rev,
     by: change.by,
+    ...(change.via ? {via: change.via} : {}),
     ...(fits ? {operations: change.operations, before} : {}),
     at: Date.now(),
   });

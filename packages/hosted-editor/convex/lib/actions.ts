@@ -37,6 +37,7 @@ import {
   findProject,
   readDocument,
 } from './projects';
+import type {Via} from './changes';
 import {type Shard, outsideShard} from './shards';
 
 // The editor's actions, run on a stored project. The same code runs when a
@@ -272,6 +273,7 @@ export async function runActions(
   by?: string,
   shard?: Shard,
   expectedRev?: number,
+  via?: Via,
 ) {
   const stored = await findProject(ctx, owner, project);
   if (expectedRev !== undefined) {
@@ -282,7 +284,7 @@ export async function runActions(
   }
   const items = readDocument(stored?.document).items;
   const {operations, changed, removed} = planActions(items, steps, shard);
-  const {rev} = await applyToProject(ctx, owner, project, operations, by);
+  const {rev} = await applyToProject(ctx, owner, project, operations, by, via);
   return {rev, changed, removed};
 }
 
@@ -300,8 +302,18 @@ export function runAction(
   args: Record<string, unknown>,
   by?: string,
   shard?: Shard,
+  via?: Via,
 ) {
-  return runActions(ctx, owner, project, [{action, args}], by, shard);
+  return runActions(
+    ctx,
+    owner,
+    project,
+    [{action, args}],
+    by,
+    shard,
+    undefined,
+    via,
+  );
 }
 
 /** The actions of a batch by name, or an error for a name there isn't. */

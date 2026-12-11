@@ -9,8 +9,10 @@ import {
   type QueryCtx,
   internalMutation,
   internalQuery,
+  query,
 } from '../_generated/server';
-import {changesSince, itemsAt, touched} from '../lib/changes';
+import {requireUser} from '../lib/access';
+import {changesSince, itemsAt, touched, vVia} from '../lib/changes';
 import {MAX_KEPT_CHANGES} from '../lib/limits';
 import {applyToProject, findProject, readDocument} from '../lib/projects';
 
@@ -54,6 +56,7 @@ export const changesForUser = internalQuery({
       changes: rows.map(row => ({
         rev: row.rev,
         by: row.by,
+        ...(row.via ? {via: row.via} : {}),
         at: row.at,
         ...(row.checkpoint === undefined
           ? {items: [...new Set(touched(row))]}
@@ -100,8 +103,9 @@ export const restoreForUser = internalMutation({
     checkpoint: v.optional(v.string()),
     rev: v.optional(v.number()),
     by: v.optional(v.string()),
+    via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project: name, checkpoint, rev, by}) => {
+  handler: async (ctx, {userId, project: name, checkpoint, rev, by, via}) => {
     const project = await requireProject(ctx, userId, name);
     let target = rev;
     if (checkpoint !== undefined) {
@@ -134,7 +138,7 @@ export const restoreForUser = internalMutation({
     if (typeof before === 'string') throw new ConvexError(before);
     const operations = diffItems(items, before);
     if (operations.length === 0) return {rev: project.rev ?? 0};
-    return applyToProject(ctx, userId, name, operations, by ?? 'agent');
+    return applyToProject(ctx, userId, name, operations, by ?? 'agent', via);
   },
 });
 
@@ -183,8 +187,13 @@ async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
  * as conflicts.
  */
 export const mergeDraftForUser = internalMutation({
-  args: {userId: v.id('users'), draft: v.string(), by: v.optional(v.string())},
-  handler: async (ctx, {userId, draft: name, by}) => {
+  args: {
+    userId: v.id('users'),
+    draft: v.string(),
+    by: v.optional(v.string()),
+    via: v.optional(vVia),
+  },
+  handler: async (ctx, {userId, draft: name, by, via}) => {
     const {draft, base} = await requireDraft(ctx, userId, name);
     const edits = await changesSince(ctx, draft._id, 0).collect();
     const items = readDocument(base.document).items as Item[];
@@ -212,6 +221,7 @@ export const mergeDraftForUser = internalMutation({
       base.name,
       diffItems(items, merged),
       by ?? `draft ${name}`,
+      via,
     );
     await drop(ctx, draft);
     return {project: base.name, rev, conflicts};
@@ -227,3 +237,32 @@ export const discardDraftForUser = internalMutation({
     return null;
   },
 });
+
+/**
+ * A project's activity log for the editor, newest first: who made each
+ * change, through which AI app and tool, when, and the items it touched.
+ */
+const activity = query({
+  args: {project: v.string(), limit: v.optional(v.number())},
+  handler: async (ctx, {project: name, limit}) => {
+    const owner = await requireUser(ctx);
+    const project = await findProject(ctx, owner, name);
+    if (!project) return [];
+    const rows = await ctx.db
+      .query('changes')
+      .withIndex('by_project_rev', q => q.eq('project', project._id))
+      .order('desc')
+      .take(Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES));
+    return rows.map(row => ({
+      rev: row.rev,
+      by: row.by,
+      ...(row.via ? {via: row.via} : {}),
+      at: row.at,
+      ...(row.checkpoint === undefined
+        ? {items: [...new Set(touched(row))]}
+        : {checkpoint: row.checkpoint}),
+    }));
+  },
+});
+
+export const historyApi = {activity};

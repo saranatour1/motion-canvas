@@ -14,12 +14,19 @@ import {
   defaultItemTypes,
   describeItemTypes,
 } from '@motion-canvas/editor-react/item-types';
-import {McpServer, callToolResult, createTool} from '@convex-dev/mcp';
+import {
+  type McpUser,
+  McpServer,
+  type ToolCtx,
+  callToolResult,
+  createTool,
+} from '@convex-dev/mcp';
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
 import {type ServedAction, served, staleMessage} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
+import {vVia} from '../lib/changes';
 import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
@@ -138,9 +145,22 @@ function actionTool(
           args,
           ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
           ...(shard ? {shard} : {}),
+          via: await viaFor(ctx, user, action.name),
         }),
       ),
   });
+}
+
+/**
+ * The AI app a tool call comes through, by the name of its connection, and
+ * the tool, so the activity log can say which app made each change.
+ */
+async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
+  const grants = await ctx.runQuery(components.mcp.grants.list, {
+    userId: user.userId,
+  });
+  const grant = grants.find(other => other._id === user.connectionId);
+  return {app: grant?.name ?? 'An AI app', tool};
 }
 
 /** Names the agent in the project's history. */
@@ -379,6 +399,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
             ...(shard ? {shard} : {}),
             ...(expectedRev === undefined ? {} : {expectedRev}),
+            via: await viaFor(ctx, user, 'apply_batch'),
           },
         );
         for (let waited = 0; waited < BATCH_WAIT; waited += 250) {
@@ -410,6 +431,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           v.object({
             rev: v.number(),
             by: v.string(),
+            via: v.optional(vVia),
             at: v.number(),
             items: v.optional(v.array(v.string())),
             checkpoint: v.optional(v.string()),
@@ -456,11 +478,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         destructiveHint: true,
       },
       scope: 'projects:edit',
-      handler: (ctx, {agent, ...args}, user) =>
+      handler: async (ctx, {agent, ...args}, user) =>
         ctx.runMutation(internal.model.history.restoreForUser, {
           userId: user.userId,
           ...args,
           by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'restore_checkpoint'),
         }),
     }),
     create_draft: tool({
@@ -488,11 +511,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       annotations: {title: 'Merge a draft', ...editHints},
       scope: 'projects:edit',
-      handler: (ctx, {draft, agent}, user) =>
+      handler: async (ctx, {draft, agent}, user) =>
         ctx.runMutation(internal.model.history.mergeDraftForUser, {
           userId: user.userId,
           draft,
           by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'merge_draft'),
         }),
     }),
     discard_draft: tool({
@@ -764,6 +788,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           notes,
           ...(fps === undefined ? {} : {fps}),
           by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'hand_back'),
         }),
     }),
     get_frame: tool({

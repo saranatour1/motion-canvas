@@ -1138,4 +1138,47 @@ describe('mcp', () => {
     });
     expect(long.isError).toBe(true);
   });
+  test('the activity log says which AI app and tool made each change', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const {apiKey: key} = await t.action(
+      internal.model.mcp.createApiKeyForUser,
+      {userId: alice.userId, name: 'Claude Code'},
+    );
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+      agent: 'layout',
+    });
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+    });
+    // The person's own edit, from the editor.
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [{op: 'remove', id: 'box'}],
+    });
+
+    const feed = (await tool(t, key, 'get_changes', {project: 'demo'}))
+      .structuredContent.changes;
+    expect(feed).toMatchObject([
+      {rev: 1, by: 'layout', via: {app: 'Claude Code', tool: 'item.add'}},
+      {rev: 2, by: 'agent', via: {app: 'Claude Code', tool: 'apply_batch'}},
+      {rev: 3, by: 'editor'},
+    ]);
+    expect(feed[2].via).toBeUndefined();
+
+    const log = await alice.as.query(api.api.history.activity, {
+      project: 'demo',
+    });
+    expect(log.map(entry => [entry.rev, entry.via?.app ?? null])).toEqual([
+      [3, null],
+      [2, 'Claude Code'],
+      [1, 'Claude Code'],
+    ]);
+    expect(log[0]).toMatchObject({items: ['box']});
+  });
 });

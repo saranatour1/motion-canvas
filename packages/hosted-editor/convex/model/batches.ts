@@ -3,6 +3,7 @@ import {ConvexError, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import {internalMutation, internalQuery} from '../_generated/server';
 import {planActions, runActions, staleMessage, stepsOf} from '../lib/actions';
+import {vVia} from '../lib/changes';
 import {findProject, readDocument} from '../lib/projects';
 import {MAX_BATCH_ACTIONS} from '../lib/limits';
 import {openShard} from '../lib/shards';
@@ -26,8 +27,12 @@ export const enqueueForUser = internalMutation({
     by: v.optional(v.string()),
     shard: v.optional(v.id('jobs')),
     expectedRev: v.optional(v.number()),
+    via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project, actions, by, shard, expectedRev}) => {
+  handler: async (
+    ctx,
+    {userId, project, actions, by, shard, expectedRev, via},
+  ) => {
     const scope = shard && (await openShard(ctx, userId, project, shard));
     if (expectedRev !== undefined) {
       // Refuses now when the project has already moved on, rather than
@@ -58,6 +63,7 @@ export const enqueueForUser = internalMutation({
         : {by}),
       ...(shard === undefined ? {} : {inShard: shard}),
       ...(expectedRev === undefined ? {} : {expectedRev}),
+      ...(via === undefined ? {} : {via}),
       queuedAt: ctx.db.vars.commitTs,
       updatedAt: Date.now(),
     });
@@ -115,6 +121,7 @@ export const apply = internalMutation({
           job.by,
           scope,
           job.expectedRev,
+          job.via,
         );
         await ctx.db.patch(id, {status: 'done', rev, updatedAt: Date.now()});
       } catch (error) {

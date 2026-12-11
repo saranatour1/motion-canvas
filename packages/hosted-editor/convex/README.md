@@ -56,8 +56,8 @@ callers in `api/`, without losing jump-to-definition.
 ## The map
 
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/frames.ts`,
-`api/mcp.ts`, `api/media.ts`, `api/projects.ts`, `api/users.ts`, each the `…Api`
-object of the `model/` file with the same name.
+`api/history.ts`, `api/mcp.ts`, `api/media.ts`, `api/projects.ts`,
+`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
 
 ### model/
 
@@ -65,7 +65,7 @@ object of the `model/` file with the same name.
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `model/actions.ts`  | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                                                                                                                                            |
 | `model/batches.ts`  | Batches of agents' edits: queued as `jobs` rows and applied one after another by the batch worker component, each as one change. `enqueueForUser` and `batchForUser` are for agents.                                                                                                                                |
-| `model/history.ts`  | A project's history for agents: the change feed, checkpoints and restoring them, and drafts (copies merged back or discarded).                                                                                                                                                                                      |
+| `model/history.ts`  | A project's history: the change feed for agents, checkpoints and restoring them, drafts (copies merged back or discarded), and `activity`, the editor's log of who changed what, through which AI app and tool.                                                                                                     |
 | `model/shards.ts`   | Splitting a job among agents: a coordinator creates shards in a group, agents claim them, edit inside them and finish them with a report.                                                                                                                                                                           |
 | `model/captions.ts` | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                     |
 | `model/frames.ts`   | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                            |
