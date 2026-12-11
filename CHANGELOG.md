@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.24.0](https://github.com/saranatour1/motion-canvas/compare/v3.23.0...v3.24.0) (2026-12-10)
+
+
+### Features
+
+* animate items with keyframes over MCP ([#180](https://github.com/saranatour1/motion-canvas/issues/180)) ([9c6b08d](https://github.com/saranatour1/motion-canvas/commit/9c6b08da245995bee1401e6449b5ca6cc5faa2b7))
+* batch edits, change feed, checkpoints and drafts for agents ([#181](https://github.com/saranatour1/motion-canvas/issues/181)) ([caaa744](https://github.com/saranatour1/motion-canvas/commit/caaa74461139bda2ea5b10168e54a6b3411e2f28))
+* beat detection for uploaded sound, readable by agents ([#183](https://github.com/saranatour1/motion-canvas/issues/183)) ([a3189e0](https://github.com/saranatour1/motion-canvas/commit/a3189e087dee85265233f851f288c2ac8783ea29))
+* build diagrams by hand, with labeled shapes that arrows follow ([#188](https://github.com/saranatour1/motion-canvas/issues/188)) ([7b8f575](https://github.com/saranatour1/motion-canvas/commit/7b8f5758e7a37f7dccd9d60d420d246abb2ce4b9))
+* **editor-react:** effects for any item, keyframeable and usable by agents ([#191](https://github.com/saranatour1/motion-canvas/issues/191)) ([871c978](https://github.com/saranatour1/motion-canvas/commit/871c9784f83ebee1f9a265a4e78366c14abd1d48))
+* **editor-react:** show a picked item on top when other items cover it ([#195](https://github.com/saranatour1/motion-canvas/issues/195)) ([47eb00c](https://github.com/saranatour1/motion-canvas/commit/47eb00c203055707bcc17eefcbdf8264beb467a3))
+* **editor-react:** show selected and hovered items clearly on the canvas ([#192](https://github.com/saranatour1/motion-canvas/issues/192)) ([2c4badd](https://github.com/saranatour1/motion-canvas/commit/2c4baddace0fc8471ea28723ba908f8f78c7e058))
+* html items drawn with the html-in-canvas api ([#189](https://github.com/saranatour1/motion-canvas/issues/189)) ([831705c](https://github.com/saranatour1/motion-canvas/commit/831705c73914dab5b2f254b1a853f70ea8f55a81))
+* leaner project reads, and edits that return what they changed ([#193](https://github.com/saranatour1/motion-canvas/issues/193)) ([e3e9cb2](https://github.com/saranatour1/motion-canvas/commit/e3e9cb27871442cec3328b89f10e536724c1e87f))
+* name items by their label over MCP, rename them in the layers list ([#186](https://github.com/saranatour1/motion-canvas/issues/186)) ([3243143](https://github.com/saranatour1/motion-canvas/commit/3243143683d22da95f90acdfd7b7d217bed0d872))
+* paste or drop images and videos anywhere, and add_media for agents ([#187](https://github.com/saranatour1/motion-canvas/issues/187)) ([7ab11ec](https://github.com/saranatour1/motion-canvas/commit/7ab11eccee2753c7a4391627dd40305de7cac771))
+* refuse agent edits to fields, types and scenes that don't exist ([#190](https://github.com/saranatour1/motion-canvas/issues/190)) ([ffdd6bb](https://github.com/saranatour1/motion-canvas/commit/ffdd6bbdb4d79b934aba1f71d97eb4a7c31a5613))
+* shards so a coordinator agent can split work among subagents ([#182](https://github.com/saranatour1/motion-canvas/issues/182)) ([66fbf46](https://github.com/saranatour1/motion-canvas/commit/66fbf462e26eb0125dd94525523441aa4f51f6ec))
+* sound visualizer item that moves with a video's sound ([#184](https://github.com/saranatour1/motion-canvas/issues/184)) ([4967812](https://github.com/saranatour1/motion-canvas/commit/49678122c191635a95a9df6206b96c9fc54cecd6))
+* zoomable timeline with taller waveforms, beat marks and snapping ([#185](https://github.com/saranatour1/motion-canvas/issues/185)) ([0dac26c](https://github.com/saranatour1/motion-canvas/commit/0dac26c3623dd54b65637c18222e0ab089463215))
+
+
+### Bug Fixes
+
+* always end transcription jobs ([#179](https://github.com/saranatour1/motion-canvas/issues/179)) ([7e73d44](https://github.com/saranatour1/motion-canvas/commit/7e73d44c9516291ec7d0daea27c7917ed3929678))
+* **hosted-editor:** serve uploaded media from the editor's origin so images load ([#194](https://github.com/saranatour1/motion-canvas/issues/194)) ([c42a273](https://github.com/saranatour1/motion-canvas/commit/c42a2730cc25cbd6af9e1493f403df07f0859ff5))
+* store media with the Convex R2 component ([#177](https://github.com/saranatour1/motion-canvas/issues/177)) ([da531d4](https://github.com/saranatour1/motion-canvas/commit/da531d49c22768abb3dcbbfe78bcbfb7c1ccfc19))
+
 ## [3.23.0](https://github.com/saranatour1/motion-canvas/compare/v3.22.0...v3.23.0) (2026-12-10)
 
 
