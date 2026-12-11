@@ -91,6 +91,21 @@ export default defineSchema({
     key: v.optional(v.string()),
     // Set once the file is in R2 and its size and type are checked.
     confirmedAt: v.optional(v.number()),
+    // A large file being uploaded in parts (`model/uploads.ts`): R2's id for
+    // the multipart upload, the workflow that finishes it, and where it is.
+    // Kept while it failed, with why, so the editor can say so.
+    upload: v.optional(
+      v.object({
+        id: v.string(),
+        workflowId: v.string(),
+        state: v.union(
+          v.literal('uploading'),
+          v.literal('finishing'),
+          v.literal('failed'),
+        ),
+        error: v.optional(v.string()),
+      }),
+    ),
     // What the editor heard in a video or audio file: its tempo, beats,
     // onsets and loudness, in seconds of the file. Agents time animations
     // to it. Missing until an editor has listened to the file.

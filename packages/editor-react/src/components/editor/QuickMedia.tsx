@@ -1,6 +1,6 @@
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
-import type {MediaFile, UploadMedia} from '../../project/store';
+import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
 import {UploadIcon} from './icons';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
@@ -11,6 +11,17 @@ interface Pending {
   id: number;
   name: string;
   error: string | null;
+  progress?: UploadProgress;
+}
+
+const percent = new Intl.NumberFormat(undefined, {style: 'percent'});
+
+/** What an upload in a list is doing, such as "Uploading 40%". */
+export function uploadLabel(progress: UploadProgress | undefined) {
+  if (!progress) return 'Uploading…';
+  if (progress.stage === 'finishing') return 'Finishing…';
+  const verb = progress.stage === 'preparing' ? 'Preparing' : 'Uploading';
+  return `${verb} ${percent.format(Math.floor(progress.done * 100) / 100)}`;
 }
 
 /** Fields where pasting puts text, not files, so a paste there is theirs. */
@@ -70,7 +81,14 @@ export function useQuickMedia({
       const id = nextId.current++;
       setPending(list => [...list, {id, name: file.name, error: null}]);
       try {
-        const url = await upload(file);
+        const url = await upload(file, {
+          onProgress: progress =>
+            setPending(list =>
+              list.map(entry =>
+                entry.id === id ? {...entry, progress} : entry,
+              ),
+            ),
+        });
         const {canAdd: placeable, onAdd: place} = latest.current;
         if (placeable === true) {
           place({url, name: file.name, type: file.type, size: file.size});
@@ -215,7 +233,9 @@ export function QuickMediaStatus({
               </button>
             </>
           ) : (
-            <span className="shrink-0 text-muted-foreground">Uploading…</span>
+            <span className="shrink-0 text-muted-foreground tabular-nums">
+              {uploadLabel(entry.progress)}
+            </span>
           )}
         </li>
       ))}

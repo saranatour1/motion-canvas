@@ -5,6 +5,7 @@ import authUsername from '@convex-dev/auth/components/username/convex.config.js'
 import batchWorker from '@convex-dev/batch-worker/convex.config.js';
 import mcp from '@convex-dev/mcp/convex.config.js';
 import r2 from '@convex-dev/r2/convex.config.js';
+import workflow from '@convex-dev/workflow/convex.config.js';
 import {defineApp} from 'convex/server';
 import {v} from 'convex/values';
 
@@ -51,5 +52,8 @@ app.use(r2, {
 // Applies queued batches of edits one after another (`model/batches.ts`),
 // so many agents can send edits to one project without conflicting.
 app.use(batchWorker);
+// Finishes large uploads sent in parts (`model/uploads.ts`): waits for the
+// browser, puts the parts together and checks the file, retrying each step.
+app.use(workflow);
 
 export default app;

@@ -51,11 +51,25 @@ export interface ProjectStore {
   ): Promise<unknown>;
 }
 
+/** How far an upload is, for the editor to show while it runs. */
+export interface UploadProgress {
+  /**
+   * `preparing` while the file is read to name it, `uploading` while it is
+   * sent, and `finishing` while the host checks and stores it.
+   */
+  stage: 'preparing' | 'uploading' | 'finishing';
+  /** How much of the stage is done, from 0 to 1. */
+  done: number;
+}
+
 /**
  * Uploads a file, such as an image or a video, and resolves to the URL items
- * load it from.
+ * load it from. Hosts that can tell how far an upload is call `onProgress`.
  */
-export type UploadMedia = (file: File) => Promise<string>;
+export type UploadMedia = (
+  file: File,
+  options?: {onProgress?: (progress: UploadProgress) => void},
+) => Promise<string>;
 
 export const UploadMediaContext = createContext<UploadMedia | null>(null);
 

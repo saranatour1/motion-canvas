@@ -3,11 +3,35 @@
 /** Convex documents hold at most 1 MiB; this leaves room for the other fields. */
 export const MAX_PROJECT_LENGTH = 900_000;
 
-/** Workers take request bodies of up to 100 MB on the Free and Pro plans. */
-export const MAX_UPLOAD_SIZE = 100 * 1024 * 1024;
+/**
+ * The largest file a person can upload. Files go straight to R2, large ones in
+ * parts (`lib/multipart.ts`), and are read back through the Worker as a
+ * stream, so no request body holds a whole file.
+ */
+export const MAX_UPLOAD_SIZE = 5 * 1024 * 1024 * 1024;
 
 /** How much a person can upload in all. */
-export const MAX_UPLOADED_BYTES = 2 * 1024 * 1024 * 1024;
+export const MAX_UPLOADED_BYTES = 20 * 1024 * 1024 * 1024;
+
+/** A size in bytes as the limits are told, such as "5 GB". */
+export const formatBytes = (bytes: number) =>
+  bytes >= 1024 ** 3
+    ? new Intl.NumberFormat('en', {
+        style: 'unit',
+        unit: 'gigabyte',
+        maximumFractionDigits: 1,
+      }).format(bytes / 1024 ** 3)
+    : new Intl.NumberFormat('en', {
+        style: 'unit',
+        unit: 'megabyte',
+        maximumFractionDigits: 0,
+      }).format(bytes / 1024 ** 2);
+
+/**
+ * How long an upload in parts may take before it is dropped. R2 drops the
+ * parts of an upload that isn't finished within 7 days anyway.
+ */
+export const UPLOAD_EXPIRY = 7 * 24 * 60 * 60 * 1000;
 
 /** The kinds of files that can be uploaded, by the start of their type. */
 export const UPLOAD_TYPES = ['image/', 'video/', 'audio/', 'font/'];

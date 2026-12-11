@@ -10,10 +10,18 @@ export default defineConfig({
       CONVEX_CLOUD_URL: 'https://test.convex.cloud',
       CONVEX_SITE_URL: 'https://test.convex.site',
     },
-    // Convex Auth and the MCP component ship test helpers as TypeScript, so
+    // Convex Auth, the MCP component and the workflow component ship test helpers as TypeScript, so
     // they are inlined.
     server: {
-      deps: {inline: ['convex-test', '@convex-dev/auth', '@convex-dev/mcp']},
+      deps: {
+        inline: [
+          'convex-test',
+          '@convex-dev/auth',
+          '@convex-dev/mcp',
+          '@convex-dev/workflow',
+          '@convex-dev/workpool',
+        ],
+      },
     },
   },
 });
