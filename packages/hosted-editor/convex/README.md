@@ -55,9 +55,10 @@ callers in `api/`, without losing jump-to-definition.
 
 ## The map
 
-`api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/frames.ts`,
-`api/history.ts`, `api/mcp.ts`, `api/media.ts`, `api/projects.ts`,
-`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
+`api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
+`api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
+`api/projects.ts`, `api/users.ts`, each the `…Api` object of the `model/` file
+with the same name.
 
 ### model/
 
@@ -68,6 +69,7 @@ callers in `api/`, without losing jump-to-definition.
 | `model/history.ts`  | A project's history: the change feed for agents, checkpoints and restoring them, drafts (copies merged back or discarded), and for the editor `activity` (who changed what, through which AI app and tool), `diff` (what one change did) and `restore` (go back to right after a change).                                                        |
 | `model/shards.ts`   | Splitting a job among agents: a coordinator creates shards in a group, agents claim them, edit inside them and finish them with a report.                                                                                                                                                                                                        |
 | `model/captions.ts` | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                                                  |
+| `model/clips.ts`    | Clips agents suggest from a project (a hook, a highlight, a vertical teaser): each a copy of it, cut by the agent's edits, kept as a project under it (`projects.clipOf`). The editor's `forProject`, `review` (approve, reject with feedback) and `remove`; `suggestForUser` and `listForUser` for agents.                                      |
 | `model/frames.ts`   | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                                                         |
 | `model/reviews.ts`  | Comments and hand-backs, both items that are never drawn: `comment` items the person leaves on the timeline, and `review` items an agent hands back for them to watch first. `checkForUser` runs the check, and `handBackForUser` replaces a hand-back as one change once the check passes.                                                      |
 | `model/projects.ts` | Saved projects: loading a person's project by name, and applying item operations to it. `loadForUser` and `applyForUser` do the same for agents.                                                                                                                                                                                                 |
@@ -85,6 +87,7 @@ callers in `api/`, without losing jump-to-definition.
 | `lib/actions.ts`     | Every action the backend runs, with its validators (`served`), and running one on a stored project.                                                                                            |
 | `lib/check.ts`       | The check before a hand-back: items off the canvas, clips under a frame, missing media, empty text, keyframes outside a clip, broken connectors and open comments, found from the items alone. |
 | `lib/changes.ts`     | Writing each change into `changes`, reading the feed, working out a project's items at an earlier revision, and what one change did to each item (`diffOf`).                                   |
+| `lib/clips.ts`       | What a suggested clip stores (`vSuggestion`): the agent's title and pitch, and the person's decision and feedback; and the canvas sizes a clip can ask for.                                    |
 | `lib/shards.ts`      | What a shard lets an agent change, and finding a shard that is still open.                                                                                                                     |
 | `lib/transcribe.ts`  | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.                                                                                        |
 | `lib/media.ts`       | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths.                                                                                |
