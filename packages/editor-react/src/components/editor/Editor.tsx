@@ -597,6 +597,8 @@ export function Editor({
           >
             <TopBar
               account={account}
+              itemTypes={itemTypes}
+              library={library}
               player={player}
               project={project}
               sceneName={current?.name}

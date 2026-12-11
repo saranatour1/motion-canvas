@@ -67,8 +67,9 @@ export class Renderer {
   public readonly estimator = new TimeEstimator();
 
   private readonly lock = new Semaphore();
-  private readonly playback: PlaybackManager;
-  private readonly status: PlaybackStatus;
+  /** The playback the renderer drives, with its own copies of the scenes. */
+  public readonly playback: PlaybackManager;
+  public readonly status: PlaybackStatus;
   private readonly sharedWebGLContext: SharedWebGLContext;
   private exporter: Exporter | null = null;
   private abortController: AbortController | null = null;
@@ -99,8 +100,10 @@ export class Renderer {
    * Render the animation using the provided settings.
    *
    * @param settings - The rendering settings.
+   * @param exporter - An exporter to use instead of the one the settings name,
+   *                   such as one the editor made itself.
    */
-  public async render(settings: RendererSettings) {
+  public async render(settings: RendererSettings, exporter?: Exporter) {
     if (this.state.current !== RendererState.Initial) return;
     await this.lock.acquire();
     this.estimator.reset();
@@ -108,7 +111,7 @@ export class Renderer {
     let result: RendererResult;
     try {
       this.abortController = new AbortController();
-      result = await this.run(settings, this.abortController.signal);
+      result = await this.run(settings, this.abortController.signal, exporter);
     } catch (e: any) {
       this.project.logger.error(e);
       result = RendererResult.Error;
@@ -186,18 +189,22 @@ export class Renderer {
   private async run(
     settings: RendererSettings,
     signal: AbortSignal,
+    given?: Exporter,
   ): Promise<RendererResult> {
-    const exporterClass = this.project.meta.rendering.exporter.exporters.find(
-      exporter => exporter.id === settings.exporter.name,
-    );
-    if (!exporterClass) {
-      this.project.logger.error(
-        `Could not find the "${settings.exporter.name}" exporter.`,
+    if (given) {
+      this.exporter = given;
+    } else {
+      const exporterClass = this.project.meta.rendering.exporter.exporters.find(
+        exporter => exporter.id === settings.exporter.name,
       );
-      return RendererResult.Error;
+      if (!exporterClass) {
+        this.project.logger.error(
+          `Could not find the "${settings.exporter.name}" exporter.`,
+        );
+        return RendererResult.Error;
+      }
+      this.exporter = await exporterClass.create(this.project, settings);
     }
-
-    this.exporter = await exporterClass.create(this.project, settings);
     if (this.exporter.configuration) {
       settings = {
         ...settings,
