@@ -35,6 +35,9 @@ import {vJob, vTranscribeArgs} from './captions';
 import {vImported} from './media';
 import {vCanvas, vHandBackNote} from './reviews';
 
+/** The video's size when nobody has picked one: the project's own. */
+const DEFAULT_VIDEO_SIZE = {width: 1920, height: 1080};
+
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
 // agent and approve it on the editor's `/connect` page. Each editor action is
@@ -282,9 +285,30 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         return {project: name, url: projectUrl(name)};
       },
     }),
+    set_video_size: tool({
+      description:
+        "Sets the video's size in pixels, which the editor, exports and get_frame use: 1920×1080 for landscape (YouTube, X), 1080×1920 for vertical (TikTok, Reels, Shorts), 1080×1350 for an Instagram portrait post, 1080×1080 for square. Sides are rounded to even numbers between 16 and 7680. Items keep their positions, so move them to fit the new shape after.",
+      args: {project: v.string(), width: v.number(), height: v.number()},
+      returns: v.object({width: v.number(), height: v.number()}),
+      annotations: {
+        title: 'Set the video size',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      scope: 'projects:edit',
+      handler: async (ctx, {project, width, height}, user) =>
+        ctx.runMutation(internal.model.projects.setSizeForUser, {
+          userId: user.userId,
+          name: project,
+          width,
+          height,
+        }),
+    }),
     get_project: tool({
       description:
-        "The items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
+        "The video's size in pixels (`size`, set with set_video_size) and the items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
       args: {
         project: v.string(),
         scene: v.optional(v.string()),
@@ -292,6 +316,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
       returns: v.object({
         rev: v.number(),
+        size: v.object({width: v.number(), height: v.number()}),
         scenes: v.array(v.string()),
         items: v.array(vItem),
       }),
@@ -308,6 +333,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           : all.filter(item => scene === undefined || item.scene === scene);
         return {
           rev: stored?.rev ?? 0,
+          size: stored?.size ?? DEFAULT_VIDEO_SIZE,
           scenes: [
             ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
           ],
@@ -317,7 +343,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     get_item_types: tool({
       description:
-        "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in. x and y count in pixels from the canvas's center, with y going down; the canvas is 1920×1080 unless the person picked another shape in the editor (1080×1080, 1080×1350 or 1080×1920).",
+        "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in. x and y count in pixels from the canvas's center, with y going down; the canvas is the project's size, which get_project returns (1920×1080 unless the person or set_video_size picked another).",
       args: {},
       returns: v.object({
         scenes: v.array(v.string()),

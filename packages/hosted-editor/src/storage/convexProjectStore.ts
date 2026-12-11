@@ -11,6 +11,8 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
     load: project => client.query(api.projects.load, {name: project}),
     apply: (project, operations) =>
       client.mutation(api.projects.apply, {name: project, operations}),
+    setSize: (project, {width, height}) =>
+      client.mutation(api.projects.setSize, {name: project, width, height}),
     watch(project, onChange) {
       const watch = client.watchQuery(api.projects.load, {name: project});
       return watch.onUpdate(() => {
