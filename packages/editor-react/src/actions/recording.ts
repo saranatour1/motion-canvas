@@ -1,7 +1,7 @@
 import {findEffect, withEffect} from '../items/effects';
 import {findItem} from '../items/find';
 import type {EditorItem} from '../items/types';
-import {type KeyframeArgs, setKeyframes} from './animation';
+import {type KeyframeArgs, removeKeyframes, setKeyframes} from './animation';
 import {defineAction} from './types';
 
 /** The looks a backdrop can have. */
@@ -186,5 +186,47 @@ export const zoomRecording = defineAction<ZoomRecordingArgs>({
       {id: item.id, keyframes, fps: args.fps},
       context,
     );
+  },
+});
+
+export interface SetZoomsArgs {
+  /** The image or video item. */
+  id: string;
+  /**
+   * The zooms, each as `recording.zoom` takes them: `time` when it is all
+   * the way in, in seconds into the scene, `hold`, `zoom`, `focusX` and
+   * `focusY`. They should not overlap.
+   */
+  zooms: Omit<ZoomRecordingArgs, 'id' | 'fps'>[];
+  /** The project frame rate, when it isn't the context's. */
+  fps?: number;
+}
+
+/**
+ * Replaces an item's zooms with a list of them, such as the ones auto zoom
+ * finds where a screen recording moves.
+ */
+export const setZooms = defineAction<SetZoomsArgs>({
+  name: 'recording.zooms',
+  title: 'Set the zooms of a recording',
+  description:
+    'Replaces all the zooms of an image or a video item with a list of them, for a tour of a screen recording: each one zooms into a point and back out, like zoom_recording, with `time` (when it is all the way in, in seconds into the scene), and optional `hold`, `zoom`, `focusX`, `focusY` and `transition`. Keep them apart by at least two transitions. An empty list takes every zoom off.',
+  apply(items, {id, zooms, fps}, context) {
+    const index = findItem(items, id);
+    const item = items[index];
+    let next = removeKeyframes.apply(
+      items,
+      {id: item.id, fields: ['zoom', 'focusX', 'focusY']},
+      context,
+    );
+    const cleared = next[index];
+    next[index] = {
+      ...cleared,
+      values: {...cleared.values, zoom: 1},
+    };
+    for (const zoom of zooms) {
+      next = zoomRecording.apply(next, {...zoom, id: item.id, fps}, context);
+    }
+    return next;
   },
 });
