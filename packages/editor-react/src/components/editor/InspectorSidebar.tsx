@@ -286,6 +286,8 @@ function Inspector({
   const connectId = useId();
   // A connector joins other items, so it can't be connected itself.
   const joins = itemType.fields.some(field => field.type === 'item');
+  // A comment is a note on the timeline: it has no layer, look or motion.
+  const note = itemType.annotation === true;
   const others = targets.filter(target => target.value !== item.id);
   // An item without keyframes looks the same on every frame, so the panel
   // only follows the playhead for an item that moves. Changes made here read
@@ -325,25 +327,29 @@ function Inspector({
             value={item.name}
           />
         </FieldRow>
-        <FieldRow label="Layer">
-          <Select
-            onChange={layer => store.update(item.id, {layer})}
-            options={[
-              {value: 'front', label: 'In front of the scene'},
-              {value: 'back', label: 'Behind the scene'},
-            ]}
-            value={item.layer}
-          />
-        </FieldRow>
-        <FieldRow label="Visible">
-          <Switch
-            checked={!item.hidden}
-            onCheckedChange={visible =>
-              store.update(item.id, {hidden: !visible})
-            }
-          />
-        </FieldRow>
-        {onConnect && !joins && others.length > 0 && (
+        {!note && (
+          <FieldRow label="Layer">
+            <Select
+              onChange={layer => store.update(item.id, {layer})}
+              options={[
+                {value: 'front', label: 'In front of the scene'},
+                {value: 'back', label: 'Behind the scene'},
+              ]}
+              value={item.layer}
+            />
+          </FieldRow>
+        )}
+        {!note && (
+          <FieldRow label="Visible">
+            <Switch
+              checked={!item.hidden}
+              onCheckedChange={visible =>
+                store.update(item.id, {hidden: !visible})
+              }
+            />
+          </FieldRow>
+        )}
+        {onConnect && !note && !joins && others.length > 0 && (
           <FieldRow htmlFor={connectId} label="Connect to">
             <Select
               id={connectId}
@@ -364,8 +370,9 @@ function Inspector({
               items={others}
               key={field.key}
               keyframe={
-                // Which items a connector joins doesn't animate.
-                field.type === 'item'
+                // Which items a connector joins doesn't animate, nor does a
+                // comment.
+                field.type === 'item' || note
                   ? undefined
                   : {
                       state: keyState(field.key),
@@ -386,21 +393,23 @@ function Inspector({
           ))}
         </Section>
       ))}
-      <Section title="Effects">
-        <EffectsSection
-          fps={player.status.fps}
-          item={item}
-          keyState={keyState}
-          onChange={(key, value) =>
-            store.setValues(item.id, {[key]: value}, frameNow())
-          }
-          onToggleKey={(key, value) =>
-            store.toggleKey(item.id, key, frameNow(), value)
-          }
-          store={store}
-          values={values}
-        />
-      </Section>
+      {!note && (
+        <Section title="Effects">
+          <EffectsSection
+            fps={player.status.fps}
+            item={item}
+            keyState={keyState}
+            onChange={(key, value) =>
+              store.setValues(item.id, {[key]: value}, frameNow())
+            }
+            onToggleKey={(key, value) =>
+              store.toggleKey(item.id, key, frameNow(), value)
+            }
+            store={store}
+            values={values}
+          />
+        </Section>
+      )}
       <TimingSection
         item={item}
         itemType={itemType}
@@ -410,32 +419,36 @@ function Inspector({
         store={store}
       />
       <div className="flex flex-wrap gap-1 px-2 py-3">
-        <Button
-          onClick={() => store.move(item.id, 1)}
-          size="sm"
-          title="Bring forward"
-          variant="outline"
-        >
-          <ArrowUpIcon />
-          Forward
-        </Button>
-        <Button
-          onClick={() => store.move(item.id, -1)}
-          size="sm"
-          title="Send backward"
-          variant="outline"
-        >
-          <ArrowDownIcon />
-          Backward
-        </Button>
-        <Button
-          onClick={() => onSelect(store.duplicate(item.id))}
-          size="sm"
-          variant="outline"
-        >
-          <CopyIcon />
-          Duplicate
-        </Button>
+        {!note && (
+          <>
+            <Button
+              onClick={() => store.move(item.id, 1)}
+              size="sm"
+              title="Bring forward"
+              variant="outline"
+            >
+              <ArrowUpIcon />
+              Forward
+            </Button>
+            <Button
+              onClick={() => store.move(item.id, -1)}
+              size="sm"
+              title="Send backward"
+              variant="outline"
+            >
+              <ArrowDownIcon />
+              Backward
+            </Button>
+            <Button
+              onClick={() => onSelect(store.duplicate(item.id))}
+              size="sm"
+              variant="outline"
+            >
+              <CopyIcon />
+              Duplicate
+            </Button>
+          </>
+        )}
         <Button
           onClick={() => {
             store.remove(item.id);
@@ -445,7 +458,7 @@ function Inspector({
           variant="destructive-outline"
         >
           <TrashIcon />
-          Delete
+          {note ? 'Done' : 'Delete'}
         </Button>
       </div>
     </div>

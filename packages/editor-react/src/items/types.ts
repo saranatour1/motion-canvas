@@ -104,6 +104,12 @@ export interface ItemType {
    * seconds, so that a video skips ahead instead of starting over.
    */
   trimStart?: (values: ItemValues, seconds: number) => ItemValues;
+  /**
+   * A note on the timeline, such as a comment, rather than something in the
+   * video: it is never drawn, and shows on the Comments track and in the
+   * inspector, not on the canvas, in the layers or in exports.
+   */
+  annotation?: boolean;
 }
 
 /** When an item shows, in frames counted from the first frame of its scene. */

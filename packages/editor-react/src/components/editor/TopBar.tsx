@@ -3,18 +3,13 @@ import type React from 'react';
 import {useMemo} from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {aspectRatio} from '../../hooks/useVideoSize';
+import type {ItemType, NodeLibrary} from '../../items/types';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
-import {Menu, MenuPopup, MenuTrigger} from '../ui/menu';
 import {SidebarTrigger} from '../ui/sidebar';
-import {
-  ExportIcon,
-  LeftPanelIcon,
-  RedoIcon,
-  RightPanelIcon,
-  UndoIcon,
-} from './icons';
+import {ExportButton} from './ExportButton';
+import {LeftPanelIcon, RedoIcon, RightPanelIcon, UndoIcon} from './icons';
 
 /** The modifier key that shortcuts use, as the keyboard labels it. */
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
@@ -31,12 +26,16 @@ export function TopBar({
   sceneName,
   store,
   account,
+  itemTypes,
+  library,
 }: {
   project: Project;
   player: Player | null;
   sceneName?: string;
   store: ItemsStore;
   account?: React.ReactNode;
+  itemTypes: ItemType[];
+  library?: NodeLibrary;
 }) {
   return (
     <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-sidebar px-2">
@@ -88,7 +87,12 @@ export function TopBar({
       <div className="flex min-w-0 items-center justify-end gap-2">
         <SyncLabel status={store.sync} />
         {account}
-        <ExportButton />
+        <ExportButton
+          itemTypes={itemTypes}
+          items={store.items}
+          library={library}
+          project={project}
+        />
         <SidebarTrigger side="right">
           <RightPanelIcon />
         </SidebarTrigger>
@@ -125,27 +129,6 @@ function VideoFormat({project, player}: {project: Project; player: Player}) {
     <span className="truncate font-mono text-[11px] text-muted-foreground tabular-nums">
       {parts.join(' · ')}
     </span>
-  );
-}
-
-/**
- * Export opens a note for now: the editor can't render a video file yet, so
- * the button holds the place where rendering will start.
- */
-function ExportButton() {
-  return (
-    <Menu>
-      <MenuTrigger render={<Button size="sm" />}>
-        <ExportIcon />
-        Export
-      </MenuTrigger>
-      <MenuPopup align="end" className="max-w-64">
-        <p className="px-2 py-1.5 text-muted-foreground text-sm">
-          Rendering to a video file isn’t available in the editor yet. It’s
-          coming in a later update.
-        </p>
-      </MenuPopup>
-    </Menu>
   );
 }
 

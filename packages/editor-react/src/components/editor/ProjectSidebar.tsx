@@ -3,7 +3,12 @@ import type React from 'react';
 import {useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
-import {type MediaFile, useUploadMedia} from '../../project/store';
+import {
+  type ActivityEntry,
+  type ActivityHistory,
+  type MediaFile,
+  useUploadMedia,
+} from '../../project/store';
 import type {ItemType} from '../../items/types';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
@@ -37,6 +42,7 @@ import {
   ScenesIcon,
   TrashIcon,
 } from './icons';
+import {ActivityPanel} from './ActivityPanel';
 import {CaptionsPanel} from './CaptionsPanel';
 import {
   type DiagramShapeKind,
@@ -50,14 +56,16 @@ export type LibraryTab =
   | 'captions'
   | 'elements'
   | 'scenes'
-  | 'layers';
+  | 'layers'
+  | 'activity';
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
   value === 'captions' ||
   value === 'elements' ||
   value === 'scenes' ||
-  value === 'layers';
+  value === 'layers' ||
+  value === 'activity';
 
 /**
  * The library: tabs for the media to add, the items that can be added to the
@@ -82,6 +90,8 @@ export function ProjectSidebar({
   mediaFiles,
   onAddMedia,
   onAddDiagramShape,
+  activity,
+  history,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -103,6 +113,12 @@ export function ProjectSidebar({
   onAddMedia: (file: MediaFile) => void;
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
+  /**
+   * The project's saved changes, newest first, `null` while they load, or
+   * `undefined` when the host keeps no log, which hides the Activity tab.
+   */
+  activity?: ActivityEntry[] | null;
+  history?: ActivityHistory;
 }) {
   const [tab, setTab] = usePersistentState<LibraryTab>(
     'motion-canvas-editor:library-tab',
@@ -119,9 +135,15 @@ export function ProjectSidebar({
   };
   const typeMap = new Map(itemTypes.map(type => [type.type, type]));
   // The topmost item comes first, as in a layers panel.
+  // Comments live on the timeline, not among the layers.
   const layers = store.items
-    .filter(item => item.scene === currentScene?.name)
+    .filter(
+      item =>
+        item.scene === currentScene?.name &&
+        !typeMap.get(item.type)?.annotation,
+    )
     .reverse();
+  const addable = itemTypes.filter(type => !type.annotation);
 
   const scenesGroup = (
     <SidebarGroup>
@@ -157,7 +179,7 @@ export function ProjectSidebar({
         {canAddItems === true ? (
           <>
             <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
-              {itemTypes.map(type => (
+              {addable.map(type => (
                 <SidebarMenuItem key={type.type}>
                   <SidebarMenuButton
                     className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
@@ -290,6 +312,17 @@ export function ProjectSidebar({
     />
   );
 
+  const activityPanel =
+    activity === undefined ? null : (
+      <ActivityPanel
+        entries={activity ?? undefined}
+        history={history}
+        items={store.items}
+        onSelect={onSelect}
+        selectedId={selectedId}
+      />
+    );
+
   return (
     <Sidebar collapsible={collapsible} side={side}>
       <SidebarHeader className="flex-row items-center">
@@ -302,6 +335,7 @@ export function ProjectSidebar({
       </SidebarHeader>
       <SidebarSeparator />
       <LibraryContent
+        activity={activityPanel}
         captions={captions}
         elements={elementsGroup}
         layers={layersGroup}
@@ -324,6 +358,7 @@ function LibraryContent({
   elements,
   scenes,
   layers,
+  activity,
 }: {
   side: SidebarSide;
   tab: LibraryTab;
@@ -333,6 +368,8 @@ function LibraryContent({
   elements: React.ReactNode;
   scenes: React.ReactNode;
   layers: React.ReactNode;
+  /** The activity log, or `null` without one. */
+  activity: React.ReactNode;
 }) {
   const {collapsed} = useSidebarState();
   const {setOpen} = useSidebar();
@@ -384,7 +421,7 @@ function LibraryContent({
       onValueChange={value => {
         if (isLibraryTab(value)) onTabChange(value);
       }}
-      value={tab}
+      value={tab === 'activity' && activity === null ? 'media' : tab}
     >
       <TabsList
         className="w-full overflow-x-auto px-2 [scrollbar-width:none]"
@@ -396,6 +433,7 @@ function LibraryContent({
         <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="scenes">Scenes</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
+        {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
         {media}
@@ -412,6 +450,11 @@ function LibraryContent({
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
         {layers}
       </TabsPanel>
+      {activity !== null && (
+        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="activity">
+          {activity}
+        </TabsPanel>
+      )}
     </Tabs>
   );
 }
@@ -439,12 +482,14 @@ function AddItemMenu({
         align="start"
         side={collapsed ? (side === 'left' ? 'right' : 'left') : 'bottom'}
       >
-        {itemTypes.map(type => (
-          <MenuItem key={type.type} onClick={() => onAdd(type)}>
-            <type.icon />
-            {type.label}
-          </MenuItem>
-        ))}
+        {itemTypes
+          .filter(type => !type.annotation)
+          .map(type => (
+            <MenuItem key={type.type} onClick={() => onAdd(type)}>
+              <type.icon />
+              {type.label}
+            </MenuItem>
+          ))}
       </MenuPopup>
     </Menu>
   );

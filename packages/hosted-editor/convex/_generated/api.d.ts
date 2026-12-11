@@ -10,6 +10,8 @@
 
 import type * as api_actions from '../api/actions.js';
 import type * as api_captions from '../api/captions.js';
+import type * as api_frames from '../api/frames.js';
+import type * as api_history from '../api/history.js';
 import type * as api_mcp from '../api/mcp.js';
 import type * as api_media from '../api/media.js';
 import type * as api_projects from '../api/projects.js';
@@ -20,6 +22,7 @@ import type * as lib_access from '../lib/access.js';
 import type * as lib_actions from '../lib/actions.js';
 import type * as lib_appUrl from '../lib/appUrl.js';
 import type * as lib_changes from '../lib/changes.js';
+import type * as lib_check from '../lib/check.js';
 import type * as lib_importMedia from '../lib/importMedia.js';
 import type * as lib_limits from '../lib/limits.js';
 import type * as lib_media from '../lib/media.js';
@@ -31,10 +34,12 @@ import type * as lib_usernames from '../lib/usernames.js';
 import type * as model_actions from '../model/actions.js';
 import type * as model_batches from '../model/batches.js';
 import type * as model_captions from '../model/captions.js';
+import type * as model_frames from '../model/frames.js';
 import type * as model_history from '../model/history.js';
 import type * as model_mcp from '../model/mcp.js';
 import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
+import type * as model_reviews from '../model/reviews.js';
 import type * as model_shards from '../model/shards.js';
 import type * as model_users from '../model/users.js';
 
@@ -43,6 +48,8 @@ import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
 declare const fullApi: ApiFromModules<{
   'api/actions': typeof api_actions;
   'api/captions': typeof api_captions;
+  'api/frames': typeof api_frames;
+  'api/history': typeof api_history;
   'api/mcp': typeof api_mcp;
   'api/media': typeof api_media;
   'api/projects': typeof api_projects;
@@ -53,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   'lib/actions': typeof lib_actions;
   'lib/appUrl': typeof lib_appUrl;
   'lib/changes': typeof lib_changes;
+  'lib/check': typeof lib_check;
   'lib/importMedia': typeof lib_importMedia;
   'lib/limits': typeof lib_limits;
   'lib/media': typeof lib_media;
@@ -64,10 +72,12 @@ declare const fullApi: ApiFromModules<{
   'model/actions': typeof model_actions;
   'model/batches': typeof model_batches;
   'model/captions': typeof model_captions;
+  'model/frames': typeof model_frames;
   'model/history': typeof model_history;
   'model/mcp': typeof model_mcp;
   'model/media': typeof model_media;
   'model/projects': typeof model_projects;
+  'model/reviews': typeof model_reviews;
   'model/shards': typeof model_shards;
   'model/users': typeof model_users;
 }>;

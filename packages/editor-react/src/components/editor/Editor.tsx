@@ -46,6 +46,8 @@ import {
   useEditorSettings,
 } from '../../settings';
 import {
+  type ActivityEntry,
+  type ActivityHistory,
   type MediaFile,
   type ProjectStore,
   type UploadMedia,
@@ -118,6 +120,14 @@ export interface EditorProps {
    * uploaded in the library are shown either way.
    */
   media?: MediaFile[];
+  /**
+   * The project's saved changes for the Activity tab, newest first, with the
+   * AI app and tool behind each agent's change. `null` while they load;
+   * without it, the tab is hidden.
+   */
+  activity?: ActivityEntry[] | null;
+  /** Shows what each logged change did and takes the project back to it. */
+  history?: ActivityHistory;
 }
 
 /** The space between a diagram step and the next. */
@@ -144,6 +154,8 @@ export function Editor({
   account,
   actions,
   media,
+  activity,
+  history,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -464,6 +476,8 @@ export function Editor({
 
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
+      activity={activity}
+      history={history}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}
@@ -597,6 +611,8 @@ export function Editor({
           >
             <TopBar
               account={account}
+              itemTypes={itemTypes}
+              library={library}
               player={player}
               project={project}
               sceneName={current?.name}
