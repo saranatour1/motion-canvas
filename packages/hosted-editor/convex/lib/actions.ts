@@ -5,6 +5,7 @@ import {
   backdropLooks,
   styleRecording,
   zoomRecording,
+  setZooms,
   cutRangeAction,
   rippleDeleteAction,
   animate,
@@ -243,6 +244,20 @@ export const served = {
     focusX: v.optional(v.number()),
     focusY: v.optional(v.number()),
     transition: v.optional(v.number()),
+    fps: v.optional(v.number()),
+  }),
+  setZooms: serve(setZooms, {
+    id: v.string(),
+    zooms: v.array(
+      v.object({
+        time: v.number(),
+        hold: v.optional(v.number()),
+        zoom: v.optional(v.number()),
+        focusX: v.optional(v.number()),
+        focusY: v.optional(v.number()),
+        transition: v.optional(v.number()),
+      }),
+    ),
     fps: v.optional(v.number()),
   }),
 };
