@@ -6,7 +6,7 @@ import {animate, removeKeyframes, setKeyframes} from './animation';
 import {setEffect} from './effects';
 import {removeBackground} from './background';
 import {addDiagram} from './diagram';
-import {styleRecording, zoomRecording} from './recording';
+import {setZooms, styleRecording, zoomRecording} from './recording';
 import {defineAction} from './types';
 import {speedOf} from '../items/sound';
 
@@ -382,4 +382,5 @@ export const builtinActions = [
   addDiagram,
   styleRecording,
   zoomRecording,
+  setZooms,
 ];

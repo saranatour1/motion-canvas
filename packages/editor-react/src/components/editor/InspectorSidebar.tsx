@@ -5,8 +5,10 @@ import {
 } from '../../hooks/useVideoSize';
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useEffect, useId, useRef} from 'react';
-import {fileTime} from '../../items/sound';
+import {useEffect, useId, useRef, useState} from 'react';
+import {planZooms} from '../../items/autoZoom';
+import {sampleMotion} from '../../recording/motion';
+import {fileTime, speedOf} from '../../items/sound';
 import {
   sceneFrameOf,
   useSceneFrame,
@@ -20,7 +22,7 @@ import {
   withoutClip,
 } from '../../items/clips';
 import {rippleDeleteAction} from '../../actions/builtin';
-import {styleRecording, zoomRecording} from '../../actions/recording';
+import {setZooms, styleRecording, zoomRecording} from '../../actions/recording';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -616,7 +618,106 @@ function RecordingSection({
       <Button onClick={zoomIn} size="sm" variant="outline">
         Zoom in at playhead
       </Button>
+      <AutoZoom
+        fps={fps}
+        item={item}
+        sceneFrames={
+          scene ? Math.max(scene.lastFrame - scene.firstFrame, 1) : 0
+        }
+        store={store}
+        values={values}
+      />
     </div>
+  );
+}
+
+/**
+ * Finds where a screen recording moves, such as the cursor or typing, and
+ * zooms in there and back out on its own. It replaces the video's zooms.
+ */
+function AutoZoom({
+  item,
+  values,
+  store,
+  fps,
+  sceneFrames,
+}: {
+  item: EditorItem;
+  values: ItemValues;
+  store: ItemsStore;
+  fps: number;
+  /** How long the scene is, in frames, for a video without a clip. */
+  sceneFrames: number;
+}) {
+  const [status, setStatus] = useState('');
+  const [running, setRunning] = useState<AbortController | null>(null);
+  const src = typeof values.src === 'string' ? values.src : '';
+
+  const run = async () => {
+    if (running) {
+      running.abort();
+      return;
+    }
+    const speed = speedOf(values);
+    if (!src || speed === 0) {
+      setStatus('Auto zoom needs a playing video.');
+      return;
+    }
+    const start = Number(values.start ?? 0) || 0;
+    const clip = clipOf(item, sceneFrames);
+    const shownFrames = clip.end - clip.start;
+    const from = start;
+    const to = start + (shownFrames / fps) * speed;
+    const offset = clipStart(item) / fps;
+    const controller = new AbortController();
+    setRunning(controller);
+    setStatus('Looking for movement…');
+    try {
+      const samples = await sampleMotion(src, {
+        from,
+        to,
+        signal: controller.signal,
+        onProgress: done =>
+          setStatus(`Looking for movement… ${Math.round(done * 100)}%`),
+      });
+      // Zooms are planned in the file's seconds and keyed in the scene's.
+      const zooms = planZooms(samples).map(zoom => ({
+        ...zoom,
+        time: offset + (zoom.time - start) / speed,
+        hold: zoom.hold / speed,
+      }));
+      store.run(setZooms, {id: item.id, zooms}, {fps});
+      setStatus(
+        zooms.length === 0
+          ? 'No movement in one place was found, so there are no zooms.'
+          : `Added ${zooms.length} zoom${zooms.length === 1 ? '' : 's'}. Undo takes them off.`,
+      );
+    } catch (error) {
+      setStatus(
+        controller.signal.aborted
+          ? 'Stopped.'
+          : `Auto zoom failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    } finally {
+      setRunning(null);
+    }
+  };
+
+  return (
+    <>
+      <p className="text-muted-foreground text-xs">
+        Or let it find where the cursor and the screen move, and zoom in there
+        on its own. This replaces the video's zooms.
+      </p>
+      <Button onClick={run} size="sm" variant="outline">
+        {running ? 'Stop' : 'Auto zoom'}
+      </Button>
+      {status && (
+        <p aria-live="polite" className="text-muted-foreground text-xs">
+          {status}
+        </p>
+      )}
+    </>
   );
 }
 

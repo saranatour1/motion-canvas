@@ -54,6 +54,8 @@ export {
   type StyleRecordingArgs,
   backdropLooks,
   styleRecording,
+  type SetZoomsArgs,
+  setZooms,
   type ZoomRecordingArgs,
   zoomRecording,
 } from './recording';
