@@ -1,0 +1,458 @@
+import type {
+  Exporter,
+  Project,
+  RendererSettings,
+  Scene,
+} from '@saranatour1/core';
+import {Renderer, RendererResult} from '@saranatour1/core';
+import {
+  AudioBufferSource,
+  BufferTarget,
+  CanvasSource,
+  Mp4OutputFormat,
+  Output,
+  QUALITY_HIGH,
+  getFirstEncodableAudioCodec,
+  getFirstEncodableVideoCodec,
+} from 'mediabunny';
+import {valuesAt} from '../items/keyframes';
+import {SceneItems} from '../items/sceneItems';
+import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
+
+/** The sample rate of the exported sound. */
+const SAMPLE_RATE = 48_000;
+
+export interface RenderVideoOptions {
+  project: Project;
+  items: EditorItem[];
+  itemTypes: ItemType[];
+  library: NodeLibrary;
+  /**
+   * Pixels of the video per pixel of the scene. Defaults to the project's
+   * rendering resolution scale.
+   */
+  scale?: number;
+  /** Called as frames are rendered, with how much is done, from 0 to 1. */
+  onProgress?: (done: number) => void;
+  signal?: AbortSignal;
+}
+
+export interface RenderedVideo {
+  blob: Blob;
+  /** A file name for it, such as `project.mp4`. */
+  name: string;
+  width: number;
+  height: number;
+  /** Its length in seconds. */
+  duration: number;
+}
+
+/** Whether this browser can encode video, which exporting needs. */
+export function canRenderVideo() {
+  return (
+    typeof window !== 'undefined' &&
+    'VideoEncoder' in window &&
+    'OfflineAudioContext' in window
+  );
+}
+
+/**
+ * Renders the project to an MP4 file in the browser: every frame of every
+ * scene with the editor's items, the project's audio and the sound of its
+ * videos.
+ *
+ * @remarks
+ * The frames come from a renderer with its own copies of the scenes, so the
+ * editor's preview stays where it is while the video renders. The pictures
+ * are encoded with WebCodecs (H.264 where the browser has it) and the sound
+ * is mixed with an offline audio context, then both are written to one file.
+ */
+export async function renderVideo({
+  project,
+  items,
+  itemTypes,
+  library,
+  scale,
+  onProgress,
+  signal,
+}: RenderVideoOptions): Promise<RenderedVideo> {
+  if (!canRenderVideo()) {
+    throw new Error('This browser can’t encode video. Try Chrome or Edge.');
+  }
+  const base = project.meta.getFullRenderingSettings();
+  const settings: RendererSettings & {audioOffset: number} = {
+    ...base,
+    // Items count their clips and keyframes in the frames the editor plays
+    // at, so the video has the same frame rate.
+    fps: project.meta.getFullPreviewSettings().fps,
+    name: project.name,
+    resolutionScale: scale ?? base.resolutionScale,
+  };
+  const types = new Map(itemTypes.map(type => [type.type, type]));
+  const renderer = new Renderer(project);
+  const sceneItems = new SceneItems(
+    {
+      playback: renderer.playback,
+      status: renderer.status,
+      requestRender: () => {},
+    },
+    library,
+    types,
+  );
+  const exporter = new Mp4Exporter(
+    project,
+    settings,
+    renderer,
+    items,
+    types,
+    onProgress,
+  );
+  const abort = () => renderer.abort();
+  signal?.addEventListener('abort', abort);
+  try {
+    sceneItems.setItems(items, types);
+    await sceneItems.preload();
+    if (signal?.aborted) throw abortError();
+
+    let result = RendererResult.Error as RendererResult;
+    const unsubscribe = renderer.onFinished.subscribe(value => {
+      result = value;
+    });
+    await renderer.render(settings, exporter);
+    unsubscribe();
+
+    if (signal?.aborted) throw abortError();
+    if (exporter.failure) throw exporter.failure;
+    if (result === RendererResult.Aborted) throw abortError();
+    if (result !== RendererResult.Success || !exporter.video) {
+      throw new Error(
+        'The video couldn’t be rendered. The browser console has the details.',
+      );
+    }
+    return exporter.video;
+  } finally {
+    signal?.removeEventListener('abort', abort);
+    sceneItems.dispose();
+  }
+}
+
+function abortError() {
+  return new DOMException('The export was cancelled.', 'AbortError');
+}
+
+/** The nearest even number at or above a size, which H.264 needs. */
+const even = (size: number) => Math.max(2, Math.ceil(size / 2) * 2);
+
+/** Writes the frames a renderer draws, and the project's sound, to an MP4. */
+class Mp4Exporter implements Exporter {
+  public failure: unknown = null;
+  public video: RenderedVideo | null = null;
+
+  private output: Output<Mp4OutputFormat, BufferTarget> | null = null;
+  private source: CanvasSource | null = null;
+  private sound: AudioBuffer | null = null;
+  private frames = 0;
+  private written = 0;
+  private from = 0;
+  private width = 0;
+  private height = 0;
+
+  public constructor(
+    private readonly project: Project,
+    private readonly settings: RendererSettings & {audioOffset: number},
+    private readonly renderer: Renderer,
+    private readonly items: EditorItem[],
+    private readonly types: Map<string, ItemType>,
+    private readonly onProgress?: (done: number) => void,
+  ) {}
+
+  public async start(_sounds: unknown, duration: number) {
+    this.frames = Math.max(1, duration);
+    this.from = this.renderer.playback.frame;
+    try {
+      this.sound = await mixSound(
+        this.project,
+        this.settings,
+        this.renderer.playback.onScenesRecalculated.current,
+        this.items,
+        this.types,
+        this.from,
+        this.frames,
+      );
+    } catch (error) {
+      // The video still renders without its sound.
+      console.warn('Could not mix the sound for the export.', error);
+      this.sound = null;
+    }
+  }
+
+  public async handleFrame(canvas: HTMLCanvasElement, frame: number) {
+    try {
+      if (!this.output) await this.open(canvas);
+      const fps = this.settings.fps;
+      await this.source!.add((frame - this.from) / fps, 1 / fps);
+      this.written++;
+      this.onProgress?.(Math.min(1, this.written / this.frames));
+    } catch (error) {
+      this.failure ??= error;
+      this.renderer.abort();
+    }
+  }
+
+  public async stop(result: RendererResult) {
+    if (!this.output) return;
+    if (result !== RendererResult.Success || this.failure) {
+      await this.output.cancel().catch(() => {});
+      return;
+    }
+    try {
+      this.source!.close();
+      await this.output.finalize();
+      const buffer = this.output.target.buffer;
+      if (!buffer) throw new Error('The video file came out empty.');
+      this.video = {
+        blob: new Blob([buffer], {type: this.output.format.mimeType}),
+        name: `${fileName(this.project.name)}.mp4`,
+        width: even(this.width),
+        height: even(this.height),
+        duration: this.written / this.settings.fps,
+      };
+    } catch (error) {
+      this.failure ??= error;
+    }
+  }
+
+  private async open(canvas: HTMLCanvasElement) {
+    this.width = canvas.width;
+    this.height = canvas.height;
+    const width = even(canvas.width);
+    const height = even(canvas.height);
+    const output = new Output({
+      format: new Mp4OutputFormat({fastStart: 'in-memory'}),
+      target: new BufferTarget(),
+    });
+    const codec = await getFirstEncodableVideoCodec(
+      output.format.getSupportedVideoCodecs(),
+      {width, height},
+    );
+    if (!codec) {
+      throw new Error(
+        `This browser can’t encode a ${width}×${height} video. Try a smaller size.`,
+      );
+    }
+    this.source = new CanvasSource(canvas, {
+      codec,
+      quality: QUALITY_HIGH,
+      ...(width !== canvas.width || height !== canvas.height
+        ? {transform: {width, height, fit: 'fill' as const}}
+        : {}),
+    });
+    output.addVideoTrack(this.source, {frameRate: this.settings.fps});
+
+    let audio: AudioBufferSource | null = null;
+    if (this.sound) {
+      const audioCodec = await getFirstEncodableAudioCodec(
+        output.format.getSupportedAudioCodecs(),
+        {
+          numberOfChannels: this.sound.numberOfChannels,
+          sampleRate: this.sound.sampleRate,
+        },
+      );
+      if (audioCodec) {
+        audio = new AudioBufferSource({
+          codec: audioCodec,
+          quality: QUALITY_HIGH,
+        });
+        output.addAudioTrack(audio);
+      } else {
+        console.warn(
+          'This browser can’t encode sound, so the video is silent.',
+        );
+      }
+    }
+
+    await output.start();
+    this.output = output;
+    if (audio && this.sound) {
+      await audio.add(this.sound);
+      audio.close();
+    }
+  }
+}
+
+/** A project name as a safe file name. */
+function fileName(name: string) {
+  return name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'video';
+}
+
+/**
+ * Mixes the project's audio and the sound of its video items into one
+ * buffer, as long as the rendered frames, or `null` when nothing makes a
+ * sound.
+ */
+async function mixSound(
+  project: Project,
+  settings: RendererSettings & {audioOffset: number},
+  scenes: Scene[],
+  items: EditorItem[],
+  types: Map<string, ItemType>,
+  fromFrame: number,
+  frames: number,
+): Promise<AudioBuffer | null> {
+  const fps = settings.fps;
+  const from = fromFrame / fps;
+  const length = frames / fps;
+  const context = new OfflineAudioContext(
+    2,
+    Math.max(1, Math.ceil(length * SAMPLE_RATE)),
+    SAMPLE_RATE,
+  );
+  const decoded = new Map<string, Promise<AudioBuffer | null>>();
+  const decode = (src: string) => {
+    let buffer = decoded.get(src);
+    if (!buffer) {
+      buffer = fetch(src)
+        .then(response => {
+          if (!response.ok) throw new Error(`${response.status} for ${src}`);
+          return response.arrayBuffer();
+        })
+        .then(data => context.decodeAudioData(data))
+        // A video without a sound track has nothing to add.
+        .catch(() => null);
+      decoded.set(src, buffer);
+    }
+    return buffer;
+  };
+
+  let sounds = 0;
+  /** Plays a buffer from `at` seconds of the export, `offset` seconds in. */
+  const play = (
+    buffer: AudioBuffer,
+    at: number,
+    offset: number,
+    duration?: number,
+    loop = false,
+  ) => {
+    // A part that starts before the export plays from where the export does.
+    const skipped = Math.max(0, -at);
+    const playFor =
+      duration === undefined ? undefined : Math.max(0, duration - skipped);
+    if (playFor === 0 || at >= length) return;
+    const source = context.createBufferSource();
+    source.buffer = buffer;
+    let start = offset + skipped;
+    if (loop) {
+      source.loop = true;
+      start %= buffer.duration;
+    } else if (start >= buffer.duration) {
+      return;
+    }
+    source.connect(context.destination);
+    source.start(Math.max(0, at), start, playFor);
+    sounds++;
+  };
+
+  const jobs: Promise<void>[] = [];
+  if (project.audio) {
+    const offset = settings.audioOffset;
+    jobs.push(
+      decode(project.audio).then(buffer => {
+        if (buffer) play(buffer, offset - from, Math.max(0, -offset));
+      }),
+    );
+  }
+  for (const item of items) {
+    const type = types.get(item.type);
+    if (item.hidden || type?.node !== 'Video') continue;
+    const scene = scenes.find(other => other.name === item.scene);
+    if (!scene) continue;
+    const sceneLength = scene.lastFrame - scene.firstFrame;
+    const clip = item.clip ?? {start: 0, end: sceneLength};
+    const values = valuesAt(item, type, clip.start);
+    const src = typeof values.src === 'string' ? values.src : '';
+    if (!src) continue;
+    const at = (scene.firstFrame + clip.start) / fps - from;
+    const duration = (Math.min(clip.end, sceneLength) - clip.start) / fps;
+    jobs.push(
+      decode(src).then(buffer => {
+        if (buffer) {
+          play(
+            buffer,
+            at,
+            Number(values.start ?? 0),
+            duration,
+            Boolean(values.loop),
+          );
+        }
+      }),
+    );
+  }
+  await Promise.all(jobs);
+  if (sounds === 0) return null;
+  return context.startRendering();
+}
+
+export interface RenderStillOptions {
+  project: Project;
+  items: EditorItem[];
+  itemTypes: ItemType[];
+  library: NodeLibrary;
+  /** The scene to draw, or the first one when omitted. */
+  scene?: string;
+  /** The frame, counted from the first frame of the scene. */
+  frame: number;
+  /** How wide the picture is, in pixels. Defaults to the video's width. */
+  width?: number;
+  /** `image/jpeg` (the default) or `image/png`. */
+  type?: 'image/jpeg' | 'image/png';
+}
+
+/**
+ * Draws one frame of a scene with the editor's items, as an image, without
+ * moving the editor's preview. Agents use it to see what they made.
+ */
+export async function renderStill({
+  project,
+  items,
+  itemTypes,
+  library,
+  scene,
+  frame,
+  width,
+  type = 'image/jpeg',
+}: RenderStillOptions): Promise<Blob> {
+  const base = project.meta.getFullRenderingSettings();
+  const scale = width && base.size.x > 0 ? width / base.size.x : 1;
+  const settings: RendererSettings = {
+    ...base,
+    fps: project.meta.getFullPreviewSettings().fps,
+    name: project.name,
+    resolutionScale: scale,
+  };
+  const types = new Map(itemTypes.map(itemType => [itemType.type, itemType]));
+  const renderer = new Renderer(project);
+  const sceneItems = new SceneItems(
+    {
+      playback: renderer.playback,
+      status: renderer.status,
+      requestRender: () => {},
+    },
+    library,
+    types,
+  );
+  try {
+    sceneItems.setItems(items, types);
+    await sceneItems.preload();
+    const canvas = await renderer.renderStill(settings, scene, frame);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        blob =>
+          blob ? resolve(blob) : reject(new Error('The frame came out empty.')),
+        type,
+        0.85,
+      ),
+    );
+  } finally {
+    sceneItems.dispose();
+  }
+}

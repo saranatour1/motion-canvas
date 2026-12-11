@@ -5,7 +5,7 @@ import {
 import {ConvexError, type Infer, v} from 'convex/values';
 import type {Id} from '../_generated/dataModel';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
-import {EDITOR, recordChange} from './changes';
+import {EDITOR, type Via, recordChange} from './changes';
 import {MAX_PROJECT_LENGTH} from './limits';
 
 // The project document and the operations that change it. The operations are
@@ -115,6 +115,7 @@ export async function applyToProject(
   name: string,
   operations: Infer<typeof vItemOperation>[],
   by: string = EDITOR,
+  via?: Via,
 ) {
   const project = await findProject(ctx, owner, name);
   const items = readDocument(project?.document).items as Item[];
@@ -133,7 +134,7 @@ export async function applyToProject(
       updatedAt,
     });
   }
-  await recordChange(ctx, {project: id, rev, by, items, operations});
+  await recordChange(ctx, {project: id, rev, by, via, items, operations});
   return {rev};
 }
 

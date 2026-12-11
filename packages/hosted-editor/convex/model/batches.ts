@@ -2,7 +2,9 @@ import {defineBatchWorkerValidators, ping} from '@convex-dev/batch-worker';
 import {ConvexError, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import {internalMutation, internalQuery} from '../_generated/server';
-import {stepsOf, runActions} from '../lib/actions';
+import {planActions, runActions, staleMessage, stepsOf} from '../lib/actions';
+import {vVia} from '../lib/changes';
+import {findProject, readDocument} from '../lib/projects';
 import {MAX_BATCH_ACTIONS} from '../lib/limits';
 import {openShard} from '../lib/shards';
 
@@ -24,9 +26,22 @@ export const enqueueForUser = internalMutation({
     actions: v.array(v.object({name: v.string(), args: v.any()})),
     by: v.optional(v.string()),
     shard: v.optional(v.id('jobs')),
+    expectedRev: v.optional(v.number()),
+    via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project, actions, by, shard}) => {
+  handler: async (
+    ctx,
+    {userId, project, actions, by, shard, expectedRev, via},
+  ) => {
     const scope = shard && (await openShard(ctx, userId, project, shard));
+    if (expectedRev !== undefined) {
+      // Refuses now when the project has already moved on, rather than
+      // when the batch runs.
+      const rev = (await findProject(ctx, userId, project))?.rev ?? 0;
+      if (rev !== expectedRev) {
+        throw new ConvexError(staleMessage(expectedRev, rev));
+      }
+    }
     if (actions.length === 0) throw new ConvexError('The batch is empty.');
     if (actions.length > MAX_BATCH_ACTIONS) {
       throw new ConvexError(
@@ -47,6 +62,8 @@ export const enqueueForUser = internalMutation({
           : {}
         : {by}),
       ...(shard === undefined ? {} : {inShard: shard}),
+      ...(expectedRev === undefined ? {} : {expectedRev}),
+      ...(via === undefined ? {} : {via}),
       queuedAt: ctx.db.vars.commitTs,
       updatedAt: Date.now(),
     });
@@ -103,6 +120,8 @@ export const apply = internalMutation({
           stepsOf(job.actions),
           job.by,
           scope,
+          job.expectedRev,
+          job.via,
         );
         await ctx.db.patch(id, {status: 'done', rev, updatedAt: Date.now()});
       } catch (error) {
@@ -128,5 +147,35 @@ export const batchForUser = internalQuery({
       ...(job.rev === undefined ? {} : {rev: job.rev}),
       ...(job.error === undefined ? {} : {error: job.error}),
     };
+  },
+});
+
+/**
+ * What a batch would change in a user's project, without changing it: the
+ * project's revision, the items as they would be after it and the ids it
+ * would remove. Throws as the batch would.
+ */
+export const previewForUser = internalQuery({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    actions: v.array(v.object({name: v.string(), args: v.any()})),
+    shard: v.optional(v.id('jobs')),
+  },
+  handler: async (ctx, {userId, project, actions, shard}) => {
+    const scope = shard && (await openShard(ctx, userId, project, shard));
+    if (actions.length === 0) throw new ConvexError('The batch is empty.');
+    if (actions.length > MAX_BATCH_ACTIONS) {
+      throw new ConvexError(
+        `A batch takes at most ${MAX_BATCH_ACTIONS} actions. Split it.`,
+      );
+    }
+    const stored = await findProject(ctx, userId, project);
+    const {changed, removed} = planActions(
+      readDocument(stored?.document).items,
+      stepsOf(actions),
+      scope || undefined,
+    );
+    return {rev: stored?.rev ?? 0, changed, removed};
   },
 });

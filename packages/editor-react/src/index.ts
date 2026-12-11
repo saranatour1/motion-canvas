@@ -23,6 +23,9 @@ export {
   parseProjectDocument,
 } from './project/document';
 export type {
+  ActivityDiff,
+  ActivityEntry,
+  ActivityHistory,
   MediaFile,
   ProjectStore,
   StoredProject,
@@ -42,3 +45,11 @@ export {
   defineAction,
 } from './actions';
 export {type EditorActions, useEditorActions} from './actions/context';
+export {
+  type RenderStillOptions,
+  type RenderVideoOptions,
+  type RenderedVideo,
+  canRenderVideo,
+  renderStill,
+  renderVideo,
+} from './export/renderVideo';

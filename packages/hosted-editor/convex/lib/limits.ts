@@ -56,3 +56,23 @@ export const MAX_IMPORT_SIZE = 20 * 1024 * 1024;
 
 /** How long adding a file from a link may wait on the other site. */
 export const IMPORT_TIMEOUT = 60 * 1000;
+
+/** The widest frame an agent can ask to see, in pixels. */
+export const MAX_FRAME_WIDTH = 1920;
+
+/** The longest picture of a frame kept for an agent, as a data URL. */
+export const MAX_FRAME_IMAGE_LENGTH = 800_000;
+
+/** How long a frame request waits for an editor before it's left out. */
+export const FRAME_REQUEST_AGE = 60 * 1000;
+
+/** The most places an agent hands back for the person to watch first. */
+export const MAX_HANDBACK_NOTES = 8;
+
+/** The longest name of a place handed back, read while it plays. */
+export const MAX_HANDBACK_NAME = 40;
+
+/** The longest note on a place handed back: one short line. */
+export const MAX_HANDBACK_NOTE = 80;
+/** How many of the person's media files the check looks a link up in. */
+export const MAX_MEDIA_CHECKED = 2000;

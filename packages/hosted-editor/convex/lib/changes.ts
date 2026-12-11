@@ -2,7 +2,7 @@ import {
   type ItemOperation,
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
-import type {Infer} from 'convex/values';
+import {type Infer, v} from 'convex/values';
 import type {Doc, Id} from '../_generated/dataModel';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
 import {MAX_CHANGE_LENGTH, MAX_KEPT_CHANGES} from './limits';
@@ -16,6 +16,14 @@ import type {vItemOperation} from './projects';
 type Operation = Infer<typeof vItemOperation>;
 type Item = {id: string};
 type Before = NonNullable<Doc<'changes'>['before']>;
+
+/**
+ * Which AI app made a change, and with which of its tools: the name the
+ * connection has (what the app calls itself when it connects, or the API
+ * key's name) and the MCP tool or action, for the activity log.
+ */
+export const vVia = v.object({app: v.string(), tool: v.string()});
+export type Via = Infer<typeof vVia>;
 
 /** Who changed a project from the editor. */
 export const EDITOR = 'editor';
@@ -48,6 +56,7 @@ export async function recordChange(
     project: Id<'projects'>;
     rev: number;
     by: string;
+    via?: Via;
     items: readonly Item[];
     operations: Operation[];
   },
@@ -60,6 +69,7 @@ export async function recordChange(
     project: change.project,
     rev: change.rev,
     by: change.by,
+    ...(change.via ? {via: change.via} : {}),
     ...(fits ? {operations: change.operations, before} : {}),
     at: Date.now(),
   });
@@ -113,4 +123,77 @@ export function touched(change: Doc<'changes'>): string[] {
   return (change.operations ?? []).map((operation: Operation) =>
     operation.op === 'put' ? operation.item.id : operation.id,
   );
+}
+
+/** What a change did to one item, for a diff. */
+export const vItemDiff = v.object({
+  id: v.string(),
+  /** The item's name after the change, or before it when it was removed. */
+  name: v.string(),
+  change: v.union(
+    v.literal('added'),
+    v.literal('removed'),
+    v.literal('changed'),
+  ),
+  /** The fields that changed, such as `clip` or `values.text`. */
+  fields: v.array(v.string()),
+});
+export type ItemDiff = Infer<typeof vItemDiff>;
+
+type Fields = Record<string, unknown>;
+
+/** The top-level fields, and each of `values`, that differ. */
+function changedFields(before: Fields, after: Fields): string[] {
+  const fields: string[] = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
+  for (const key of keys) {
+    if (key === 'id') continue;
+    if (key === 'values') {
+      const a = (before.values ?? {}) as Fields;
+      const b = (after.values ?? {}) as Fields;
+      for (const name of new Set([...Object.keys(a), ...Object.keys(b)])) {
+        if (JSON.stringify(a[name]) !== JSON.stringify(b[name])) {
+          fields.push(`values.${name}`);
+        }
+      }
+    } else if (JSON.stringify(before[key]) !== JSON.stringify(after[key])) {
+      fields.push(key);
+    }
+  }
+  return fields;
+}
+
+/**
+ * What a change did to each item it touched: added, removed, or which fields
+ * changed. Empty for a checkpoint, or a change too large to keep.
+ */
+export function diffOf(change: Doc<'changes'>): ItemDiff[] {
+  const after = new Map<string, Fields | undefined>();
+  const moved = new Map<string, number>();
+  for (const operation of change.operations ?? []) {
+    if (operation.op === 'put') {
+      after.set(operation.item.id, operation.item as Fields);
+      moved.set(operation.item.id, operation.index);
+    } else {
+      after.set(operation.id, undefined);
+    }
+  }
+  const diffs: ItemDiff[] = [];
+  for (const {id, index, item} of change.before ?? []) {
+    const old = item as Fields | undefined;
+    const now = after.get(id);
+    const name = String((now ?? old)?.name ?? id);
+    if (old === undefined && now === undefined) continue;
+    if (old === undefined) {
+      diffs.push({id, name, change: 'added', fields: []});
+    } else if (now === undefined) {
+      diffs.push({id, name, change: 'removed', fields: []});
+    } else {
+      const fields = changedFields(old, now);
+      // Only moved up or down the layers.
+      if (fields.length === 0 && moved.get(id) !== index) fields.push('order');
+      if (fields.length > 0) diffs.push({id, name, change: 'changed', fields});
+    }
+  }
+  return diffs;
 }

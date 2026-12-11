@@ -65,3 +65,43 @@ export interface MediaFile {
   /** The file's size, in bytes. */
   size: number;
 }
+
+/** One saved change to a project, for an activity log. */
+export interface ActivityEntry {
+  /** The project's revision after the change. */
+  rev: number;
+  /** Who made it, such as `editor` or an agent's name. */
+  by: string;
+  /** The AI app and tool that made it, when an agent did. */
+  via?: {app: string; tool: string};
+  /** When it was saved, in milliseconds since 1970. */
+  at: number;
+  /** The ids of the items it changed. */
+  items?: string[];
+  /** The checkpoint's name, when the change only marked one. */
+  checkpoint?: string;
+}
+
+/** What one saved change did to each item it touched. */
+export interface ActivityDiff {
+  /** False when the change was too large to keep, so its items are unknown. */
+  kept: boolean;
+  items: {
+    id: string;
+    name: string;
+    change: 'added' | 'removed' | 'changed';
+    /** The fields that changed, such as `clip` or `values.text`. */
+    fields: string[];
+  }[];
+}
+
+/**
+ * Reads an activity log entry's changes and takes the project back to it,
+ * for the Activity tab.
+ */
+export interface ActivityHistory {
+  /** What the change at a revision did, or `null` when it isn't kept. */
+  diff: (rev: number) => Promise<ActivityDiff | null>;
+  /** Takes the project back to how it was right after a revision. */
+  restore: (rev: number) => Promise<unknown>;
+}

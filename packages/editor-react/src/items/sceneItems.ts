@@ -1,4 +1,4 @@
-import type {Player, Scene} from '@saranatour1/core';
+import type {Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
@@ -27,6 +27,21 @@ const KEY_PREFIX = 'editor-item:';
 /** The node key of an item, which finds it again on the canvas. */
 export function itemKey(id: string) {
   return `${KEY_PREFIX}${id}`;
+}
+
+/**
+ * What the items need from a player or a renderer: its scenes, its frame rate
+ * and a way to draw the frame again.
+ */
+export interface SceneHost {
+  readonly playback: {
+    readonly onScenesRecalculated: {
+      subscribe(handler: (scenes: Scene[]) => void): () => void;
+    };
+    readonly currentScene: Scene | null;
+  };
+  readonly status: {framesToSeconds(frames: number): number};
+  requestRender(): void;
 }
 
 /**
@@ -188,7 +203,7 @@ export class SceneItems {
   private disposed = false;
 
   public constructor(
-    private readonly player: Player,
+    private readonly player: SceneHost,
     private readonly library: NodeLibrary,
     private types: Map<string, ItemType>,
   ) {
@@ -409,6 +424,48 @@ export class SceneItems {
     return !item || showsAt(item, sceneFrame(scene));
   }
 
+  /**
+   * Loads the images, videos, fonts and node classes of every item, in every
+   * scene, so that a render draws each item from the first frame it shows on.
+   * Resolves once nothing is loading any more, or after `timeout` ms.
+   */
+  public async preload(timeout = 60_000) {
+    const noOthers: ItemContext = {item: () => null};
+    for (const item of this.items) {
+      const type = this.types.get(item.type);
+      if (item.hidden || !type || type.annotation) continue;
+      this.nodeClass(type.node);
+      const frames = new Set([
+        clipStart(item),
+        ...(item.keyframes ?? []).map(keyframe => keyframe.frame),
+      ]);
+      for (const frame of frames) {
+        try {
+          this.nodeProps(
+            item,
+            type,
+            valuesAt(item, type, frame),
+            frame,
+            noOthers,
+            1,
+          );
+        } catch {
+          // An item that can't be worked out here is left to the render.
+        }
+      }
+    }
+    const loading = () =>
+      [
+        ...this.sources.values(),
+        ...this.fonts.values(),
+        ...this.classes.values(),
+      ].includes('loading');
+    const until = performance.now() + timeout;
+    while (loading() && performance.now() < until && !this.disposed) {
+      await new Promise(resolve => setTimeout(resolve, 50));
+    }
+  }
+
   public dispose() {
     this.disposed = true;
     if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
@@ -455,7 +512,10 @@ export class SceneItems {
     const view = scene.getView();
     const created: PlacedItem[] = [];
     const items = this.items.filter(
-      item => item.scene === scene.name && !item.hidden,
+      item =>
+        item.scene === scene.name &&
+        !item.hidden &&
+        !this.types.get(item.type)?.annotation,
     );
     items.forEach((item, index) => {
       const placed = this.createNode(scene, item, index);
@@ -737,6 +797,7 @@ export class SceneItems {
     };
     if (video) {
       const element = document.createElement('video');
+      element.crossOrigin = 'anonymous';
       element.preload = 'auto';
       element.addEventListener('canplay', loaded, {once: true});
       element.addEventListener('error', failed, {once: true});
