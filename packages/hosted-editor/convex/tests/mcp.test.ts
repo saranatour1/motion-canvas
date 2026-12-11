@@ -922,6 +922,7 @@ describe('mcp', () => {
       'export_subtitles',
       'get_changes',
       'get_comments',
+      'get_diff',
       'get_frame',
       'get_item_types',
       'get_job',
@@ -1180,5 +1181,60 @@ describe('mcp', () => {
       [1, 'Claude Code'],
     ]);
     expect(log[0]).toMatchObject({items: ['box']});
+  });
+  test('a change shows what it did, and the editor can go back to it', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId, [
+      'projects:read',
+      'projects:edit',
+    ]);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+      name: 'Box',
+    });
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+    });
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [{op: 'remove', id: 'box'}],
+    });
+
+    const added = await tool(t, key, 'get_diff', {project: 'demo', rev: 1});
+    expect(added.structuredContent).toEqual({
+      rev: 1,
+      kept: true,
+      items: [{id: 'box', name: 'Box', change: 'added', fields: []}],
+    });
+    expect(
+      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 2}),
+    ).toMatchObject({
+      items: [{id: 'box', change: 'changed', fields: ['values.width']}],
+    });
+    expect(
+      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 3}),
+    ).toMatchObject({items: [{id: 'box', name: 'Box', change: 'removed'}]});
+    expect(
+      (await tool(t, key, 'get_diff', {project: 'demo', rev: 9})).isError,
+    ).toBe(true);
+
+    // Back to right after the width changed: the box returns, 9 wide.
+    const {rev} = await alice.as.mutation(api.api.history.restore, {
+      project: 'demo',
+      rev: 2,
+    });
+    expect(rev).toBe(4);
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items).toMatchObject([{id: 'box', values: {width: 9}}]);
+    const log = await alice.as.query(api.api.history.activity, {
+      project: 'demo',
+    });
+    expect(log[0]).toMatchObject({rev: 4, by: 'editor', items: ['box']});
   });
 });
