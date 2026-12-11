@@ -97,6 +97,41 @@ describe('mcp', () => {
     ).toEqual({start: 0, end: 120});
   });
 
+  test('an agent starts a project, empty or as a copy', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      name: 'Card',
+    });
+
+    const empty = await tool(t, key, 'create_project', {project: 'Promo'});
+    expect(empty.structuredContent.project).toBe('Promo');
+    expect(
+      new URL(empty.structuredContent.url).searchParams.get('project'),
+    ).toBe('Promo');
+    const copy = await tool(t, key, 'create_project', {
+      project: 'Promo v2',
+      from: 'demo',
+    });
+    expect(copy.isError).toBeFalsy();
+    const items = async (project: string) =>
+      (await tool(t, key, 'get_project', {project})).structuredContent.items;
+    expect(await items('Promo')).toEqual([]);
+    expect(await items('Promo v2')).toMatchObject([{name: 'Card'}]);
+
+    const taken = await tool(t, key, 'create_project', {project: 'demo'});
+    expect(taken.isError).toBe(true);
+    const missing = await tool(t, key, 'create_project', {
+      project: 'Other',
+      from: 'nope',
+    });
+    expect(missing.isError).toBe(true);
+  });
+
   test('an agent cuts a range out of a scene and closes the gap', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

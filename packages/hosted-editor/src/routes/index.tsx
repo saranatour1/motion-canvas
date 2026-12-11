@@ -4,9 +4,11 @@ import {
   type ActivityHistory,
   type MediaFile,
   type NodeLibrary,
+  type ProjectsMenu,
 } from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
-import {type ConvexReactClient, useQuery} from 'convex/react';
+import {type ConvexReactClient, useMutation, useQuery} from 'convex/react';
+import {ConvexError} from 'convex/values';
 import {useEffect, useMemo, useState} from 'react';
 import {Account} from '../auth/Account';
 import {SignedIn} from '../auth/SignedIn';
@@ -26,7 +28,22 @@ export const Route = createFileRoute('/')({
   // browser only.
   ssr: false,
   component: Home,
+  // `?project=<name>` opens one of the person's projects. Without it, the
+  // editor opens the project named after the bundle, as it always has.
+  validateSearch: (search: Record<string, unknown>): {project?: string} =>
+    typeof search.project === 'string' && search.project
+      ? {project: search.project}
+      : {},
 });
+
+/** Opens a project by loading the editor again for it. */
+function openProject(name: string) {
+  const url = new URL(window.location.href);
+  url.searchParams.set('project', name);
+  // A fresh page, so nothing of the last project, such as its video size,
+  // carries over.
+  window.location.assign(url.toString());
+}
 
 type State =
   | {status: 'loading'}
@@ -34,6 +51,7 @@ type State =
   | {status: 'ready'; project: Project; library?: NodeLibrary};
 
 function Home() {
+  const search = Route.useSearch();
   const [state, setState] = useState<State>({status: 'loading'});
 
   useEffect(() => {
@@ -93,6 +111,7 @@ function Home() {
         client={convex}
         library={state.library}
         project={state.project}
+        projectName={search.project}
       />
     </SignedIn>
   );
@@ -103,24 +122,50 @@ function SignedInEditor({
   client,
   project,
   library,
+  projectName,
 }: {
   client: ConvexReactClient;
   project: Project;
   library?: NodeLibrary;
+  /** The person's project to open, or the bundle's own name when left out. */
+  projectName?: string;
 }) {
+  const names = useQuery(api.projects.list, {});
+  const create = useMutation(api.projects.create);
+  const projects = useMemo<ProjectsMenu>(
+    () => ({
+      names,
+      onOpen: openProject,
+      async onCreate(name) {
+        try {
+          openProject(await create({name}));
+        } catch (error) {
+          // The backend's own message, such as that the name is taken.
+          throw new Error(
+            error instanceof ConvexError
+              ? String(error.data)
+              : "The project couldn't be started.",
+            {cause: error},
+          );
+        }
+      },
+    }),
+    [names, create],
+  );
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const stored = useQuery(api.media.list);
   useListenToMedia(client, stored);
   useDrawFrames(client, project, library);
-  const activity = useQuery(api.history.activity, {project: project.name});
+  const name = projectName ?? project.name;
+  const activity = useQuery(api.history.activity, {project: name});
   const history = useMemo<ActivityHistory>(
     () => ({
-      diff: rev => client.query(api.history.diff, {project: project.name, rev}),
+      diff: rev => client.query(api.history.diff, {project: name, rev}),
       restore: rev =>
-        client.mutation(api.history.restore, {project: project.name, rev}),
+        client.mutation(api.history.restore, {project: name, rev}),
     }),
-    [client, project.name],
+    [client, name],
   );
   const media = useMemo<MediaFile[] | undefined>(
     () =>
@@ -140,7 +185,9 @@ function SignedInEditor({
       library={library}
       media={media}
       project={project}
+      projectName={projectName}
       projectStore={projectStore}
+      projects={projects}
       sceneLengthVariable="sceneLength"
       uploadMedia={uploadMedia}
     />

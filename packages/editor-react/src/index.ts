@@ -1,4 +1,5 @@
 export {Editor, type EditorProps} from './components/editor/Editor';
+export type {ProjectsMenu} from './components/editor/TopBar';
 export {defaultItemTypes} from './items/defaults';
 export {easingOptions} from './items/easings';
 export {valuesAt} from './items/keyframes';

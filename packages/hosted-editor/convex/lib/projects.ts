@@ -137,3 +137,46 @@ export async function applyToProject(
   await recordChange(ctx, {project: id, rev, by, via, items, operations});
   return {rev};
 }
+
+/** The longest name a project can have. */
+export const MAX_PROJECT_NAME = 80;
+
+/**
+ * Starts an empty project, or a copy of the project named `from`, and
+ * returns its name. Refuses a name that is taken, blank, too long or has a
+ * `~`, which drafts' names use.
+ */
+export async function createProject(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  rawName: string,
+  from?: string,
+) {
+  const name = rawName.trim();
+  if (!name) throw new ConvexError('Give the project a name.');
+  if (name.length > MAX_PROJECT_NAME) {
+    throw new ConvexError(
+      `Project names can be at most ${MAX_PROJECT_NAME} characters.`,
+    );
+  }
+  if (name.includes('~')) {
+    throw new ConvexError("Project names can't have a ~ in them.");
+  }
+  if (await findProject(ctx, owner, name)) {
+    throw new ConvexError(`There is already a project named ${name}.`);
+  }
+  let document = readDocument(undefined);
+  if (from !== undefined) {
+    const source = await findProject(ctx, owner, from);
+    if (!source) throw new ConvexError(`There is no project named ${from}.`);
+    document = readDocument(source.document);
+  }
+  await ctx.db.insert('projects', {
+    owner,
+    name,
+    document,
+    rev: 0,
+    updatedAt: Date.now(),
+  });
+  return name;
+}
