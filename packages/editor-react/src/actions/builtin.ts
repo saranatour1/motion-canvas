@@ -1,4 +1,5 @@
 import {type Cue, serializeCues} from '../items/captions';
+import {splitClip, unusedName} from '../items/clips';
 import {findItem} from '../items/find';
 import type {EditorItem, ItemValues} from '../items/types';
 import {animate, removeKeyframes, setKeyframes} from './animation';
@@ -147,6 +148,49 @@ export const trimVideo = defineAction<TrimVideoArgs>({
   },
 });
 
+export interface SplitClipArgs {
+  id: string;
+  /** The frame to cut at, counted from the start of the item's scene. */
+  frame: number;
+  /** The name of the second part. */
+  name?: string;
+}
+
+export const splitClipAction = defineAction<SplitClipArgs>({
+  name: 'clip.split',
+  title: 'Split a clip',
+  description:
+    "Cuts an item's clip in two at `frame`, counted from the start of its scene: the item keeps the part before the frame, and a copy, added right after it, gets the rest, named `name` or the item's name with a number, such as Intro (2). A video's copy carries on from the same moment of the file, so playback looks unchanged until you trim or move a part. The frame must be inside the clip. Split twice and remove the middle part to cut a section out.",
+  apply(items, {id, frame, name}, context) {
+    const index = findItem(items, id);
+    const item = items[index];
+    const parts = splitClip(
+      item,
+      context.itemType?.(item.type),
+      frame,
+      // The scene's length isn't known here. An item without a clip shows
+      // for the whole scene, so its second part shows until the scene ends.
+      Number.MAX_SAFE_INTEGER,
+      frames => frames / context.fps,
+      () => context.newId(),
+    );
+    if (!parts) {
+      const start = item.clip?.start ?? 0;
+      const end = item.clip ? `frame ${item.clip.end}` : 'the end of the scene';
+      throw new Error(
+        `Frame ${frame} isn't inside ${item.name}'s clip, which runs from frame ${start} to ${end}.`,
+      );
+    }
+    const [first, rest] = parts;
+    return [
+      ...items.slice(0, index),
+      first,
+      {...rest, name: name ?? unusedName(items, item.name)},
+      ...items.slice(index + 1),
+    ];
+  },
+});
+
 export interface SetCaptionsArgs {
   /** A captions item. */
   id?: string;
@@ -250,6 +294,7 @@ export const builtinActions = [
   removeItem,
   setClip,
   trimVideo,
+  splitClipAction,
   setCaptions,
   styleCaptions,
   setKeyframes,

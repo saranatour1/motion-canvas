@@ -57,6 +57,7 @@ describe('mcp', () => {
         'get_project',
         'add_item',
         'trim_video',
+        'split_clip',
       ]),
     );
 
@@ -92,6 +93,58 @@ describe('mcp', () => {
       (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.document
         .items[0].clip,
     ).toEqual({start: 0, end: 120});
+  });
+
+  test('an agent cuts a section out of a video by splitting it twice', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'video',
+      scene: 'example',
+      name: 'Intro',
+      values: {src: 'https://example.com/a.mp4', start: 2},
+    });
+    await tool(t, key, 'set_clip', {
+      project: 'demo',
+      id: 'Intro',
+      start: 30,
+      end: 330,
+    });
+
+    const split = await tool(t, key, 'split_clip', {
+      project: 'demo',
+      id: 'Intro',
+      frame: 90,
+    });
+    // The second part goes on from the same moment of the file, 1 s later.
+    expect(split.structuredContent.items).toMatchObject([
+      {name: 'Intro', values: {start: 2}, clip: {start: 30, end: 90}},
+      {name: 'Intro (2)', values: {start: 3}, clip: {start: 90, end: 330}},
+    ]);
+    await tool(t, key, 'split_clip', {
+      project: 'demo',
+      id: 'Intro (2)',
+      frame: 210,
+    });
+    await tool(t, key, 'remove_item', {project: 'demo', id: 'Intro (2)'});
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items).toMatchObject([
+      {name: 'Intro', values: {start: 2}, clip: {start: 30, end: 90}},
+      {name: 'Intro (3)', values: {start: 5}, clip: {start: 210, end: 330}},
+    ]);
+
+    const outside = await tool(t, key, 'split_clip', {
+      project: 'demo',
+      id: 'Intro',
+      frame: 200,
+    });
+    expect(outside.isError).toBe(true);
+    expect(outside.content[0].text).toContain(
+      "isn't inside Intro's clip, which runs from frame 30 to frame 90",
+    );
   });
 
   test('a mistake comes back as a tool error the agent can read', async () => {

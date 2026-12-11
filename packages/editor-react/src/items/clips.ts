@@ -128,6 +128,19 @@ export function splitClip(
   return [first, rest];
 }
 
+/**
+ * `base` with the first number in brackets after it that no item has, such as
+ * Intro (2), for the second part of a split clip.
+ */
+export function unusedName(items: readonly EditorItem[], name: string) {
+  // Splitting Intro (2) again gives Intro (3), not Intro (2) (2).
+  const base = name.replace(/ \(\d+\)$/, '');
+  const taken = new Set(items.map(item => item.name));
+  let count = 2;
+  while (taken.has(`${base} (${count})`)) count++;
+  return `${base} (${count})`;
+}
+
 /** The item showing for its whole scene again. */
 export function withoutClip(item: EditorItem): EditorItem {
   if (!item.clip) return item;

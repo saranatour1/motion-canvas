@@ -11,6 +11,8 @@ export {
   type SetCaptionsArgs,
   setCaptions,
   type SetClipArgs,
+  type SplitClipArgs,
+  splitClipAction,
   type StyleCaptionsArgs,
   styleCaptions,
   setClip,

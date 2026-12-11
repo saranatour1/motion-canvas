@@ -18,6 +18,7 @@ import {useScenes} from '../../hooks/useScenes';
 import {useSoundLevels} from '../../hooks/useSoundLevels';
 import {useVideoSound} from '../../hooks/useVideoSound';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
+import {clipOf, withClipTrimmed} from '../../items/clips';
 import {defaultItemTypes} from '../../items/defaults';
 import {valuesAt} from '../../items/keyframes';
 import {
@@ -164,6 +165,7 @@ export function Editor({
         if (!action) throw new Error(`There is no action named ${name}.`);
         runItems(action, args, {
           label: type => itemTypes.find(item => item.type === type)?.label,
+          itemType: type => itemTypes.find(item => item.type === type),
           fps: player?.status.fps ?? 60,
         });
       },
@@ -417,6 +419,21 @@ export function Editor({
     );
   };
 
+  const currentLength = current
+    ? Math.max(current.lastFrame - current.firstFrame, 1)
+    : 1;
+  const trimContext = useMemo(
+    () =>
+      player
+        ? {
+            itemTypes,
+            sceneLength: currentLength,
+            framesToSeconds: (frames: number) =>
+              player.status.framesToSeconds(frames),
+          }
+        : null,
+    [player, itemTypes, currentLength],
+  );
   useItemShortcuts({
     selectedIds: selectedHere,
     entries,
@@ -425,6 +442,7 @@ export function Editor({
     select,
     selectKeyframe,
     sceneFrame,
+    trim: trimContext,
   });
   useHistoryShortcuts(store);
   useVideoSound(player, current, store.items, itemTypes);
@@ -752,7 +770,9 @@ function useHistoryShortcuts(store: ItemsStore) {
  * no keyframe is selected. The arrow keys nudge the selected items (ten pixels
  * with Shift), keying the position when it moves, and arrows move their free
  * ends. Escape clears the keyframe
- * selection, then the item selection. None of these act while a field has
+ * selection, then the item selection. For fast trimming, S splits the
+ * selected clips at the playhead, and [ or Q cuts off the part before the
+ * playhead, ] or W the part after it. None of these act while a field has
  * focus.
  */
 function useItemShortcuts({
@@ -763,6 +783,7 @@ function useItemShortcuts({
   select,
   selectKeyframe,
   sceneFrame,
+  trim,
 }: {
   selectedIds: string[];
   entries: () => SceneEntry[];
@@ -771,6 +792,12 @@ function useItemShortcuts({
   select: (id: string | null) => void;
   selectKeyframe: (id: string, keyframe: string | null) => void;
   sceneFrame: () => number;
+  /** What trimming at the playhead needs, or `null` without a player. */
+  trim: {
+    itemTypes: ItemType[];
+    sceneLength: number;
+    framesToSeconds: (frames: number) => number;
+  } | null;
 }) {
   useEffect(() => {
     const selectedId = selectedIds.at(-1);
@@ -796,6 +823,7 @@ function useItemShortcuts({
         ArrowDown: [0, step],
       };
 
+      const key = event.key.toLowerCase();
       if (event.key === 'Delete' || event.key === 'Backspace') {
         event.preventDefault();
         if (selectedKeyframe) {
@@ -808,6 +836,49 @@ function useItemShortcuts({
       } else if (event.key === 'Escape') {
         if (selectedKeyframe) selectKeyframe(selectedId, null);
         else select(null);
+      } else if (trim && (key === 's' || key in TRIM_KEYS)) {
+        event.preventDefault();
+        const frame = sceneFrame();
+        const typeOf = (item: EditorItem) =>
+          trim.itemTypes.find(type => type.type === item.type);
+        if (key === 's') {
+          let copy: string | null = null;
+          for (const id of selectedIds) {
+            const item = store.items.find(other => other.id === id);
+            if (!item) continue;
+            copy =
+              store.split(
+                id,
+                typeOf(item),
+                frame,
+                trim.sceneLength,
+                trim.framesToSeconds,
+              ) ?? copy;
+          }
+          // The part after the cut is selected, ready to trim or delete.
+          if (copy) select(copy);
+        } else {
+          const edge = TRIM_KEYS[key];
+          for (const id of selectedIds) {
+            store.edit(
+              id,
+              item => {
+                const clip = clipOf(item, trim.sceneLength);
+                // Only a playhead inside the clip trims it.
+                if (frame <= clip.start || frame >= clip.end) return item;
+                return withClipTrimmed(
+                  item,
+                  typeOf(item),
+                  edge,
+                  frame,
+                  trim.sceneLength,
+                  trim.framesToSeconds,
+                );
+              },
+              `clip:${id}`,
+            );
+          }
+        }
       } else if (event.key in nudges) {
         event.preventDefault();
         const [dx, dy] = nudges[event.key];
@@ -828,5 +899,14 @@ function useItemShortcuts({
     select,
     selectKeyframe,
     sceneFrame,
+    trim,
   ]);
 }
+
+/** The keys that trim the selected clips to the playhead, and which end. */
+const TRIM_KEYS: Record<string, 'start' | 'end'> = {
+  '[': 'start',
+  q: 'start',
+  ']': 'end',
+  w: 'end',
+};
