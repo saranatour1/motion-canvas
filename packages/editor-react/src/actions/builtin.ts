@@ -1,5 +1,5 @@
 import {type Cue, serializeCues} from '../items/captions';
-import {splitClip, unusedName} from '../items/clips';
+import {cutRange, rippleDelete, splitClip, unusedName} from '../items/clips';
 import {findItem} from '../items/find';
 import type {EditorItem, ItemValues} from '../items/types';
 import {animate, removeKeyframes, setKeyframes} from './animation';
@@ -191,6 +191,63 @@ export const splitClipAction = defineAction<SplitClipArgs>({
   },
 });
 
+export interface CutRangeArgs {
+  /** The scene to cut, when `items` is left out. */
+  scene?: string;
+  /** Only these items, by id or name. */
+  items?: string[];
+  /** The first frame to cut, from the start of the scene. */
+  from: number;
+  /** The frame after the last one to cut. */
+  to: number;
+  /** Moves what comes after the cut back, so no gap is left. */
+  ripple?: boolean;
+}
+
+export const cutRangeAction = defineAction<CutRangeArgs>({
+  name: 'clip.cut',
+  title: 'Cut out a range',
+  description:
+    "Cuts the frames from `from` up to, not including, `to` out of the clips of a scene, or of just the `items` named: a clip inside the range is deleted, one that overlaps it is trimmed, and one that spans it is split in two around it, with the second part named like split_clip names it. A video's later part skips ahead in its file, so the cut part is never played. Items without a clip show for the whole scene and are left alone, unless named in `items`. With `ripple`, every clip after the range moves back by its length, with its keyframes, so no gap is left: the way to cut a section out of a whole edit at once.",
+  apply(items, {scene, items: refs, from, to, ripple}, context) {
+    const ids = refs?.map(ref => items[findItem(items, ref)].id);
+    const where =
+      scene ??
+      (ids ? items.find(item => item.id === ids[0])?.scene : undefined);
+    if (where === undefined) {
+      throw new Error('Name a `scene` or some `items` to cut.');
+    }
+    return cutRange(items, {
+      scene: where,
+      from,
+      to,
+      ids,
+      ripple,
+      // The scene's length isn't known here, as for clip.split.
+      sceneLength: Number.MAX_SAFE_INTEGER,
+      typeOf: item => context.itemType?.(item.type),
+      framesToSeconds: frames => frames / context.fps,
+      newId: () => context.newId(),
+    });
+  },
+});
+
+export interface RippleDeleteArgs {
+  /** The items to delete, by id or name. */
+  items: string[];
+}
+
+export const rippleDeleteAction = defineAction<RippleDeleteArgs>({
+  name: 'clip.rippleDelete',
+  title: 'Delete and close the gap',
+  description:
+    'Deletes items, then moves every clip that starts after one of them back by its length, with its keyframes, so the gap it leaves is closed. Clips that overlap a deleted one, and items without a clip, stay where they are.',
+  apply(items, {items: refs}) {
+    const ids = refs.map(ref => items[findItem(items, ref)].id);
+    return rippleDelete(items, ids, Number.MAX_SAFE_INTEGER);
+  },
+});
+
 export interface SetCaptionsArgs {
   /** A captions item. */
   id?: string;
@@ -295,6 +352,8 @@ export const builtinActions = [
   setClip,
   trimVideo,
   splitClipAction,
+  cutRangeAction,
+  rippleDeleteAction,
   setCaptions,
   styleCaptions,
   setKeyframes,

@@ -37,7 +37,7 @@ import type {
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
 import {type ProjectsMenu, TopBar} from './TopBar';
-import {builtinActions} from '../../actions/builtin';
+import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
 import type {EditorAction} from '../../actions/types';
@@ -799,13 +799,13 @@ function useHistoryShortcuts(store: ItemsStore) {
 
 /**
  * Delete or Backspace removes the selected keyframe, or the selected items when
- * no keyframe is selected. The arrow keys nudge the selected items (ten pixels
- * with Shift), keying the position when it moves, and arrows move their free
- * ends. Escape clears the keyframe
- * selection, then the item selection. For fast trimming, S splits the
- * selected clips at the playhead, and [ or Q cuts off the part before the
- * playhead, ] or W the part after it. None of these act while a field has
- * focus.
+ * no keyframe is selected; with Shift, the clips after them move back to
+ * close the gap. The arrow keys nudge the selected items (ten pixels with
+ * Shift), keying the position when it moves, and arrows move their free
+ * ends. Escape clears the keyframe selection, then the item selection. For
+ * fast trimming, S splits the selected clips at the playhead, and [ or Q cuts
+ * off the part before the playhead, ] or W the part after it. None of these
+ * act while a field has focus.
  */
 function useItemShortcuts({
   selectedIds,
@@ -861,6 +861,10 @@ function useItemShortcuts({
         if (selectedKeyframe) {
           store.removeKeyframe(selectedId, selectedKeyframe);
           selectKeyframe(selectedId, null);
+        } else if (event.shiftKey) {
+          // Shift closes the gap: later clips move back to fill it.
+          store.run(rippleDeleteAction, {items: selectedIds}, {fps: 60});
+          select(null);
         } else {
           store.removeMany(selectedIds);
           select(null);

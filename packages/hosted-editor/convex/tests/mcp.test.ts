@@ -58,6 +58,8 @@ describe('mcp', () => {
         'add_item',
         'trim_video',
         'split_clip',
+        'cut_range',
+        'ripple_delete',
       ]),
     );
 
@@ -128,6 +130,76 @@ describe('mcp', () => {
       from: 'nope',
     });
     expect(missing.isError).toBe(true);
+  });
+
+  test('an agent cuts a range out of a scene and closes the gap', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const add = (name: string, type: string, values = {}) =>
+      tool(t, key, 'add_item', {
+        project: 'demo',
+        type,
+        scene: 'example',
+        name,
+        values,
+      });
+    const clip = (id: string, start: number, end: number) =>
+      tool(t, key, 'set_clip', {project: 'demo', id, start, end});
+    await add('Background', 'rect');
+    await add('Intro', 'video', {src: 'https://example.com/a.mp4', start: 2});
+    await clip('Intro', 0, 300);
+    await add('Title', 'text');
+    await clip('Title', 120, 180);
+    await add('Lower third', 'text');
+    await clip('Lower third', 150, 240);
+    await add('Outro', 'text');
+    await clip('Outro', 300, 360);
+
+    const cut = await tool(t, key, 'cut_range', {
+      project: 'demo',
+      scene: 'example',
+      from: 120,
+      to: 180,
+      ripple: true,
+    });
+    expect(cut.isError).toBeFalsy();
+    expect(cut.structuredContent.removed).toHaveLength(1);
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(
+      project.items.map(({name, clip, values}: any) => ({
+        name,
+        clip,
+        ...(values.start === undefined ? {} : {start: values.start}),
+      })),
+    ).toEqual([
+      // Shows for the whole scene, so it isn't cut.
+      {name: 'Background', clip: undefined},
+      // Split around the range; the part after it plays from 1 s later.
+      {name: 'Intro', clip: {start: 0, end: 120}, start: 2},
+      {name: 'Intro (2)', clip: {start: 120, end: 240}, start: 5},
+      // Starts inside the range: its start is cut off, then it moves back.
+      {name: 'Lower third', clip: {start: 120, end: 180}},
+      {name: 'Outro', clip: {start: 240, end: 300}},
+    ]);
+
+    // Deleting a clip with ripple_delete moves the clips after it back.
+    const ripple = await tool(t, key, 'ripple_delete', {
+      project: 'demo',
+      items: ['Lower third'],
+    });
+    expect(ripple.structuredContent.items).toMatchObject([
+      {name: 'Outro', clip: {start: 180, end: 240}},
+    ]);
+
+    const backwards = await tool(t, key, 'cut_range', {
+      project: 'demo',
+      scene: 'example',
+      from: 60,
+      to: 30,
+    });
+    expect(backwards.isError).toBe(true);
   });
 
   test('an agent cuts a section out of a video by splitting it twice', async () => {
