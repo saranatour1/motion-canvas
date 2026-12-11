@@ -391,3 +391,68 @@ async function mixSound(
   if (sounds === 0) return null;
   return context.startRendering();
 }
+
+export interface RenderStillOptions {
+  project: Project;
+  items: EditorItem[];
+  itemTypes: ItemType[];
+  library: NodeLibrary;
+  /** The scene to draw, or the first one when omitted. */
+  scene?: string;
+  /** The frame, counted from the first frame of the scene. */
+  frame: number;
+  /** How wide the picture is, in pixels. Defaults to the video's width. */
+  width?: number;
+  /** `image/jpeg` (the default) or `image/png`. */
+  type?: 'image/jpeg' | 'image/png';
+}
+
+/**
+ * Draws one frame of a scene with the editor's items, as an image, without
+ * moving the editor's preview. Agents use it to see what they made.
+ */
+export async function renderStill({
+  project,
+  items,
+  itemTypes,
+  library,
+  scene,
+  frame,
+  width,
+  type = 'image/jpeg',
+}: RenderStillOptions): Promise<Blob> {
+  const base = project.meta.getFullRenderingSettings();
+  const scale = width && base.size.x > 0 ? width / base.size.x : 1;
+  const settings: RendererSettings = {
+    ...base,
+    fps: project.meta.getFullPreviewSettings().fps,
+    name: project.name,
+    resolutionScale: scale,
+  };
+  const types = new Map(itemTypes.map(itemType => [itemType.type, itemType]));
+  const renderer = new Renderer(project);
+  const sceneItems = new SceneItems(
+    {
+      playback: renderer.playback,
+      status: renderer.status,
+      requestRender: () => {},
+    },
+    library,
+    types,
+  );
+  try {
+    sceneItems.setItems(items, types);
+    await sceneItems.preload();
+    const canvas = await renderer.renderStill(settings, scene, frame);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob(
+        blob =>
+          blob ? resolve(blob) : reject(new Error('The frame came out empty.')),
+        type,
+        0.85,
+      ),
+    );
+  } finally {
+    sceneItems.dispose();
+  }
+}

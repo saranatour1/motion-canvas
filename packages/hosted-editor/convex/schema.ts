@@ -95,6 +95,7 @@ export default defineSchema({
       v.literal('transcribe'),
       v.literal('batch'),
       v.literal('shard'),
+      v.literal('frame'),
     ),
     status: v.union(
       v.literal('running'),
@@ -129,6 +130,16 @@ export default defineSchema({
     ),
     // The shard a batch works for, which limits what it may change.
     inShard: v.optional(v.id('jobs')),
+    // A frame an agent asked to see, drawn by an open editor: which one,
+    // how wide, and the picture as a data URL until the agent has read it.
+    still: v.optional(
+      v.object({
+        scene: v.optional(v.string()),
+        frame: v.number(),
+        width: v.number(),
+        image: v.optional(v.string()),
+      }),
+    ),
     // A batch only applies while its project is still at this revision.
     expectedRev: v.optional(v.number()),
     language: v.optional(v.string()),
@@ -141,5 +152,6 @@ export default defineSchema({
   })
     .index('by_owner', ['owner'])
     .index('by_queue', ['queuedAt'])
-    .index('by_owner_project_kind', ['owner', 'project', 'kind']),
+    .index('by_owner_project_kind', ['owner', 'project', 'kind'])
+    .index('by_owner_kind_status', ['owner', 'kind', 'status']),
 });
