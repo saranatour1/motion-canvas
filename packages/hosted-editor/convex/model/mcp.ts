@@ -236,7 +236,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To offer the person shorter cuts of a long video, such as hooks, highlights or a vertical teaser, call suggest_clip for each (a few different takes), and list_clips to see which they approved or rejected and why. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. To cut a person or an object out of an image or a video, call remove_background: key out a plain or green background by its color, or give it a cutout you made with a transparent background. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To offer the person shorter cuts of a long video, such as hooks, highlights or a vertical teaser, call suggest_clip for each (a few different takes), and list_clips to see which they approved or rejected and why. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -412,7 +412,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     style_captions: actionTool(served.styleCaptions),
     apply_batch: tool({
       description:
-        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, clip.cut, clip.rippleDelete, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, clip.cut, clip.rippleDelete, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, item.removeBackground, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
         AGENT_HINT +
         ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
       args: {
@@ -821,6 +821,66 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
     }),
     set_effect: actionTool(served.setEffect),
+    remove_background: tool({
+      description:
+        `Takes the background out from behind an image or a video item, so only its subject shows over what is behind it. You decide how, as well as you can: look at the item first with get_frame. For a plain backdrop or a green screen, pass \`color\`, the background's hex color, and it is keyed out with the colorKey effect; tune \`tolerance\` (0 to 1.8, default 0.3: higher takes in more shades) and \`softness\` (0 to 1, default 0.1: a softer edge), and check the result with get_frame. For anything else, such as a person in a room, make a cutout yourself from the item's file (its \`src\`; a path such as \`/api/media/…\` is on the editor at ${appOrigins()[0]}): the same picture with a transparent background (with a segmentation model if you can run code, or any tool you have), and pass it as \`url\`, a link straight to the file, or \`data\`, base64 or a \`data:\` URL with \`type\` such as image/png; or as \`cutout\`, the \`src\` add_media returned. Use a PNG or WebP for an image; for a video, a WebM with an alpha channel, the same length and timing as the original. The cutout takes the place of the item's file and the original is kept, so \`restore: true\` puts the background back, whichever way it was removed. Changes the project named \`project\`.` +
+        ITEM_HINT +
+        AGENT_HINT +
+        ' Returns the item as it is after the change.',
+      args: {
+        project: v.string(),
+        id: v.string(),
+        url: v.optional(v.string()),
+        data: v.optional(v.string()),
+        type: v.optional(v.string()),
+        cutout: v.optional(v.string()),
+        color: v.optional(v.string()),
+        tolerance: v.optional(v.number()),
+        softness: v.optional(v.number()),
+        restore: v.optional(v.boolean()),
+        agent: vAgent,
+        shard: v.optional(v.id('jobs')),
+      },
+      returns: v.object(vEdited),
+      annotations: {title: 'Remove background', ...editHints},
+      scope: 'projects:edit',
+      handler: async (
+        ctx,
+        {project, url, data, type, cutout, agent, shard, ...args},
+        user,
+      ) => {
+        if (url !== undefined || data !== undefined) {
+          if (cutout !== undefined) {
+            throw new ConvexError(
+              'Give the cutout once: as `url`, `data` or `cutout`.',
+            );
+          }
+          const file = await ctx.runAction(internal.model.media.importForUser, {
+            userId: user.userId,
+            ...(url === undefined ? {} : {url}),
+            ...(data === undefined ? {} : {data}),
+            ...(type === undefined ? {} : {type}),
+          });
+          if (!/^(image|video)\//.test(file.type)) {
+            throw new ConvexError(
+              `The cutout is ${file.type}; give an image or a video with a transparent background.`,
+            );
+          }
+          cutout = file.src;
+        }
+        return edited(
+          await ctx.runMutation(internal.model.actions.runForUser, {
+            userId: user.userId,
+            project,
+            name: served.removeBackground.action.name,
+            args: {...args, ...(cutout === undefined ? {} : {cutout})},
+            ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
+            ...(shard ? {shard} : {}),
+            via: await viaFor(ctx, user, 'remove_background'),
+          }),
+        );
+      },
+    }),
     set_keyframes: actionTool(served.setKeyframes),
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),
@@ -1003,7 +1063,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     get_keyframes: tool({
       description:
         "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. `id` is the item's id or name. Pass `fps`, the project's frame rate, when it isn't 60.",
-      args: {project: v.string(), id: v.string(), fps: v.optional(v.number())},
+      args: {
+        project: v.string(),
+        id: v.string(),
+        fps: v.optional(v.number()),
+      },
       returns: v.object({
         keyframes: v.array(
           v.object({
