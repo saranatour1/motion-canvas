@@ -14,6 +14,7 @@
     "./effects": "./src/items/effects/index.ts",
     "./operations": "./src/project/operations.ts",
     "./sound": "./src/sound/analyze.ts",
+    "./item-sound": "./src/items/sound.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

@@ -197,6 +197,8 @@ function trackOf(type: ItemType | undefined): TrackKind {
       return 'images';
     case 'Video':
       return 'video';
+    case 'Audio':
+      return 'audio';
     default:
       return 'shapes';
   }
@@ -684,16 +686,17 @@ export function Timeline({
           width: `calc(${percent(sceneStart + clip.end)} - ${percent(sceneStart + clip.start)})`,
         }}
       >
-        {kind === 'video' && typeof item.values.src === 'string' && (
-          <ClipWaveform
-            className={TRACKS.video.text}
-            detail={zoom}
-            length={player.status.framesToSeconds(clip.end - clip.start)}
-            player={player}
-            source={item.values.src}
-            start={Number(item.values.start ?? 0)}
-          />
-        )}
+        {(kind === 'video' || kind === 'audio') &&
+          typeof item.values.src === 'string' && (
+            <ClipWaveform
+              className={TRACKS[kind].text}
+              detail={zoom}
+              length={player.status.framesToSeconds(clip.end - clip.start)}
+              player={player}
+              source={item.values.src}
+              start={Number(item.values.start ?? 0)}
+            />
+          )}
         {handle('start')}
         {handle('end')}
       </div>
@@ -839,6 +842,39 @@ export function Timeline({
     </Row>
   );
 
+  /**
+   * A strip with every keyframe of a track, so a collapsed track still shows
+   * where things happen.
+   */
+  const keyframeStrip = (kind: TrackKind) => {
+    const frames = itemsOf(kind).flatMap(item =>
+      (item.keyframes ?? []).map(keyframe => keyframe.frame),
+    );
+    return (
+      <div
+        className={cn(
+          'relative h-3 w-full cursor-pointer overflow-hidden rounded-md',
+          TRACKS[kind].track,
+        )}
+        onPointerDown={seekOnTrack}
+      >
+        {sceneSpan}
+        {tracks.keyframes &&
+          [...new Set(frames)].map(at => (
+            <div
+              className={cn(
+                'pointer-events-none absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full',
+                TRACKS[kind].dot,
+              )}
+              key={at}
+              style={{left: percent(sceneStart + at)}}
+            />
+          ))}
+        <Playhead player={player} view={view} />
+      </div>
+    );
+  };
+
   const content = (kind: TrackKind, collapsed: boolean) => {
     switch (kind) {
       case 'scenes':
@@ -855,7 +891,8 @@ export function Timeline({
           />
         );
       case 'audio': {
-        if (!audio) return null;
+        // Without the project's own sound, the track holds audio items.
+        if (!audio) return keyframeStrip(kind);
         const start = player.status.secondsToFrames(
           project.meta.getFullPreviewSettings().audioOffset,
         );
@@ -881,36 +918,8 @@ export function Timeline({
           </div>
         );
       }
-      default: {
-        // A strip with every keyframe of the track, so a collapsed track
-        // still shows where things happen.
-        const frames = itemsOf(kind).flatMap(item =>
-          (item.keyframes ?? []).map(keyframe => keyframe.frame),
-        );
-        return (
-          <div
-            className={cn(
-              'relative h-3 w-full cursor-pointer overflow-hidden rounded-md',
-              TRACKS[kind].track,
-            )}
-            onPointerDown={seekOnTrack}
-          >
-            {sceneSpan}
-            {tracks.keyframes &&
-              [...new Set(frames)].map(at => (
-                <div
-                  className={cn(
-                    'pointer-events-none absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full',
-                    TRACKS[kind].dot,
-                  )}
-                  key={at}
-                  style={{left: percent(sceneStart + at)}}
-                />
-              ))}
-            <Playhead player={player} view={view} />
-          </div>
-        );
-      }
+      default:
+        return keyframeStrip(kind);
     }
   };
 
@@ -1007,8 +1016,7 @@ export function Timeline({
       >
         {shown.map((kind, index) => {
           const collapsed = tracks.collapsed.includes(kind);
-          const groupItems =
-            kind === 'scenes' || kind === 'audio' ? null : itemsOf(kind);
+          const groupItems = kind === 'scenes' ? null : itemsOf(kind);
           return (
             <div className="flex shrink-0 flex-col gap-1" key={kind}>
               <TrackHeader

@@ -16,11 +16,15 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import {valuesAt} from '../items/keyframes';
+import {playsSound, soundGain} from '../items/sound';
 import {SceneItems} from '../items/sceneItems';
 import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
 
 /** The sample rate of the exported sound. */
 const SAMPLE_RATE = 48_000;
+
+/** How many times a second an item's loudness is worked out for the export. */
+const GAIN_RATE = 100;
 
 export interface RenderVideoOptions {
   project: Project;
@@ -325,13 +329,18 @@ async function mixSound(
   };
 
   let sounds = 0;
-  /** Plays a buffer from `at` seconds of the export, `offset` seconds in. */
+  /**
+   * Plays a buffer from `at` seconds of the export, `offset` seconds in.
+   * `gainAt`, when given, is how loud it is a number of seconds into the part
+   * that plays.
+   */
   const play = (
     buffer: AudioBuffer,
     at: number,
     offset: number,
     duration?: number,
     loop = false,
+    gainAt?: (time: number) => number,
   ) => {
     // A part that starts before the export plays from where the export does.
     const skipped = Math.max(0, -at);
@@ -347,7 +356,27 @@ async function mixSound(
     } else if (start >= buffer.duration) {
       return;
     }
-    source.connect(context.destination);
+    if (gainAt && duration !== undefined) {
+      // The loudness as a curve, sampled often enough for smooth fades and
+      // for keyframed volume.
+      const gain = context.createGain();
+      const steps = Math.max(2, Math.ceil(duration * GAIN_RATE) + 1);
+      const curve = new Float32Array(steps);
+      for (let index = 0; index < steps; index++) {
+        curve[index] = gainAt((index / (steps - 1)) * duration);
+      }
+      // Times before the export starts are cut off the front of the curve.
+      const from = Math.floor((skipped / duration) * (steps - 1));
+      const shown = curve.subarray(Math.min(from, steps - 2));
+      gain.gain.setValueCurveAtTime(
+        shown,
+        Math.max(0, at),
+        Math.max(duration - skipped, 1 / GAIN_RATE),
+      );
+      source.connect(gain).connect(context.destination);
+    } else {
+      source.connect(context.destination);
+    }
     source.start(Math.max(0, at), start, playFor);
     sounds++;
   };
@@ -363,7 +392,7 @@ async function mixSound(
   }
   for (const item of items) {
     const type = types.get(item.type);
-    if (item.hidden || type?.node !== 'Video') continue;
+    if (item.hidden || !type || !playsSound(type)) continue;
     const scene = scenes.find(other => other.name === item.scene);
     if (!scene) continue;
     const sceneLength = scene.lastFrame - scene.firstFrame;
@@ -382,6 +411,12 @@ async function mixSound(
             Number(values.start ?? 0),
             duration,
             Boolean(values.loop),
+            time =>
+              soundGain(
+                valuesAt(item, type, clip.start + Math.round(time * fps)),
+                time,
+                duration,
+              ),
           );
         }
       }),

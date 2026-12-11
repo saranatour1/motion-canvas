@@ -381,21 +381,27 @@ export function Editor({
     select(id);
   };
 
-  /** Adds an image or a video from the media library. */
+  /** Adds an image, a video or a sound from the media library. */
   const addMedia = (file: MediaFile) => {
-    const kind = file.type.startsWith('video/') ? 'video' : 'image';
+    const kind = file.type.startsWith('video/')
+      ? 'video'
+      : file.type.startsWith('audio/')
+        ? 'audio'
+        : 'image';
     const type = itemTypes.find(other => other.type === kind);
     if (!type) return;
     const id = addItem(type, {src: file.url});
-    if (id && kind === 'video') fitSceneToVideo(id, file.url);
+    if (id && kind !== 'image') fitSceneToVideo(id, file.url, kind === 'video');
   };
 
   /**
    * Once a new video's length is known, makes the scene at least that long,
    * where the editor sets the scene's length, and ends the video's clip where
-   * the video ends, so the timeline shows where it stops.
+   * the video ends, so the timeline shows where it stops. A sound, such as
+   * music, leaves the scene as it is (`grow` false), and only ends early when
+   * it is shorter than the scene.
    */
-  const fitSceneToVideo = (id: string, src: string) => {
+  const fitSceneToVideo = (id: string, src: string, grow = true) => {
     if (!player || !current) return;
     const scene = current;
     const probe = document.createElement('video');
@@ -410,7 +416,8 @@ export function Editor({
         const sceneLength = player.status.framesToSeconds(
           Math.max(scene.lastFrame - scene.firstFrame, 0),
         );
-        if (sceneLengthVariable && seconds > sceneLength) {
+        if (!grow && seconds >= sceneLength) return;
+        if (grow && sceneLengthVariable && seconds > sceneLength) {
           // Rounded up to a tenth, so the last frame of the video shows.
           setSceneSeconds(Math.ceil(seconds * 10) / 10);
         }

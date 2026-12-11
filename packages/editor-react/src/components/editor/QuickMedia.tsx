@@ -3,9 +3,9 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia} from '../../project/store';
 import {UploadIcon} from './icons';
 
-/** Whether a file is an image or a video, which can be placed in a scene. */
+/** Whether a file is an image, a video or a sound, which can be placed in a scene. */
 export const isPlaceable = (type: string) =>
-  type.startsWith('image/') || type.startsWith('video/');
+  /^(image|video|audio)\//.test(type);
 
 interface Pending {
   id: number;
@@ -37,7 +37,7 @@ function namePasted(file: File) {
 }
 
 /**
- * Adds images and videos to the scene the quick way: pasted with Ctrl+V
+ * Adds images, videos and sound to the scene the quick way: pasted with Ctrl+V
  * (Cmd+V on a Mac), or dropped anywhere on the editor. Each file is uploaded
  * to the media library, then placed in the current scene.
  *
@@ -171,7 +171,9 @@ export function QuickMediaDropHint({canAdd}: {canAdd: true | string}) {
             ? 'Drop to add to the scene'
             : 'Drop to add to your media'}
         </p>
-        <p className="text-muted-foreground text-xs">Images and videos</p>
+        <p className="text-muted-foreground text-xs">
+          Images, videos and sound
+        </p>
       </div>
     </div>
   );
