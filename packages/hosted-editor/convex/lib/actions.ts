@@ -2,6 +2,8 @@ import {
   type EditorAction,
   addDiagram,
   addItem,
+  backdropLooks,
+  styleRecording,
   cutRangeAction,
   rippleDeleteAction,
   animate,
@@ -221,6 +223,25 @@ export const served = {
     reveal: v.optional(v.number()),
     start: v.optional(v.number()),
     fps: v.optional(v.number()),
+  }),
+  styleRecording: serve(styleRecording, {
+    id: v.string(),
+    sceneWidth: v.optional(v.number()),
+    sceneHeight: v.optional(v.number()),
+    aspect: v.optional(v.number()),
+    padding: v.optional(v.number()),
+    radius: v.optional(v.number()),
+    shadow: v.optional(v.boolean()),
+    backdrop: v.optional(
+      v.object({
+        look: v.optional(literals(backdropLooks)),
+        color: v.optional(v.string()),
+        color2: v.optional(v.string()),
+        angle: v.optional(v.number()),
+        src: v.optional(v.string()),
+        blur: v.optional(v.number()),
+      }),
+    ),
   }),
 };
 

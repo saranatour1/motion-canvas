@@ -110,6 +110,12 @@ export interface ItemType {
    * inspector, not on the canvas, in the layers or in exports.
    */
   annotation?: boolean;
+  /**
+   * A background that covers the whole scene, such as a backdrop: picking it
+   * doesn't draw it on top of the items in front of it, which would hide
+   * them all.
+   */
+  background?: boolean;
 }
 
 /** When an item shows, in frames counted from the first frame of its scene. */
