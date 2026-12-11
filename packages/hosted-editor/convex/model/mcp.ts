@@ -18,7 +18,7 @@ import {McpServer, createTool} from '@convex-dev/mcp';
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
-import {type ServedAction, served} from '../lib/actions';
+import {type ServedAction, served, staleMessage} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
 import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
@@ -317,7 +317,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     style_captions: actionTool(served.styleCaptions),
     apply_batch: tool({
       description:
-        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
         AGENT_HINT +
         ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
       args: {
@@ -325,14 +325,38 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         actions: v.array(vStep),
         agent: vAgent,
         shard: v.optional(v.id('jobs')),
+        expectedRev: v.optional(v.number()),
+        dryRun: v.optional(v.boolean()),
       },
       returns: v.object({
         rev: v.optional(v.number()),
         job: v.optional(v.id('jobs')),
+        dryRun: v.optional(v.boolean()),
+        items: v.optional(v.array(vItem)),
+        removed: v.optional(v.array(v.string())),
       }),
       annotations: {title: 'Apply a batch of edits', ...editHints},
       scope: 'projects:edit',
-      handler: async (ctx, {project, actions, agent, shard}, user) => {
+      handler: async (
+        ctx,
+        {project, actions, agent, shard, expectedRev, dryRun},
+        user,
+      ) => {
+        if (dryRun) {
+          const preview = await ctx.runQuery(
+            internal.model.batches.previewForUser,
+            {
+              userId: user.userId,
+              project,
+              actions,
+              ...(shard ? {shard} : {}),
+            },
+          );
+          if (expectedRev !== undefined && preview.rev !== expectedRev) {
+            throw new ConvexError(staleMessage(expectedRev, preview.rev));
+          }
+          return {dryRun: true, ...edited(preview)};
+        }
         const job = await ctx.runMutation(
           internal.model.batches.enqueueForUser,
           {
@@ -341,6 +365,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             actions,
             ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
             ...(shard ? {shard} : {}),
+            ...(expectedRev === undefined ? {} : {expectedRev}),
           },
         );
         for (let waited = 0; waited < BATCH_WAIT; waited += 250) {

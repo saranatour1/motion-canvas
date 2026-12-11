@@ -129,6 +129,8 @@ export default defineSchema({
     ),
     // The shard a batch works for, which limits what it may change.
     inShard: v.optional(v.id('jobs')),
+    // A batch only applies while its project is still at this revision.
+    expectedRev: v.optional(v.number()),
     language: v.optional(v.string()),
     // The captions item the job wrote, once it is done.
     captions: v.optional(v.string()),
