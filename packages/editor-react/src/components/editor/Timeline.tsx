@@ -193,6 +193,7 @@ function trackOf(type: ItemType | undefined): TrackKind {
   if (type?.type === 'captions') return 'captions';
   switch (type?.node) {
     case 'Txt':
+    case 'TextBox':
       return 'text';
     case 'Img':
       return 'images';

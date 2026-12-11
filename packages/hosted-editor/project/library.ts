@@ -17,6 +17,7 @@ export {
 } from '@saranatour1/2d';
 export {CaptionText} from './CaptionText';
 export {DiagramShape} from './DiagramShape';
+export {TextBox} from './TextBox';
 
 // Latex brings MathJax and its fonts, about 1.9 MB, so it is a separate chunk
 // that loads the first time a LaTeX item is added or opened.
