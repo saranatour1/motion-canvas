@@ -6,6 +6,7 @@ import {animate, removeKeyframes, setKeyframes} from './animation';
 import {setEffect} from './effects';
 import {addDiagram} from './diagram';
 import {defineAction} from './types';
+import {speedOf} from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
 export type ActionValue = string | number | boolean;
@@ -142,10 +143,15 @@ export const trimVideo = defineAction<TrimVideoArgs>({
       );
     }
     const start = item.clip?.start ?? 0;
+    // A faster file plays the part in fewer seconds of the scene.
+    const speed = speedOf(item.values) || 1;
     return replaced(items, index, {
       ...item,
       values: {...item.values, start: from},
-      clip: {start, end: start + Math.max(1, Math.round((to - from) * fps))},
+      clip: {
+        start,
+        end: start + Math.max(1, Math.round(((to - from) / speed) * fps)),
+      },
     });
   },
 });
