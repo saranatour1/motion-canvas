@@ -542,6 +542,80 @@ describe('mcp', () => {
     expect(items[0].values.width).not.toBe(99);
   });
 
+  test('an agent checks a batch with a dry run, then applies it at the revision it read', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+    });
+    const {rev} = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(rev).toBe(1);
+
+    const steps = [
+      {name: 'item.update', args: {id: 'box', values: {width: 99}}},
+    ];
+    const dry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      dryRun: true,
+      expectedRev: rev,
+    });
+    expect(dry.isError, JSON.stringify(dry)).toBeFalsy();
+    expect(dry.structuredContent).toMatchObject({
+      dryRun: true,
+      rev: 1,
+      items: [{id: 'box', values: {width: 99}}],
+    });
+    // A dry run changes nothing.
+    expect(
+      (await tool(t, key, 'get_project', {project: 'demo'})).structuredContent,
+    ).toMatchObject({rev: 1});
+    // And it fails the way the batch would.
+    const badDry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.remove', args: {id: 'nope'}}],
+      dryRun: true,
+    });
+    expect(badDry.isError).toBe(true);
+
+    // Someone edits the project after the agent read it.
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'box',
+      values: {height: 5},
+      agent: 'someone else',
+    });
+    const stale = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: rev,
+    });
+    expect(stale.isError).toBe(true);
+    expect(stale.content[0].text).toContain(
+      'The project changed since revision 1: it is at revision 2 now',
+    );
+    const staleDry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: rev,
+      dryRun: true,
+    });
+    expect(staleDry.isError).toBe(true);
+
+    const fresh = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: 2,
+    });
+    expect(fresh.isError, JSON.stringify(fresh)).toBeFalsy();
+    expect(fresh.structuredContent).toEqual({rev: 3});
+  });
+
   test('an agent works in a draft, then merges it back', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -845,8 +919,12 @@ describe('mcp', () => {
       (tool: {name: string}) => tool.name,
     );
     expect(names.sort()).toEqual([
+      'check_project',
       'export_subtitles',
       'get_changes',
+      'get_comments',
+      'get_diff',
+      'get_frame',
       'get_item_types',
       'get_job',
       'get_keyframes',
@@ -923,5 +1001,347 @@ describe('mcp', () => {
       text: 'not subtitles',
     });
     expect(empty.isError).toBe(true);
+  });
+  test('an agent sees a frame that an open editor draws', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const image = 'data:image/jpeg;base64,AAEC';
+
+    // The editor answers the first request it sees, as the open page does.
+    const editor = async (answer: {image?: string; error?: string}) => {
+      for (let tries = 0; tries < 100; tries++) {
+        const pending = await alice.as.query(api.api.frames.pending, {});
+        if (pending.length > 0) {
+          expect(pending[0]).toMatchObject({
+            project: 'demo',
+            scene: 'example',
+            frame: 30,
+            width: 640,
+          });
+          await alice.as.mutation(api.api.frames.finish, {
+            id: pending[0].id,
+            ...answer,
+          });
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error('No frame was asked for.');
+    };
+    const args = {project: 'demo', scene: 'example', frame: 30, width: 640};
+
+    const [seen] = await Promise.all([
+      tool(t, key, 'get_frame', args),
+      editor({image}),
+    ]);
+    expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
+    expect(seen.content[0]).toEqual({
+      type: 'image',
+      data: 'AAEC',
+      mimeType: 'image/jpeg',
+    });
+    // The picture isn't kept once the agent has it, and nothing waits.
+    expect(await alice.as.query(api.api.frames.pending, {})).toEqual([]);
+
+    const [failed] = await Promise.all([
+      tool(t, key, 'get_frame', args),
+      editor({error: 'There is no scene named "example".'}),
+    ]);
+    expect(failed.isError).toBe(true);
+    expect(failed.content[0].text).toContain('no scene named');
+  });
+  test('an agent does a comment and hands back what to look at', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'text',
+      scene: 'example',
+      id: 'title',
+      values: {text: 'Helo'},
+    });
+    // The person leaves a comment at 2 s, as the timeline's Comment button does.
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      agent: 'editor',
+      actions: [
+        {
+          name: 'item.add',
+          args: {
+            type: 'comment',
+            scene: 'example',
+            id: 'c1',
+            values: {text: 'Fix the typo', author: 'Alice'},
+          },
+        },
+        {name: 'clip.set', args: {id: 'c1', start: 120, end: 240}},
+      ],
+    });
+
+    const read = await tool(t, key, 'get_comments', {project: 'demo'});
+    expect(read.structuredContent).toEqual({
+      comments: [
+        {
+          id: 'c1',
+          scene: 'example',
+          frame: 120,
+          at: 2,
+          to: 4,
+          text: 'Fix the typo',
+          from: 'Alice',
+        },
+      ],
+      toLookAt: [],
+    });
+
+    // The fix and the comment going away are one change.
+    const fixed = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        {name: 'item.update', args: {id: 'title', values: {text: 'Hello'}}},
+        {name: 'item.remove', args: {id: 'c1'}},
+      ],
+    });
+    expect(fixed.isError, JSON.stringify(fixed)).toBeFalsy();
+
+    const handed = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [
+        {at: 1.5, name: 'The fixed title'},
+        {at: 3, to: 4, name: 'Keep the pause?', question: true},
+      ],
+    });
+    expect(handed.isError, JSON.stringify(handed)).toBeFalsy();
+    expect(handed.structuredContent.count).toBe(2);
+    const after = (await tool(t, key, 'get_comments', {project: 'demo'}))
+      .structuredContent;
+    expect(after.comments).toEqual([]);
+    expect(after.toLookAt).toMatchObject([
+      {frame: 90, at: 1.5, to: 6.5, name: 'The fixed title'},
+      {frame: 180, at: 3, to: 4, name: 'Keep the pause?', question: true},
+    ]);
+
+    // A new hand-back takes the place of the last one.
+    await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [{at: 0, name: 'Only this'}],
+    });
+    expect(
+      (await tool(t, key, 'get_comments', {project: 'demo'})).structuredContent
+        .toLookAt,
+    ).toMatchObject([{name: 'Only this'}]);
+
+    // Long names are refused: the person reads them while the place plays.
+    const long = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [{at: 0, name: 'x'.repeat(41)}],
+    });
+    expect(long.isError).toBe(true);
+  });
+  test('the activity log says which AI app and tool made each change', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const {apiKey: key} = await t.action(
+      internal.model.mcp.createApiKeyForUser,
+      {userId: alice.userId, name: 'Claude Code'},
+    );
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+      agent: 'layout',
+    });
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+    });
+    // The person's own edit, from the editor.
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [{op: 'remove', id: 'box'}],
+    });
+
+    const feed = (await tool(t, key, 'get_changes', {project: 'demo'}))
+      .structuredContent.changes;
+    expect(feed).toMatchObject([
+      {rev: 1, by: 'layout', via: {app: 'Claude Code', tool: 'item.add'}},
+      {rev: 2, by: 'agent', via: {app: 'Claude Code', tool: 'apply_batch'}},
+      {rev: 3, by: 'editor'},
+    ]);
+    expect(feed[2].via).toBeUndefined();
+
+    const log = await alice.as.query(api.api.history.activity, {
+      project: 'demo',
+    });
+    expect(log.map(entry => [entry.rev, entry.via?.app ?? null])).toEqual([
+      [3, null],
+      [2, 'Claude Code'],
+      [1, 'Claude Code'],
+    ]);
+    expect(log[0]).toMatchObject({items: ['box']});
+  });
+  test('a change shows what it did, and the editor can go back to it', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId, [
+      'projects:read',
+      'projects:edit',
+    ]);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+      name: 'Box',
+    });
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+    });
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [{op: 'remove', id: 'box'}],
+    });
+
+    const added = await tool(t, key, 'get_diff', {project: 'demo', rev: 1});
+    expect(added.structuredContent).toEqual({
+      rev: 1,
+      kept: true,
+      items: [{id: 'box', name: 'Box', change: 'added', fields: []}],
+    });
+    expect(
+      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 2}),
+    ).toMatchObject({
+      items: [{id: 'box', change: 'changed', fields: ['values.width']}],
+    });
+    expect(
+      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 3}),
+    ).toMatchObject({items: [{id: 'box', name: 'Box', change: 'removed'}]});
+    expect(
+      (await tool(t, key, 'get_diff', {project: 'demo', rev: 9})).isError,
+    ).toBe(true);
+
+    // Back to right after the width changed: the box returns, 9 wide.
+    const {rev} = await alice.as.mutation(api.api.history.restore, {
+      project: 'demo',
+      rev: 2,
+    });
+    expect(rev).toBe(4);
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items).toMatchObject([{id: 'box', values: {width: 9}}]);
+    const log = await alice.as.query(api.api.history.activity, {
+      project: 'demo',
+    });
+    expect(log[0]).toMatchObject({rev: 4, by: 'editor', items: ['box']});
+  });
+  test('the check finds what the person would catch, and hand_back waits for it', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId, [
+      'projects:read',
+      'projects:edit',
+    ]);
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [
+        {
+          op: 'put',
+          index: 0,
+          item: {
+            id: 'far',
+            type: 'rect',
+            name: 'Far box',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {x: 3000, y: 0, width: 100, height: 100},
+          },
+        },
+        {
+          op: 'put',
+          index: 1,
+          item: {
+            id: 'pic',
+            type: 'image',
+            name: 'Photo',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {src: '/api/media/' + 'a'.repeat(64)},
+            clip: {start: 10, end: 10},
+          },
+        },
+        {
+          op: 'put',
+          index: 2,
+          item: {
+            id: 'note',
+            type: 'comment',
+            name: 'Comment',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {text: 'cut here', author: 'Alice'},
+            clip: {start: 0, end: 60},
+          },
+        },
+        {
+          op: 'put',
+          index: 3,
+          item: {
+            id: 'fine',
+            type: 'rect',
+            name: 'Fine box',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {x: 900, y: 0, width: 300, height: 100},
+          },
+        },
+      ],
+    });
+
+    const {problems} = (await tool(t, key, 'check_project', {project: 'demo'}))
+      .structuredContent;
+    expect(problems.map((p: {id: string}) => p.id).sort()).toEqual([
+      'missing-media:pic',
+      'off-canvas:far',
+      'open-comment:note',
+      'short-clip:pic',
+    ]);
+    // A wider canvas brings the far box in.
+    const wide = (
+      await tool(t, key, 'check_project', {
+        project: 'demo',
+        canvas: {width: 7000, height: 1080},
+      })
+    ).structuredContent.problems;
+    expect(wide.some((p: {id: string}) => p.id === 'off-canvas:far')).toBe(
+      false,
+    );
+
+    const note = {at: 1, name: 'The new photo'};
+    const refused = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [note],
+    });
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused.content)).toContain('off-canvas:far');
+
+    const handed = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [note],
+      accept: [
+        'missing-media:pic',
+        'off-canvas:far',
+        'open-comment:note',
+        'short-clip:pic',
+      ],
+    });
+    expect(handed.structuredContent).toMatchObject({count: 1});
   });
 });

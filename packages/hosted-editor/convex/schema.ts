@@ -2,6 +2,7 @@ import {defineSchema, defineTable} from 'convex/server';
 import {v} from 'convex/values';
 import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
+import {vVia} from './lib/changes';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -45,6 +46,8 @@ export default defineSchema({
     rev: v.number(),
     // Who made it: `editor`, or the agent that did.
     by: v.string(),
+    // For an agent's change, the AI app it came through and the tool.
+    via: v.optional(vVia),
     // The item operations, and the items they replaced: `item` is missing
     // for an item that didn't exist, so going back removes it. Both are left
     // out when they don't fit in a row, and the change can't be undone.
@@ -95,6 +98,7 @@ export default defineSchema({
       v.literal('transcribe'),
       v.literal('batch'),
       v.literal('shard'),
+      v.literal('frame'),
     ),
     status: v.union(
       v.literal('running'),
@@ -129,6 +133,20 @@ export default defineSchema({
     ),
     // The shard a batch works for, which limits what it may change.
     inShard: v.optional(v.id('jobs')),
+    // A frame an agent asked to see, drawn by an open editor: which one,
+    // how wide, and the picture as a data URL until the agent has read it.
+    still: v.optional(
+      v.object({
+        scene: v.optional(v.string()),
+        frame: v.number(),
+        width: v.number(),
+        image: v.optional(v.string()),
+      }),
+    ),
+    // Which AI app sent a batch, for the change it makes.
+    via: v.optional(vVia),
+    // A batch only applies while its project is still at this revision.
+    expectedRev: v.optional(v.number()),
     language: v.optional(v.string()),
     // The captions item the job wrote, once it is done.
     captions: v.optional(v.string()),
@@ -139,5 +157,6 @@ export default defineSchema({
   })
     .index('by_owner', ['owner'])
     .index('by_queue', ['queuedAt'])
-    .index('by_owner_project_kind', ['owner', 'project', 'kind']),
+    .index('by_owner_project_kind', ['owner', 'project', 'kind'])
+    .index('by_owner_kind_status', ['owner', 'kind', 'status']),
 });

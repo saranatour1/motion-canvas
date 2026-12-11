@@ -1,6 +1,7 @@
 /** A kind of track on the timeline. */
 export type TrackKind =
   | 'scenes'
+  | 'comments'
   | 'captions'
   | 'audio'
   | 'shapes'
@@ -10,6 +11,7 @@ export type TrackKind =
 
 export const trackKinds: TrackKind[] = [
   'scenes',
+  'comments',
   'captions',
   'audio',
   'shapes',

@@ -41,11 +41,13 @@ import {
   ArrowDownIcon,
   ArrowUpIcon,
   ChevronDownIcon,
+  CommentIcon,
   EyeOffIcon,
   KeyframeIcon,
   LayersIcon,
   MinusIcon,
   PlusIcon,
+  ReviewIcon,
 } from './icons';
 
 /** How far, in pixels, a keyframe has to be dragged before it moves. */
@@ -118,6 +120,14 @@ interface TrackStyle {
 }
 
 const TRACKS: Record<TrackKind, TrackStyle> = {
+  comments: {
+    label: 'Comments',
+    dot: 'bg-orange-500',
+    track: 'bg-orange-500/10',
+    selected: 'bg-orange-500/25',
+    text: 'text-orange-600 dark:text-orange-400',
+    clip: 'border-orange-500/70 bg-orange-500/30',
+  },
   scenes: {
     label: 'Scenes',
     dot: 'bg-primary',
@@ -178,6 +188,7 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
 
 /** The track an item goes on, from the node its type makes. */
 function trackOf(type: ItemType | undefined): TrackKind {
+  if (type?.annotation) return 'comments';
   if (type?.type === 'captions') return 'captions';
   switch (type?.node) {
     case 'Txt':
@@ -689,6 +700,42 @@ export function Timeline({
     );
   };
 
+  const commentType = itemTypes.find(type => type.type === 'comment');
+  /** Adds a comment at the playhead, two seconds long, to type into. */
+  const addComment = () => {
+    if (!scene || !commentType) return;
+    const length = Math.max(sceneLength, 1);
+    const start = Math.min(
+      Math.max(player.playback.frame - sceneStart, 0),
+      length - 1,
+    );
+    const end = Math.min(start + player.status.secondsToFrames(2), length);
+    const id = store.add(commentType, scene.name, 'front');
+    store.update(id, {clip: {start, end: Math.max(end, start + 1)}});
+    onSelect(id);
+  };
+
+  // What an agent handed back to look at, in timeline order.
+  const reviews = items
+    .filter(item => item.type === 'review')
+    .sort(
+      (a, b) => clipOf(a, sceneLength).start - clipOf(b, sceneLength).start,
+    );
+  /** Plays the next place to look at after the playhead, from its start. */
+  const lookAtNext = () => {
+    if (reviews.length === 0) return;
+    const now = player.playback.frame - sceneStart;
+    const current = reviews.findIndex(item => item.id === selectedId);
+    const next =
+      current >= 0
+        ? reviews[(current + 1) % reviews.length]
+        : (reviews.find(item => clipOf(item, sceneLength).start > now) ??
+          reviews[0]);
+    onSelect(next.id);
+    player.requestSeek(sceneStart + clipOf(next, sceneLength).start);
+    player.togglePlayback(true);
+  };
+
   const seekOnTrack = (event: React.PointerEvent<HTMLElement>) => {
     if (event.button !== 0) return;
     player.requestSeek(frameAt(event.clientX, event.currentTarget));
@@ -708,7 +755,11 @@ export function Timeline({
     <Row
       indent
       key={item.id}
-      label={item.name}
+      label={
+        kind === 'comments'
+          ? String(item.values.text || item.values.name || item.name)
+          : item.name
+      }
       onHover={hovered => onHover?.(hovered ? item.id : null)}
       onLabelClick={() => {
         onSelect(item.id);
@@ -911,6 +962,28 @@ export function Timeline({
             </Button>
           )}
         </div>
+        {commentType && scene && (
+          <Button
+            onClick={addComment}
+            size="xs"
+            title="Add a comment at the playhead, for you or an agent to act on"
+            variant="ghost"
+          >
+            <CommentIcon />
+            Comment
+          </Button>
+        )}
+        {reviews.length > 0 && (
+          <Button
+            onClick={lookAtNext}
+            size="xs"
+            title="Play the next place an agent asked you to look at"
+            variant="outline"
+          >
+            <ReviewIcon />
+            {reviews.length} to look at
+          </Button>
+        )}
         {lengthSetting && scene && (
           <label className="ms-auto flex items-center gap-2 text-muted-foreground text-xs">
             Scene length (s)

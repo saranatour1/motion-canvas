@@ -190,6 +190,9 @@ export class Video extends Rect {
     let video = Video.pool[key];
     if (!video) {
       video = document.createElement('video');
+      // Like images, so a video from another site doesn't taint the canvas,
+      // which would stop the frames from being read for an export.
+      video.crossOrigin = 'anonymous';
       video.src = src;
       Video.pool[key] = video;
     }

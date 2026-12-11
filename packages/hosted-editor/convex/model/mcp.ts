@@ -14,17 +14,26 @@ import {
   defaultItemTypes,
   describeItemTypes,
 } from '@motion-canvas/editor-react/item-types';
-import {McpServer, createTool} from '@convex-dev/mcp';
+import {
+  type McpUser,
+  McpServer,
+  type ToolCtx,
+  callToolResult,
+  createTool,
+} from '@convex-dev/mcp';
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
-import {type ServedAction, served} from '../lib/actions';
+import {type ServedAction, served, staleMessage} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
+import {vItemDiff, vVia} from '../lib/changes';
+import {vProblem} from '../lib/check';
 import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
 import {vImported} from './media';
+import {vCanvas, vHandBackNote} from './reviews';
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -137,9 +146,22 @@ function actionTool(
           args,
           ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
           ...(shard ? {shard} : {}),
+          via: await viaFor(ctx, user, action.name),
         }),
       ),
   });
+}
+
+/**
+ * The AI app a tool call comes through, by the name of its connection, and
+ * the tool, so the activity log can say which app made each change.
+ */
+async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
+  const grants = await ctx.runQuery(components.mcp.grants.list, {
+    userId: user.userId,
+  });
+  const grant = grants.find(other => other._id === user.connectionId);
+  return {app: grant?.name ?? 'An AI app', tool};
 }
 
 /** Names the agent in the project's history. */
@@ -177,6 +199,18 @@ const vShard = v.object({
 /** How long `apply_batch` waits for its batch before returning its job. */
 const BATCH_WAIT = 15_000;
 
+/** Where a comment or a place to look at is, as get_comments gives it. */
+const vPlace = {
+  id: v.string(),
+  scene: v.string(),
+  frame: v.number(),
+  at: v.number(),
+  to: v.optional(v.number()),
+};
+
+/** How long `get_frame` waits for an editor to draw the frame. */
+const FRAME_WAIT = 30_000;
+
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 const editHints = {
@@ -191,7 +225,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -317,7 +351,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     style_captions: actionTool(served.styleCaptions),
     apply_batch: tool({
       description:
-        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s." +
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, clip.set, clip.split, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, diagram.add) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
         AGENT_HINT +
         ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
       args: {
@@ -325,14 +359,38 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         actions: v.array(vStep),
         agent: vAgent,
         shard: v.optional(v.id('jobs')),
+        expectedRev: v.optional(v.number()),
+        dryRun: v.optional(v.boolean()),
       },
       returns: v.object({
         rev: v.optional(v.number()),
         job: v.optional(v.id('jobs')),
+        dryRun: v.optional(v.boolean()),
+        items: v.optional(v.array(vItem)),
+        removed: v.optional(v.array(v.string())),
       }),
       annotations: {title: 'Apply a batch of edits', ...editHints},
       scope: 'projects:edit',
-      handler: async (ctx, {project, actions, agent, shard}, user) => {
+      handler: async (
+        ctx,
+        {project, actions, agent, shard, expectedRev, dryRun},
+        user,
+      ) => {
+        if (dryRun) {
+          const preview = await ctx.runQuery(
+            internal.model.batches.previewForUser,
+            {
+              userId: user.userId,
+              project,
+              actions,
+              ...(shard ? {shard} : {}),
+            },
+          );
+          if (expectedRev !== undefined && preview.rev !== expectedRev) {
+            throw new ConvexError(staleMessage(expectedRev, preview.rev));
+          }
+          return {dryRun: true, ...edited(preview)};
+        }
         const job = await ctx.runMutation(
           internal.model.batches.enqueueForUser,
           {
@@ -341,6 +399,8 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             actions,
             ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
             ...(shard ? {shard} : {}),
+            ...(expectedRev === undefined ? {} : {expectedRev}),
+            via: await viaFor(ctx, user, 'apply_batch'),
           },
         );
         for (let waited = 0; waited < BATCH_WAIT; waited += 250) {
@@ -372,6 +432,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           v.object({
             rev: v.number(),
             by: v.string(),
+            via: v.optional(vVia),
             at: v.number(),
             items: v.optional(v.array(v.string())),
             checkpoint: v.optional(v.string()),
@@ -382,6 +443,23 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       scope: 'projects:read',
       handler: (ctx, args, user) =>
         ctx.runQuery(internal.model.history.changesForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
+    get_diff: tool({
+      description:
+        'What one change (a revision from get_changes) did to each item it touched: added, removed, or which fields changed (such as `clip` or `values.text`). `kept` is false when the change was too large to keep, and its items are then unknown. Pair it with restore_checkpoint and `rev` to go back to right after any change.',
+      args: {project: v.string(), rev: v.number()},
+      returns: v.object({
+        rev: v.number(),
+        kept: v.boolean(),
+        items: v.array(vItemDiff),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, args, user) =>
+        ctx.runQuery(internal.model.history.diffForUser, {
           userId: user.userId,
           ...args,
         }),
@@ -418,11 +496,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         destructiveHint: true,
       },
       scope: 'projects:edit',
-      handler: (ctx, {agent, ...args}, user) =>
+      handler: async (ctx, {agent, ...args}, user) =>
         ctx.runMutation(internal.model.history.restoreForUser, {
           userId: user.userId,
           ...args,
           by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'restore_checkpoint'),
         }),
     }),
     create_draft: tool({
@@ -450,11 +529,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       annotations: {title: 'Merge a draft', ...editHints},
       scope: 'projects:edit',
-      handler: (ctx, {draft, agent}, user) =>
+      handler: async (ctx, {draft, agent}, user) =>
         ctx.runMutation(internal.model.history.mergeDraftForUser, {
           userId: user.userId,
           draft,
           by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'merge_draft'),
         }),
     }),
     discard_draft: tool({
@@ -636,6 +716,181 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),
     add_diagram: actionTool(served.addDiagram),
+    get_comments: tool({
+      description:
+        "The person's comments on a project's timeline (`comments`: what they want changed, where), and what an agent last handed back that they haven't watched yet (`toLookAt`). Each has its item `id`, its `scene`, and where it is in frames and seconds from the start of the scene. Do each comment, then take it away with remove_item, or as an `item.remove` step in the apply_batch that does the fix, so one change holds both. Leave a comment you couldn't do and say why when you hand back. Pass `fps` when the project isn't 60.",
+      args: {
+        project: v.string(),
+        scene: v.optional(v.string()),
+        fps: v.optional(v.number()),
+      },
+      returns: v.object({
+        comments: v.array(
+          v.object({
+            ...vPlace,
+            text: v.string(),
+            from: v.optional(v.string()),
+          }),
+        ),
+        toLookAt: v.array(
+          v.object({
+            ...vPlace,
+            name: v.string(),
+            note: v.optional(v.string()),
+            question: v.optional(v.boolean()),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, scene, fps = DEFAULT_FPS}, user) => {
+        const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
+          userId: user.userId,
+          name: project,
+        });
+        const notes = (stored?.document.items ?? []).filter(
+          item =>
+            (item.type === 'comment' || item.type === 'review') &&
+            (scene === undefined || item.scene === scene),
+        );
+        const place = (item: (typeof notes)[number]) => {
+          const start = item.clip?.start ?? 0;
+          return {
+            id: item.id,
+            scene: item.scene,
+            frame: start,
+            at: start / fps,
+            ...(item.clip ? {to: item.clip.end / fps} : {}),
+          };
+        };
+        const byTime = (a: {at: number}, b: {at: number}) => a.at - b.at;
+        return {
+          comments: notes
+            .filter(item => item.type === 'comment')
+            .map(item => ({
+              ...place(item),
+              text: String(item.values?.text ?? ''),
+              ...(item.values?.author
+                ? {from: String(item.values.author)}
+                : {}),
+            }))
+            .sort(byTime),
+          toLookAt: notes
+            .filter(item => item.type === 'review')
+            .map(item => ({
+              ...place(item),
+              name: String(item.values?.name ?? ''),
+              ...(item.values?.note ? {note: String(item.values.note)} : {}),
+              ...(item.values?.question ? {question: true} : {}),
+            }))
+            .sort(byTime),
+        };
+      },
+    }),
+    check_project: tool({
+      description:
+        "Checks a project for what the person would otherwise catch in review, from its items: items entirely off the canvas, clips shorter than a frame, images and videos with no file or one no longer in the media library, empty text, keyframes outside their item's clip, connectors to items that are gone, and the person's comments still open. Run it before hand_back, which refuses while it finds problems. `canvas` is the video's size, 1920×1080 when left out. For what only the picture shows, look with get_frame.",
+      args: {project: v.string(), canvas: v.optional(vCanvas)},
+      returns: v.object({problems: v.array(vProblem)}),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, args, user) =>
+        ctx.runQuery(internal.model.reviews.checkForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
+    hand_back: tool({
+      description:
+        "When you finish a round of edits, hand back the 2 to 5 places the person should watch first: a stretch that stands for a sweeping change, the new shot, the thing you weren't sure about. Each has `at` (and optionally `to`) in seconds from the start of its `scene`, a `name` of at most 40 characters saying what's there, an optional `note` of at most 80 for the trade-off or what to listen for, and `question: true` when you want their answer, which they leave as a comment. The editor plays them one after another. This replaces what was handed back before; pass an empty list to take it back. Put the detail in your message, not here. It runs check_project first and refuses while it finds problems: fix them, or pass the ids of ones that are fine as they are in `accept` and say why in your message. Pass `canvas` when the video isn't 1920×1080.",
+      args: {
+        project: v.string(),
+        notes: v.array(vHandBackNote),
+        fps: v.optional(v.number()),
+        agent: vAgent,
+        accept: v.optional(v.array(v.string())),
+        canvas: v.optional(vCanvas),
+      },
+      returns: v.object({rev: v.number(), count: v.number()}),
+      annotations: {title: 'Hand back for review', ...editHints},
+      scope: 'projects:edit',
+      handler: async (
+        ctx,
+        {project, notes, fps, agent, accept, canvas},
+        user,
+      ) =>
+        ctx.runMutation(internal.model.reviews.handBackForUser, {
+          userId: user.userId,
+          project,
+          notes,
+          ...(accept === undefined ? {} : {accept}),
+          ...(canvas === undefined ? {} : {canvas}),
+          ...(fps === undefined ? {} : {fps}),
+          by: agent ?? 'agent',
+          via: await viaFor(ctx, user, 'hand_back'),
+        }),
+    }),
+    get_frame: tool({
+      description:
+        'Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again.',
+      args: {
+        project: v.string(),
+        scene: v.optional(v.string()),
+        frame: v.optional(v.number()),
+        width: v.optional(v.number()),
+      },
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, scene, frame, width}, user) => {
+        const job = await ctx.runMutation(
+          internal.model.frames.requestForUser,
+          {
+            userId: user.userId,
+            project,
+            ...(scene === undefined ? {} : {scene}),
+            frame: frame ?? 0,
+            width: width ?? 960,
+          },
+        );
+        for (let waited = 0; waited < FRAME_WAIT; waited += 250) {
+          await sleep(250);
+          const result = await ctx.runQuery(
+            internal.model.frames.resultForUser,
+            {userId: user.userId, id: job},
+          );
+          if (result?.status === 'failed') {
+            throw new ConvexError(
+              result.error ?? 'The editor couldn’t draw the frame.',
+            );
+          }
+          if (result?.status === 'done' && result.image) {
+            await ctx.runMutation(internal.model.frames.closeForUser, {
+              userId: user.userId,
+              id: job,
+            });
+            const [head, data] = result.image.split(',', 2);
+            const mimeType = head.slice('data:'.length, head.indexOf(';'));
+            return callToolResult({
+              content: [
+                {type: 'image', data, mimeType},
+                {
+                  type: 'text',
+                  text: `Frame ${frame ?? 0} of ${scene ?? 'the first scene'} in ${project}.`,
+                },
+              ],
+            });
+          }
+        }
+        const message =
+          'No editor answered. Frames are drawn by the editor, so ask the person to open it in a browser, then try again.';
+        await ctx.runMutation(internal.model.frames.closeForUser, {
+          userId: user.userId,
+          id: job,
+          error: message,
+        });
+        throw new ConvexError(message);
+      },
+    }),
     get_keyframes: tool({
       description:
         "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. `id` is the item's id or name. Pass `fps`, the project's frame rate, when it isn't 60.",

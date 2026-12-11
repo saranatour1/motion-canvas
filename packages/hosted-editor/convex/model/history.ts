@@ -9,8 +9,19 @@ import {
   type QueryCtx,
   internalMutation,
   internalQuery,
+  mutation,
+  query,
 } from '../_generated/server';
-import {changesSince, itemsAt, touched} from '../lib/changes';
+import {requireUser} from '../lib/access';
+import {
+  EDITOR,
+  type Via,
+  changesSince,
+  diffOf,
+  itemsAt,
+  touched,
+  vVia,
+} from '../lib/changes';
 import {MAX_KEPT_CHANGES} from '../lib/limits';
 import {applyToProject, findProject, readDocument} from '../lib/projects';
 
@@ -54,6 +65,7 @@ export const changesForUser = internalQuery({
       changes: rows.map(row => ({
         rev: row.rev,
         by: row.by,
+        ...(row.via ? {via: row.via} : {}),
         at: row.at,
         ...(row.checkpoint === undefined
           ? {items: [...new Set(touched(row))]}
@@ -92,6 +104,36 @@ export const checkpointForUser = internalMutation({
   },
 });
 
+/**
+ * Takes a project back to how it was right after a revision, as a new
+ * change, and returns the revision after it.
+ */
+async function restoreTo(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  project: Doc<'projects'>,
+  target: number,
+  by: string,
+  via?: Via,
+) {
+  const items = readDocument(project.document).items as Item[];
+  const since = await changesSince(ctx, project._id, target).collect();
+  const oldest = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q => q.eq('project', project._id))
+    .first();
+  if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
+    throw new ConvexError(
+      `Revision ${target} is older than the history kept, so the project can't go back to it.`,
+    );
+  }
+  const before = itemsAt(items, since);
+  if (typeof before === 'string') throw new ConvexError(before);
+  const operations = diffItems(items, before);
+  if (operations.length === 0) return {rev: project.rev ?? 0};
+  return applyToProject(ctx, userId, project.name, operations, by, via);
+}
+
 /** Takes a project back to a checkpoint or a revision, as a new change. */
 export const restoreForUser = internalMutation({
   args: {
@@ -100,8 +142,9 @@ export const restoreForUser = internalMutation({
     checkpoint: v.optional(v.string()),
     rev: v.optional(v.number()),
     by: v.optional(v.string()),
+    via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project: name, checkpoint, rev, by}) => {
+  handler: async (ctx, {userId, project: name, checkpoint, rev, by, via}) => {
     const project = await requireProject(ctx, userId, name);
     let target = rev;
     if (checkpoint !== undefined) {
@@ -119,22 +162,7 @@ export const restoreForUser = internalMutation({
     if (target === undefined) {
       throw new ConvexError('Give a checkpoint or a revision to go back to.');
     }
-    const items = readDocument(project.document).items as Item[];
-    const since = await changesSince(ctx, project._id, target).collect();
-    const oldest = await ctx.db
-      .query('changes')
-      .withIndex('by_project_rev', q => q.eq('project', project._id))
-      .first();
-    if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
-      throw new ConvexError(
-        `Revision ${target} is older than the history kept, so the project can't go back to it.`,
-      );
-    }
-    const before = itemsAt(items, since);
-    if (typeof before === 'string') throw new ConvexError(before);
-    const operations = diffItems(items, before);
-    if (operations.length === 0) return {rev: project.rev ?? 0};
-    return applyToProject(ctx, userId, name, operations, by ?? 'agent');
+    return restoreTo(ctx, userId, project, target, by ?? 'agent', via);
   },
 });
 
@@ -183,8 +211,13 @@ async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
  * as conflicts.
  */
 export const mergeDraftForUser = internalMutation({
-  args: {userId: v.id('users'), draft: v.string(), by: v.optional(v.string())},
-  handler: async (ctx, {userId, draft: name, by}) => {
+  args: {
+    userId: v.id('users'),
+    draft: v.string(),
+    by: v.optional(v.string()),
+    via: v.optional(vVia),
+  },
+  handler: async (ctx, {userId, draft: name, by, via}) => {
     const {draft, base} = await requireDraft(ctx, userId, name);
     const edits = await changesSince(ctx, draft._id, 0).collect();
     const items = readDocument(base.document).items as Item[];
@@ -212,6 +245,7 @@ export const mergeDraftForUser = internalMutation({
       base.name,
       diffItems(items, merged),
       by ?? `draft ${name}`,
+      via,
     );
     await drop(ctx, draft);
     return {project: base.name, rev, conflicts};
@@ -227,3 +261,80 @@ export const discardDraftForUser = internalMutation({
     return null;
   },
 });
+
+/**
+ * A project's activity log for the editor, newest first: who made each
+ * change, through which AI app and tool, when, and the items it touched.
+ */
+const activity = query({
+  args: {project: v.string(), limit: v.optional(v.number())},
+  handler: async (ctx, {project: name, limit}) => {
+    const owner = await requireUser(ctx);
+    const project = await findProject(ctx, owner, name);
+    if (!project) return [];
+    const rows = await ctx.db
+      .query('changes')
+      .withIndex('by_project_rev', q => q.eq('project', project._id))
+      .order('desc')
+      .take(Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES));
+    return rows.map(row => ({
+      rev: row.rev,
+      by: row.by,
+      ...(row.via ? {via: row.via} : {}),
+      at: row.at,
+      ...(row.checkpoint === undefined
+        ? {items: [...new Set(touched(row))]}
+        : {checkpoint: row.checkpoint}),
+    }));
+  },
+});
+
+/** What one change did to each item, or `null` when it isn't kept. */
+async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
+  const row = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q =>
+      q.eq('project', project._id).eq('rev', rev),
+    )
+    .filter(q => q.eq(q.field('checkpoint'), undefined))
+    .first();
+  if (!row) return null;
+  return {rev, kept: row.operations !== undefined, items: diffOf(row)};
+}
+
+/** What a revision changed, for agents. */
+export const diffForUser = internalQuery({
+  args: {userId: v.id('users'), project: v.string(), rev: v.number()},
+  handler: async (ctx, {userId, project: name, rev}) => {
+    const project = await requireProject(ctx, userId, name);
+    const diff = await diffAt(ctx, project, rev);
+    if (!diff) {
+      throw new ConvexError(
+        `There is no change ${rev} in the history kept for ${name}.`,
+      );
+    }
+    return diff;
+  },
+});
+
+/** What a revision changed, for the activity log. */
+const diff = query({
+  args: {project: v.string(), rev: v.number()},
+  handler: async (ctx, {project: name, rev}) => {
+    const owner = await requireUser(ctx);
+    const project = await findProject(ctx, owner, name);
+    return project ? diffAt(ctx, project, rev) : null;
+  },
+});
+
+/** Takes the project back to right after a revision, from the editor. */
+const restore = mutation({
+  args: {project: v.string(), rev: v.number()},
+  handler: async (ctx, {project: name, rev}) => {
+    const owner = await requireUser(ctx);
+    const project = await requireProject(ctx, owner, name);
+    return restoreTo(ctx, owner, project, rev, EDITOR);
+  },
+});
+
+export const historyApi = {activity, diff, restore};
