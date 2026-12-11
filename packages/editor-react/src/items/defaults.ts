@@ -1,6 +1,8 @@
 import {
   ArrowIcon,
   CaptionsIcon,
+  CommentIcon,
+  ReviewIcon,
   CircleIcon,
   CodeIcon,
   ConnectorIcon,
@@ -1246,5 +1248,48 @@ export const defaultItemTypes: ItemType[] = [
         resolution: Number(values.resolution ?? 2),
       };
     },
+  },
+  {
+    type: 'comment',
+    label: 'Comment',
+    icon: CommentIcon,
+    node: 'Node',
+    annotation: true,
+    fields: [
+      {
+        key: 'text',
+        label: 'Comment',
+        type: 'text',
+        multiline: true,
+        placeholder: 'What should change here?',
+        group: 'Comment',
+      },
+      {key: 'author', label: 'From', type: 'text', group: 'Comment'},
+    ],
+    defaults: {text: '', author: ''},
+  },
+  {
+    type: 'review',
+    label: 'To look at',
+    icon: ReviewIcon,
+    node: 'Node',
+    annotation: true,
+    fields: [
+      {key: 'name', label: 'What', type: 'text', group: 'To look at'},
+      {
+        key: 'note',
+        label: 'Note',
+        type: 'text',
+        multiline: true,
+        group: 'To look at',
+      },
+      {
+        key: 'question',
+        label: 'Asks you',
+        type: 'boolean',
+        group: 'To look at',
+      },
+    ],
+    defaults: {name: '', note: '', question: false},
   },
 ];

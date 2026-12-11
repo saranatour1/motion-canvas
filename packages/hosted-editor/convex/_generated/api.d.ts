@@ -37,6 +37,7 @@ import type * as model_history from '../model/history.js';
 import type * as model_mcp from '../model/mcp.js';
 import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
+import type * as model_reviews from '../model/reviews.js';
 import type * as model_shards from '../model/shards.js';
 import type * as model_users from '../model/users.js';
 
@@ -72,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   'model/mcp': typeof model_mcp;
   'model/media': typeof model_media;
   'model/projects': typeof model_projects;
+  'model/reviews': typeof model_reviews;
   'model/shards': typeof model_shards;
   'model/users': typeof model_users;
 }>;
