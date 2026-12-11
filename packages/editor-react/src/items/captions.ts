@@ -148,3 +148,82 @@ export function toVtt(cues: readonly Cue[]): string {
   const srt = toSrt(cues).replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
   return srt ? `WEBVTT\n\n${srt}\n` : 'WEBVTT\n';
 }
+
+/**
+ * The words of a line with their times: the ones a transcription gave, or,
+ * for lines typed or imported without them, the line's time shared out
+ * between its words by their length.
+ */
+export function timedWords(cue: Cue): CaptionWord[] {
+  if (cue.words?.length) return cue.words;
+  const texts = cue.text.split(/\s+/).filter(Boolean);
+  // A space's worth on each word, so short words still get a moment.
+  const weights = texts.map(text => text.length + 1);
+  const total = weights.reduce((sum, weight) => sum + weight, 0);
+  const length = cue.end - cue.start;
+  let at = cue.start;
+  return texts.map((text, index) => {
+    const start = at;
+    at += (length * weights[index]) / total;
+    return {start, end: at, text};
+  });
+}
+
+/** How a captions item shows its lines. */
+export interface CaptionDisplay {
+  /** `line` shows each whole line; `words` a few words at a time. */
+  display?: unknown;
+  /** How many words show at once, in `words` mode. */
+  wordsAtOnce?: unknown;
+  /** Whether the word being spoken gets its own color. */
+  highlightWord?: unknown;
+}
+
+/** What a captions item shows at a moment. */
+export interface CaptionFrame {
+  words: {text: string; on?: boolean}[];
+  /** When what shows came in, in seconds, for its animation. */
+  start: number;
+}
+
+/**
+ * The words a captions item shows at a time, in seconds from the start of
+ * its scene, and which of them is being spoken, or `null` when no line
+ * shows.
+ */
+export function captionAt(
+  cues: readonly Cue[],
+  time: number,
+  {display, wordsAtOnce, highlightWord}: CaptionDisplay,
+): CaptionFrame | null {
+  const cue = cueAt(cues, time);
+  if (!cue) return null;
+  const words = timedWords(cue);
+  // The word being spoken: the last one that has started, so the gap after
+  // a word keeps it lit until the next one starts.
+  let spoken = -1;
+  words.forEach((word, index) => {
+    if (word.start <= time) spoken = index;
+  });
+
+  let from = 0;
+  let to = words.length;
+  let start = cue.start;
+  if (display === 'words') {
+    const size = Math.max(1, Math.round(Number(wordsAtOnce) || 1));
+    const chunk = Math.max(0, Math.floor(spoken / size));
+    from = chunk * size;
+    to = Math.min(words.length, from + size);
+    if (chunk > 0) start = words[from].start;
+  }
+  return {
+    words: words
+      .slice(from, to)
+      .map((word, index) =>
+        highlightWord === true && from + index === spoken
+          ? {text: word.text, on: true}
+          : {text: word.text},
+      ),
+    start,
+  };
+}

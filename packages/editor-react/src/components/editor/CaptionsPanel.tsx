@@ -15,6 +15,7 @@ import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
+import {Switch} from '../ui/switch';
 import {NumberInput} from './fields';
 import {ExportIcon, PlusIcon, TrashIcon} from './icons';
 
@@ -71,6 +72,19 @@ const STYLES: {label: string; title: string; values: ItemValues}[] = [
 ];
 
 type Position = 'top' | 'middle' | 'bottom';
+
+/** The ways the panel offers to show the words of each line. */
+const WORD_MODES: {
+  label: string;
+  title: string;
+  display: 'line' | 'words';
+  count?: number;
+}[] = [
+  {label: 'Line', title: 'Show each whole line', display: 'line'},
+  {label: '1', title: 'One word at a time', display: 'words', count: 1},
+  {label: '2', title: 'Two words at a time', display: 'words', count: 2},
+  {label: '3', title: 'Three words at a time', display: 'words', count: 3},
+];
 
 /** A time in seconds as m:ss.cc, the way the caption list shows it. */
 function timecode(seconds: number) {
@@ -341,6 +355,50 @@ function CaptionsEditor({
                 );
               })}
             </SegmentedControl>
+          </section>
+
+          <section aria-label="Words" className="flex flex-col gap-1.5">
+            <h3 className="font-medium text-muted-foreground text-xs">Words</h3>
+            <SegmentedControl aria-label="Words" role="group" size="sm">
+              {WORD_MODES.map(mode => {
+                const pressed =
+                  mode.display === 'line'
+                    ? captions.values.display !== 'words'
+                    : captions.values.display === 'words' &&
+                      Number(captions.values.wordsAtOnce) === mode.count;
+                return (
+                  <SegmentedControlItem
+                    aria-pressed={pressed}
+                    data-pressed={pressed ? '' : undefined}
+                    key={mode.label}
+                    onClick={() =>
+                      run('item.update', {
+                        id: captions.id,
+                        values:
+                          mode.display === 'line'
+                            ? {display: 'line'}
+                            : {display: 'words', wordsAtOnce: mode.count},
+                      })
+                    }
+                    title={mode.title}
+                  >
+                    {mode.label}
+                  </SegmentedControlItem>
+                );
+              })}
+            </SegmentedControl>
+            <label className="flex items-center justify-between gap-2 text-xs">
+              Highlight the word being spoken
+              <Switch
+                checked={captions.values.highlightWord === true}
+                onCheckedChange={checked =>
+                  run('item.update', {
+                    id: captions.id,
+                    values: {highlightWord: checked},
+                  })
+                }
+              />
+            </label>
           </section>
 
           <section aria-label="Lines" className="flex flex-col gap-1">
