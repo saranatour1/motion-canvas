@@ -14,6 +14,7 @@ import {
 import {ease, easingOptions} from '../../items/easings';
 import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
 import {rippleDeleteAction} from '../../actions/builtin';
+import {styleRecording} from '../../actions/recording';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -402,6 +403,17 @@ function Inspector({
           ))}
         </Section>
       ))}
+      {item.type === 'video' && (
+        <Section title="Screen recording">
+          <RecordingSection
+            fps={player.status.fps}
+            item={item}
+            scene={scene}
+            store={store}
+            values={values}
+          />
+        </Section>
+      )}
       {!note && itemType.node !== 'Audio' && (
         <Section title="Effects">
           <EffectsSection
@@ -470,6 +482,81 @@ function Inspector({
           {note ? 'Done' : 'Delete'}
         </Button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * A button that makes a video look like a product demo: centered with room
+ * around it, rounded, with a soft shadow, on a backdrop.
+ */
+function RecordingSection({
+  item,
+  values,
+  store,
+  scene,
+  fps,
+}: {
+  item: EditorItem;
+  values: ItemValues;
+  store: ItemsStore;
+  scene: Scene | null;
+  fps: number;
+}) {
+  const style = (aspect?: number) => {
+    const size = scene?.getSize();
+    store.run(
+      styleRecording,
+      {
+        id: item.id,
+        sceneWidth: size?.x,
+        sceneHeight: size?.y,
+        aspect,
+      },
+      {
+        fps,
+        label: type => (type === 'backdrop' ? 'Backdrop' : undefined),
+      },
+    );
+  };
+  const onClick = () => {
+    const src = typeof values.src === 'string' ? values.src : '';
+    if (!src) {
+      style();
+      return;
+    }
+    // The video's own shape, so a tall or 16:10 recording fits too.
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.crossOrigin = 'anonymous';
+    const done = (aspect?: number) => {
+      probe.removeAttribute('src');
+      probe.load();
+      style(aspect);
+    };
+    probe.addEventListener(
+      'loadedmetadata',
+      () =>
+        done(
+          probe.videoWidth && probe.videoHeight
+            ? probe.videoWidth / probe.videoHeight
+            : undefined,
+        ),
+      {once: true},
+    );
+    probe.addEventListener('error', () => done(), {once: true});
+    probe.src = src;
+  };
+
+  return (
+    <div className="flex flex-col gap-2 px-2 py-1">
+      <p className="text-muted-foreground text-xs">
+        Centers the video with room around it, rounds its corners, adds a soft
+        shadow and puts a backdrop behind it.
+      </p>
+      <Button onClick={onClick} size="sm" variant="outline">
+        Style as a product demo
+      </Button>
     </div>
   );
 }
