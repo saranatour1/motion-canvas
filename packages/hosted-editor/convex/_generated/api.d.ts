@@ -22,6 +22,7 @@ import type * as lib_access from '../lib/access.js';
 import type * as lib_actions from '../lib/actions.js';
 import type * as lib_appUrl from '../lib/appUrl.js';
 import type * as lib_changes from '../lib/changes.js';
+import type * as lib_check from '../lib/check.js';
 import type * as lib_importMedia from '../lib/importMedia.js';
 import type * as lib_limits from '../lib/limits.js';
 import type * as lib_media from '../lib/media.js';
@@ -59,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   'lib/actions': typeof lib_actions;
   'lib/appUrl': typeof lib_appUrl;
   'lib/changes': typeof lib_changes;
+  'lib/check': typeof lib_check;
   'lib/importMedia': typeof lib_importMedia;
   'lib/limits': typeof lib_limits;
   'lib/media': typeof lib_media;

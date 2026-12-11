@@ -919,6 +919,7 @@ describe('mcp', () => {
       (tool: {name: string}) => tool.name,
     );
     expect(names.sort()).toEqual([
+      'check_project',
       'export_subtitles',
       'get_changes',
       'get_comments',
@@ -1236,5 +1237,111 @@ describe('mcp', () => {
       project: 'demo',
     });
     expect(log[0]).toMatchObject({rev: 4, by: 'editor', items: ['box']});
+  });
+  test('the check finds what the person would catch, and hand_back waits for it', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId, [
+      'projects:read',
+      'projects:edit',
+    ]);
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [
+        {
+          op: 'put',
+          index: 0,
+          item: {
+            id: 'far',
+            type: 'rect',
+            name: 'Far box',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {x: 3000, y: 0, width: 100, height: 100},
+          },
+        },
+        {
+          op: 'put',
+          index: 1,
+          item: {
+            id: 'pic',
+            type: 'image',
+            name: 'Photo',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {src: '/api/media/' + 'a'.repeat(64)},
+            clip: {start: 10, end: 10},
+          },
+        },
+        {
+          op: 'put',
+          index: 2,
+          item: {
+            id: 'note',
+            type: 'comment',
+            name: 'Comment',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {text: 'cut here', author: 'Alice'},
+            clip: {start: 0, end: 60},
+          },
+        },
+        {
+          op: 'put',
+          index: 3,
+          item: {
+            id: 'fine',
+            type: 'rect',
+            name: 'Fine box',
+            scene: 'example',
+            hidden: false,
+            layer: 'front',
+            values: {x: 900, y: 0, width: 300, height: 100},
+          },
+        },
+      ],
+    });
+
+    const {problems} = (await tool(t, key, 'check_project', {project: 'demo'}))
+      .structuredContent;
+    expect(problems.map((p: {id: string}) => p.id).sort()).toEqual([
+      'missing-media:pic',
+      'off-canvas:far',
+      'open-comment:note',
+      'short-clip:pic',
+    ]);
+    // A wider canvas brings the far box in.
+    const wide = (
+      await tool(t, key, 'check_project', {
+        project: 'demo',
+        canvas: {width: 7000, height: 1080},
+      })
+    ).structuredContent.problems;
+    expect(wide.some((p: {id: string}) => p.id === 'off-canvas:far')).toBe(
+      false,
+    );
+
+    const note = {at: 1, name: 'The new photo'};
+    const refused = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [note],
+    });
+    expect(refused.isError).toBe(true);
+    expect(JSON.stringify(refused.content)).toContain('off-canvas:far');
+
+    const handed = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [note],
+      accept: [
+        'missing-media:pic',
+        'off-canvas:far',
+        'open-comment:note',
+        'short-clip:pic',
+      ],
+    });
+    expect(handed.structuredContent).toMatchObject({count: 1});
   });
 });
