@@ -1,3 +1,8 @@
+import {
+  MIN_VIDEO_SIDE,
+  type VideoSize,
+  videoSize,
+} from '../../hooks/useVideoSize';
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId} from 'react';
@@ -94,6 +99,7 @@ export function InspectorSidebar({
   onSelectKeyframe,
   settings,
   onSettingsChange,
+  onVideoSizeChange,
   onReset,
   onConnect,
   targets = [],
@@ -114,6 +120,8 @@ export function InspectorSidebar({
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
   settings: EditorSettings;
   onSettingsChange: (change: Partial<EditorSettings>) => void;
+  /** Gives the video a new size, in pixels. */
+  onVideoSizeChange?: (size: VideoSize) => void;
   onReset: () => void;
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
@@ -185,6 +193,7 @@ export function InspectorSidebar({
           <TabsPanel className="min-h-0 overflow-auto" value="settings">
             <SettingsPanel
               onChange={onSettingsChange}
+              onVideoSizeChange={onVideoSizeChange}
               onReset={onReset}
               project={project}
               settings={settings}
@@ -1111,16 +1120,20 @@ function CodePanel({
 function SettingsPanel({
   settings,
   onChange,
+  onVideoSizeChange,
   onReset,
   project,
 }: {
   settings: EditorSettings;
   onChange: (change: Partial<EditorSettings>) => void;
+  onVideoSizeChange?: (size: VideoSize) => void;
   onReset: () => void;
   project: Project;
 }) {
   const preview = project.meta.getFullPreviewSettings();
   const rendering = project.meta.getFullRenderingSettings();
+  const widthId = useId();
+  const heightId = useId();
 
   return (
     <div className="flex flex-col">
@@ -1205,9 +1218,41 @@ function SettingsPanel({
         />
       </Section>
       <Section title="Video">
+        {onVideoSizeChange && (
+          <>
+            <FieldRow htmlFor={widthId} label="Width">
+              <NumberInput
+                id={widthId}
+                min={MIN_VIDEO_SIDE}
+                onChange={width =>
+                  onVideoSizeChange(videoSize(width, preview.size.height))
+                }
+                step={2}
+                value={preview.size.width}
+              />
+              <span className="text-muted-foreground text-xs">px</span>
+            </FieldRow>
+            <FieldRow htmlFor={heightId} label="Height">
+              <NumberInput
+                id={heightId}
+                min={MIN_VIDEO_SIDE}
+                onChange={height =>
+                  onVideoSizeChange(videoSize(preview.size.width, height))
+                }
+                step={2}
+                value={preview.size.height}
+              />
+              <span className="text-muted-foreground text-xs">px</span>
+            </FieldRow>
+          </>
+        )}
         <ReadOnlyRows
           rows={[
-            ['Size', `${preview.size.width} × ${preview.size.height}`],
+            ...(onVideoSizeChange
+              ? []
+              : ([
+                  ['Size', `${preview.size.width} × ${preview.size.height}`],
+                ] as [string, string][])),
             ['Preview fps', String(preview.fps)],
             ['Preview scale', String(preview.resolutionScale)],
           ]}

@@ -50,6 +50,7 @@ import {
   type ActivityEntry,
   type ActivityHistory,
   type MediaFile,
+  type ProjectClips,
   type ProjectStore,
   type UploadMedia,
   UploadMediaContext,
@@ -138,6 +139,11 @@ export interface EditorProps {
   activity?: ActivityEntry[] | null;
   /** Shows what each logged change did and takes the project back to it. */
   history?: ActivityHistory;
+  /**
+   * The clips agents suggested from the project, for the Clips tab, where
+   * the person opens, approves or rejects each. Without it, the tab is hidden.
+   */
+  clips?: ProjectClips;
 }
 
 /** The space between a diagram step and the next. */
@@ -168,6 +174,7 @@ export function Editor({
   projects,
   activity,
   history,
+  clips,
 }: EditorProps) {
   const name = projectName ?? project.name;
   const handle = usePlayer(project);
@@ -178,7 +185,7 @@ export function Editor({
     sceneLengthVariable,
     name,
   );
-  const [, setVideoSize] = useVideoSize(handle, project, name);
+  const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(name, projectStore);
   const runItems = store.run;
@@ -499,6 +506,7 @@ export function Editor({
     <ProjectSidebar
       activity={activity}
       history={history}
+      clips={clips}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}
@@ -530,6 +538,7 @@ export function Editor({
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onSettingsChange={changeSettings}
+      onVideoSizeChange={setVideoSize}
       onTabChange={setTab}
       player={player}
       project={project}

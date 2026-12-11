@@ -3,6 +3,7 @@ import {v} from 'convex/values';
 import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
 import {vVia} from './lib/changes';
+import {vSuggestion} from './lib/clips';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -32,11 +33,21 @@ export default defineSchema({
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
     updatedAt: v.number(),
+    // The video's size, in pixels, which the editor and agents both use.
+    // Missing until someone picks one, when the project's own size is used.
+    size: v.optional(v.object({width: v.number(), height: v.number()})),
     // A draft: a copy of this project an agent works on, then merges back
     // or discards. `baseRev` is the project's revision when it was copied.
     draftOf: v.optional(v.id('projects')),
     baseRev: v.optional(v.number()),
-  }).index('by_owner_name', ['owner', 'name']),
+    // A clip: a shorter cut of this project that an agent suggested, kept
+    // as a project of its own under it, which the person approves, rejects
+    // or edits. `baseRev` is the parent's revision when it was cut.
+    clipOf: v.optional(v.id('projects')),
+    suggestion: v.optional(vSuggestion),
+  })
+    .index('by_owner_name', ['owner', 'name'])
+    .index('by_clip_of', ['clipOf']),
 
   // What each change did to a project, so agents can see what changed since a
   // revision, and a project can go back to a checkpoint. A row with no

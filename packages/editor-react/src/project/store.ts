@@ -8,6 +8,8 @@ export interface StoredProject {
   document: unknown;
   /** Goes up with every change, wherever it was made. */
   rev: number;
+  /** The video's size, in pixels, when the store keeps one. */
+  size?: {width: number; height: number};
 }
 
 /**
@@ -39,6 +41,14 @@ export interface ProjectStore {
     project: string,
     onChange: (project: StoredProject | null) => void,
   ): () => void;
+  /**
+   * Saves the video's size with the project, making the project when it
+   * doesn't exist yet. Without it, the size is kept in the browser only.
+   */
+  setSize?(
+    project: string,
+    size: {width: number; height: number},
+  ): Promise<unknown>;
 }
 
 /**
@@ -104,4 +114,54 @@ export interface ActivityHistory {
   diff: (rev: number) => Promise<ActivityDiff | null>;
   /** Takes the project back to how it was right after a revision. */
   restore: (rev: number) => Promise<unknown>;
+}
+
+/** Where a suggested clip stands with the person. */
+export type ClipStatus = 'pending' | 'approved' | 'rejected';
+
+/** A clip an agent suggested from a project, kept as a project of its own. */
+export interface ClipSuggestion {
+  /** The clip's project name, which opens it. */
+  project: string;
+  title: string;
+  /** Why the agent thinks the cut works. */
+  pitch: string;
+  /** A one-word kind, such as hook, highlight or teaser. */
+  kind?: string;
+  /** The canvas the clip is meant for, when it isn't the project's. */
+  size?: {width: number; height: number};
+  status: ClipStatus;
+  /** Who suggested it, and through which AI app. */
+  by: string;
+  via?: {app: string; tool: string};
+  /** What the person said when they decided. */
+  feedback?: string;
+  /** When it was suggested, in milliseconds since 1970. */
+  at: number;
+}
+
+/**
+ * The clips agents suggested, for the Clips tab: from this project, or, when
+ * this project is itself a clip, its own suggestion and its parent.
+ */
+export interface ProjectClips {
+  /** `undefined` while they load. */
+  state:
+    | {
+        clip: ClipSuggestion | null;
+        parent: {name: string} | null;
+        clips: ClipSuggestion[];
+      }
+    | null
+    | undefined;
+  /** Opens a project by its name. */
+  onOpen: (project: string) => void;
+  /** Approves or rejects a clip, or takes it back to waiting. */
+  onReview: (
+    project: string,
+    status: ClipStatus,
+    feedback?: string,
+  ) => Promise<unknown>;
+  /** Deletes a clip. */
+  onDelete: (project: string) => Promise<unknown>;
 }

@@ -76,3 +76,9 @@ export const MAX_HANDBACK_NAME = 40;
 export const MAX_HANDBACK_NOTE = 80;
 /** How many of the person's media files the check looks a link up in. */
 export const MAX_MEDIA_CHECKED = 2000;
+
+/** The most clips one project can have, so a busy agent can't fill the list. */
+export const MAX_CLIPS = 100;
+
+/** The longest a clip's pitch or the person's feedback on it can be. */
+export const MAX_PITCH_LENGTH = 2_000;

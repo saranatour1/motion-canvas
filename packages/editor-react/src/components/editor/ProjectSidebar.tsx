@@ -7,6 +7,7 @@ import {
   type ActivityEntry,
   type ActivityHistory,
   type MediaFile,
+  type ProjectClips,
   useUploadMedia,
 } from '../../project/store';
 import type {ItemType} from '../../items/types';
@@ -43,6 +44,7 @@ import {
   TrashIcon,
 } from './icons';
 import {ActivityPanel} from './ActivityPanel';
+import {ClipsPanel} from './ClipsPanel';
 import {CaptionsPanel} from './CaptionsPanel';
 import {
   type DiagramShapeKind,
@@ -57,7 +59,8 @@ export type LibraryTab =
   | 'elements'
   | 'scenes'
   | 'layers'
-  | 'activity';
+  | 'activity'
+  | 'clips';
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
@@ -65,7 +68,8 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'elements' ||
   value === 'scenes' ||
   value === 'layers' ||
-  value === 'activity';
+  value === 'activity' ||
+  value === 'clips';
 
 /**
  * The library: tabs for the media to add, the items that can be added to the
@@ -92,6 +96,7 @@ export function ProjectSidebar({
   onAddDiagramShape,
   activity,
   history,
+  clips,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -119,6 +124,8 @@ export function ProjectSidebar({
    */
   activity?: ActivityEntry[] | null;
   history?: ActivityHistory;
+  /** The clips agents suggested; without it, the Clips tab is hidden. */
+  clips?: ProjectClips;
 }) {
   const [tab, setTab] = usePersistentState<LibraryTab>(
     'motion-canvas-editor:library-tab',
@@ -336,6 +343,7 @@ export function ProjectSidebar({
       <SidebarSeparator />
       <LibraryContent
         activity={activityPanel}
+        clips={clips ? <ClipsPanel clips={clips} /> : null}
         captions={captions}
         elements={elementsGroup}
         layers={layersGroup}
@@ -359,6 +367,7 @@ function LibraryContent({
   scenes,
   layers,
   activity,
+  clips,
 }: {
   side: SidebarSide;
   tab: LibraryTab;
@@ -370,6 +379,8 @@ function LibraryContent({
   layers: React.ReactNode;
   /** The activity log, or `null` without one. */
   activity: React.ReactNode;
+  /** The suggested clips, or `null` without them. */
+  clips: React.ReactNode;
 }) {
   const {collapsed} = useSidebarState();
   const {setOpen} = useSidebar();
@@ -421,7 +432,12 @@ function LibraryContent({
       onValueChange={value => {
         if (isLibraryTab(value)) onTabChange(value);
       }}
-      value={tab === 'activity' && activity === null ? 'media' : tab}
+      value={
+        (tab === 'activity' && activity === null) ||
+        (tab === 'clips' && clips === null)
+          ? 'media'
+          : tab
+      }
     >
       <TabsList
         className="w-full overflow-x-auto px-2 [scrollbar-width:none]"
@@ -433,6 +449,7 @@ function LibraryContent({
         <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="scenes">Scenes</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
+        {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
@@ -450,6 +467,11 @@ function LibraryContent({
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
         {layers}
       </TabsPanel>
+      {clips !== null && (
+        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="clips">
+          {clips}
+        </TabsPanel>
+      )}
       {activity !== null && (
         <TabsPanel className="min-h-0 flex-1 overflow-auto" value="activity">
           {activity}

@@ -32,8 +32,12 @@ import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
+import {vClip, vSuggestArgs} from './clips';
 import {vImported} from './media';
 import {vCanvas, vHandBackNote} from './reviews';
+
+/** The video's size when nobody has picked one: the project's own. */
+const DEFAULT_VIDEO_SIZE = {width: 1920, height: 1080};
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -232,7 +236,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a screen recording or product demo, call style_recording on the video: it centers it with room around it, rounds its corners, adds a soft shadow and puts a `backdrop` item (a gradient, a color or a picture covering the scene) behind it. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a screen recording or product demo, call style_recording on the video: it centers it with room around it, rounds its corners, adds a soft shadow and puts a `backdrop` item (a gradient, a color or a picture covering the scene) behind it. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To offer the person shorter cuts of a long video, such as hooks, highlights or a vertical teaser, call suggest_clip for each (a few different takes), and list_clips to see which they approved or rejected and why. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -282,9 +286,30 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         return {project: name, url: projectUrl(name)};
       },
     }),
+    set_video_size: tool({
+      description:
+        "Sets the video's size in pixels, which the editor, exports and get_frame use: 1920×1080 for landscape (YouTube, X), 1080×1920 for vertical (TikTok, Reels, Shorts), 1080×1350 for an Instagram portrait post, 1080×1080 for square. Sides are rounded to even numbers between 16 and 7680. Items keep their positions, so move them to fit the new shape after.",
+      args: {project: v.string(), width: v.number(), height: v.number()},
+      returns: v.object({width: v.number(), height: v.number()}),
+      annotations: {
+        title: 'Set the video size',
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
+      scope: 'projects:edit',
+      handler: async (ctx, {project, width, height}, user) =>
+        ctx.runMutation(internal.model.projects.setSizeForUser, {
+          userId: user.userId,
+          name: project,
+          width,
+          height,
+        }),
+    }),
     get_project: tool({
       description:
-        "The items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
+        "The video's size in pixels (`size`, set with set_video_size) and the items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
       args: {
         project: v.string(),
         scene: v.optional(v.string()),
@@ -292,6 +317,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
       returns: v.object({
         rev: v.number(),
+        size: v.object({width: v.number(), height: v.number()}),
         scenes: v.array(v.string()),
         items: v.array(vItem),
       }),
@@ -308,6 +334,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           : all.filter(item => scene === undefined || item.scene === scene);
         return {
           rev: stored?.rev ?? 0,
+          size: stored?.size ?? DEFAULT_VIDEO_SIZE,
           scenes: [
             ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
           ],
@@ -317,7 +344,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     get_item_types: tool({
       description:
-        "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in. x and y count in pixels from the canvas's center, with y going down; the canvas is 1920×1080 unless the person picked another shape in the editor (1080×1080, 1080×1350 or 1080×1920).",
+        "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in. x and y count in pixels from the canvas's center, with y going down; the canvas is the project's size, which get_project returns (1920×1080 unless the person or set_video_size picked another).",
       args: {},
       returns: v.object({
         scenes: v.array(v.string()),
@@ -536,6 +563,54 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           ...args,
           by: agent ?? 'agent',
           via: await viaFor(ctx, user, 'restore_checkpoint'),
+        }),
+    }),
+    suggest_clip: tool({
+      description:
+        "Suggests a clip cut from a project, such as a hook, a highlight, a teaser or a vertical cut of one long video, for the person to approve, reject or open and edit. It copies the project into a new project under it, applies `actions` to the copy as one change (the same steps apply_batch takes: clip.cut with ripple to keep only the moment, video.trim, captions.style, item.add for a title card, animation.add and so on), and returns the clip's `project` name and `url`. Nothing is made if a step fails. Keep editing it with the other tools by its name. Give a short `title`, and a `pitch` saying why the cut works: who it's for, where it would go, what it opens on. `kind` is one word such as hook, highlight, teaser, quote, recap or vertical; `size` asks for another canvas (1080×1080, 1080×1350 or 1080×1920) when the person opens it. Be creative and offer a few different takes rather than one safe one: find moments with export_subtitles (the words and their times, after transcribe_captions), get_sound (beats and loud parts) and get_frame (what it looks like); open on the strongest line, cut to the beat, try a cold open, a question hook or a quote card. Before suggesting more, call list_clips: what the person rejected, and their feedback, says what to do differently. You can only suggest; the person decides." +
+        AGENT_HINT,
+      args: {
+        ...vSuggestArgs,
+        actions: v.optional(v.array(vStep)),
+        agent: vAgent,
+      },
+      returns: v.object({
+        project: v.string(),
+        url: v.string(),
+        rev: v.number(),
+        items: v.optional(v.array(vItem)),
+      }),
+      annotations: {title: 'Suggest a clip', ...editHints},
+      scope: 'projects:edit',
+      handler: async (ctx, {agent, ...args}, user) => {
+        const {project, rev, changed} = await ctx.runMutation(
+          internal.model.clips.suggestForUser,
+          {
+            userId: user.userId,
+            ...args,
+            by: agent ?? 'agent',
+            via: await viaFor(ctx, user, 'suggest_clip'),
+          },
+        );
+        return {
+          project,
+          url: projectUrl(project),
+          rev,
+          ...(changed?.length ? {items: changed.map(view)} : {}),
+        };
+      },
+    }),
+    list_clips: tool({
+      description:
+        "The clips suggested from a project, newest first: each one's `project` name (pass it to the other tools to read or edit it), title, pitch, kind, who suggested it, and `status`: pending (waiting for the person), approved or rejected, with the person's `feedback` when they gave some. `baseRev` is the project's revision the clip was cut from, and `rev` the project's revision now, so a clip with an older `baseRev` may miss later changes. Read it before suggesting more, so you don't repeat what was rejected.",
+      args: {project: v.string()},
+      returns: v.object({rev: v.number(), clips: v.array(vClip)}),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, {project}, user) =>
+        ctx.runQuery(internal.model.clips.listForUser, {
+          userId: user.userId,
+          project,
         }),
     }),
     create_draft: tool({

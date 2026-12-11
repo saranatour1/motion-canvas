@@ -4,6 +4,7 @@ import {
   type ActivityHistory,
   type MediaFile,
   type NodeLibrary,
+  type ProjectClips,
   type ProjectsMenu,
 } from '@motion-canvas/editor-react';
 import {createFileRoute} from '@tanstack/react-router';
@@ -35,6 +36,23 @@ export const Route = createFileRoute('/')({
       ? {project: search.project}
       : {},
 });
+
+/** Where the editor keeps a project's canvas size, by the project's name. */
+const VIDEO_SIZE_KEY = 'motion-canvas-editor:video-size:';
+
+/** Rejects with the backend's own message, such as that a name is taken. */
+async function withMessage<T>(work: Promise<T>) {
+  try {
+    return await work;
+  } catch (error) {
+    throw new Error(
+      error instanceof ConvexError
+        ? String(error.data)
+        : "That didn't work. Try again.",
+      {cause: error},
+    );
+  }
+}
 
 /** Opens a project by loading the editor again for it. */
 function openProject(name: string) {
@@ -167,6 +185,37 @@ function SignedInEditor({
     }),
     [client, name],
   );
+  const clipState = useQuery(api.clips.forProject, {project: name});
+  const reviewClip = useMutation(api.clips.review);
+  const removeClip = useMutation(api.clips.remove);
+  const clips = useMemo<ProjectClips>(
+    () => ({
+      state: clipState,
+      onOpen(target) {
+        const clip = clipState?.clips.find(c => c.project === target);
+        // A clip opens on the canvas it was made for, or the one this
+        // project uses, unless it already has its own.
+        const key = (of: string) => `${VIDEO_SIZE_KEY}${of}`;
+        if (clip && localStorage.getItem(key(target)) === null) {
+          const size = clip.size
+            ? JSON.stringify(clip.size)
+            : localStorage.getItem(key(name));
+          if (size !== null) localStorage.setItem(key(target), size);
+        }
+        openProject(target);
+      },
+      onReview: (target, status, feedback) =>
+        withMessage(
+          reviewClip({
+            project: target,
+            status,
+            ...(feedback === undefined ? {} : {feedback}),
+          }),
+        ),
+      onDelete: target => withMessage(removeClip({project: target})),
+    }),
+    [clipState, name, reviewClip, removeClip],
+  );
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({
@@ -181,6 +230,7 @@ function SignedInEditor({
     <Editor
       account={<Account />}
       activity={activity ?? null}
+      clips={clips}
       history={history}
       library={library}
       media={media}

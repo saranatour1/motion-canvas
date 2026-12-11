@@ -1,6 +1,7 @@
 import type {Project} from '@saranatour1/core';
 import {Vector2} from '@saranatour1/core';
-import {useEffect} from 'react';
+import {useCallback, useEffect} from 'react';
+import type {ProjectStore, StoredProject} from '../project/store';
 import type {PlayerHandle} from './usePlayer';
 import {usePersistentState} from './usePersistentState';
 
@@ -43,9 +44,27 @@ function parseSize(stored: unknown): VideoSize | null {
     : null;
 }
 
+/** The smallest and largest side a video can have, in pixels. */
+export const MIN_VIDEO_SIDE = 16;
+export const MAX_VIDEO_SIDE = 7680;
+
 /**
- * The size of the video, saved in the browser per project. `null` keeps the
- * size the project sets.
+ * A video size from any width and height: whole, even numbers (as video
+ * encoders need) between the smallest and largest side.
+ */
+export function videoSize(width: number, height: number): VideoSize {
+  const side = (value: number) =>
+    Math.min(
+      Math.max(Math.round((Number(value) || 0) / 2) * 2, MIN_VIDEO_SIDE),
+      MAX_VIDEO_SIDE,
+    );
+  return {width: side(width), height: side(height)};
+}
+
+/**
+ * The size of the video, saved in the browser per project, and with the
+ * project itself when its store keeps sizes, so it follows the project to
+ * other browsers and agents see it. `null` keeps the size the project sets.
  *
  * @remarks
  * A new size goes to the project's settings, so renders use it, and to the
@@ -56,11 +75,45 @@ export function useVideoSize(
   project: Project,
   /** The name the size is saved under, when it isn't the project's own. */
   name = project.name,
+  store?: ProjectStore,
 ) {
-  const [size, setSize] = usePersistentState<VideoSize | null>(
+  const [size, setLocalSize] = usePersistentState<VideoSize | null>(
     `motion-canvas-editor:video-size:${name}`,
     null,
     parseSize,
+  );
+
+  // The size saved with the project wins over the browser's copy, and a
+  // change made elsewhere, such as by an agent, shows at once.
+  useEffect(() => {
+    if (!store?.setSize) return;
+    let live = true;
+    const take = (stored: StoredProject | null) => {
+      const saved = parseSize(stored?.size);
+      if (!live || !saved) return;
+      setLocalSize(previous =>
+        previous?.width === saved.width && previous.height === saved.height
+          ? previous
+          : saved,
+      );
+    };
+    store.load(name).then(take, () => {});
+    const stop = store.watch?.(name, take);
+    return () => {
+      live = false;
+      stop?.();
+    };
+  }, [store, name, setLocalSize]);
+
+  const setSize = useCallback(
+    (next: VideoSize) => {
+      const fitted = videoSize(next.width, next.height);
+      setLocalSize(fitted);
+      store?.setSize?.(name, fitted).catch(error => {
+        console.warn('Could not save the video size with the project.', error);
+      });
+    },
+    [store, name, setLocalSize],
   );
 
   useEffect(() => {

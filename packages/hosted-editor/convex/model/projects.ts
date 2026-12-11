@@ -10,6 +10,7 @@ import {
   applyToProject,
   createProject,
   loadProject,
+  setProjectSize,
   vItemOperation,
 } from '../lib/projects';
 
@@ -39,7 +40,8 @@ const apply = mutation({
 
 /**
  * The names of the signed-in person's projects, newest change first, for the
- * editor's project menu. Drafts agents work in are left out.
+ * editor's project menu. Drafts agents work in, and clips they suggested,
+ * which the Clips tab of their project lists, are left out.
  */
 const list = query({
   args: {},
@@ -50,7 +52,7 @@ const list = query({
       .withIndex('by_owner_name', q => q.eq('owner', owner))
       .collect();
     return projects
-      .filter(project => !project.draftOf)
+      .filter(project => !project.draftOf && !project.clipOf)
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(project => project.name);
   },
@@ -63,7 +65,23 @@ const create = mutation({
     createProject(ctx, await requireUser(ctx), name),
 });
 
-export const projectsApi = {load, apply, list, create};
+const vSizeArgs = {name: v.string(), width: v.number(), height: v.number()};
+
+/** Saves the video's size with the signed-in person's project. */
+const setSize = mutation({
+  args: vSizeArgs,
+  handler: async (ctx, {name, width, height}) =>
+    setProjectSize(ctx, await requireUser(ctx), name, {width, height}),
+});
+
+export const projectsApi = {load, apply, list, create, setSize};
+
+/** `setSize` for a user that an agent acts for. */
+export const setSizeForUser = internalMutation({
+  args: {userId: v.id('users'), ...vSizeArgs},
+  handler: (ctx, {userId, name, width, height}) =>
+    setProjectSize(ctx, userId, name, {width, height}),
+});
 
 /** `create` for a user that an agent acts for, optionally copying a project. */
 export const createForUser = internalMutation({
