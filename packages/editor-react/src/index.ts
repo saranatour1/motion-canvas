@@ -32,6 +32,7 @@ export type {
   ProjectClips,
   ProjectStore,
   StoredProject,
+  TranscribeItem,
   UploadMedia,
 } from './project/store';
 export {

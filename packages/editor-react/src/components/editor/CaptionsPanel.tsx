@@ -11,6 +11,7 @@ import {
   toSrt,
 } from '../../items/captions';
 import type {EditorItem, ItemValues} from '../../items/types';
+import {useTranscribe} from '../../project/store';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
@@ -263,6 +264,8 @@ function CaptionsEditor({
         ref={fileInput}
         type="file"
       />
+
+      <TranscribeSection fps={fps} items={items} scene={scene} />
 
       {!captions ? (
         <div className="flex flex-col items-center gap-2 rounded-lg border border-dashed px-3 py-4 text-center">
@@ -559,5 +562,78 @@ function CueRow({
         </div>
       )}
     </li>
+  );
+}
+
+/**
+ * Makes captions from the sound of a video or audio item in the scene, when
+ * the editor can transcribe.
+ */
+function TranscribeSection({
+  scene,
+  items,
+  fps,
+}: {
+  scene: Scene;
+  items: EditorItem[];
+  fps: number;
+}) {
+  const transcribe = useTranscribe();
+  const sources = items.filter(
+    item =>
+      item.scene === scene.name &&
+      (item.type === 'video' || item.type === 'audio') &&
+      typeof item.values.src === 'string' &&
+      item.values.src !== '',
+  );
+  const [picked, setPicked] = useState<string | null>(null);
+  const [working, setWorking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!transcribe || sources.length === 0) return null;
+  const source = sources.find(item => item.id === picked) ?? sources[0];
+
+  const run = async () => {
+    setWorking(true);
+    setError(null);
+    try {
+      await transcribe(source.id, fps);
+    } catch (thrown) {
+      setError(thrown instanceof Error ? thrown.message : String(thrown));
+    }
+    setWorking(false);
+  };
+
+  return (
+    <section aria-label="Make captions" className="flex flex-col gap-1.5">
+      <h3 className="font-medium text-muted-foreground text-xs">
+        Make captions from speech
+      </h3>
+      <div className="flex items-center gap-1.5">
+        <select
+          aria-label="Video or sound to transcribe"
+          className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 text-xs"
+          onChange={event => setPicked(event.currentTarget.value)}
+          value={source.id}
+        >
+          {sources.map(item => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <Button
+          disabled={working}
+          onClick={() => void run()}
+          size="sm"
+          variant="outline"
+        >
+          {working ? 'Transcribing…' : 'Transcribe'}
+        </Button>
+      </div>
+      <p className="text-muted-foreground text-xs">
+        Replaces this scene's captions with what is said, timed word by word.
+      </p>
+      {error && <p className="text-destructive-foreground text-xs">{error}</p>}
+    </section>
   );
 }
