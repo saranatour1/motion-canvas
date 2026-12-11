@@ -13,6 +13,7 @@ import {api} from '../lib/api';
 import {Message} from '../components/Message';
 import {convex} from '../lib/convex';
 import {convexProjectStore} from '../storage/convexProjectStore';
+import {useDrawFrames} from '../storage/drawFrames';
 import {useListenToMedia} from '../storage/listenToMedia';
 import {createUploadMedia} from '../storage/uploadMedia';
 
@@ -110,6 +111,7 @@ function SignedInEditor({
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const stored = useQuery(api.media.list);
   useListenToMedia(client, stored);
+  useDrawFrames(client, project, library);
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({

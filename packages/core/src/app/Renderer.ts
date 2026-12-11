@@ -186,6 +186,55 @@ export class Renderer {
     this.lock.release();
   }
 
+  /**
+   * Draw one frame and return the canvas it is on.
+   *
+   * @remarks
+   * The canvas is the renderer's own, so read it, for instance with
+   * `toBlob`, before rendering anything else.
+   *
+   * @param settings - The rendering settings.
+   * @param scene - The name of the scene, or the first scene when omitted.
+   * @param frame - The frame, counted from the first frame of the scene.
+   */
+  public async renderStill(
+    settings: RendererSettings,
+    scene: string | undefined,
+    frame: number,
+  ): Promise<HTMLCanvasElement> {
+    await this.lock.acquire();
+    try {
+      this.stage.configure(settings);
+      this.playback.fps = settings.fps;
+      this.playback.state = PlaybackState.Rendering;
+      await this.reloadScenes(settings);
+      await this.playback.recalculate();
+      const scenes = this.playback.onScenesRecalculated.current;
+      const found =
+        scene === undefined
+          ? scenes[0]
+          : scenes.find(other => other.name === scene);
+      if (!found) {
+        throw new Error(`There is no scene named "${scene}".`);
+      }
+      const last = Math.max(found.firstFrame, found.lastFrame - 1);
+      const target = Math.min(
+        Math.max(found.firstFrame + Math.round(frame), found.firstFrame),
+        last,
+      );
+      await this.playback.reset();
+      await this.playback.seek(target);
+      await this.stage.render(
+        this.playback.currentScene!,
+        this.playback.previousScene,
+      );
+      return this.stage.finalBuffer;
+    } finally {
+      this.sharedWebGLContext.dispose();
+      this.lock.release();
+    }
+  }
+
   private async run(
     settings: RendererSettings,
     signal: AbortSignal,

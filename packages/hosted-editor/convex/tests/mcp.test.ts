@@ -921,6 +921,7 @@ describe('mcp', () => {
     expect(names.sort()).toEqual([
       'export_subtitles',
       'get_changes',
+      'get_frame',
       'get_item_types',
       'get_job',
       'get_keyframes',
@@ -997,5 +998,54 @@ describe('mcp', () => {
       text: 'not subtitles',
     });
     expect(empty.isError).toBe(true);
+  });
+  test('an agent sees a frame that an open editor draws', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const image = 'data:image/jpeg;base64,AAEC';
+
+    // The editor answers the first request it sees, as the open page does.
+    const editor = async (answer: {image?: string; error?: string}) => {
+      for (let tries = 0; tries < 100; tries++) {
+        const pending = await alice.as.query(api.api.frames.pending, {});
+        if (pending.length > 0) {
+          expect(pending[0]).toMatchObject({
+            project: 'demo',
+            scene: 'example',
+            frame: 30,
+            width: 640,
+          });
+          await alice.as.mutation(api.api.frames.finish, {
+            id: pending[0].id,
+            ...answer,
+          });
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error('No frame was asked for.');
+    };
+    const args = {project: 'demo', scene: 'example', frame: 30, width: 640};
+
+    const [seen] = await Promise.all([
+      tool(t, key, 'get_frame', args),
+      editor({image}),
+    ]);
+    expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
+    expect(seen.content[0]).toEqual({
+      type: 'image',
+      data: 'AAEC',
+      mimeType: 'image/jpeg',
+    });
+    // The picture isn't kept once the agent has it, and nothing waits.
+    expect(await alice.as.query(api.api.frames.pending, {})).toEqual([]);
+
+    const [failed] = await Promise.all([
+      tool(t, key, 'get_frame', args),
+      editor({error: 'There is no scene named "example".'}),
+    ]);
+    expect(failed.isError).toBe(true);
+    expect(failed.content[0].text).toContain('no scene named');
   });
 });

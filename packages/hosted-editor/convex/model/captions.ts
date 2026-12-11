@@ -82,8 +82,9 @@ async function start(
   if (typeof source === 'string') throw new ConvexError(source);
   const running = await ctx.db
     .query('jobs')
-    .withIndex('by_owner', q => q.eq('owner', owner))
-    .filter(q => q.eq(q.field('status'), 'running'))
+    .withIndex('by_owner_kind_status', q =>
+      q.eq('owner', owner).eq('kind', 'transcribe').eq('status', 'running'),
+    )
     .collect();
   if (running.length >= MAX_RUNNING_JOBS) {
     throw new ConvexError(

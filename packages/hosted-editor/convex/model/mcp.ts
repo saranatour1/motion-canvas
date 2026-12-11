@@ -14,7 +14,7 @@ import {
   defaultItemTypes,
   describeItemTypes,
 } from '@motion-canvas/editor-react/item-types';
-import {McpServer, createTool} from '@convex-dev/mcp';
+import {McpServer, callToolResult, createTool} from '@convex-dev/mcp';
 import {ConvexError, type PropertyValidators, v} from 'convex/values';
 import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
@@ -177,6 +177,9 @@ const vShard = v.object({
 /** How long `apply_batch` waits for its batch before returning its job. */
 const BATCH_WAIT = 15_000;
 
+/** How long `get_frame` waits for an editor to draw the frame. */
+const FRAME_WAIT = 30_000;
+
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 const editHints = {
@@ -191,7 +194,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -661,6 +664,67 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),
     add_diagram: actionTool(served.addDiagram),
+    get_frame: tool({
+      description:
+        'Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again.',
+      args: {
+        project: v.string(),
+        scene: v.optional(v.string()),
+        frame: v.optional(v.number()),
+        width: v.optional(v.number()),
+      },
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, scene, frame, width}, user) => {
+        const job = await ctx.runMutation(
+          internal.model.frames.requestForUser,
+          {
+            userId: user.userId,
+            project,
+            ...(scene === undefined ? {} : {scene}),
+            frame: frame ?? 0,
+            width: width ?? 960,
+          },
+        );
+        for (let waited = 0; waited < FRAME_WAIT; waited += 250) {
+          await sleep(250);
+          const result = await ctx.runQuery(
+            internal.model.frames.resultForUser,
+            {userId: user.userId, id: job},
+          );
+          if (result?.status === 'failed') {
+            throw new ConvexError(
+              result.error ?? 'The editor couldn’t draw the frame.',
+            );
+          }
+          if (result?.status === 'done' && result.image) {
+            await ctx.runMutation(internal.model.frames.closeForUser, {
+              userId: user.userId,
+              id: job,
+            });
+            const [head, data] = result.image.split(',', 2);
+            const mimeType = head.slice('data:'.length, head.indexOf(';'));
+            return callToolResult({
+              content: [
+                {type: 'image', data, mimeType},
+                {
+                  type: 'text',
+                  text: `Frame ${frame ?? 0} of ${scene ?? 'the first scene'} in ${project}.`,
+                },
+              ],
+            });
+          }
+        }
+        const message =
+          'No editor answered. Frames are drawn by the editor, so ask the person to open it in a browser, then try again.';
+        await ctx.runMutation(internal.model.frames.closeForUser, {
+          userId: user.userId,
+          id: job,
+          error: message,
+        });
+        throw new ConvexError(message);
+      },
+    }),
     get_keyframes: tool({
       description:
         "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. `id` is the item's id or name. Pass `fps`, the project's frame rate, when it isn't 60.",
