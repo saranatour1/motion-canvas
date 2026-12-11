@@ -212,9 +212,10 @@ function setIn(list: TrackKind[], kind: TrackKind, included: boolean) {
  * keyframes.
  *
  * The zoom buttons, or Ctrl or Cmd with the wheel, zoom in, and Shift with the
- * wheel scrolls. Sounds show their beats, and a dragged keyframe or clip end
- * snaps to the playhead or the nearest beat or caption start, unless Alt is
- * held. With an item selected, S splits it at the playhead, and [ and ] (or Q
+ * wheel scrolls. Sounds show their beats, and a dragged keyframe, clip end or
+ * whole clip snaps to the playhead, the scene's ends, the other clips' ends,
+ * or the nearest beat or caption start, unless Alt is held. A line shows
+ * where it snapped. With an item selected, S splits it at the playhead, and [ and ] (or Q
  * and W) trim its start or end to the playhead.
  */
 export function Timeline({
@@ -262,6 +263,8 @@ export function Timeline({
   const duration = Math.max(useSubscribableValue(player.onDurationChanged), 1);
   const [drag, setDrag] = useState<KeyframeDrag | null>(null);
   const clipDrag = useRef<ClipDrag | null>(null);
+  /** Where a drag snapped, shown as a guide line on every row. */
+  const [snapLine, setSnapLine] = useState<number | null>(null);
   const tracksRef = useRef<HTMLDivElement>(null);
   const audio = useAudioData(player, project.audio);
 
@@ -383,13 +386,19 @@ export function Timeline({
   }, []);
 
   /**
-   * The frames of the current scene a dragged keyframe or clip end snaps to:
-   * the playhead, the beats of the project's audio and of the scene's videos,
-   * and where its caption lines start.
+   * The frames of the current scene a dragged keyframe or clip snaps to: the
+   * playhead, the scene's start and end, where the other items' clips start
+   * and end, the beats of the project's audio and of the scene's videos, and
+   * where its caption lines start. `except` is the item being dragged, whose
+   * own clip isn't a target.
    */
-  const snapFrames = () => {
+  const snapFrames = (except?: string) => {
     const fps = player.status.fps;
-    const frames: number[] = [player.status.frame - sceneStart];
+    const frames: number[] = [player.status.frame - sceneStart, 0, sceneLength];
+    for (const item of items) {
+      if (item.id === except || !item.clip) continue;
+      frames.push(item.clip.start, item.clip.end);
+    }
     if (audio && audio.duration > 0) {
       const offset = project.meta.getFullPreviewSettings().audioOffset;
       for (const beat of beatsOf(audio)) {
@@ -419,21 +428,43 @@ export function Timeline({
   };
 
   /**
-   * `frame` moved to the playhead, or the nearest beat or caption start,
-   * within a few pixels, unless Alt is held.
+   * The nearest frame to snap to among `frames`, within a few pixels, and how
+   * far away it is, or `null` when none is that close or Alt is held.
    */
-  const snapped = (frame: number, width: number, event: {altKey: boolean}) => {
-    if (event.altKey || width <= 0) return frame;
-    const reach = (SNAP_DISTANCE / width) * view.span;
-    let best = frame;
-    let distance = reach;
-    for (const target of snapFrames()) {
-      if (Math.abs(target - frame) <= distance) {
-        best = target;
-        distance = Math.abs(target - frame);
+  const snapTarget = (
+    frames: number[],
+    targets: number[],
+    width: number,
+    event: {altKey: boolean},
+  ) => {
+    if (event.altKey || width <= 0) return null;
+    let best: {from: number; to: number} | null = null;
+    let distance = (SNAP_DISTANCE / width) * view.span;
+    for (const frame of frames) {
+      for (const target of targets) {
+        if (Math.abs(target - frame) <= distance) {
+          best = {from: frame, to: target};
+          distance = Math.abs(target - frame);
+        }
       }
     }
     return best;
+  };
+
+  /**
+   * `frame` moved to the playhead, a clip's edge, or the nearest beat or
+   * caption start, within a few pixels, unless Alt is held. Shows a guide
+   * line where it snapped.
+   */
+  const snapped = (
+    frame: number,
+    width: number,
+    event: {altKey: boolean},
+    except?: string,
+  ) => {
+    const target = snapTarget([frame], snapFrames(except), width, event);
+    setSnapLine(target?.to ?? null);
+    return target?.to ?? frame;
   };
 
   const toSceneFrame = (global: number) =>
@@ -483,6 +514,7 @@ export function Timeline({
   const endDrag = (event: React.PointerEvent<HTMLButtonElement>) => {
     if (!drag || drag.pointer !== event.pointerId) return;
     setDrag(null);
+    setSnapLine(null);
     if (event.type === 'pointercancel') return;
     if (drag.moved && drag.frame !== drag.origin) {
       store.moveKeyframe(drag.item, drag.keyframe, drag.frame);
@@ -559,10 +591,22 @@ export function Timeline({
     if (!current.moved && Math.abs(distance) <= DRAG_THRESHOLD) return;
     current.moved = true;
     let frames = Math.round((distance * view.span) / current.width);
-    if (current.part !== 'move') {
-      // The end being dragged snaps to beats, as keyframes do.
-      const from = clipOf(current.origin, sceneLength)[current.part];
-      frames = snapped(from + frames, current.width, event) - from;
+    const clip = clipOf(current.origin, sceneLength);
+    if (current.part === 'move') {
+      // Either end of a moved clip snaps, whichever is nearer a target.
+      const target = snapTarget(
+        [clip.start + frames, clip.end + frames],
+        snapFrames(current.item),
+        current.width,
+        event,
+      );
+      setSnapLine(target?.to ?? null);
+      if (target) frames += target.to - target.from;
+    } else {
+      // The end being dragged snaps, as keyframes do.
+      const from = clip[current.part];
+      frames =
+        snapped(from + frames, current.width, event, current.item) - from;
     }
     changeClip(current.origin, current.part, frames);
   };
@@ -571,6 +615,7 @@ export function Timeline({
     const current = clipDrag.current;
     if (!current || current.pointer !== event.pointerId) return;
     clipDrag.current = null;
+    setSnapLine(null);
     // Clicking the middle of a clip goes to that frame, as the track does.
     if (!current.moved && current.part === 'move') {
       const track = event.currentTarget.closest<HTMLElement>(
@@ -705,6 +750,13 @@ export function Timeline({
           clipBar(item, kind)
         )}
         <Playhead player={player} view={view} />
+        {snapLine !== null && (
+          <div
+            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
+            data-slot="snap-line"
+            style={{left: percent(sceneStart + snapLine)}}
+          />
+        )}
         {tracks.keyframes &&
           (item.keyframes ?? []).map(keyframe => {
             const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
