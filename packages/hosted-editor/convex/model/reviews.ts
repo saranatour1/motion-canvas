@@ -1,12 +1,19 @@
 import {ConvexError, v} from 'convex/values';
-import {internalMutation} from '../_generated/server';
+import type {Id} from '../_generated/dataModel';
+import {
+  type QueryCtx,
+  internalMutation,
+  internalQuery,
+} from '../_generated/server';
 import {type Step, actions, runActions} from '../lib/actions';
 import {vVia} from '../lib/changes';
+import {type Problem, checkItems} from '../lib/check';
 import {PROJECT_SCENES, findProject, readDocument} from '../lib/projects';
 import {
   MAX_HANDBACK_NAME,
   MAX_HANDBACK_NOTE,
   MAX_HANDBACK_NOTES,
+  MAX_MEDIA_CHECKED,
 } from '../lib/limits';
 
 // Comments and hand-backs. Both are items that are never drawn, so they
@@ -14,6 +21,39 @@ import {
 // leaves `comment` items on the timeline for an agent to act on; an agent
 // hands back `review` items, the few places the person should watch first,
 // which the editor plays one after another.
+
+/** The canvas the check measures against, 1920×1080 when left out. */
+export const vCanvas = v.object({width: v.number(), height: v.number()});
+const DEFAULT_CANVAS = {width: 1920, height: 1080};
+
+/** The problems in a project, from its items and the person's media. */
+async function checkProject(
+  ctx: QueryCtx,
+  userId: Id<'users'>,
+  project: string,
+  canvas = DEFAULT_CANVAS,
+): Promise<Problem[]> {
+  const stored = await findProject(ctx, userId, project);
+  if (!stored) throw new ConvexError(`There is no project named ${project}.`);
+  const files = await ctx.db
+    .query('media')
+    .withIndex('by_owner', q => q.eq('owner', userId))
+    .take(MAX_MEDIA_CHECKED);
+  const media = new Set(files.map(file => file.key ?? file.hash));
+  return checkItems(readDocument(stored.document).items, media, canvas);
+}
+
+/** What the check finds in a project, for agents. */
+export const checkForUser = internalQuery({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    canvas: v.optional(vCanvas),
+  },
+  handler: async (ctx, {userId, project, canvas}) => ({
+    problems: await checkProject(ctx, userId, project, canvas),
+  }),
+});
 
 export const vHandBackNote = v.object({
   /** Where to look, in seconds from the start of the scene. */
@@ -41,8 +81,13 @@ export const handBackForUser = internalMutation({
     fps: v.optional(v.number()),
     by: v.optional(v.string()),
     via: v.optional(vVia),
+    accept: v.optional(v.array(v.string())),
+    canvas: v.optional(vCanvas),
   },
-  handler: async (ctx, {userId, project, notes, fps = 60, by, via}) => {
+  handler: async (
+    ctx,
+    {userId, project, notes, fps = 60, by, via, accept, canvas},
+  ) => {
     if (notes.length > MAX_HANDBACK_NOTES) {
       throw new ConvexError(
         `Hand back at most ${MAX_HANDBACK_NOTES} places: the ones to watch first. Put the rest in your message.`,
@@ -62,6 +107,21 @@ export const handBackForUser = internalMutation({
       if (!(note.at >= 0) || (note.to !== undefined && !(note.to > note.at))) {
         throw new ConvexError(
           `"${note.name}": \`at\` is 0 or more, and \`to\` comes after it.`,
+        );
+      }
+    }
+    // Hand back only checked work. Taking a hand-back back needs no check.
+    if (notes.length > 0) {
+      const accepted = new Set(accept ?? []);
+      const open = (await checkProject(ctx, userId, project, canvas)).filter(
+        problem => !accepted.has(problem.id),
+      );
+      if (open.length > 0) {
+        throw new ConvexError(
+          `The check found ${open.length} problem${open.length === 1 ? '' : 's'} to fix first. If one is fine as it is, pass its id in \`accept\` and say why in your message.\n` +
+            open
+              .map(p => `- ${p.id} ("${p.name}" in ${p.scene}): ${p.message}`)
+              .join('\n'),
         );
       }
     }

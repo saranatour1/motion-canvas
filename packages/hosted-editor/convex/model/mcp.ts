@@ -27,12 +27,13 @@ import type {Id} from '../_generated/dataModel';
 import {type ServedAction, served, staleMessage} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
 import {vItemDiff, vVia} from '../lib/changes';
+import {vProblem} from '../lib/check';
 import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
 import {vImported} from './media';
-import {vHandBackNote} from './reviews';
+import {vCanvas, vHandBackNote} from './reviews';
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -786,23 +787,44 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         };
       },
     }),
+    check_project: tool({
+      description:
+        "Checks a project for what the person would otherwise catch in review, from its items: items entirely off the canvas, clips shorter than a frame, images and videos with no file or one no longer in the media library, empty text, keyframes outside their item's clip, connectors to items that are gone, and the person's comments still open. Run it before hand_back, which refuses while it finds problems. `canvas` is the video's size, 1920×1080 when left out. For what only the picture shows, look with get_frame.",
+      args: {project: v.string(), canvas: v.optional(vCanvas)},
+      returns: v.object({problems: v.array(vProblem)}),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, args, user) =>
+        ctx.runQuery(internal.model.reviews.checkForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
     hand_back: tool({
       description:
-        "When you finish a round of edits, hand back the 2 to 5 places the person should watch first: a stretch that stands for a sweeping change, the new shot, the thing you weren't sure about. Each has `at` (and optionally `to`) in seconds from the start of its `scene`, a `name` of at most 40 characters saying what's there, an optional `note` of at most 80 for the trade-off or what to listen for, and `question: true` when you want their answer, which they leave as a comment. The editor plays them one after another. This replaces what was handed back before; pass an empty list to take it back. Put the detail in your message, not here.",
+        "When you finish a round of edits, hand back the 2 to 5 places the person should watch first: a stretch that stands for a sweeping change, the new shot, the thing you weren't sure about. Each has `at` (and optionally `to`) in seconds from the start of its `scene`, a `name` of at most 40 characters saying what's there, an optional `note` of at most 80 for the trade-off or what to listen for, and `question: true` when you want their answer, which they leave as a comment. The editor plays them one after another. This replaces what was handed back before; pass an empty list to take it back. Put the detail in your message, not here. It runs check_project first and refuses while it finds problems: fix them, or pass the ids of ones that are fine as they are in `accept` and say why in your message. Pass `canvas` when the video isn't 1920×1080.",
       args: {
         project: v.string(),
         notes: v.array(vHandBackNote),
         fps: v.optional(v.number()),
         agent: vAgent,
+        accept: v.optional(v.array(v.string())),
+        canvas: v.optional(vCanvas),
       },
       returns: v.object({rev: v.number(), count: v.number()}),
       annotations: {title: 'Hand back for review', ...editHints},
       scope: 'projects:edit',
-      handler: async (ctx, {project, notes, fps, agent}, user) =>
+      handler: async (
+        ctx,
+        {project, notes, fps, agent, accept, canvas},
+        user,
+      ) =>
         ctx.runMutation(internal.model.reviews.handBackForUser, {
           userId: user.userId,
           project,
           notes,
+          ...(accept === undefined ? {} : {accept}),
+          ...(canvas === undefined ? {} : {canvas}),
           ...(fps === undefined ? {} : {fps}),
           by: agent ?? 'agent',
           via: await viaFor(ctx, user, 'hand_back'),
