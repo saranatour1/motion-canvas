@@ -9,7 +9,7 @@ import {
 import type {ProjectStore, StoredProject} from '../project/store';
 import {addItem, removeItem} from '../actions/builtin';
 import type {ActionContext, EditorAction} from '../actions/types';
-import {splitClip} from './clips';
+import {splitClip, unusedName} from './clips';
 import {
   withKeyToggled,
   withKeyframe,
@@ -500,10 +500,13 @@ export function useItems(projectName: string, store?: ProjectStore) {
           newId,
         );
         if (!parts) return previous;
-        copyId = parts[1].id;
+        const [first, rest] = parts;
+        copyId = rest.id;
         return [
           ...previous.slice(0, index),
-          ...parts,
+          first,
+          // Its own name, so it can be told apart in the layers and by agents.
+          {...rest, name: unusedName(previous, rest.name)},
           ...previous.slice(index + 1),
         ];
       });

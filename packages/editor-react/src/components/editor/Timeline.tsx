@@ -213,7 +213,9 @@ function setIn(list: TrackKind[], kind: TrackKind, included: boolean) {
  *
  * The zoom buttons, or Ctrl or Cmd with the wheel, zoom in, and Shift with the
  * wheel scrolls. Sounds show their beats, and a dragged keyframe or clip end
- * snaps to the nearest beat or caption start, unless Alt is held.
+ * snaps to the playhead or the nearest beat or caption start, unless Alt is
+ * held. With an item selected, S splits it at the playhead, and [ and ] (or Q
+ * and W) trim its start or end to the playhead.
  */
 export function Timeline({
   player,
@@ -382,12 +384,12 @@ export function Timeline({
 
   /**
    * The frames of the current scene a dragged keyframe or clip end snaps to:
-   * the beats of the project's audio and of the scene's videos, and where
-   * its caption lines start.
+   * the playhead, the beats of the project's audio and of the scene's videos,
+   * and where its caption lines start.
    */
   const snapFrames = () => {
     const fps = player.status.fps;
-    const frames: number[] = [];
+    const frames: number[] = [player.status.frame - sceneStart];
     if (audio && audio.duration > 0) {
       const offset = project.meta.getFullPreviewSettings().audioOffset;
       for (const beat of beatsOf(audio)) {
@@ -417,8 +419,8 @@ export function Timeline({
   };
 
   /**
-   * `frame` moved to the nearest beat or caption start within a few pixels,
-   * unless Alt is held.
+   * `frame` moved to the playhead, or the nearest beat or caption start,
+   * within a few pixels, unless Alt is held.
    */
   const snapped = (frame: number, width: number, event: {altKey: boolean}) => {
     if (event.altKey || width <= 0) return frame;

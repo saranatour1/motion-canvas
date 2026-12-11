@@ -13,6 +13,7 @@ import {
   setCaptions,
   setEffect,
   setClip,
+  splitClipAction,
   styleCaptions,
   trimVideo,
   updateItem,
@@ -110,6 +111,11 @@ export const served = {
     from: v.number(),
     to: v.number(),
     fps: v.optional(v.number()),
+  }),
+  splitClip: serve(splitClipAction, {
+    id: v.string(),
+    frame: v.number(),
+    name: v.optional(v.string()),
   }),
   setCaptions: serve(setCaptions, {
     id: v.optional(v.string()),
@@ -226,6 +232,7 @@ export async function runActions(
       next = action.apply(before, args, {
         newId: () => crypto.randomUUID(),
         label: type => defaultItemTypes.find(kind => kind.type === type)?.label,
+        itemType: type => defaultItemTypes.find(kind => kind.type === type),
         fps: DEFAULT_FPS,
       });
       checkChange(before, next, defaultItemTypes, PROJECT_SCENES);

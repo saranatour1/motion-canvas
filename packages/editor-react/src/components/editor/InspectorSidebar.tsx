@@ -534,7 +534,7 @@ function TimingSection({
           size="sm"
           title={
             inside
-              ? 'Cut the clip in two at the playhead'
+              ? 'Cut the clip in two at the playhead (S). [ and ] trim to the playhead.'
               : 'Move the playhead inside the clip to split it'
           }
           variant="outline"

@@ -1,4 +1,4 @@
-import type {EditorItem} from '../items/types';
+import type {EditorItem, ItemType} from '../items/types';
 
 /** What an action may need beyond the items and its arguments. */
 export interface ActionContext {
@@ -12,6 +12,11 @@ export interface ActionContext {
   label?(type: string): string | undefined;
   /** The project's frame rate, to turn seconds into frames. */
   fps: number;
+  /**
+   * The editor's definition of a kind of item, such as how cutting off the
+   * start of a video skips ahead in it. Actions that need it do less without.
+   */
+  itemType?(type: string): ItemType | undefined;
 }
 
 /**
