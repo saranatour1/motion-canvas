@@ -13,6 +13,7 @@ import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
+import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
 import {useSoundLevels} from '../../hooks/useSoundLevels';
@@ -52,6 +53,8 @@ import {
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
+  type TranscribeItem,
+  TranscribeContext,
   type UploadMedia,
   UploadMediaContext,
 } from '../../project/store';
@@ -107,6 +110,11 @@ export interface EditorProps {
    * Without it, those items take a URL only.
    */
   uploadMedia?: UploadMedia;
+  /**
+   * Transcribes a video or audio item into captions. Without it, captions
+   * are typed or imported, and voiceovers aren't transcribed.
+   */
+  transcribe?: TranscribeItem;
   /** Shown beside the project name, such as who is signed in. */
   account?: React.ReactNode;
   /**
@@ -167,6 +175,7 @@ export function Editor({
   sceneLengthVariable,
   projectStore,
   uploadMedia,
+  transcribe,
   account,
   actions,
   media,
@@ -186,6 +195,13 @@ export function Editor({
     name,
   );
   const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
+  const transcribeHere = useMemo(
+    () =>
+      transcribe
+        ? (item: string, fps: number) => transcribe(name, item, fps)
+        : null,
+    [transcribe, name],
+  );
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(name, projectStore);
   const runItems = store.run;
@@ -402,6 +418,33 @@ export function Editor({
   };
 
   /**
+   * Adds a recorded voiceover as an audio item, from the frame its recording
+   * started at, and transcribes it into captions when asked. Resolves once
+   * the captions are written.
+   */
+  const addVoiceover = async (voiceover: Voiceover) => {
+    const type = itemTypes.find(other => other.type === 'audio');
+    if (!type || !current || !player) return;
+    const id = store.add(type, current.name, settings.newItemLayer, {
+      src: voiceover.url,
+    });
+    const length = Math.max(current.lastFrame - current.firstFrame, 1);
+    const start = Math.min(voiceover.frame, length - 1);
+    const end = Math.min(
+      start + Math.max(1, player.status.secondsToFrames(voiceover.seconds)),
+      length,
+    );
+    store.update(id, {
+      name: voiceover.name.replace(/\.\w+$/, ''),
+      clip: {start, end},
+    });
+    select(id);
+    if (voiceover.transcribe && transcribeHere) {
+      await transcribeHere(id, player.status.fps);
+    }
+  };
+
+  /**
    * Once a new video's length is known, makes the scene at least that long,
    * where the editor sets the scene's length, and ends the video's clip where
    * the video ends, so the timeline shows where it stops. A sound, such as
@@ -514,6 +557,7 @@ export function Editor({
       mediaFiles={media}
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
+      onVoiceover={addVoiceover}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onHover={setHoveredId}
       onSelect={select}
@@ -631,39 +675,43 @@ export function Editor({
   return (
     <EditorActionsContext.Provider value={editorActions}>
       <UploadMediaContext.Provider value={uploadMedia ?? null}>
-        <SidebarProvider
-          onOpenChange={sidebars => changeSettings({sidebars})}
-          open={settings.sidebars}
-        >
-          <div
-            className="relative flex h-dvh w-full flex-col bg-background text-foreground"
-            {...quickMedia.dropTarget}
+        <TranscribeContext.Provider value={transcribeHere}>
+          <SidebarProvider
+            onOpenChange={sidebars => changeSettings({sidebars})}
+            open={settings.sidebars}
           >
-            <TopBar
-              account={account}
-              itemTypes={itemTypes}
-              library={library}
-              player={player}
-              project={project}
-              projectName={name}
-              projects={projects}
-              sceneName={current?.name}
-              store={store}
-            />
-            <div className="min-h-0 flex-1">
-              {settings.showTimeline && timeline ? (
-                <WorkspaceLayout bottom={timeline} top={workspace} />
-              ) : (
-                workspace
+            <div
+              className="relative flex h-dvh w-full flex-col bg-background text-foreground"
+              {...quickMedia.dropTarget}
+            >
+              <TopBar
+                account={account}
+                itemTypes={itemTypes}
+                library={library}
+                player={player}
+                project={project}
+                projectName={name}
+                projects={projects}
+                sceneName={current?.name}
+                store={store}
+              />
+              <div className="min-h-0 flex-1">
+                {settings.showTimeline && timeline ? (
+                  <WorkspaceLayout bottom={timeline} top={workspace} />
+                ) : (
+                  workspace
+                )}
+              </div>
+              {quickMedia.dragging && (
+                <QuickMediaDropHint canAdd={canAddItems} />
               )}
+              <QuickMediaStatus
+                onDismiss={quickMedia.dismiss}
+                pending={quickMedia.pending}
+              />
             </div>
-            {quickMedia.dragging && <QuickMediaDropHint canAdd={canAddItems} />}
-            <QuickMediaStatus
-              onDismiss={quickMedia.dismiss}
-              pending={quickMedia.pending}
-            />
-          </div>
-        </SidebarProvider>
+          </SidebarProvider>
+        </TranscribeContext.Provider>
       </UploadMediaContext.Provider>
     </EditorActionsContext.Provider>
   );

@@ -8,6 +8,7 @@ import {
   type ActivityHistory,
   type MediaFile,
   type ProjectClips,
+  useTranscribe,
   useUploadMedia,
 } from '../../project/store';
 import type {ItemType} from '../../items/types';
@@ -52,6 +53,7 @@ import {
   type NextStep,
 } from './DiagramPanel';
 import {MediaPanel} from './MediaPanel';
+import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 
 export type LibraryTab =
   | 'media'
@@ -93,6 +95,7 @@ export function ProjectSidebar({
   onAdd,
   mediaFiles,
   onAddMedia,
+  onVoiceover,
   onAddDiagramShape,
   activity,
   history,
@@ -116,6 +119,8 @@ export function ProjectSidebar({
   /** The media library's files, or `undefined` without a host list. */
   mediaFiles: MediaFile[] | undefined;
   onAddMedia: (file: MediaFile) => void;
+  /** Adds a recorded voiceover where its recording started. */
+  onVoiceover?: (voiceover: Voiceover) => Promise<void>;
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
   /**
@@ -133,6 +138,7 @@ export function ProjectSidebar({
     stored => (isLibraryTab(stored) ? stored : null),
   );
   const uploadMedia = useUploadMedia();
+  const transcribe = useTranscribe();
   // The item whose name is being edited in the layers list.
   const [renaming, setRenaming] = useState<string | null>(null);
   const rename = (id: string, name: string) => {
@@ -300,12 +306,25 @@ export function ProjectSidebar({
   );
 
   const media = (
-    <MediaPanel
-      canAdd={canAddItems}
-      files={mediaFiles}
-      onAdd={onAddMedia}
-      upload={uploadMedia}
-    />
+    <>
+      {uploadMedia && player && onVoiceover && canAddItems === true && (
+        <div className="px-2 pt-2">
+          <VoiceRecorder
+            canTranscribe={transcribe !== null}
+            onDone={onVoiceover}
+            player={player}
+            scene={currentScene}
+            upload={uploadMedia}
+          />
+        </div>
+      )}
+      <MediaPanel
+        canAdd={canAddItems}
+        files={mediaFiles}
+        onAdd={onAddMedia}
+        upload={uploadMedia}
+      />
+    </>
   );
 
   const captions = (
