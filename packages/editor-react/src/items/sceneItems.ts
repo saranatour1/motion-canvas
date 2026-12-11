@@ -2,6 +2,8 @@ import type {Scene} from '@saranatour1/core';
 import {SceneRenderEvent} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
+import {setCodeLoaders} from './codeHighlight';
+import {codeLoaders} from './codeLoaders';
 import {
   compileItemCode,
   errorMessage,
@@ -21,6 +23,9 @@ import type {
   NodeLibrary,
   SceneNode,
 } from './types';
+
+// Code blocks load their colors with these, which the server never needs.
+setCodeLoaders(codeLoaders);
 
 const KEY_PREFIX = 'editor-item:';
 
@@ -636,6 +641,8 @@ export class SceneItems {
     const time = this.player.status.framesToSeconds(
       Math.max(0, frame - clipStart(item)),
     );
+    const loading = type.loading?.(values);
+    if (loading) loading.then(() => this.scheduleUpdate());
     const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
     if (
