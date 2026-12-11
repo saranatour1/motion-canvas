@@ -1,5 +1,7 @@
 import {useAuthActions} from '@convex-dev/auth/react';
+import type {Account as EditorAccount} from '@motion-canvas/editor-react';
 import {useQuery} from 'convex/react';
+import {useMemo} from 'react';
 import {api} from '../lib/api';
 
 /**
@@ -17,26 +19,22 @@ function forgetLocalProjects() {
   }
 }
 
-/** Who is signed in, and a way to sign out. */
-export function Account() {
+/**
+ * Who is signed in, for the menu on their picture in the editor, and a way to
+ * sign out that also forgets the projects kept in this browser.
+ */
+export function useAccount(): EditorAccount {
   const me = useQuery(api.users.me);
   const {signOut} = useAuthActions();
-  return (
-    <button
-      className="flex size-7 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-muted font-medium text-muted-foreground text-xs outline-none hover:ring-2 hover:ring-ring/40 focus-visible:ring-2 focus-visible:ring-ring group-data-[collapsible=icon]/sidebar:hidden"
-      onClick={async () => {
-        await signOut();
-        forgetLocalProjects();
-      }}
-      aria-label="Sign out"
-      title={`${me?.name ? `Signed in as ${me.name}. ` : ''}Click to sign out.`}
-      type="button"
-    >
-      {me?.image ? (
-        <img alt="" className="size-full object-cover" src={me.image} />
-      ) : (
-        (me?.name?.[0]?.toUpperCase() ?? '?')
-      )}
-    </button>
+  return useMemo(
+    () => ({
+      name: me?.name ?? undefined,
+      detail: me?.githubLogin ? `@${me.githubLogin}` : undefined,
+      image: me?.image ?? undefined,
+      onSignOut: () => {
+        void signOut().then(forgetLocalProjects);
+      },
+    }),
+    [me, signOut],
   );
 }

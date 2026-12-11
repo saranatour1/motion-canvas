@@ -8,3 +8,8 @@ import {ConvexReactClient} from 'convex/react';
 export const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
 export const convex = convexUrl ? new ConvexReactClient(convexUrl) : null;
+
+/** The MCP server URL: the deployment's HTTP actions origin, plus `/mcp`. */
+export const mcpUrl = convexUrl
+  ? `${convexUrl.replace(/\.convex\.cloud\/?$/, '.convex.site')}/mcp`
+  : null;

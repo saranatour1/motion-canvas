@@ -5,7 +5,7 @@ import {SignedIn} from '../auth/SignedIn';
 import {button, input} from '../auth/SignIn';
 import {Message} from '../components/Message';
 import {api} from '../lib/api';
-import {convex, convexUrl} from '../lib/convex';
+import {convex, mcpUrl} from '../lib/convex';
 
 // The AI agents someone has connected, and API keys for agents that run in a
 // terminal, such as Claude Code.
@@ -13,11 +13,6 @@ export const Route = createFileRoute('/agents')({
   ssr: false,
   component: Agents,
 });
-
-/** The MCP server URL: the deployment's HTTP actions origin, plus `/mcp`. */
-const mcpUrl = convexUrl
-  ? `${convexUrl.replace(/\.convex\.cloud\/?$/, '.convex.site')}/mcp`
-  : null;
 
 const dates = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',

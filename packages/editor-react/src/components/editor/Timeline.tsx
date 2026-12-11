@@ -248,6 +248,8 @@ export function Timeline({
   onSelectKeyframe,
   onHover,
   sceneLength: lengthSetting,
+  collapsed = false,
+  onCollapsedChange,
 }: {
   player: Player;
   project: Project;
@@ -272,6 +274,10 @@ export function Timeline({
     seconds: number | null;
     onChange: (seconds: number) => void;
   };
+  /** Whether the timeline is folded down to its header. */
+  collapsed?: boolean;
+  /** Without it, the timeline has no button to fold it. */
+  onCollapsedChange?: (collapsed: boolean) => void;
 }) {
   // The playheads follow the frame on their own, so the timeline doesn't
   // re-render on every frame of playback.
@@ -934,6 +940,21 @@ export function Timeline({
       data-slot="timeline"
     >
       <div className="flex shrink-0 items-center gap-2 px-4">
+        {onCollapsedChange && (
+          <Button
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+            className="-ms-2"
+            onClick={() => onCollapsedChange(!collapsed)}
+            size="icon-xs"
+            title={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+            variant="ghost"
+          >
+            <ChevronDownIcon
+              className={cn('transition-transform', collapsed && 'rotate-180')}
+            />
+          </Button>
+        )}
         <TracksMenu
           available={available}
           onChange={onTracksChange}
@@ -1017,6 +1038,7 @@ export function Timeline({
       </div>
       <div
         className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
+        hidden={collapsed}
         ref={tracksRef}
       >
         {shown.map((kind, index) => {
@@ -1472,6 +1494,7 @@ function Ruler({
 }) {
   const seeking = useRef<number | null>(null);
   const ruler = useRef<HTMLDivElement>(null);
+  const seconds = useSecondsFormat();
 
   // The current frame is set on the slider directly, as the playhead is.
   useLayoutEffect(
@@ -1489,7 +1512,7 @@ function Ruler({
       aria-valuemin={0}
       className={cn(
         'relative w-full cursor-pointer touch-none overflow-hidden rounded-md bg-muted/40 outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        compact ? 'h-3' : 'h-7',
+        compact ? 'h-3' : 'h-11',
       )}
       data-slot="timeline-ruler"
       onKeyDown={event => {
@@ -1532,7 +1555,7 @@ function Ruler({
         <div
           className={cn(
             'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
-            compact ? 'inset-y-px' : 'inset-y-0.5',
+            compact ? 'inset-y-px' : 'top-4 bottom-0.5',
             other === scene
               ? 'border-primary/40 bg-primary/12 text-foreground'
               : 'border-border bg-background/40 text-muted-foreground',
@@ -1543,10 +1566,86 @@ function Ruler({
             width: `calc(${percent(other.lastFrame)} - ${percent(other.firstFrame)})`,
           }}
         >
-          {!compact && other.name}
+          {!compact && (
+            <>
+              {other.name}
+              <span className="ms-1.5 text-muted-foreground tabular-nums">
+                {seconds.format(
+                  player.status.framesToSeconds(
+                    other.lastFrame - other.firstFrame,
+                  ),
+                )}
+              </span>
+            </>
+          )}
         </div>
       ))}
+      {!compact && (
+        <TimeTicks fps={player.status.fps} percent={percent} view={view} />
+      )}
       <Playhead player={player} view={view} />
+    </div>
+  );
+}
+
+/** Formats a length in seconds, such as 5s or 2.5s. */
+function useSecondsFormat() {
+  return useMemo(
+    () =>
+      new Intl.NumberFormat(undefined, {
+        style: 'unit',
+        unit: 'second',
+        unitDisplay: 'narrow',
+        maximumFractionDigits: 2,
+      }),
+    [],
+  );
+}
+
+/** The steps, in seconds, that the time marks on the ruler can be apart. */
+const TICK_STEPS = [0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60, 120, 300, 600];
+
+/** About how many time marks fit across the shown part of the timeline. */
+const TICKS_SHOWN = 8;
+
+/**
+ * Marks along the top of the ruler at whole steps of seconds, so the length
+ * of the scenes, and where each frame is, can be read off the timeline.
+ */
+function TimeTicks({
+  fps,
+  view,
+  percent,
+}: {
+  fps: number;
+  view: View;
+  percent: (value: number) => string;
+}) {
+  const seconds = useSecondsFormat();
+  const shown = view.span / fps;
+  const step =
+    TICK_STEPS.find(candidate => shown / candidate <= TICKS_SHOWN) ??
+    TICK_STEPS[TICK_STEPS.length - 1];
+  const first = Math.ceil(view.start / fps / step);
+  const last = Math.floor((view.start + view.span) / fps / step);
+  const ticks: number[] = [];
+  for (let index = first; index <= last; index++) ticks.push(index * step);
+
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0 top-0 h-4"
+      data-slot="timeline-ticks"
+    >
+      {ticks.map(time => (
+        <div
+          className="absolute inset-y-0 flex items-start border-border border-s ps-1 text-[10px] text-muted-foreground leading-none tabular-nums"
+          key={time}
+          style={{left: percent(time * fps)}}
+        >
+          {seconds.format(Math.round(time * 100) / 100)}
+        </div>
+      ))}
     </div>
   );
 }

@@ -111,7 +111,10 @@ export function InspectorSidebar({
   onReset,
   onConnect,
   targets = [],
+  agents,
 }: {
+  /** The way to connect AI agents, shown in the settings. */
+  agents?: React.ReactNode;
   side: SidebarSide;
   collapsible: SidebarCollapsible;
   tab: InspectorTab;
@@ -141,17 +144,17 @@ export function InspectorSidebar({
       <CollapsedRail onTabChange={onTabChange} side={side} tab={tab} />
       <ExpandedOnly>
         <Tabs
-          className="min-h-0 flex-1 p-2"
+          className="min-h-0 flex-1 gap-0"
           onValueChange={value => onTabChange(value as InspectorTab)}
           value={tab}
         >
-          <TabsList className="w-full" size="sm">
+          <TabsList className="px-2" scrollable size="sm" variant="underline">
             <TabsTab value="inspect">Inspect</TabsTab>
             <TabsTab value="motion">Motion</TabsTab>
             <TabsTab value="code">Code</TabsTab>
             <TabsTab value="settings">Settings</TabsTab>
           </TabsList>
-          <TabsPanel className="min-h-0 overflow-auto" value="inspect">
+          <TabsPanel className="min-h-0 overflow-auto p-2" value="inspect">
             {item && itemType && player ? (
               <Inspector
                 item={item}
@@ -169,7 +172,7 @@ export function InspectorSidebar({
               </p>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto" value="motion">
+          <TabsPanel className="min-h-0 overflow-auto p-2" value="motion">
             {item && itemType && player ? (
               <MotionPanel
                 item={item}
@@ -189,7 +192,7 @@ export function InspectorSidebar({
               </>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto" value="code">
+          <TabsPanel className="min-h-0 overflow-auto p-2" value="code">
             {item && itemType ? (
               <CodePanel item={item} itemType={itemType} store={store} />
             ) : (
@@ -198,8 +201,9 @@ export function InspectorSidebar({
               </p>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto" value="settings">
+          <TabsPanel className="min-h-0 overflow-auto p-2" value="settings">
             <SettingsPanel
+              agents={agents}
               onChange={onSettingsChange}
               onVideoSizeChange={onVideoSizeChange}
               onReset={onReset}
@@ -1347,7 +1351,10 @@ function SettingsPanel({
   onVideoSizeChange,
   onReset,
   project,
+  agents,
 }: {
+  /** The way to connect AI agents, from the host. */
+  agents?: React.ReactNode;
   settings: EditorSettings;
   onChange: (change: Partial<EditorSettings>) => void;
   onVideoSizeChange?: (size: VideoSize) => void;
@@ -1361,6 +1368,7 @@ function SettingsPanel({
 
   return (
     <div className="flex flex-col">
+      {agents && <Section title="AI agents">{agents}</Section>}
       <Section title="Appearance">
         <FieldRow label="Theme">
           <Select

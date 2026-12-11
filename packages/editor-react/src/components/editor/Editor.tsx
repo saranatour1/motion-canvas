@@ -37,7 +37,7 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
-import {type ProjectsMenu, TopBar} from './TopBar';
+import {type Account, type ProjectsMenu, TopBar} from './TopBar';
 import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
@@ -115,8 +115,10 @@ export interface EditorProps {
    * are typed or imported, and voiceovers aren't transcribed.
    */
   transcribe?: TranscribeItem;
-  /** Shown beside the project name, such as who is signed in. */
-  account?: React.ReactNode;
+  /** Who is signed in. With it, their picture opens a menu to sign out. */
+  account?: Account;
+  /** Shown in the settings as the way to connect AI agents. */
+  agents?: React.ReactNode;
   /**
    * The name the items are saved under, when it isn't the project's own
    * name, so one compiled project can hold many of the person's projects.
@@ -177,6 +179,7 @@ export function Editor({
   uploadMedia,
   transcribe,
   account,
+  agents,
   actions,
   media,
   projectName,
@@ -571,6 +574,7 @@ export function Editor({
   );
   const renderInspectorSidebar = (side: SidebarSide) => (
     <InspectorSidebar
+      agents={agents}
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
@@ -637,6 +641,10 @@ export function Editor({
       selectedId={selected?.id ?? null}
       selectedKeyframe={selectedKeyframe}
       store={store}
+      collapsed={settings.timelineCollapsed}
+      onCollapsedChange={timelineCollapsed =>
+        changeSettings({timelineCollapsed})
+      }
       tracks={settings.timelineTracks}
     />
   );
@@ -686,6 +694,15 @@ export function Editor({
             >
               <TopBar
                 account={account}
+                onOpenSettings={() => {
+                  setTab('settings');
+                  const side = settings.swapSidebars ? 'left' : 'right';
+                  changeSettings({
+                    sidebars: {...settings.sidebars, [side]: true},
+                  });
+                }}
+                onThemeChange={theme => changeSettings({theme})}
+                theme={settings.theme}
                 itemTypes={itemTypes}
                 library={library}
                 player={player}
@@ -697,7 +714,14 @@ export function Editor({
               />
               <div className="min-h-0 flex-1">
                 {settings.showTimeline && timeline ? (
-                  <WorkspaceLayout bottom={timeline} top={workspace} />
+                  <WorkspaceLayout
+                    bottom={timeline}
+                    collapsed={settings.timelineCollapsed}
+                    onCollapsedChange={timelineCollapsed =>
+                      changeSettings({timelineCollapsed})
+                    }
+                    top={workspace}
+                  />
                 ) : (
                   workspace
                 )}
@@ -797,6 +821,9 @@ function SidebarPanel({
   );
 }
 
+/** The height, in pixels, of the timeline's header, which stays when folded. */
+const TIMELINE_HEADER = 44;
+
 /**
  * The sidebars and the canvas on top, and the timeline across the whole width
  * under them.
@@ -804,14 +831,27 @@ function SidebarPanel({
 function WorkspaceLayout({
   top,
   bottom,
+  collapsed,
+  onCollapsedChange,
 }: {
   top: React.ReactNode;
   bottom: React.ReactNode;
+  /** Whether the timeline is folded down to its header. */
+  collapsed: boolean;
+  onCollapsedChange: (collapsed: boolean) => void;
 }) {
   const layout = useDefaultLayout({
     id: `${LAYOUT_KEY}:workspace`,
     storage: localStorage,
   });
+  const panel = usePanelRef();
+
+  useEffect(() => {
+    const current = panel.current;
+    if (!current) return;
+    if (collapsed && !current.isCollapsed()) current.collapse();
+    if (!collapsed && current.isCollapsed()) current.expand();
+  }, [collapsed, panel]);
 
   return (
     <Group
@@ -823,7 +863,21 @@ function WorkspaceLayout({
         {top}
       </Panel>
       <Separator className={`h-px ${separator}`} />
-      <Panel id="timeline" minSize={96}>
+      <Panel
+        // Folded, the timeline keeps its header with the button to open it.
+        collapsedSize={TIMELINE_HEADER}
+        collapsible
+        id="timeline"
+        minSize={96}
+        onResize={() => {
+          const current = panel.current;
+          // Dragging the timeline closed folds it too.
+          if (current && current.isCollapsed() !== collapsed) {
+            onCollapsedChange(current.isCollapsed());
+          }
+        }}
+        panelRef={panel}
+      >
         {bottom}
       </Panel>
     </Group>

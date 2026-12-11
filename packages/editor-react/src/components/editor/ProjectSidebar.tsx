@@ -458,11 +458,7 @@ function LibraryContent({
           : tab
       }
     >
-      <TabsList
-        className="w-full overflow-x-auto px-2 [scrollbar-width:none]"
-        size="sm"
-        variant="underline"
-      >
+      <TabsList className="px-2" scrollable size="sm" variant="underline">
         <TabsTab value="media">Media</TabsTab>
         <TabsTab value="captions">Captions</TabsTab>
         <TabsTab value="elements">Elements</TabsTab>
