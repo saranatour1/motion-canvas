@@ -49,6 +49,8 @@ export {
   type StyleRecordingArgs,
   backdropLooks,
   styleRecording,
+  type ZoomRecordingArgs,
+  zoomRecording,
 } from './recording';
 export {type ActionContext, type EditorAction, defineAction} from './types';
 export {findItem} from '../items/find';

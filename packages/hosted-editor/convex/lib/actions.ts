@@ -4,6 +4,7 @@ import {
   addItem,
   backdropLooks,
   styleRecording,
+  zoomRecording,
   cutRangeAction,
   rippleDeleteAction,
   animate,
@@ -233,6 +234,16 @@ export const served = {
         blur: v.optional(v.number()),
       }),
     ),
+  }),
+  zoomRecording: serve(zoomRecording, {
+    id: v.string(),
+    time: v.number(),
+    hold: v.optional(v.number()),
+    zoom: v.optional(v.number()),
+    focusX: v.optional(v.number()),
+    focusY: v.optional(v.number()),
+    transition: v.optional(v.number()),
+    fps: v.optional(v.number()),
   }),
 };
 

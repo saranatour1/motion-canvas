@@ -5,16 +5,22 @@ import {
 } from '../../hooks/useVideoSize';
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useId} from 'react';
+import {useEffect, useId, useRef} from 'react';
+import {fileTime} from '../../items/sound';
 import {
   sceneFrameOf,
   useSceneFrame,
   useSceneFrameView,
 } from '../../hooks/useSceneFrame';
 import {ease, easingOptions} from '../../items/easings';
-import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
+import {
+  clipOf,
+  clipStart,
+  withClipTrimmed,
+  withoutClip,
+} from '../../items/clips';
 import {rippleDeleteAction} from '../../actions/builtin';
-import {styleRecording} from '../../actions/recording';
+import {styleRecording, zoomRecording} from '../../actions/recording';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -408,6 +414,11 @@ function Inspector({
           <RecordingSection
             fps={player.status.fps}
             item={item}
+            now={() => player.status.framesToSeconds(frameNow())}
+            onFocus={(focusX, focusY) =>
+              store.setValues(item.id, {focusX, focusY}, frameNow())
+            }
+            player={player}
             scene={scene}
             store={store}
             values={values}
@@ -496,13 +507,46 @@ function RecordingSection({
   store,
   scene,
   fps,
+  now,
+  onFocus,
+  player,
 }: {
   item: EditorItem;
   values: ItemValues;
   store: ItemsStore;
   scene: Scene | null;
   fps: number;
+  /** The playhead, in seconds into the item's scene. */
+  now: () => number;
+  /** Sets the point to zoom into, in percent of the picture. */
+  onFocus: (focusX: number, focusY: number) => void;
+  player: Player;
 }) {
+  // The picker shows the frame at the playhead, a few times a second while
+  // it plays.
+  const step = Math.max(1, Math.round(fps / 4));
+  const frame = useSceneFrameView(
+    player,
+    scene,
+    current => Math.floor(current / step) * step,
+  );
+  const shownAt = player.status.framesToSeconds(
+    Math.max(0, frame - clipStart(item)),
+  );
+  const zoomIn = () =>
+    store.run(
+      zoomRecording,
+      {
+        id: item.id,
+        // It starts zooming in at the playhead.
+        time: now() + 0.6,
+        transition: 0.6,
+        zoom: Number(values.zoom) > 1 ? Number(values.zoom) : 2,
+        focusX: Number(values.focusX ?? 50),
+        focusY: Number(values.focusY ?? 50),
+      },
+      {fps},
+    );
   const style = (aspect?: number) => {
     const size = scene?.getSize();
     store.run(
@@ -557,6 +601,85 @@ function RecordingSection({
       <Button onClick={onClick} size="sm" variant="outline">
         Style as a product demo
       </Button>
+      <p className="text-muted-foreground text-xs">
+        Click the spot to zoom into, then zoom in there at the playhead for 2
+        seconds and back out.
+      </p>
+      {typeof values.src === 'string' && values.src && (
+        <FocusPicker
+          onPick={onFocus}
+          src={values.src}
+          time={fileTime(values, shownAt)}
+          values={values}
+        />
+      )}
+      <Button onClick={zoomIn} size="sm" variant="outline">
+        Zoom in at playhead
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The video's frame at the playhead, to click the point to zoom into. The
+ * point is kept in percent of what the item's crop leaves.
+ */
+function FocusPicker({
+  src,
+  time,
+  values,
+  onPick,
+}: {
+  src: string;
+  time: number;
+  values: ItemValues;
+  onPick: (focusX: number, focusY: number) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  useEffect(() => {
+    const element = video.current;
+    if (element && Number.isFinite(time)) {
+      element.currentTime = Math.max(0, time);
+    }
+  }, [time]);
+  const share = (key: string) =>
+    Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
+  const left = share('cropLeft');
+  const top = share('cropTop');
+  const width = Math.max(1 - left - share('cropRight'), 0.01);
+  const height = Math.max(1 - top - share('cropBottom'), 0.01);
+  const focusX = Number(values.focusX ?? 50);
+  const focusY = Number(values.focusY ?? 50);
+  const percent = (value: number) =>
+    Math.round(Math.min(Math.max(value, 0), 1) * 100);
+
+  return (
+    <div
+      className="relative cursor-crosshair overflow-hidden rounded-md border"
+      onPointerDown={event => {
+        const box = event.currentTarget.getBoundingClientRect();
+        const x = (event.clientX - box.left) / box.width;
+        const y = (event.clientY - box.top) / box.height;
+        onPick(percent((x - left) / width), percent((y - top) / height));
+      }}
+      title="Click the point to zoom into"
+    >
+      <video
+        className="pointer-events-none block w-full"
+        crossOrigin="anonymous"
+        muted
+        playsInline
+        preload="auto"
+        ref={video}
+        src={src}
+      />
+      <span
+        className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
+        style={{
+          left: `${(left + (width * focusX) / 100) * 100}%`,
+          top: `${(top + (height * focusY) / 100) * 100}%`,
+        }}
+      />
     </div>
   );
 }
