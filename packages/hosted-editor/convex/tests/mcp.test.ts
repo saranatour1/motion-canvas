@@ -542,6 +542,80 @@ describe('mcp', () => {
     expect(items[0].values.width).not.toBe(99);
   });
 
+  test('an agent checks a batch with a dry run, then applies it at the revision it read', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      id: 'box',
+    });
+    const {rev} = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(rev).toBe(1);
+
+    const steps = [
+      {name: 'item.update', args: {id: 'box', values: {width: 99}}},
+    ];
+    const dry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      dryRun: true,
+      expectedRev: rev,
+    });
+    expect(dry.isError, JSON.stringify(dry)).toBeFalsy();
+    expect(dry.structuredContent).toMatchObject({
+      dryRun: true,
+      rev: 1,
+      items: [{id: 'box', values: {width: 99}}],
+    });
+    // A dry run changes nothing.
+    expect(
+      (await tool(t, key, 'get_project', {project: 'demo'})).structuredContent,
+    ).toMatchObject({rev: 1});
+    // And it fails the way the batch would.
+    const badDry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [{name: 'item.remove', args: {id: 'nope'}}],
+      dryRun: true,
+    });
+    expect(badDry.isError).toBe(true);
+
+    // Someone edits the project after the agent read it.
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'box',
+      values: {height: 5},
+      agent: 'someone else',
+    });
+    const stale = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: rev,
+    });
+    expect(stale.isError).toBe(true);
+    expect(stale.content[0].text).toContain(
+      'The project changed since revision 1: it is at revision 2 now',
+    );
+    const staleDry = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: rev,
+      dryRun: true,
+    });
+    expect(staleDry.isError).toBe(true);
+
+    const fresh = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: steps,
+      expectedRev: 2,
+    });
+    expect(fresh.isError, JSON.stringify(fresh)).toBeFalsy();
+    expect(fresh.structuredContent).toEqual({rev: 3});
+  });
+
   test('an agent works in a draft, then merges it back', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

@@ -212,19 +212,15 @@ export interface Step {
 }
 
 /**
- * Runs actions one after another on a user's project, as one change, and
- * returns the new revision. Nothing changes when any of them fails.
+ * Runs actions one after another on a project's items without saving
+ * anything, and returns what they would change. Throws when any of them
+ * fails, or when the change goes outside the shard.
  */
-export async function runActions(
-  ctx: MutationCtx,
-  owner: Id<'users'>,
-  project: string,
+export function planActions(
+  items: ReturnType<typeof readDocument>['items'],
   steps: Step[],
-  by?: string,
   shard?: Shard,
 ) {
-  const stored = await findProject(ctx, owner, project);
-  const items = readDocument(stored?.document).items;
   let next = items;
   for (const [index, {action, args}] of steps.entries()) {
     try {
@@ -250,7 +246,6 @@ export async function runActions(
     if (outside) throw new ConvexError(outside);
   }
   const operations = diffItems(items, next);
-  const {rev} = await applyToProject(ctx, owner, project, operations, by);
   // What the change did, so an agent can check it without reading the
   // whole project again.
   const changed = new Set(
@@ -258,10 +253,42 @@ export async function runActions(
   );
   const kept = new Set(next.map(item => item.id));
   return {
-    rev,
+    operations,
     changed: next.filter(item => changed.has(item.id)),
     removed: items.filter(item => !kept.has(item.id)).map(item => item.id),
   };
+}
+
+/**
+ * Runs actions one after another on a user's project, as one change, and
+ * returns the new revision. Nothing changes when any of them fails, or when
+ * `expectedRev` is given and the project has moved on from it.
+ */
+export async function runActions(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  project: string,
+  steps: Step[],
+  by?: string,
+  shard?: Shard,
+  expectedRev?: number,
+) {
+  const stored = await findProject(ctx, owner, project);
+  if (expectedRev !== undefined) {
+    const rev = stored?.rev ?? 0;
+    if (rev !== expectedRev) {
+      throw new ConvexError(staleMessage(expectedRev, rev));
+    }
+  }
+  const items = readDocument(stored?.document).items;
+  const {operations, changed, removed} = planActions(items, steps, shard);
+  const {rev} = await applyToProject(ctx, owner, project, operations, by);
+  return {rev, changed, removed};
+}
+
+/** Why a batch based on an older revision was refused. */
+export function staleMessage(expected: number, rev: number) {
+  return `The project changed since revision ${expected}: it is at revision ${rev} now. Read what changed with get_changes (since ${expected}), then send the batch again with expectedRev ${rev}.`;
 }
 
 /** Runs an action on a user's project and returns the new revision. */
