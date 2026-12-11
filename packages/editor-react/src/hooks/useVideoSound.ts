@@ -1,7 +1,8 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {useEffect, useRef} from 'react';
-import {clipStart, showsAt} from '../items/clips';
+import {clipOf, clipStart, showsAt} from '../items/clips';
 import {valuesAt} from '../items/keyframes';
+import {playsSound, soundGain} from '../items/sound';
 import type {EditorItem, ItemType} from '../items/types';
 import {sceneFrameOf} from './useSceneFrame';
 
@@ -9,7 +10,8 @@ import {sceneFrameOf} from './useSceneFrame';
 const MAX_DRIFT = 0.15;
 
 /**
- * Plays the sound of the current scene's video items while the player plays.
+ * Plays the sound of the current scene's video and audio items while the
+ * player plays, at each item's volume, with its fades.
  *
  * @remarks
  * The editor sets a video's time on every frame instead of playing it, so the
@@ -49,7 +51,7 @@ export function useVideoSound(
 
       for (const item of items) {
         const type = itemTypes.find(other => other.type === item.type);
-        if (type?.node !== 'Video' || item.scene !== scene?.name) continue;
+        if (!playsSound(type) || item.scene !== scene?.name) continue;
         const values = valuesAt(item, type, frame);
         const src = typeof values.src === 'string' ? values.src : '';
         if (!src) continue;
@@ -78,7 +80,14 @@ export function useVideoSound(
           if (!sound.paused) sound.pause();
           continue;
         }
-        sound.volume = Math.min(Math.max(state.volume, 0), 1);
+        const sceneLength = scene ? scene.lastFrame - scene.firstFrame : 0;
+        const clip = clipOf(item, sceneLength);
+        const gain = soundGain(
+          values,
+          Math.max(0, frame - clip.start) / fps,
+          (clip.end - clip.start) / fps,
+        );
+        sound.volume = Math.min(Math.max(state.volume * gain, 0), 1);
         sound.playbackRate = state.speed > 0 ? state.speed : 1;
         if (sound.paused) {
           sound.currentTime = time;
