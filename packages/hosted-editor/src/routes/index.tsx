@@ -1,6 +1,7 @@
 import type {Project} from '@saranatour1/core';
 import {
   Editor,
+  type ActivityHistory,
   type MediaFile,
   type NodeLibrary,
 } from '@motion-canvas/editor-react';
@@ -113,6 +114,14 @@ function SignedInEditor({
   useListenToMedia(client, stored);
   useDrawFrames(client, project, library);
   const activity = useQuery(api.history.activity, {project: project.name});
+  const history = useMemo<ActivityHistory>(
+    () => ({
+      diff: rev => client.query(api.history.diff, {project: project.name, rev}),
+      restore: rev =>
+        client.mutation(api.history.restore, {project: project.name, rev}),
+    }),
+    [client, project.name],
+  );
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({
@@ -127,6 +136,7 @@ function SignedInEditor({
     <Editor
       account={<Account />}
       activity={activity ?? null}
+      history={history}
       library={library}
       media={media}
       project={project}

@@ -5,6 +5,7 @@ import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
 import {
   type ActivityEntry,
+  type ActivityHistory,
   type MediaFile,
   useUploadMedia,
 } from '../../project/store';
@@ -90,6 +91,7 @@ export function ProjectSidebar({
   onAddMedia,
   onAddDiagramShape,
   activity,
+  history,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -116,6 +118,7 @@ export function ProjectSidebar({
    * `undefined` when the host keeps no log, which hides the Activity tab.
    */
   activity?: ActivityEntry[] | null;
+  history?: ActivityHistory;
 }) {
   const [tab, setTab] = usePersistentState<LibraryTab>(
     'motion-canvas-editor:library-tab',
@@ -313,6 +316,7 @@ export function ProjectSidebar({
     activity === undefined ? null : (
       <ActivityPanel
         entries={activity ?? undefined}
+        history={history}
         items={store.items}
         onSelect={onSelect}
         selectedId={selectedId}

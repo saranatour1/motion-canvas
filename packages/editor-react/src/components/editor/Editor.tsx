@@ -47,6 +47,7 @@ import {
 } from '../../settings';
 import {
   type ActivityEntry,
+  type ActivityHistory,
   type MediaFile,
   type ProjectStore,
   type UploadMedia,
@@ -125,6 +126,8 @@ export interface EditorProps {
    * without it, the tab is hidden.
    */
   activity?: ActivityEntry[] | null;
+  /** Shows what each logged change did and takes the project back to it. */
+  history?: ActivityHistory;
 }
 
 /** The space between a diagram step and the next. */
@@ -152,6 +155,7 @@ export function Editor({
   actions,
   media,
   activity,
+  history,
 }: EditorProps) {
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
@@ -473,6 +477,7 @@ export function Editor({
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
       activity={activity}
+      history={history}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}

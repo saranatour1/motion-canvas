@@ -26,7 +26,7 @@ import {components, internal} from '../_generated/api';
 import type {Id} from '../_generated/dataModel';
 import {type ServedAction, served, staleMessage} from '../lib/actions';
 import {appOrigins} from '../lib/appUrl';
-import {vVia} from '../lib/changes';
+import {vItemDiff, vVia} from '../lib/changes';
 import {PROJECT_SCENES} from '../lib/projects';
 import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
@@ -442,6 +442,23 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       scope: 'projects:read',
       handler: (ctx, args, user) =>
         ctx.runQuery(internal.model.history.changesForUser, {
+          userId: user.userId,
+          ...args,
+        }),
+    }),
+    get_diff: tool({
+      description:
+        'What one change (a revision from get_changes) did to each item it touched: added, removed, or which fields changed (such as `clip` or `values.text`). `kept` is false when the change was too large to keep, and its items are then unknown. Pair it with restore_checkpoint and `rev` to go back to right after any change.',
+      args: {project: v.string(), rev: v.number()},
+      returns: v.object({
+        rev: v.number(),
+        kept: v.boolean(),
+        items: v.array(vItemDiff),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: (ctx, args, user) =>
+        ctx.runQuery(internal.model.history.diffForUser, {
           userId: user.userId,
           ...args,
         }),

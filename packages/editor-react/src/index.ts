@@ -22,7 +22,9 @@ export {
   parseProjectDocument,
 } from './project/document';
 export type {
+  ActivityDiff,
   ActivityEntry,
+  ActivityHistory,
   MediaFile,
   ProjectStore,
   StoredProject,
