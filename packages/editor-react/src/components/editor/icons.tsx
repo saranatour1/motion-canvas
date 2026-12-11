@@ -421,3 +421,11 @@ export const ReviewIcon = (props: IconProps) => (
     <circle cx="12" cy="12" r="3" />
   </LineIcon>
 );
+
+/** A window on a wallpaper: a backdrop behind a screen recording. */
+export const BackdropIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="18" rx="2" width="20" x="2" y="3" />
+    <rect height="8" rx="1.5" width="12" x="6" y="8" />
+  </LineIcon>
+);

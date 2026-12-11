@@ -45,5 +45,10 @@ export {
   diagramDirections,
   diagramLines,
 } from './diagram';
+export {
+  type StyleRecordingArgs,
+  backdropLooks,
+  styleRecording,
+} from './recording';
 export {type ActionContext, type EditorAction, defineAction} from './types';
 export {findItem} from '../items/find';

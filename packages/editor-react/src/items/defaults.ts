@@ -18,6 +18,7 @@ import {
   VisualizerIcon,
   TextIcon,
   VideoIcon,
+  BackdropIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
 import {cueAt, parseCues} from './captions';
@@ -878,6 +879,7 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Video',
       },
       size('width', 'Width'),
+      size('radius', 'Corner radius'),
       {
         key: 'start',
         label: 'Start at (s)',
@@ -894,6 +896,7 @@ export const defaultItemTypes: ItemType[] = [
       ...transformDefaults,
       src: '',
       width: 640,
+      radius: 0,
       start: 0,
       loop: false,
       speed: 1,
@@ -911,6 +914,7 @@ export const defaultItemTypes: ItemType[] = [
         ? {
             src: String(values.src),
             width: Number(values.width),
+            radius: Number(values.radius ?? 0),
             time: fileTime(values, time),
             playbackRate: speedOf(values),
             loop: Boolean(values.loop),
@@ -923,6 +927,99 @@ export const defaultItemTypes: ItemType[] = [
             muted: true,
           }
         : null,
+  },
+  {
+    type: 'backdrop',
+    label: 'Backdrop',
+    icon: BackdropIcon,
+    // Covers the whole scene, whatever its size: the wallpaper a screen
+    // recording sits on.
+    node: 'Backdrop',
+    background: true,
+    fields: [
+      {
+        key: 'look',
+        label: 'Look',
+        type: 'select',
+        options: [
+          {value: 'gradient', label: 'Gradient'},
+          {value: 'color', label: 'Color'},
+          {value: 'image', label: 'Image'},
+        ],
+        group: 'Backdrop',
+      },
+      {
+        key: 'color',
+        label: 'Color',
+        type: 'color',
+        group: 'Backdrop',
+        shown: values => values.look !== 'image',
+      },
+      {
+        key: 'color2',
+        label: 'Second color',
+        type: 'color',
+        group: 'Backdrop',
+        shown: values => values.look === 'gradient',
+      },
+      {
+        key: 'angle',
+        label: 'Angle',
+        type: 'number',
+        step: 1,
+        group: 'Backdrop',
+        shown: values => values.look === 'gradient',
+      },
+      {
+        key: 'src',
+        label: 'Image URL',
+        type: 'text',
+        placeholder: 'https://…',
+        upload: 'image/*',
+        group: 'Backdrop',
+        shown: values => values.look === 'image',
+      },
+      {
+        key: 'blur',
+        label: 'Blur',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Backdrop',
+        shown: values => values.look === 'image',
+      },
+      {
+        key: 'opacity',
+        label: 'Opacity',
+        type: 'number',
+        min: 0,
+        max: 1,
+        step: 0.05,
+        group: 'Backdrop',
+      },
+    ],
+    defaults: {
+      look: 'gradient',
+      color: '#c7d2fe',
+      color2: '#fbcfe8',
+      angle: 135,
+      src: '',
+      blur: 0,
+      opacity: 1,
+    },
+    toProps: values => {
+      const look = String(values.look ?? 'gradient');
+      const src = look === 'image' ? String(values.src ?? '') : '';
+      return {
+        look,
+        color: String(values.color ?? '#c7d2fe'),
+        color2: String(values.color2 ?? '#fbcfe8'),
+        angle: Number(values.angle ?? 135),
+        blur: Number(values.blur ?? 0),
+        // Only an image backdrop waits for its picture to load.
+        ...(src ? {src} : {}),
+      };
+    },
   },
   {
     type: 'audio',

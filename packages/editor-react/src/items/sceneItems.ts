@@ -385,6 +385,7 @@ export class SceneItems {
     const index = placed.findIndex(entry => entry.item.id === id);
     const entry = placed[index];
     if (!entry || !isDrawable(entry.node)) return;
+    if (this.types.get(entry.item.type)?.background) return;
     const node = entry.node;
     try {
       scene.execute(() => {
