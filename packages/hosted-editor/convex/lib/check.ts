@@ -90,7 +90,7 @@ export function checkItems(
       );
     }
 
-    if ('src' in values && (item.type === 'image' || item.type === 'video')) {
+    if ('src' in values && ['image', 'video', 'audio'].includes(item.type)) {
       const src = String(values.src ?? '').trim();
       const key = keyFromSrc(src);
       if (src === '') {

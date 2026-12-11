@@ -393,7 +393,7 @@ function Inspector({
           ))}
         </Section>
       ))}
-      {!note && (
+      {!note && itemType.node !== 'Audio' && (
         <Section title="Effects">
           <EffectsSection
             fps={player.status.fps}

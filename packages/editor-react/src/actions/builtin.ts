@@ -128,12 +128,14 @@ export const trimVideo = defineAction<TrimVideoArgs>({
   name: 'video.trim',
   title: 'Trim a video',
   description:
-    "Plays only part of a video item: from `from` to `to`, in seconds of the video file. The item keeps the frame it starts on in its scene, and shows for as long as that part lasts. The file itself is not changed. Pass `fps`, the project's frame rate, when it isn't 60.",
+    "Plays only part of a video or audio item: from `from` to `to`, in seconds of the file. The item keeps the frame it starts on in its scene, and shows for as long as that part lasts. The file itself is not changed. Pass `fps`, the project's frame rate, when it isn't 60.",
   apply(items, {id, from, to, fps: givenFps}, context) {
     const fps = givenFps ?? context.fps;
     const index = findItem(items, id);
     const item = items[index];
-    if (item.type !== 'video') throw new Error(`${item.name} isn't a video.`);
+    if (item.type !== 'video' && item.type !== 'audio') {
+      throw new Error(`${item.name} isn't a video or a sound.`);
+    }
     if (!(from >= 0 && to > from)) {
       throw new Error(
         "`to` must come after `from`, and `from` can't be negative.",

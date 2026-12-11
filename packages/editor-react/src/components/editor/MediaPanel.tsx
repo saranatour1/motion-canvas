@@ -2,12 +2,11 @@ import {useId, useMemo, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia} from '../../project/store';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
-import {ExportIcon, ImageIcon, PlusIcon, VideoIcon} from './icons';
+import {ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon} from './icons';
+import {isPlaceable} from './QuickMedia';
 
 /** The kinds of files the media library takes and can add to a scene. */
-const ACCEPT = 'image/*,video/*';
-const isPlaceable = (type: string) =>
-  type.startsWith('image/') || type.startsWith('video/');
+const ACCEPT = 'image/*,video/*,audio/*';
 
 interface Pending {
   id: number;
@@ -16,7 +15,7 @@ interface Pending {
 }
 
 /**
- * The media library: uploads images and videos, lists them, and adds one to
+ * The media library: uploads images, videos and sound, lists them, and adds one to
  * the current scene when it is clicked.
  *
  * @remarks
@@ -134,8 +133,8 @@ export function MediaPanel({
             Upload media
           </Button>
           <p className="text-muted-foreground text-xs" id={hintId}>
-            Or drop images and videos here. You can also paste one, or drop it
-            anywhere, to add it to the scene.
+            Or drop images, videos or sound here. You can also paste one, or
+            drop it anywhere, to add it to the scene.
           </p>
         </div>
       )}
@@ -214,8 +213,9 @@ function MediaTile({
   onAdd: () => void;
 }) {
   const video = file.type.startsWith('video/');
-  const name = file.name ?? (video ? 'Video' : 'Image');
-  const Icon = video ? VideoIcon : ImageIcon;
+  const sound = file.type.startsWith('audio/');
+  const name = file.name ?? (video ? 'Video' : sound ? 'Audio' : 'Image');
+  const Icon = video ? VideoIcon : sound ? SoundIcon : ImageIcon;
 
   return (
     <button
@@ -229,7 +229,11 @@ function MediaTile({
       type="button"
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-md border bg-muted">
-        {video ? (
+        {sound ? (
+          <span className="flex size-full items-center justify-center text-muted-foreground">
+            <SoundIcon className="size-6" />
+          </span>
+        ) : video ? (
           <video
             className="size-full object-cover"
             muted

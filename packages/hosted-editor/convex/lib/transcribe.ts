@@ -45,7 +45,9 @@ export function findSource(
   } catch (error) {
     return (error as Error).message;
   }
-  if (item.type !== 'video') return `${item.name} isn't a video.`;
+  if (item.type !== 'video' && item.type !== 'audio') {
+    return `${item.name} isn't a video or a sound.`;
+  }
   const src = item.values?.src;
   if (typeof src !== 'string' || src === '') return `${item.name} has no file.`;
   const file = mediaFile(src);

@@ -14,6 +14,7 @@ import {
   MathIcon,
   PolygonIcon,
   RectangleIcon,
+  SoundIcon,
   VisualizerIcon,
   TextIcon,
   VideoIcon,
@@ -22,6 +23,7 @@ import {toFontFamily} from '../fonts/fontFamily';
 import {cueAt, parseCues} from './captions';
 import {connectorPath} from './connector';
 import {fillVariables, htmlItemCss, parseVariables} from './html';
+import {soundDefaults, soundFields} from './sound';
 import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
@@ -879,6 +881,7 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Video',
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
+      ...soundFields,
     ],
     defaults: {
       ...transformDefaults,
@@ -886,6 +889,7 @@ export const defaultItemTypes: ItemType[] = [
       width: 640,
       start: 0,
       loop: false,
+      ...soundDefaults,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
     ...resizeBy('width'),
@@ -910,6 +914,42 @@ export const defaultItemTypes: ItemType[] = [
             muted: true,
           }
         : null,
+  },
+  {
+    type: 'audio',
+    label: 'Audio',
+    icon: SoundIcon,
+    // Nothing is drawn: the sound plays from the preview's own audio element,
+    // and is mixed into exports.
+    node: 'Audio',
+    timed: true,
+    fields: [
+      {
+        key: 'src',
+        label: 'Audio URL',
+        type: 'text',
+        placeholder: 'https://…',
+        upload: 'audio/*',
+        group: 'Audio',
+      },
+      {
+        key: 'start',
+        label: 'Start at (s)',
+        type: 'number',
+        min: 0,
+        step: 0.1,
+        group: 'Audio',
+      },
+      {key: 'loop', label: 'Loop', type: 'boolean', group: 'Audio'},
+      ...soundFields,
+    ],
+    defaults: {src: '', start: 0, loop: false, ...soundDefaults},
+    // Cutting off the start of the clip skips that part of the sound.
+    trimStart: (values, seconds) => ({
+      ...values,
+      start: Math.max(0, Number(values.start ?? 0) + seconds),
+    }),
+    toProps: () => null,
   },
   {
     type: 'captions',
