@@ -2,6 +2,8 @@ import {
   type EditorAction,
   addDiagram,
   addItem,
+  cutRangeAction,
+  rippleDeleteAction,
   animate,
   animationPresets,
   diagramDirections,
@@ -117,6 +119,14 @@ export const served = {
     frame: v.number(),
     name: v.optional(v.string()),
   }),
+  cutRange: serve(cutRangeAction, {
+    scene: v.optional(v.string()),
+    items: v.optional(v.array(v.string())),
+    from: v.number(),
+    to: v.number(),
+    ripple: v.optional(v.boolean()),
+  }),
+  rippleDelete: serve(rippleDeleteAction, {items: v.array(v.string())}),
   setCaptions: serve(setCaptions, {
     id: v.optional(v.string()),
     scene: v.optional(v.string()),
