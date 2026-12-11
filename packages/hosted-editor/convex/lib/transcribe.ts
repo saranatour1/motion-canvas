@@ -27,6 +27,8 @@ export interface Source {
   to?: number;
   /** Seconds into the scene where the item starts. */
   at: number;
+  /** How fast the file plays, 1 when normal. */
+  speed?: number;
   scene: string;
 }
 
@@ -53,12 +55,17 @@ export function findSource(
   const file = mediaFile(src);
   if (!file) return `${item.name}'s file can't be read from the server.`;
   const from = typeof item.values?.start === 'number' ? item.values.start : 0;
+  const speed =
+    typeof item.values?.speed === 'number' && item.values.speed > 0
+      ? item.values.speed
+      : 1;
   const clip = item.clip;
   return {
     file,
     from,
-    to: clip ? from + (clip.end - clip.start) / fps : undefined,
+    to: clip ? from + ((clip.end - clip.start) / fps) * speed : undefined,
     at: clip ? clip.start / fps : 0,
+    speed,
     scene: item.scene,
   };
 }
@@ -117,14 +124,17 @@ export interface Segment {
 export function toCues(
   segments: readonly Segment[],
   words: readonly Segment[],
-  source: Pick<Source, 'from' | 'to' | 'at'>,
+  source: Pick<Source, 'from' | 'to' | 'at' | 'speed'>,
 ): Cue[] {
   const end = source.to ?? Number.POSITIVE_INFINITY;
+  // Seconds of the file are fewer seconds of the scene when it plays faster.
+  const speed = source.speed ?? 1;
   const inside = (piece: Segment) =>
     piece.end > source.from && piece.start < end;
   const place = (piece: Segment) => ({
-    start: Math.max(piece.start, source.from) - source.from + source.at,
-    end: Math.min(piece.end, end) - source.from + source.at,
+    start:
+      (Math.max(piece.start, source.from) - source.from) / speed + source.at,
+    end: (Math.min(piece.end, end) - source.from) / speed + source.at,
     text: piece.text.trim(),
   });
   return segments

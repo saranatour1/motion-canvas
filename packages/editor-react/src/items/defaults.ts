@@ -23,7 +23,13 @@ import {toFontFamily} from '../fonts/fontFamily';
 import {cueAt, parseCues} from './captions';
 import {connectorPath} from './connector';
 import {fillVariables, htmlItemCss, parseVariables} from './html';
-import {soundDefaults, soundFields} from './sound';
+import {
+  fileTime,
+  soundDefaults,
+  soundFields,
+  speedField,
+  speedOf,
+} from './sound';
 import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
@@ -881,6 +887,7 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Video',
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
+      {...speedField, group: 'Video'},
       ...soundFields,
     ],
     defaults: {
@@ -889,6 +896,7 @@ export const defaultItemTypes: ItemType[] = [
       width: 640,
       start: 0,
       loop: false,
+      speed: 1,
       ...soundDefaults,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
@@ -896,14 +904,15 @@ export const defaultItemTypes: ItemType[] = [
     // Cutting off the start of the clip skips that part of the video.
     trimStart: (values, seconds) => ({
       ...values,
-      start: Math.max(0, Number(values.start ?? 0) + seconds),
+      start: Math.max(0, fileTime(values, seconds)),
     }),
     toProps: (values, time) =>
       values.src
         ? {
             src: String(values.src),
             width: Number(values.width),
-            time: Number(values.start) + time,
+            time: fileTime(values, time),
+            playbackRate: speedOf(values),
             loop: Boolean(values.loop),
             // While the preview plays, the video plays along and is only
             // seeked when it drifts, instead of being seeked on every frame,
@@ -941,13 +950,14 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Audio',
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Audio'},
+      {...speedField, group: 'Audio'},
       ...soundFields,
     ],
-    defaults: {src: '', start: 0, loop: false, ...soundDefaults},
+    defaults: {src: '', start: 0, loop: false, speed: 1, ...soundDefaults},
     // Cutting off the start of the clip skips that part of the sound.
     trimStart: (values, seconds) => ({
       ...values,
-      start: Math.max(0, Number(values.start ?? 0) + seconds),
+      start: Math.max(0, fileTime(values, seconds)),
     }),
     toProps: () => null,
   },
