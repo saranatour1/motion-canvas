@@ -29,9 +29,11 @@ export function useSceneLength(
   player: Player | null,
   project: Project,
   variable: string | undefined,
+  /** The name the length is saved under, when it isn't the project's own. */
+  name = project.name,
 ) {
   const [seconds, setSeconds] = usePersistentState<number | null>(
-    `motion-canvas-editor:scene-length:${project.name}`,
+    `motion-canvas-editor:scene-length:${name}`,
     null,
     parseLength,
   );

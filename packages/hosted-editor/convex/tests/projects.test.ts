@@ -11,6 +11,34 @@ const item = (id: string, name = id) => ({
 });
 
 describe('projects', () => {
+  test("starts a project and lists the owner's projects", async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const bob = await signIn(t, 'Bob');
+
+    expect(
+      await alice.as.mutation(api.api.projects.create, {name: '  Promo  '}),
+    ).toBe('Promo');
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'Teaser',
+      operations: [{op: 'put', item: item('a'), index: 0}],
+    });
+    // Both, newest change first; created in the same moment, either order.
+    expect(
+      [...(await alice.as.query(api.api.projects.list, {}))].sort(),
+    ).toEqual(['Promo', 'Teaser']);
+    expect(
+      await alice.as.query(api.api.projects.load, {name: 'Promo'}),
+    ).toEqual({document: {schemaVersion: 1, items: []}, rev: 0});
+    expect(await bob.as.query(api.api.projects.list, {})).toEqual([]);
+
+    for (const name of ['Promo', ' ', 'a~b', 'x'.repeat(81)]) {
+      await expect(
+        alice.as.mutation(api.api.projects.create, {name}),
+      ).rejects.toThrow();
+    }
+  });
+
   test('applies operations to a project for its owner only', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

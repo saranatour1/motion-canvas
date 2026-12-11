@@ -36,6 +36,7 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
+import {type ProjectsMenu, TopBar} from './TopBar';
 import {builtinActions} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
@@ -72,7 +73,6 @@ import {
   useQuickMedia,
 } from './QuickMedia';
 import {Timeline} from './Timeline';
-import {TopBar} from './TopBar';
 import {Viewport} from './Viewport';
 
 const separator =
@@ -106,6 +106,16 @@ export interface EditorProps {
   uploadMedia?: UploadMedia;
   /** Shown beside the project name, such as who is signed in. */
   account?: React.ReactNode;
+  /**
+   * The name the items are saved under, when it isn't the project's own
+   * name, so one compiled project can hold many of the person's projects.
+   */
+  projectName?: string;
+  /**
+   * The person's other projects, for the menu on the project's name that
+   * opens one or starts a new one. Without it, the name is plain text.
+   */
+  projects?: ProjectsMenu;
   /**
    * Actions to offer besides the built-in ones (`builtinActions`), for
    * example from an extension. UI inside the editor, such as a command
@@ -144,17 +154,21 @@ export function Editor({
   account,
   actions,
   media,
+  projectName,
+  projects,
 }: EditorProps) {
+  const name = projectName ?? project.name;
   const handle = usePlayer(project);
   const player = handle?.player ?? null;
   const [sceneSeconds, setSceneSeconds] = useSceneLength(
     player,
     project,
     sceneLengthVariable,
+    name,
   );
-  const [, setVideoSize] = useVideoSize(handle, project);
+  const [, setVideoSize] = useVideoSize(handle, project, name);
   const [settings, setSettings] = useEditorSettings();
-  const store = useItems(project.name, projectStore);
+  const store = useItems(name, projectStore);
   const runItems = store.run;
   const editorActions = useMemo<EditorActions>(() => {
     const list = [...builtinActions, ...(actions ?? [])];
@@ -171,7 +185,7 @@ export function Editor({
       },
     };
   }, [actions, runItems, itemTypes, player]);
-  useProjectFonts(project.name);
+  useProjectFonts(name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
   const {scenes, current} = useScenes(player);
   // The last selected item is the main one, shown in the inspector.
@@ -599,6 +613,8 @@ export function Editor({
               account={account}
               player={player}
               project={project}
+              projectName={name}
+              projects={projects}
               sceneName={current?.name}
               store={store}
             />

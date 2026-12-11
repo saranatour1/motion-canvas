@@ -51,9 +51,14 @@ function parseSize(stored: unknown): VideoSize | null {
  * A new size goes to the project's settings, so renders use it, and to the
  * player and the stage, so the preview redraws at once.
  */
-export function useVideoSize(handle: PlayerHandle | null, project: Project) {
+export function useVideoSize(
+  handle: PlayerHandle | null,
+  project: Project,
+  /** The name the size is saved under, when it isn't the project's own. */
+  name = project.name,
+) {
   const [size, setSize] = usePersistentState<VideoSize | null>(
-    `motion-canvas-editor:video-size:${project.name}`,
+    `motion-canvas-editor:video-size:${name}`,
     null,
     parseSize,
   );

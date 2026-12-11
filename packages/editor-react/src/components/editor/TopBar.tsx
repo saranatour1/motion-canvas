@@ -1,14 +1,22 @@
 import type {Player, Project} from '@saranatour1/core';
 import type React from 'react';
-import {useMemo} from 'react';
+import {useMemo, useState} from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {aspectRatio} from '../../hooks/useVideoSize';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
-import {Menu, MenuPopup, MenuTrigger} from '../ui/menu';
+import {Input} from '../ui/input';
+import {
+  Menu,
+  MenuItem,
+  MenuPopup,
+  MenuSeparator,
+  MenuTrigger,
+} from '../ui/menu';
 import {SidebarTrigger} from '../ui/sidebar';
 import {
+  ChevronDownIcon,
   ExportIcon,
   LeftPanelIcon,
   RedoIcon,
@@ -19,6 +27,19 @@ import {
 /** The modifier key that shortcuts use, as the keyboard labels it. */
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 export const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
+
+/** The person's projects, for the menu on the project's name. */
+export interface ProjectsMenu {
+  /** Their names, newest change first, or `undefined` while they load. */
+  names: string[] | undefined;
+  /** Opens a project by its name. */
+  onOpen: (name: string) => void;
+  /**
+   * Starts a project with this name and opens it. Rejects with a message to
+   * show, such as when the name is taken.
+   */
+  onCreate: (name: string) => Promise<void>;
+}
 
 /**
  * The bar across the top of the editor: the sidebar toggles, undo and redo,
@@ -31,12 +52,17 @@ export function TopBar({
   sceneName,
   store,
   account,
+  projectName = project.name,
+  projects,
 }: {
   project: Project;
   player: Player | null;
   sceneName?: string;
   store: ItemsStore;
   account?: React.ReactNode;
+  /** The name the project is saved under. */
+  projectName?: string;
+  projects?: ProjectsMenu;
 }) {
   return (
     <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-sidebar px-2">
@@ -72,7 +98,13 @@ export function TopBar({
           aria-label="Project and scene"
           className="flex min-w-0 max-w-full items-center gap-1.5 text-sm"
         >
-          <span className="truncate text-muted-foreground">{project.name}</span>
+          {projects ? (
+            <ProjectMenu current={projectName} projects={projects} />
+          ) : (
+            <span className="truncate text-muted-foreground">
+              {projectName}
+            </span>
+          )}
           {sceneName && (
             <>
               <span aria-hidden="true" className="text-muted-foreground/48">
@@ -94,6 +126,91 @@ export function TopBar({
         </SidebarTrigger>
       </div>
     </header>
+  );
+}
+
+/**
+ * The project's name, as a menu of the person's other projects to open, and
+ * a field to start a new one.
+ */
+function ProjectMenu({
+  current,
+  projects,
+}: {
+  current: string;
+  projects: ProjectsMenu;
+}) {
+  const [name, setName] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [creating, setCreating] = useState(false);
+  const create = async () => {
+    const wanted = name.trim();
+    if (!wanted || creating) return;
+    setCreating(true);
+    setError(null);
+    try {
+      await projects.onCreate(wanted);
+      setName('');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : String(reason));
+    } finally {
+      setCreating(false);
+    }
+  };
+  const others = (projects.names ?? []).filter(other => other !== current);
+  return (
+    <Menu>
+      <MenuTrigger
+        className="flex min-w-0 items-center gap-0.5 rounded-md px-1 text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        title="Open or start a project"
+      >
+        <span className="truncate">{current}</span>
+        <ChevronDownIcon className="size-3.5 shrink-0" />
+      </MenuTrigger>
+      <MenuPopup className="w-64">
+        {projects.names === undefined ? (
+          <p className="px-2 py-1.5 text-muted-foreground text-sm">
+            Loading projects…
+          </p>
+        ) : others.length === 0 ? (
+          <p className="px-2 py-1.5 text-muted-foreground text-sm">
+            No other projects yet.
+          </p>
+        ) : (
+          <div className="flex max-h-64 flex-col overflow-y-auto">
+            {others.map(other => (
+              <MenuItem key={other} onClick={() => projects.onOpen(other)}>
+                <span className="truncate">{other}</span>
+              </MenuItem>
+            ))}
+          </div>
+        )}
+        <MenuSeparator />
+        <form
+          className="flex flex-col gap-1.5 p-1"
+          onSubmit={event => {
+            event.preventDefault();
+            void create();
+          }}
+        >
+          <div className="flex items-center gap-1.5">
+            <Input
+              aria-label="New project name"
+              // The menu would take typed letters to jump between items.
+              onKeyDown={event => event.stopPropagation()}
+              onValueChange={setName}
+              placeholder="New project name"
+              size="sm"
+              value={name}
+            />
+            <Button size="sm" type="submit">
+              Start
+            </Button>
+          </div>
+          {error && <p className="text-destructive text-xs">{error}</p>}
+        </form>
+      </MenuPopup>
+    </Menu>
   );
 }
 

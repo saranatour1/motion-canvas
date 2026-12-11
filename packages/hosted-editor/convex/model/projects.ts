@@ -6,7 +6,12 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {applyToProject, loadProject, vItemOperation} from '../lib/projects';
+import {
+  applyToProject,
+  createProject,
+  loadProject,
+  vItemOperation,
+} from '../lib/projects';
 
 // Each function is written once for a given user (`lib/projects.ts`), then
 // wrapped twice: for the editor, as the signed-in person, and for agents,
@@ -32,7 +37,40 @@ const apply = mutation({
     applyToProject(ctx, await requireUser(ctx), name, operations),
 });
 
-export const projectsApi = {load, apply};
+/**
+ * The names of the signed-in person's projects, newest change first, for the
+ * editor's project menu. Drafts agents work in are left out.
+ */
+const list = query({
+  args: {},
+  handler: async ctx => {
+    const owner = await requireUser(ctx);
+    const projects = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_name', q => q.eq('owner', owner))
+      .collect();
+    return projects
+      .filter(project => !project.draftOf)
+      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .map(project => project.name);
+  },
+});
+
+/** Starts an empty project for the signed-in person, and returns its name. */
+const create = mutation({
+  args: {name: v.string()},
+  handler: async (ctx, {name}) =>
+    createProject(ctx, await requireUser(ctx), name),
+});
+
+export const projectsApi = {load, apply, list, create};
+
+/** `create` for a user that an agent acts for, optionally copying a project. */
+export const createForUser = internalMutation({
+  args: {userId: v.id('users'), name: v.string(), from: v.optional(v.string())},
+  handler: (ctx, {userId, name, from}) =>
+    createProject(ctx, userId, name, from),
+});
 
 /** `load` for a user that an agent acts for. */
 export const loadForUser = internalQuery({
