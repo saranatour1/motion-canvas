@@ -65,3 +65,19 @@ export interface MediaFile {
   /** The file's size, in bytes. */
   size: number;
 }
+
+/** One saved change to a project, for an activity log. */
+export interface ActivityEntry {
+  /** The project's revision after the change. */
+  rev: number;
+  /** Who made it, such as `editor` or an agent's name. */
+  by: string;
+  /** The AI app and tool that made it, when an agent did. */
+  via?: {app: string; tool: string};
+  /** When it was saved, in milliseconds since 1970. */
+  at: number;
+  /** The ids of the items it changed. */
+  items?: string[];
+  /** The checkpoint's name, when the change only marked one. */
+  checkpoint?: string;
+}

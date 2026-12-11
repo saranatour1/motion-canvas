@@ -112,6 +112,7 @@ function SignedInEditor({
   const stored = useQuery(api.media.list);
   useListenToMedia(client, stored);
   useDrawFrames(client, project, library);
+  const activity = useQuery(api.history.activity, {project: project.name});
   const media = useMemo<MediaFile[] | undefined>(
     () =>
       stored?.map(file => ({
@@ -125,6 +126,7 @@ function SignedInEditor({
   return (
     <Editor
       account={<Account />}
+      activity={activity ?? null}
       library={library}
       media={media}
       project={project}

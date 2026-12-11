@@ -11,6 +11,7 @@
 import type * as api_actions from '../api/actions.js';
 import type * as api_captions from '../api/captions.js';
 import type * as api_frames from '../api/frames.js';
+import type * as api_history from '../api/history.js';
 import type * as api_mcp from '../api/mcp.js';
 import type * as api_media from '../api/media.js';
 import type * as api_projects from '../api/projects.js';
@@ -47,6 +48,7 @@ declare const fullApi: ApiFromModules<{
   'api/actions': typeof api_actions;
   'api/captions': typeof api_captions;
   'api/frames': typeof api_frames;
+  'api/history': typeof api_history;
   'api/mcp': typeof api_mcp;
   'api/media': typeof api_media;
   'api/projects': typeof api_projects;
