@@ -19,6 +19,7 @@ import {
   setCaptions,
   setEffect,
   setClip,
+  removeBackground,
   splitClipAction,
   styleCaptions,
   trimVideo,
@@ -186,6 +187,14 @@ export const served = {
     values: v.optional(vValues),
     position: v.optional(v.number()),
     remove: v.optional(v.boolean()),
+  }),
+  removeBackground: serve(removeBackground, {
+    id: v.string(),
+    cutout: v.optional(v.string()),
+    color: v.optional(v.string()),
+    tolerance: v.optional(v.number()),
+    softness: v.optional(v.number()),
+    restore: v.optional(v.boolean()),
   }),
   animate: serve(animate, {
     ids: v.array(v.string()),

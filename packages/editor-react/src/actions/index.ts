@@ -38,6 +38,11 @@ export {
 } from './animation';
 export {type SetEffectArgs, effectCatalog, setEffect} from './effects';
 export {
+  ORIGINAL_SRC_KEY,
+  type RemoveBackgroundArgs,
+  removeBackground,
+} from './background';
+export {
   type AddDiagramArgs,
   type AddDiagramShapeArgs,
   addDiagram,

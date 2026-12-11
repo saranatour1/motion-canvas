@@ -513,6 +513,8 @@ export const defaultItemTypes: ItemType[] = [
     defaults: {
       ...transformDefaults,
       src: '',
+      // The file from before its background was removed.
+      originalSrc: '',
       width: 400,
       radius: 0,
       ...cropDefaults,
@@ -1015,6 +1017,8 @@ export const defaultItemTypes: ItemType[] = [
     defaults: {
       ...transformDefaults,
       src: '',
+      // The file from before its background was removed.
+      originalSrc: '',
       width: 640,
       radius: 0,
       start: 0,
