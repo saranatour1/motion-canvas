@@ -15,6 +15,7 @@
     "./operations": "./src/project/operations.ts",
     "./sound": "./src/sound/analyze.ts",
     "./item-sound": "./src/items/sound.ts",
+    "./item-zoom": "./src/items/zoom.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

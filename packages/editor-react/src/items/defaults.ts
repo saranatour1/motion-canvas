@@ -32,6 +32,7 @@ import {
   speedOf,
 } from './sound';
 import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
+import {type CropShares, zoomDefaults, zoomFields, zoomedCrop} from './zoom';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
 const transform: ItemField[] = [
@@ -127,7 +128,7 @@ const cropProps = (values: ItemValues) =>
       `crop${side}`,
       Math.min(Math.max(Number(values[`crop${side}`] ?? 0) || 0, 0), 100) / 100,
     ]),
-  );
+  ) as unknown as CropShares;
 
 /** A rough size for a block of text, since its real size isn't known. */
 const textBounds = (text: unknown, fontSize: unknown, widthPerChar: number) => {
@@ -507,6 +508,7 @@ export const defaultItemTypes: ItemType[] = [
       size('width', 'Width'),
       size('radius', 'Corner radius'),
       ...cropFields,
+      ...zoomFields,
     ],
     defaults: {
       ...transformDefaults,
@@ -516,6 +518,7 @@ export const defaultItemTypes: ItemType[] = [
       width: 400,
       radius: 0,
       ...cropDefaults,
+      ...zoomDefaults,
     },
     bounds: values => box(values.width, values.width),
     ...resizeBy('width'),
@@ -525,7 +528,7 @@ export const defaultItemTypes: ItemType[] = [
             src: String(values.src),
             width: Number(values.width),
             radius: Number(values.radius),
-            ...cropProps(values),
+            ...zoomedCrop(cropProps(values), values),
           }
         : null,
   },
@@ -1008,6 +1011,7 @@ export const defaultItemTypes: ItemType[] = [
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
       {...speedField, group: 'Video'},
       ...cropFields,
+      ...zoomFields,
       ...soundFields,
     ],
     defaults: {
@@ -1021,6 +1025,7 @@ export const defaultItemTypes: ItemType[] = [
       loop: false,
       speed: 1,
       ...cropDefaults,
+      ...zoomDefaults,
       ...soundDefaults,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
@@ -1038,7 +1043,7 @@ export const defaultItemTypes: ItemType[] = [
             radius: Number(values.radius ?? 0),
             time: fileTime(values, time),
             playbackRate: speedOf(values),
-            ...cropProps(values),
+            ...zoomedCrop(cropProps(values), values),
             loop: Boolean(values.loop),
             // While the preview plays, the video plays along and is only
             // seeked when it drifts, instead of being seeked on every frame,

@@ -1,6 +1,7 @@
 import {findEffect, withEffect} from '../items/effects';
 import {findItem} from '../items/find';
 import type {EditorItem} from '../items/types';
+import {type KeyframeArgs, setKeyframes} from './animation';
 import {defineAction} from './types';
 
 /** The looks a backdrop can have. */
@@ -127,3 +128,63 @@ function positive(value: number | undefined, fallback: number) {
     ? value
     : fallback;
 }
+
+export interface ZoomRecordingArgs {
+  /** The image or video item to zoom into. */
+  id: string;
+  /** When the zoom is all the way in, in seconds into the item's scene. */
+  time: number;
+  /** How long it stays zoomed in, in seconds. 2 by default. */
+  hold?: number;
+  /** How far in it zooms: 2 shows half the width. 2 by default. */
+  zoom?: number;
+  /** The point to zoom into, in percent of the picture. The item's own by default. */
+  focusX?: number;
+  focusY?: number;
+  /** How long zooming in and back out takes, in seconds. 0.6 by default. */
+  transition?: number;
+  /** The project frame rate, when it isn't the context's. */
+  fps?: number;
+}
+
+/**
+ * Zooms into a point of an image or a video for a while and back out, with
+ * smooth easing, as a product demo zooms into what is being clicked.
+ */
+export const zoomRecording = defineAction<ZoomRecordingArgs>({
+  name: 'recording.zoom',
+  title: 'Zoom into a recording',
+  description:
+    "Zooms into a point of an image or a video item and back out, with smooth easing, as a product demo zooms into what is being clicked. `time` is when it is all the way in, in seconds into the scene (at least `transition`); it stays in for `hold` seconds (2), zooms `zoom` times (2: half the width shows), and moving in and out takes `transition` seconds (0.6). `focusX` and `focusY` are the point, in percent of the picture from its top left (the item's own focus when left out). It sets keyframes on the item's zoom, focusX and focusY fields, which set_keyframes can change after; add several zooms one after another for a tour of a screen recording.",
+  apply(items, args, context) {
+    const index = findItem(items, args.id);
+    const item = items[index];
+    if (item.type !== 'video' && item.type !== 'image') {
+      throw new Error(`${item.name} is not an image or a video item.`);
+    }
+    const zoom = Math.min(Math.max(args.zoom ?? 2, 1), 10);
+    const hold = Math.max(args.hold ?? 2, 0);
+    const transition = Math.max(args.transition ?? 0.6, 0.05);
+    const focus = {
+      focusX: args.focusX ?? Number(item.values.focusX ?? 50),
+      focusY: args.focusY ?? Number(item.values.focusY ?? 50),
+    };
+    // Fully in no sooner than the zoom in takes, from the start of the scene.
+    const time = Math.max(args.time, transition);
+    const keyframes: KeyframeArgs[] = [
+      {time: time - transition, values: {zoom: 1, ...focus}},
+      {time, values: {zoom, ...focus}, easing: 'easeInOutCubic'},
+      {time: time + hold, values: {zoom, ...focus}, easing: 'linear'},
+      {
+        time: time + hold + transition,
+        values: {zoom: 1, ...focus},
+        easing: 'easeInOutCubic',
+      },
+    ];
+    return setKeyframes.apply(
+      items,
+      {id: item.id, keyframes, fps: args.fps},
+      context,
+    );
+  },
+});
