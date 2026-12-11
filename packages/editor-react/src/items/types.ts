@@ -82,6 +82,11 @@ export interface ItemType {
     context?: ItemContext,
   ) => Record<string, unknown> | null;
   /**
+   * A load the item's look waits on, such as a code block's colors, or `null`
+   * when there's none. The editor draws the item again once it's done.
+   */
+  loading?: (values: ItemValues) => Promise<unknown> | null;
+  /**
    * The item's size before its scale, so that a connector can stop at its
    * edge. Items without bounds are joined at their center.
    */

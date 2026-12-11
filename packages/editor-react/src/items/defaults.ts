@@ -22,6 +22,13 @@ import {
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
 import {captionAt, parseCues} from './captions';
+import {
+  codeHighlighter,
+  codeLanguages,
+  codeThemes,
+  highlightedLines,
+  isHighlighted,
+} from './codeHighlight';
 import {connectorPath} from './connector';
 import {fillVariables, htmlItemCss, parseVariables} from './html';
 import {
@@ -900,22 +907,75 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Code block',
       },
-      {key: 'fill', label: 'Color', type: 'color', group: 'Code block'},
+      {
+        key: 'language',
+        label: 'Language',
+        type: 'select',
+        options: codeLanguages,
+        group: 'Code block',
+      },
+      {
+        key: 'theme',
+        label: 'Theme',
+        type: 'select',
+        options: codeThemes,
+        group: 'Code block',
+        shown: values => isHighlighted(values.language),
+      },
+      {
+        key: 'fill',
+        label: 'Color',
+        type: 'color',
+        group: 'Code block',
+        shown: values => !isHighlighted(values.language),
+      },
+      {
+        key: 'lines',
+        label: 'Highlight lines',
+        type: 'text',
+        placeholder: '2-4, 7',
+        group: 'Code block',
+      },
     ],
     defaults: {
       ...transformDefaults,
       code: 'const answer = 42;',
       fontSize: 36,
       fill: '#ffffff',
+      language: 'typescript',
+      theme: 'github-dark',
+      lines: '',
     },
     bounds: values => textBounds(values.code, values.fontSize, 0.6),
     ...resizeBy('fontSize'),
-    toProps: values => ({
-      code: String(values.code),
-      fontSize: Number(values.fontSize),
-      fontFamily: 'monospace',
-      fill: values.fill,
-    }),
+    // Shiki's colors load on first use. Meanwhile the code is drawn plain.
+    loading: values =>
+      isHighlighted(values.language)
+        ? codeHighlighter(
+            String(values.language),
+            String(values.theme),
+          ).pending()
+        : null,
+    toProps: values => {
+      const highlighter = isHighlighted(values.language)
+        ? codeHighlighter(String(values.language), String(values.theme))
+        : null;
+      // Once the load is done, or failed and the code stays plain.
+      const ready =
+        highlighter !== null &&
+        highlighter.pending() === null &&
+        highlighter.initialize();
+      return {
+        code: String(values.code),
+        fontSize: Number(values.fontSize),
+        fontFamily: 'monospace',
+        highlighter: ready ? highlighter : null,
+        fill: (ready && highlighter.foreground()) || values.fill,
+        // The lines not listed are dimmed, as the Code node dims what isn't
+        // selected.
+        selection: highlightedLines(values.lines),
+      };
+    },
   },
   {
     type: 'latex',
