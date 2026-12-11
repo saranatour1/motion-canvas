@@ -15,6 +15,7 @@ import {nodeName} from '../decorators/nodeName.js';
 import {initial, signal} from '../decorators/signal.js';
 import {DesiredLength} from '../partials/types.js';
 import {drawImage} from '../utils/CanvasUtils.js';
+import {cropBox} from '../utils/crop.js';
 import {Rect, RectProps} from './Rect.js';
 import reactivePlaybackRate from './__logs__/reactive-playback-rate.md';
 
@@ -31,6 +32,22 @@ export interface VideoProps extends RectProps {
    * {@inheritDoc Video.smoothing}
    */
   smoothing?: SignalValue<boolean>;
+  /**
+   * How much of the top to cut off, as a share of the height from 0 to 1.
+   */
+  cropTop?: SignalValue<number>;
+  /**
+   * How much of the right side to cut off, as a share of the width.
+   */
+  cropRight?: SignalValue<number>;
+  /**
+   * How much of the bottom to cut off, as a share of the height.
+   */
+  cropBottom?: SignalValue<number>;
+  /**
+   * How much of the left side to cut off, as a share of the width.
+   */
+  cropLeft?: SignalValue<number>;
   /**
    * {@inheritDoc Video.loop}
    */
@@ -95,6 +112,39 @@ export class Video extends Rect {
   @initial(true)
   @signal()
   declare public readonly smoothing: SimpleSignal<boolean, this>;
+
+  /**
+   * How much of the top of the source to cut off, as a share of its height
+   * from 0 to 1. The node keeps the shape of what is left.
+   */
+  @initial(0)
+  @signal()
+  declare public readonly cropTop: SimpleSignal<number, this>;
+
+  /** How much of the right side of the source to cut off, from 0 to 1. */
+  @initial(0)
+  @signal()
+  declare public readonly cropRight: SimpleSignal<number, this>;
+
+  /** How much of the bottom of the source to cut off, from 0 to 1. */
+  @initial(0)
+  @signal()
+  declare public readonly cropBottom: SimpleSignal<number, this>;
+
+  /** How much of the left side of the source to cut off, from 0 to 1. */
+  @initial(0)
+  @signal()
+  declare public readonly cropLeft: SimpleSignal<number, this>;
+
+  /** The part of the source left after the crop, in its pixels. */
+  protected croppedSource(width: number, height: number) {
+    return cropBox(width, height, {
+      top: this.cropTop(),
+      right: this.cropRight(),
+      bottom: this.cropBottom(),
+      left: this.cropLeft(),
+    });
+  }
 
   /**
    * Whether this video should loop upon reaching the end.
@@ -162,9 +212,10 @@ export class Video extends Rect {
     const custom = super.desiredSize();
     if (custom.x === null && custom.y === null) {
       const image = this.video();
+      const cropped = this.croppedSource(image.videoWidth, image.videoHeight);
       return {
-        x: image.videoWidth,
-        y: image.videoHeight,
+        x: cropped.width,
+        y: cropped.height,
       };
     }
 
@@ -284,7 +335,8 @@ export class Video extends Rect {
         context.globalAlpha *= alpha;
       }
       context.imageSmoothingEnabled = this.smoothing();
-      drawImage(context, video, box);
+      const source = this.croppedSource(video.videoWidth, video.videoHeight);
+      drawImage(context, video, source, box);
       context.restore();
     }
 
@@ -298,8 +350,9 @@ export class Video extends Rect {
   protected override applyFlex() {
     super.applyFlex();
     const video = this.video();
+    const cropped = this.croppedSource(video.videoWidth, video.videoHeight);
     this.element.style.aspectRatio = (
-      this.ratio() ?? video.videoWidth / video.videoHeight
+      this.ratio() ?? cropped.width / cropped.height
     ).toString();
   }
 

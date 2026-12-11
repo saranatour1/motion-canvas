@@ -98,6 +98,36 @@ const size = (key: string, label: string): ItemField => ({
   group: 'Size',
 });
 
+/** The sides a picture can be cropped from. */
+const CROP_SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+
+/** How much of each side of an image or a video is cut off, in percent. */
+const cropFields: ItemField[] = CROP_SIDES.map(side => ({
+  key: `crop${side}`,
+  label: `${side} (%)`,
+  type: 'number',
+  min: 0,
+  max: 100,
+  step: 1,
+  group: 'Crop',
+}));
+
+const cropDefaults: ItemValues = {
+  cropTop: 0,
+  cropRight: 0,
+  cropBottom: 0,
+  cropLeft: 0,
+};
+
+/** The crop props of a node, as shares from 0 to 1. */
+const cropProps = (values: ItemValues) =>
+  Object.fromEntries(
+    CROP_SIDES.map(side => [
+      `crop${side}`,
+      Math.min(Math.max(Number(values[`crop${side}`] ?? 0) || 0, 0), 100) / 100,
+    ]),
+  );
+
 /** A rough size for a block of text, since its real size isn't known. */
 const textBounds = (text: unknown, fontSize: unknown, widthPerChar: number) => {
   const lines = String(text ?? '').split('\n');
@@ -393,12 +423,14 @@ export const defaultItemTypes: ItemType[] = [
       },
       size('width', 'Width'),
       size('radius', 'Corner radius'),
+      ...cropFields,
     ],
     defaults: {
       ...transformDefaults,
       src: '',
       width: 400,
       radius: 0,
+      ...cropDefaults,
     },
     bounds: values => box(values.width, values.width),
     ...resizeBy('width'),
@@ -408,6 +440,7 @@ export const defaultItemTypes: ItemType[] = [
             src: String(values.src),
             width: Number(values.width),
             radius: Number(values.radius),
+            ...cropProps(values),
           }
         : null,
   },
@@ -888,6 +921,7 @@ export const defaultItemTypes: ItemType[] = [
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
       {...speedField, group: 'Video'},
+      ...cropFields,
       ...soundFields,
     ],
     defaults: {
@@ -897,6 +931,7 @@ export const defaultItemTypes: ItemType[] = [
       start: 0,
       loop: false,
       speed: 1,
+      ...cropDefaults,
       ...soundDefaults,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
@@ -913,6 +948,7 @@ export const defaultItemTypes: ItemType[] = [
             width: Number(values.width),
             time: fileTime(values, time),
             playbackRate: speedOf(values),
+            ...cropProps(values),
             loop: Boolean(values.loop),
             // While the preview plays, the video plays along and is only
             // seeked when it drifts, instead of being seeked on every frame,
