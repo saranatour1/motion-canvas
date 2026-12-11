@@ -101,7 +101,45 @@ export async function loadProject(
 ) {
   const project = await findProject(ctx, owner, name);
   if (!project) return null;
-  return {document: readDocument(project.document), rev: project.rev ?? 0};
+  return {
+    document: readDocument(project.document),
+    rev: project.rev ?? 0,
+    ...(project.size ? {size: project.size} : {}),
+  };
+}
+
+/** The smallest and largest side a video can have, in pixels. */
+const MIN_VIDEO_SIDE = 16;
+const MAX_VIDEO_SIDE = 7680;
+
+/**
+ * Saves the video's size with a user's project, making the project when it
+ * doesn't exist yet. Sides are rounded to even numbers, as encoders need.
+ */
+export async function setProjectSize(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  name: string,
+  size: {width: number; height: number},
+) {
+  const side = (value: number) => {
+    if (!Number.isFinite(value)) {
+      throw new ConvexError('The width and height must be numbers.');
+    }
+    return Math.min(
+      Math.max(Math.round(value / 2) * 2, MIN_VIDEO_SIDE),
+      MAX_VIDEO_SIDE,
+    );
+  };
+  const fitted = {width: side(size.width), height: side(size.height)};
+  let project = await findProject(ctx, owner, name);
+  if (!project) {
+    await createProject(ctx, owner, name);
+    project = await findProject(ctx, owner, name);
+  }
+  if (!project) throw new ConvexError(`There is no project named ${name}.`);
+  await ctx.db.patch(project._id, {size: fitted, updatedAt: Date.now()});
+  return fitted;
 }
 
 /**

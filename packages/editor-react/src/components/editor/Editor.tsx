@@ -178,7 +178,7 @@ export function Editor({
     sceneLengthVariable,
     name,
   );
-  const [, setVideoSize] = useVideoSize(handle, project, name);
+  const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(name, projectStore);
   const runItems = store.run;
@@ -530,6 +530,7 @@ export function Editor({
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onSettingsChange={changeSettings}
+      onVideoSizeChange={setVideoSize}
       onTabChange={setTab}
       player={player}
       project={project}

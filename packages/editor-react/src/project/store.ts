@@ -8,6 +8,8 @@ export interface StoredProject {
   document: unknown;
   /** Goes up with every change, wherever it was made. */
   rev: number;
+  /** The video's size, in pixels, when the store keeps one. */
+  size?: {width: number; height: number};
 }
 
 /**
@@ -39,6 +41,14 @@ export interface ProjectStore {
     project: string,
     onChange: (project: StoredProject | null) => void,
   ): () => void;
+  /**
+   * Saves the video's size with the project, making the project when it
+   * doesn't exist yet. Without it, the size is kept in the browser only.
+   */
+  setSize?(
+    project: string,
+    size: {width: number; height: number},
+  ): Promise<unknown>;
 }
 
 /**

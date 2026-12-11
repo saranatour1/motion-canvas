@@ -32,6 +32,9 @@ export default defineSchema({
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
     updatedAt: v.number(),
+    // The video's size, in pixels, which the editor and agents both use.
+    // Missing until someone picks one, when the project's own size is used.
+    size: v.optional(v.object({width: v.number(), height: v.number()})),
     // A draft: a copy of this project an agent works on, then merges back
     // or discards. `baseRev` is the project's revision when it was copied.
     draftOf: v.optional(v.id('projects')),
