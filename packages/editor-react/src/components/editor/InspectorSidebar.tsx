@@ -8,6 +8,7 @@ import {
 } from '../../hooks/useSceneFrame';
 import {ease, easingOptions} from '../../items/easings';
 import {clipOf, withClipTrimmed, withoutClip} from '../../items/clips';
+import {rippleDeleteAction} from '../../actions/builtin';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -466,7 +467,8 @@ function Inspector({
 
 /**
  * When the item shows: the start and end of its clip, a button that splits
- * the clip at the playhead and one that shows the item for the whole scene.
+ * the clip at the playhead, one that shows the item for the whole scene and
+ * one that deletes it and closes the gap it leaves.
  */
 function TimingSection({
   item,
@@ -562,6 +564,23 @@ function TimingSection({
             variant="outline"
           >
             Show for whole scene
+          </Button>
+        )}
+        {item.clip && (
+          <Button
+            onClick={() => {
+              store.run(
+                rippleDeleteAction,
+                {items: [item.id]},
+                {fps: player.status.fps},
+              );
+              onSelect(null);
+            }}
+            size="sm"
+            title="Delete this clip and move the clips after it back to close the gap (Shift+Delete)"
+            variant="outline"
+          >
+            Delete and close gap
           </Button>
         )}
       </div>

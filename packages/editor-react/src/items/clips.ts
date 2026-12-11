@@ -148,3 +148,172 @@ export function withoutClip(item: EditorItem): EditorItem {
   delete whole.clip;
   return whole;
 }
+
+/** What cutting a range of frames out of a scene needs. */
+export interface CutRangeOptions {
+  /** The scene to cut. */
+  scene: string;
+  /** The first frame to cut, from the start of the scene. */
+  from: number;
+  /** The frame after the last one to cut. */
+  to: number;
+  /**
+   * Only these items, by id. Left out, every item in the scene with a clip is
+   * cut; items that show for the whole scene, such as a background, stay.
+   */
+  ids?: readonly string[];
+  /** Moves what comes after the range back, so no gap is left. */
+  ripple?: boolean;
+  sceneLength: number;
+  typeOf: (item: EditorItem) => ItemType | undefined;
+  framesToSeconds: (frames: number) => number;
+  newId: () => string;
+}
+
+/** The item and its keyframes moved some frames, without keeping it in the scene. */
+function shifted(item: EditorItem, frames: number): EditorItem {
+  if (frames === 0) return item;
+  return {
+    ...item,
+    ...(item.clip
+      ? {clip: {start: item.clip.start + frames, end: item.clip.end + frames}}
+      : {}),
+    keyframes: item.keyframes?.map(keyframe => ({
+      ...keyframe,
+      frame: Math.max(0, keyframe.frame + frames),
+    })),
+  };
+}
+
+/**
+ * Cuts the frames from `from` up to `to` out of a scene's clips: a clip
+ * inside the range is removed, one that overlaps it is trimmed, and one that
+ * spans it is split in two around it. A video's later part skips ahead in
+ * the file, so the cut part is never played. With `ripple`, everything that
+ * starts at or after `to` moves back by the range's length, closing the gap.
+ */
+export function cutRange(
+  items: readonly EditorItem[],
+  {
+    scene,
+    from: rawFrom,
+    to: rawTo,
+    ids,
+    ripple = false,
+    sceneLength,
+    typeOf,
+    framesToSeconds,
+    newId,
+  }: CutRangeOptions,
+): EditorItem[] {
+  const from = Math.max(0, Math.round(rawFrom));
+  const to = Math.round(rawTo);
+  if (!(to > from)) throw new Error('The end must come after the start.');
+  const length = to - from;
+  const only = ids ? new Set(ids) : null;
+  const result: EditorItem[] = [];
+  for (const item of items) {
+    const cut = only ? only.has(item.id) : item.scene === scene && !!item.clip;
+    if (!cut) {
+      result.push(item);
+      continue;
+    }
+    const clip = clipOf(item, sceneLength);
+    const type = typeOf(item);
+    if (clip.end <= from) {
+      // Before the range: unchanged.
+      result.push(item);
+    } else if (clip.start >= to) {
+      // After the range: moves back when rippling.
+      result.push(ripple ? shifted(item, -length) : item);
+    } else if (clip.start >= from && clip.end <= to) {
+      // Inside the range: removed.
+    } else if (clip.start < from && clip.end > to) {
+      // Spans the range: split around it.
+      const parts = splitClip(
+        item,
+        type,
+        from,
+        sceneLength,
+        framesToSeconds,
+        newId,
+      );
+      if (!parts) {
+        result.push(item);
+        continue;
+      }
+      const [first, rest] = parts;
+      const later = withClipTrimmed(
+        rest,
+        type,
+        'start',
+        to,
+        sceneLength,
+        framesToSeconds,
+      );
+      result.push(first, {
+        ...(ripple ? shifted(later, -length) : later),
+        name: unusedName([...items, ...result], item.name),
+      });
+    } else if (clip.start < from) {
+      // Runs into the range: its end is cut off.
+      result.push(
+        withClipTrimmed(item, type, 'end', from, sceneLength, framesToSeconds),
+      );
+    } else {
+      // Starts in the range: its start is cut off.
+      const later = withClipTrimmed(
+        item,
+        type,
+        'start',
+        to,
+        sceneLength,
+        framesToSeconds,
+      );
+      result.push(ripple ? shifted(later, -length) : later);
+    }
+  }
+  return result;
+}
+
+/**
+ * Removes items and closes the gaps they leave in their scene: every clip
+ * that starts after a removed one moves back by its length. Clips that
+ * overlap a removed one stay where they are, and so does any item that
+ * shows for the whole scene. Removed clips that overlap each other close one
+ * gap, from the first one's start to the last one's end.
+ */
+export function rippleDelete(
+  items: readonly EditorItem[],
+  ids: readonly string[],
+  sceneLength: number,
+): EditorItem[] {
+  const gone = new Set(ids);
+  // Each scene's gaps, merged where removed clips overlap.
+  const gaps = new Map<string, ItemClip[]>();
+  for (const item of items) {
+    if (!gone.has(item.id) || !item.clip) continue;
+    const list = gaps.get(item.scene) ?? [];
+    list.push(clipOf(item, sceneLength));
+    gaps.set(item.scene, list);
+  }
+  for (const [scene, list] of gaps) {
+    list.sort((a, b) => a.start - b.start);
+    const merged: ItemClip[] = [];
+    for (const gap of list) {
+      const last = merged.at(-1);
+      if (last && gap.start <= last.end) last.end = Math.max(last.end, gap.end);
+      else merged.push({...gap});
+    }
+    gaps.set(scene, merged);
+  }
+  return items
+    .filter(item => !gone.has(item.id))
+    .map(item => {
+      if (!item.clip) return item;
+      const back = (gaps.get(item.scene) ?? [])
+        .filter(gap => gap.end <= item.clip!.start)
+        .reduce((sum, gap) => sum + gap.end - gap.start, 0);
+      return shifted(item, -back);
+    });
+}
