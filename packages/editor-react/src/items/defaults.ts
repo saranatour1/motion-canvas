@@ -20,7 +20,7 @@ import {
   VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
-import {cueAt, parseCues} from './captions';
+import {captionAt, parseCues} from './captions';
 import {connectorPath} from './connector';
 import {fillVariables, htmlItemCss, parseVariables} from './html';
 import {
@@ -965,7 +965,7 @@ export const defaultItemTypes: ItemType[] = [
     type: 'captions',
     label: 'Captions',
     icon: CaptionsIcon,
-    node: 'Txt',
+    node: 'CaptionText',
     timed: true,
     fields: [
       ...transform,
@@ -1011,11 +1011,48 @@ export const defaultItemTypes: ItemType[] = [
           {value: 'pop', label: 'Pop in'},
         ],
       },
+      {
+        key: 'display',
+        label: 'Show',
+        type: 'select',
+        group: 'Words',
+        options: [
+          {value: 'line', label: 'Whole line'},
+          {value: 'words', label: 'A few words at a time'},
+        ],
+      },
+      {
+        key: 'wordsAtOnce',
+        label: 'Words at once',
+        type: 'number',
+        min: 1,
+        max: 12,
+        step: 1,
+        group: 'Words',
+        shown: values => values.display === 'words',
+      },
+      {
+        key: 'highlightWord',
+        label: 'Highlight spoken word',
+        type: 'boolean',
+        group: 'Words',
+      },
+      {
+        key: 'highlightFill',
+        label: 'Highlight color',
+        type: 'color',
+        group: 'Words',
+        shown: values => values.highlightWord === true,
+      },
     ],
     defaults: {
       ...transformDefaults,
       y: 380,
       cues: '[]',
+      display: 'line',
+      wordsAtOnce: 3,
+      highlightWord: false,
+      highlightFill: '#facc15',
       fontSize: 64,
       fontFamily: 'system-ui, sans-serif',
       fontWeight: '700',
@@ -1034,14 +1071,16 @@ export const defaultItemTypes: ItemType[] = [
     },
     ...resizeBy('fontSize'),
     toProps: (values, time) => {
-      const cue = cueAt(parseCues(values.cues), time);
-      // How far into its line, from 0 to 1 over the first fifth of a second.
-      const entry = cue ? Math.min(1, (time - cue.start) / 0.2) : 1;
+      const shown = captionAt(parseCues(values.cues), time, values);
+      // How far into what shows, from 0 to 1 over the first fifth of a
+      // second: a line, or a few words.
+      const entry = shown ? Math.min(1, (time - shown.start) / 0.2) : 1;
       const eased = 1 - (1 - entry) ** 3;
       const opacity = Number(values.opacity ?? 1);
       const scale = Number(values.scale ?? 1);
       return {
-        text: cue?.text ?? '',
+        words: JSON.stringify(shown?.words ?? []),
+        highlightFill: String(values.highlightFill ?? '#facc15'),
         fontSize: Number(values.fontSize),
         fontFamily: toFontFamily(String(values.fontFamily)),
         fontWeight: Number(values.fontWeight),

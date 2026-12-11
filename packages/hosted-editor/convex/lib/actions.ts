@@ -153,6 +153,10 @@ export const served = {
     animation: v.optional(
       v.union(v.literal('none'), v.literal('fade'), v.literal('pop')),
     ),
+    display: v.optional(v.union(v.literal('line'), v.literal('words'))),
+    wordsAtOnce: v.optional(v.number()),
+    highlightWord: v.optional(v.boolean()),
+    highlightFill: v.optional(v.string()),
     x: v.optional(v.number()),
     y: v.optional(v.number()),
   }),
