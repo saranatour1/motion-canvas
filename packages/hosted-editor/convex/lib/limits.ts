@@ -65,3 +65,12 @@ export const MAX_FRAME_IMAGE_LENGTH = 800_000;
 
 /** How long a frame request waits for an editor before it's left out. */
 export const FRAME_REQUEST_AGE = 60 * 1000;
+
+/** The most places an agent hands back for the person to watch first. */
+export const MAX_HANDBACK_NOTES = 8;
+
+/** The longest name of a place handed back, read while it plays. */
+export const MAX_HANDBACK_NAME = 40;
+
+/** The longest note on a place handed back: one short line. */
+export const MAX_HANDBACK_NOTE = 80;

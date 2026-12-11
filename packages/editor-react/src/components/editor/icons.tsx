@@ -408,3 +408,16 @@ export const AspectRatioIcon = (props: IconProps) => (
     <path d="M19 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 14H5V6h14zM7 12h2V9h3V7H7zm10 0h-2v3h-3v2h5z" />
   </Icon>
 );
+
+export const CommentIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" />
+  </LineIcon>
+);
+
+export const ReviewIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+    <circle cx="12" cy="12" r="3" />
+  </LineIcon>
+);

@@ -433,7 +433,7 @@ export class SceneItems {
     const noOthers: ItemContext = {item: () => null};
     for (const item of this.items) {
       const type = this.types.get(item.type);
-      if (item.hidden || !type) continue;
+      if (item.hidden || !type || type.annotation) continue;
       this.nodeClass(type.node);
       const frames = new Set([
         clipStart(item),
@@ -512,7 +512,10 @@ export class SceneItems {
     const view = scene.getView();
     const created: PlacedItem[] = [];
     const items = this.items.filter(
-      item => item.scene === scene.name && !item.hidden,
+      item =>
+        item.scene === scene.name &&
+        !item.hidden &&
+        !this.types.get(item.type)?.annotation,
     );
     items.forEach((item, index) => {
       const placed = this.createNode(scene, item, index);

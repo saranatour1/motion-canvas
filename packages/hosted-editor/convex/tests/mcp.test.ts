@@ -921,6 +921,7 @@ describe('mcp', () => {
     expect(names.sort()).toEqual([
       'export_subtitles',
       'get_changes',
+      'get_comments',
       'get_frame',
       'get_item_types',
       'get_job',
@@ -1047,5 +1048,94 @@ describe('mcp', () => {
     ]);
     expect(failed.isError).toBe(true);
     expect(failed.content[0].text).toContain('no scene named');
+  });
+  test('an agent does a comment and hands back what to look at', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'text',
+      scene: 'example',
+      id: 'title',
+      values: {text: 'Helo'},
+    });
+    // The person leaves a comment at 2 s, as the timeline's Comment button does.
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      agent: 'editor',
+      actions: [
+        {
+          name: 'item.add',
+          args: {
+            type: 'comment',
+            scene: 'example',
+            id: 'c1',
+            values: {text: 'Fix the typo', author: 'Alice'},
+          },
+        },
+        {name: 'clip.set', args: {id: 'c1', start: 120, end: 240}},
+      ],
+    });
+
+    const read = await tool(t, key, 'get_comments', {project: 'demo'});
+    expect(read.structuredContent).toEqual({
+      comments: [
+        {
+          id: 'c1',
+          scene: 'example',
+          frame: 120,
+          at: 2,
+          to: 4,
+          text: 'Fix the typo',
+          from: 'Alice',
+        },
+      ],
+      toLookAt: [],
+    });
+
+    // The fix and the comment going away are one change.
+    const fixed = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        {name: 'item.update', args: {id: 'title', values: {text: 'Hello'}}},
+        {name: 'item.remove', args: {id: 'c1'}},
+      ],
+    });
+    expect(fixed.isError, JSON.stringify(fixed)).toBeFalsy();
+
+    const handed = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [
+        {at: 1.5, name: 'The fixed title'},
+        {at: 3, to: 4, name: 'Keep the pause?', question: true},
+      ],
+    });
+    expect(handed.isError, JSON.stringify(handed)).toBeFalsy();
+    expect(handed.structuredContent.count).toBe(2);
+    const after = (await tool(t, key, 'get_comments', {project: 'demo'}))
+      .structuredContent;
+    expect(after.comments).toEqual([]);
+    expect(after.toLookAt).toMatchObject([
+      {frame: 90, at: 1.5, to: 6.5, name: 'The fixed title'},
+      {frame: 180, at: 3, to: 4, name: 'Keep the pause?', question: true},
+    ]);
+
+    // A new hand-back takes the place of the last one.
+    await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [{at: 0, name: 'Only this'}],
+    });
+    expect(
+      (await tool(t, key, 'get_comments', {project: 'demo'})).structuredContent
+        .toLookAt,
+    ).toMatchObject([{name: 'Only this'}]);
+
+    // Long names are refused: the person reads them while the place plays.
+    const long = await tool(t, key, 'hand_back', {
+      project: 'demo',
+      notes: [{at: 0, name: 'x'.repeat(41)}],
+    });
+    expect(long.isError).toBe(true);
   });
 });

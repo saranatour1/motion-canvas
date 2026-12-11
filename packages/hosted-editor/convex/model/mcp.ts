@@ -25,6 +25,7 @@ import {soundInScene} from '../lib/sound';
 import {DEFAULT_FPS, findSource} from '../lib/transcribe';
 import {vJob, vTranscribeArgs} from './captions';
 import {vImported} from './media';
+import {vHandBackNote} from './reviews';
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -177,6 +178,15 @@ const vShard = v.object({
 /** How long `apply_batch` waits for its batch before returning its job. */
 const BATCH_WAIT = 15_000;
 
+/** Where a comment or a place to look at is, as get_comments gives it. */
+const vPlace = {
+  id: v.string(),
+  scene: v.string(),
+  frame: v.number(),
+  at: v.number(),
+  to: v.optional(v.number()),
+};
+
 /** How long `get_frame` waits for an editor to draw the frame. */
 const FRAME_WAIT = 30_000;
 
@@ -194,7 +204,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src. Changes show up live in the editor. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, or split_clip at a frame and remove_item on the part you don't want; set_clip moves when any item shows. For captions, call transcribe_captions on a video item, or set_captions or import_subtitles; style them with style_captions. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To split a big job among subagents, a coordinator calls create_shards; each subagent calls claim_shard, edits with its shard id, and finish_shard; the coordinator reads list_shards.",
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -664,6 +674,98 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     remove_keyframes: actionTool(served.removeKeyframes, true),
     animate: actionTool(served.animate),
     add_diagram: actionTool(served.addDiagram),
+    get_comments: tool({
+      description:
+        "The person's comments on a project's timeline (`comments`: what they want changed, where), and what an agent last handed back that they haven't watched yet (`toLookAt`). Each has its item `id`, its `scene`, and where it is in frames and seconds from the start of the scene. Do each comment, then take it away with remove_item, or as an `item.remove` step in the apply_batch that does the fix, so one change holds both. Leave a comment you couldn't do and say why when you hand back. Pass `fps` when the project isn't 60.",
+      args: {
+        project: v.string(),
+        scene: v.optional(v.string()),
+        fps: v.optional(v.number()),
+      },
+      returns: v.object({
+        comments: v.array(
+          v.object({
+            ...vPlace,
+            text: v.string(),
+            from: v.optional(v.string()),
+          }),
+        ),
+        toLookAt: v.array(
+          v.object({
+            ...vPlace,
+            name: v.string(),
+            note: v.optional(v.string()),
+            question: v.optional(v.boolean()),
+          }),
+        ),
+      }),
+      annotations: {readOnlyHint: true, openWorldHint: false},
+      scope: 'projects:read',
+      handler: async (ctx, {project, scene, fps = DEFAULT_FPS}, user) => {
+        const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
+          userId: user.userId,
+          name: project,
+        });
+        const notes = (stored?.document.items ?? []).filter(
+          item =>
+            (item.type === 'comment' || item.type === 'review') &&
+            (scene === undefined || item.scene === scene),
+        );
+        const place = (item: (typeof notes)[number]) => {
+          const start = item.clip?.start ?? 0;
+          return {
+            id: item.id,
+            scene: item.scene,
+            frame: start,
+            at: start / fps,
+            ...(item.clip ? {to: item.clip.end / fps} : {}),
+          };
+        };
+        const byTime = (a: {at: number}, b: {at: number}) => a.at - b.at;
+        return {
+          comments: notes
+            .filter(item => item.type === 'comment')
+            .map(item => ({
+              ...place(item),
+              text: String(item.values?.text ?? ''),
+              ...(item.values?.author
+                ? {from: String(item.values.author)}
+                : {}),
+            }))
+            .sort(byTime),
+          toLookAt: notes
+            .filter(item => item.type === 'review')
+            .map(item => ({
+              ...place(item),
+              name: String(item.values?.name ?? ''),
+              ...(item.values?.note ? {note: String(item.values.note)} : {}),
+              ...(item.values?.question ? {question: true} : {}),
+            }))
+            .sort(byTime),
+        };
+      },
+    }),
+    hand_back: tool({
+      description:
+        "When you finish a round of edits, hand back the 2 to 5 places the person should watch first: a stretch that stands for a sweeping change, the new shot, the thing you weren't sure about. Each has `at` (and optionally `to`) in seconds from the start of its `scene`, a `name` of at most 40 characters saying what's there, an optional `note` of at most 80 for the trade-off or what to listen for, and `question: true` when you want their answer, which they leave as a comment. The editor plays them one after another. This replaces what was handed back before; pass an empty list to take it back. Put the detail in your message, not here.",
+      args: {
+        project: v.string(),
+        notes: v.array(vHandBackNote),
+        fps: v.optional(v.number()),
+        agent: vAgent,
+      },
+      returns: v.object({rev: v.number(), count: v.number()}),
+      annotations: {title: 'Hand back for review', ...editHints},
+      scope: 'projects:edit',
+      handler: async (ctx, {project, notes, fps, agent}, user) =>
+        ctx.runMutation(internal.model.reviews.handBackForUser, {
+          userId: user.userId,
+          project,
+          notes,
+          ...(fps === undefined ? {} : {fps}),
+          by: agent ?? 'agent',
+        }),
+    }),
     get_frame: tool({
       description:
         'Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again.',
