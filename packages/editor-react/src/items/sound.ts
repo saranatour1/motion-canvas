@@ -69,3 +69,29 @@ export function soundGain(
 /** Whether items of a type play a sound: videos and audio. */
 export const playsSound = (type: ItemType | undefined) =>
   type?.node === 'Video' || type?.node === 'Audio';
+
+/** The field that sets how fast a video or a sound plays. */
+export const speedField: ItemField = {
+  key: 'speed',
+  label: 'Speed',
+  type: 'number',
+  min: 0,
+  max: 16,
+  step: 0.25,
+  group: 'Speed',
+};
+
+/**
+ * How fast an item's file plays: 1 is normal, 2 twice as fast, 0.5 slow
+ * motion, and 0 holds the frame it starts at (a freeze frame, without
+ * sound).
+ */
+export function speedOf(values: ItemValues): number {
+  const speed = Number(values.speed ?? 1);
+  return Number.isFinite(speed) ? Math.min(Math.max(speed, 0), 16) : 1;
+}
+
+/** How far into its file an item is, `time` seconds into its clip. */
+export function fileTime(values: ItemValues, time: number): number {
+  return Number(values.start ?? 0) + time * speedOf(values);
+}

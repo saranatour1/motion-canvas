@@ -2,7 +2,7 @@ import type {Player, Scene} from '@saranatour1/core';
 import {useEffect, useRef} from 'react';
 import {clipOf, clipStart, showsAt} from '../items/clips';
 import {valuesAt} from '../items/keyframes';
-import {playsSound, soundGain} from '../items/sound';
+import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
 import type {EditorItem, ItemType} from '../items/types';
 import {sceneFrameOf} from './useSceneFrame';
 
@@ -66,14 +66,14 @@ export function useVideoSound(
         if (sound.getAttribute('src') !== src) sound.src = src;
 
         const duration = Number.isFinite(sound.duration) ? sound.duration : 0;
-        let time =
-          Number(values.start ?? 0) +
-          Math.max(0, frame - clipStart(item)) / fps;
+        const speed = speedOf(values);
+        let time = fileTime(values, Math.max(0, frame - clipStart(item)) / fps);
         if (values.loop && duration > 0) time %= duration;
         const audible =
           playing &&
           !item.hidden &&
           showsAt(item, frame) &&
+          speed > 0 &&
           (duration === 0 || time < duration);
 
         if (!audible) {
@@ -88,7 +88,9 @@ export function useVideoSound(
           (clip.end - clip.start) / fps,
         );
         sound.volume = Math.min(Math.max(state.volume * gain, 0), 1);
-        sound.playbackRate = state.speed > 0 ? state.speed : 1;
+        sound.playbackRate = (state.speed > 0 ? state.speed : 1) * speed;
+        // A faster sound drifts further between two frames.
+        const maxDrift = MAX_DRIFT * Math.max(1, speed);
         if (sound.paused) {
           sound.currentTime = time;
           // Refused when the page hasn't been interacted with yet, which the
@@ -97,7 +99,7 @@ export function useVideoSound(
         } else {
           const ahead = sound.currentTime - time;
           if (
-            ahead > MAX_DRIFT &&
+            ahead > maxDrift &&
             !caughtUp &&
             scene &&
             state.speed === 1 &&
@@ -109,9 +111,9 @@ export function useVideoSound(
             player.requestSeek(
               scene.firstFrame +
                 clipStart(item) +
-                Math.round((sound.currentTime - start) * fps),
+                Math.round(((sound.currentTime - start) / speed) * fps),
             );
-          } else if (Math.abs(ahead) > MAX_DRIFT) {
+          } else if (Math.abs(ahead) > maxDrift) {
             sound.currentTime = time;
           }
         }

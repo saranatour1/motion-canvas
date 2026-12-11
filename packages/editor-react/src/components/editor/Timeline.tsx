@@ -13,6 +13,7 @@ import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {analyzeSound} from '../../sound/analyze';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
+import {speedOf} from '../../items/sound';
 import {
   clipOf,
   showsAt,
@@ -691,7 +692,10 @@ export function Timeline({
             <ClipWaveform
               className={TRACKS[kind].text}
               detail={zoom}
-              length={player.status.framesToSeconds(clip.end - clip.start)}
+              length={
+                player.status.framesToSeconds(clip.end - clip.start) *
+                speedOf(item.values)
+              }
               player={player}
               source={item.values.src}
               start={Number(item.values.start ?? 0)}

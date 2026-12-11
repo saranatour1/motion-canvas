@@ -16,7 +16,7 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import {valuesAt} from '../items/keyframes';
-import {playsSound, soundGain} from '../items/sound';
+import {playsSound, soundGain, speedOf} from '../items/sound';
 import {SceneItems} from '../items/sceneItems';
 import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
 
@@ -341,7 +341,10 @@ async function mixSound(
     duration?: number,
     loop = false,
     gainAt?: (time: number) => number,
+    speed = 1,
   ) => {
+    // A freeze frame is silent.
+    if (speed <= 0) return;
     // A part that starts before the export plays from where the export does.
     const skipped = Math.max(0, -at);
     const playFor =
@@ -349,7 +352,7 @@ async function mixSound(
     if (playFor === 0 || at >= length) return;
     const source = context.createBufferSource();
     source.buffer = buffer;
-    let start = offset + skipped;
+    let start = offset + skipped * speed;
     if (loop) {
       source.loop = true;
       start %= buffer.duration;
@@ -377,7 +380,11 @@ async function mixSound(
     } else {
       source.connect(context.destination);
     }
-    source.start(Math.max(0, at), start, playFor);
+    source.playbackRate.value = speed;
+    source.start(Math.max(0, at), start);
+    // Stopped at a time of the export, which a faster or looping sound
+    // would not give as a length of the file.
+    if (playFor !== undefined) source.stop(Math.max(0, at) + playFor);
     sounds++;
   };
 
@@ -417,6 +424,7 @@ async function mixSound(
                 time,
                 duration,
               ),
+            speedOf(values),
           );
         }
       }),

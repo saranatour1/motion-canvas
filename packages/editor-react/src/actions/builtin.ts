@@ -6,6 +6,7 @@ import {animate, removeKeyframes, setKeyframes} from './animation';
 import {setEffect} from './effects';
 import {addDiagram} from './diagram';
 import {defineAction} from './types';
+import {speedOf} from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
 export type ActionValue = string | number | boolean;
@@ -142,10 +143,15 @@ export const trimVideo = defineAction<TrimVideoArgs>({
       );
     }
     const start = item.clip?.start ?? 0;
+    // A faster file plays the part in fewer seconds of the scene.
+    const speed = speedOf(item.values) || 1;
     return replaced(items, index, {
       ...item,
       values: {...item.values, start: from},
-      clip: {start, end: start + Math.max(1, Math.round((to - from) * fps))},
+      clip: {
+        start,
+        end: start + Math.max(1, Math.round(((to - from) / speed) * fps)),
+      },
     });
   },
 });
@@ -320,6 +326,14 @@ export interface StyleCaptionsArgs {
   lineWidth?: number;
   /** How each line comes in. */
   animation?: 'none' | 'fade' | 'pop';
+  /** `line` shows each whole line, `words` a few words at a time. */
+  display?: 'line' | 'words';
+  /** How many words show at once, with `display: words`. */
+  wordsAtOnce?: number;
+  /** Whether the word being spoken gets its own color. */
+  highlightWord?: boolean;
+  /** The color of the word being spoken. */
+  highlightFill?: string;
   /** Where the lines show, from the center of the canvas. */
   x?: number;
   y?: number;
@@ -329,7 +343,7 @@ export const styleCaptions = defineAction<StyleCaptionsArgs>({
   name: 'captions.style',
   title: 'Style captions',
   description:
-    'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), and where the lines show (x and y from the center of the canvas). Values left out stay as they are.',
+    'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), whether it shows whole lines or a few words at a time (display line or words, with wordsAtOnce, such as 1 for word by word), whether the word being spoken is highlighted (highlightWord, in highlightFill), and where the lines show (x and y from the center of the canvas). Values left out stay as they are.',
   apply(items, {id, ...style}) {
     const index = findItem(items, id);
     const item = items[index];

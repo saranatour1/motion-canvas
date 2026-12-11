@@ -20,10 +20,16 @@ import {
   VideoIcon,
 } from '../components/editor/icons';
 import {toFontFamily} from '../fonts/fontFamily';
-import {cueAt, parseCues} from './captions';
+import {captionAt, parseCues} from './captions';
 import {connectorPath} from './connector';
 import {fillVariables, htmlItemCss, parseVariables} from './html';
-import {soundDefaults, soundFields} from './sound';
+import {
+  fileTime,
+  soundDefaults,
+  soundFields,
+  speedField,
+  speedOf,
+} from './sound';
 import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
 import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
 
@@ -91,6 +97,36 @@ const size = (key: string, label: string): ItemField => ({
   step: 1,
   group: 'Size',
 });
+
+/** The sides a picture can be cropped from. */
+const CROP_SIDES = ['Top', 'Right', 'Bottom', 'Left'] as const;
+
+/** How much of each side of an image or a video is cut off, in percent. */
+const cropFields: ItemField[] = CROP_SIDES.map(side => ({
+  key: `crop${side}`,
+  label: `${side} (%)`,
+  type: 'number',
+  min: 0,
+  max: 100,
+  step: 1,
+  group: 'Crop',
+}));
+
+const cropDefaults: ItemValues = {
+  cropTop: 0,
+  cropRight: 0,
+  cropBottom: 0,
+  cropLeft: 0,
+};
+
+/** The crop props of a node, as shares from 0 to 1. */
+const cropProps = (values: ItemValues) =>
+  Object.fromEntries(
+    CROP_SIDES.map(side => [
+      `crop${side}`,
+      Math.min(Math.max(Number(values[`crop${side}`] ?? 0) || 0, 0), 100) / 100,
+    ]),
+  );
 
 /** A rough size for a block of text, since its real size isn't known. */
 const textBounds = (text: unknown, fontSize: unknown, widthPerChar: number) => {
@@ -387,12 +423,14 @@ export const defaultItemTypes: ItemType[] = [
       },
       size('width', 'Width'),
       size('radius', 'Corner radius'),
+      ...cropFields,
     ],
     defaults: {
       ...transformDefaults,
       src: '',
       width: 400,
       radius: 0,
+      ...cropDefaults,
     },
     bounds: values => box(values.width, values.width),
     ...resizeBy('width'),
@@ -402,6 +440,7 @@ export const defaultItemTypes: ItemType[] = [
             src: String(values.src),
             width: Number(values.width),
             radius: Number(values.radius),
+            ...cropProps(values),
           }
         : null,
   },
@@ -881,6 +920,8 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Video',
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
+      {...speedField, group: 'Video'},
+      ...cropFields,
       ...soundFields,
     ],
     defaults: {
@@ -889,6 +930,8 @@ export const defaultItemTypes: ItemType[] = [
       width: 640,
       start: 0,
       loop: false,
+      speed: 1,
+      ...cropDefaults,
       ...soundDefaults,
     },
     bounds: values => box(values.width, (Number(values.width) * 9) / 16),
@@ -896,14 +939,16 @@ export const defaultItemTypes: ItemType[] = [
     // Cutting off the start of the clip skips that part of the video.
     trimStart: (values, seconds) => ({
       ...values,
-      start: Math.max(0, Number(values.start ?? 0) + seconds),
+      start: Math.max(0, fileTime(values, seconds)),
     }),
     toProps: (values, time) =>
       values.src
         ? {
             src: String(values.src),
             width: Number(values.width),
-            time: Number(values.start) + time,
+            time: fileTime(values, time),
+            playbackRate: speedOf(values),
+            ...cropProps(values),
             loop: Boolean(values.loop),
             // While the preview plays, the video plays along and is only
             // seeked when it drifts, instead of being seeked on every frame,
@@ -941,13 +986,14 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Audio',
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Audio'},
+      {...speedField, group: 'Audio'},
       ...soundFields,
     ],
-    defaults: {src: '', start: 0, loop: false, ...soundDefaults},
+    defaults: {src: '', start: 0, loop: false, speed: 1, ...soundDefaults},
     // Cutting off the start of the clip skips that part of the sound.
     trimStart: (values, seconds) => ({
       ...values,
-      start: Math.max(0, Number(values.start ?? 0) + seconds),
+      start: Math.max(0, fileTime(values, seconds)),
     }),
     toProps: () => null,
   },
@@ -955,7 +1001,7 @@ export const defaultItemTypes: ItemType[] = [
     type: 'captions',
     label: 'Captions',
     icon: CaptionsIcon,
-    node: 'Txt',
+    node: 'CaptionText',
     timed: true,
     fields: [
       ...transform,
@@ -1001,11 +1047,48 @@ export const defaultItemTypes: ItemType[] = [
           {value: 'pop', label: 'Pop in'},
         ],
       },
+      {
+        key: 'display',
+        label: 'Show',
+        type: 'select',
+        group: 'Words',
+        options: [
+          {value: 'line', label: 'Whole line'},
+          {value: 'words', label: 'A few words at a time'},
+        ],
+      },
+      {
+        key: 'wordsAtOnce',
+        label: 'Words at once',
+        type: 'number',
+        min: 1,
+        max: 12,
+        step: 1,
+        group: 'Words',
+        shown: values => values.display === 'words',
+      },
+      {
+        key: 'highlightWord',
+        label: 'Highlight spoken word',
+        type: 'boolean',
+        group: 'Words',
+      },
+      {
+        key: 'highlightFill',
+        label: 'Highlight color',
+        type: 'color',
+        group: 'Words',
+        shown: values => values.highlightWord === true,
+      },
     ],
     defaults: {
       ...transformDefaults,
       y: 380,
       cues: '[]',
+      display: 'line',
+      wordsAtOnce: 3,
+      highlightWord: false,
+      highlightFill: '#facc15',
       fontSize: 64,
       fontFamily: 'system-ui, sans-serif',
       fontWeight: '700',
@@ -1024,14 +1107,16 @@ export const defaultItemTypes: ItemType[] = [
     },
     ...resizeBy('fontSize'),
     toProps: (values, time) => {
-      const cue = cueAt(parseCues(values.cues), time);
-      // How far into its line, from 0 to 1 over the first fifth of a second.
-      const entry = cue ? Math.min(1, (time - cue.start) / 0.2) : 1;
+      const shown = captionAt(parseCues(values.cues), time, values);
+      // How far into what shows, from 0 to 1 over the first fifth of a
+      // second: a line, or a few words.
+      const entry = shown ? Math.min(1, (time - shown.start) / 0.2) : 1;
       const eased = 1 - (1 - entry) ** 3;
       const opacity = Number(values.opacity ?? 1);
       const scale = Number(values.scale ?? 1);
       return {
-        text: cue?.text ?? '',
+        words: JSON.stringify(shown?.words ?? []),
+        highlightFill: String(values.highlightFill ?? '#facc15'),
         fontSize: Number(values.fontSize),
         fontFamily: toFontFamily(String(values.fontFamily)),
         fontWeight: Number(values.fontWeight),
