@@ -1547,7 +1547,9 @@ export const defaultItemTypes: ItemType[] = [
     },
     bounds: values => box(values.width, values.height),
     resize: resizeBox,
-    toProps: values => {
+    // CSS animations in the HTML follow the playhead.
+    timed: true,
+    toProps: (values, time) => {
       const variables = parseVariables(String(values.variables ?? ''));
       return {
         width: Number(values.width),
@@ -1555,6 +1557,7 @@ export const defaultItemTypes: ItemType[] = [
         html: fillVariables(String(values.html ?? ''), variables),
         css: htmlItemCss(values, variables),
         resolution: Number(values.resolution ?? 2),
+        time,
       };
     },
   },

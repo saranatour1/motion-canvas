@@ -23,13 +23,45 @@ export interface HtmlProps extends RectProps {
    * {@inheritDoc Html.resolution}
    */
   resolution?: SignalValue<number>;
+  /**
+   * {@inheritDoc Html.time}
+   */
+  time?: SignalValue<number>;
+  /**
+   * {@inheritDoc Html.animate}
+   */
+  animate?: HtmlAnimate | null;
 }
+
+/**
+ * Seeks an animation of the HTML to a time, in seconds from the start of the
+ * node's timeline.
+ */
+export type HtmlSeek = (time: number) => void;
+
+/**
+ * Builds animations for the HTML, once each time the HTML changes.
+ *
+ * @remarks
+ * It is given the box the HTML is laid out in. Make the animations paused,
+ * because the node, not the clock, moves them: return a function that seeks
+ * them to a time in seconds, and the node calls it before every frame it
+ * draws. A GSAP timeline is seeked with `seek`, and Motion's animation
+ * controls with `time`.
+ *
+ * Only animations that seek to a time are frame accurate: a frame shows
+ * whatever the HTML looks like once `seek` returns.
+ */
+export type HtmlAnimate = (box: HTMLElement) => HtmlSeek | void;
 
 /** How long a frame waits for the browser to paint the HTML, at most. */
 const PAINT_TIMEOUT = 2000;
 
 const BOX_CLASS = 'mc-html-box';
 const BOX_CSS = `.${BOX_CLASS}{display:block;box-sizing:border-box;width:100%;height:100%;overflow:hidden;}`;
+
+/** Holds every animation at its start, for HTML drawn as an image. */
+const FROZEN_CSS = `.${BOX_CLASS},.${BOX_CLASS} *{animation-play-state:paused!important;transition:none!important;}`;
 
 /**
  * The CSS with `:host` standing for the box the HTML goes in, so that the
@@ -76,6 +108,23 @@ interface Stage {
   /** The box the HTML goes in, which `:host` in the CSS stands for. */
   box: HTMLDivElement;
   sheet: CSSStyleSheet;
+  /** The HTML and CSS the box has now, so that they are only set on change. */
+  html: string | null;
+  css: string | null;
+  /** Seeks the animations that `animate` built for this HTML. */
+  seek: HtmlSeek | null;
+  animate: HtmlAnimate | null;
+}
+
+/**
+ * Pauses every CSS animation, transition and Web Animation of the box and
+ * what is in it, and moves them to a time in seconds.
+ */
+function seekAnimations(animations: Animation[], time: number) {
+  for (const animation of animations) {
+    animation.pause();
+    animation.currentTime = time * 1000;
+  }
 }
 
 /**
@@ -92,6 +141,11 @@ interface Stage {
  * this node's HTML. Give the node a `width` and a `height`: the HTML is laid
  * out in a box of that size.
  *
+ * CSS animations in the HTML follow `time`, not the clock,
+ * so they can be scrubbed and rendered frame by frame. Animations made in
+ * code, such as with GSAP or Motion, go in `animate`. Both need the
+ * HTML-in-Canvas API; elsewhere the HTML is drawn as it is at the start.
+ *
  * @example
  * ```tsx
  * view.add(
@@ -102,6 +156,21 @@ interface Stage {
  *     css={'h1 { color: white; font: 700 64px system-ui; }'}
  *   />,
  * );
+ * ```
+ *
+ * An animation from GSAP, made paused and moved by the node:
+ * ```tsx
+ * <Html
+ *   width={600}
+ *   height={200}
+ *   html={'<h1>Hello</h1>'}
+ *   time={() => clock()}
+ *   animate={box => {
+ *     const timeline = gsap.timeline({paused: true});
+ *     timeline.from(box.querySelector('h1'), {y: 40, opacity: 0, duration: 1});
+ *     return time => timeline.seek(time);
+ *   }}
+ * />
  * ```
  */
 @nodeName('Html')
@@ -129,10 +198,42 @@ export class Html extends Rect {
   @signal()
   declare public readonly resolution: SimpleSignal<number, this>;
 
+  /**
+   * The time, in seconds, that the HTML's animations show. CSS animations
+   * and Web Animations are paused and moved to it, and so are the ones from
+   * `animate`.
+   */
+  @initial(0)
+  @signal()
+  declare public readonly time: SimpleSignal<number, this>;
+
+  /**
+   * Builds animations for the HTML that follow `time`, such as a paused
+   * GSAP timeline or Motion animation. See {@link HtmlAnimate}.
+   *
+   * @remarks
+   * Setting it builds them again.
+   */
+  public get animate(): HtmlAnimate | null {
+    return this.animateFunction();
+  }
+  public set animate(value: HtmlAnimate | null) {
+    this.animateFunction(() => value);
+  }
+
+  @initial(null)
+  @signal()
+  declare private readonly animateFunction: SimpleSignal<
+    HtmlAnimate | null,
+    this
+  >;
+
   private stage: Stage | null = null;
 
   public constructor(props: HtmlProps) {
-    super(props);
+    const {animate, ...rest} = props;
+    super(rest);
+    if (animate) this.animate = animate;
   }
 
   public override dispose() {
@@ -189,6 +290,10 @@ export class Html extends Rect {
       host,
       box,
       sheet,
+      html: null,
+      css: null,
+      seek: null,
+      animate: null,
     };
     return this.stage;
   }
@@ -202,6 +307,7 @@ export class Html extends Rect {
   ): CanvasImageSource {
     const stage = this.getStage();
     const {canvas, context, host, box, sheet} = stage;
+    const animate = this.animateFunction();
     const pixelWidth = Math.ceil(width * resolution);
     const pixelHeight = Math.ceil(height * resolution);
 
@@ -210,10 +316,29 @@ export class Html extends Rect {
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     host.style.cssText = `width:${width}px;height:${height}px;overflow:hidden;`;
-    sheet.replaceSync(BOX_CSS + scopeCss(css));
-    // An empty configuration keeps every element and attribute that is safe:
-    // scripts, event handlers and `javascript:` links are always removed.
-    (box as unknown as SafeHtmlTarget).setHTML(html, {sanitizer: {}});
+    const fullCss = BOX_CSS + scopeCss(css);
+    if (stage.css !== fullCss) {
+      sheet.replaceSync(fullCss);
+      stage.css = fullCss;
+    }
+    if (stage.html !== html || stage.animate !== animate) {
+      // An empty configuration keeps every element and attribute that is
+      // safe: scripts, event handlers and `javascript:` links are always
+      // removed.
+      (box as unknown as SafeHtmlTarget).setHTML(html, {sanitizer: {}});
+      stage.html = html;
+      stage.animate = animate;
+      stage.seek = animate?.(box) || null;
+    }
+
+    // Reading the time only when something moves keeps a still HTML from
+    // being painted again on every frame.
+    const animations = box.getAnimations({subtree: true});
+    if (animations.length > 0 || stage.seek) {
+      const time = this.time();
+      seekAnimations(animations, time);
+      stage.seek?.(time);
+    }
 
     // Every paint, including later ones such as when a web font arrives, draws
     // the newest look of the HTML.
@@ -266,7 +391,9 @@ export class Html extends Rect {
     ).join('');
     const style = serializer.serializeToString(
       Object.assign(document.createElement('style'), {
-        textContent: BOX_CSS + scopeCss(css),
+        // An SVG image plays its animations by the clock, so they stay at
+        // their start to keep every frame the same.
+        textContent: BOX_CSS + FROZEN_CSS + scopeCss(css),
       }),
     );
     const svg =
