@@ -142,15 +142,13 @@ export async function applyToProject(
 export const MAX_PROJECT_NAME = 80;
 
 /**
- * Starts an empty project, or a copy of the project named `from`, and
- * returns its name. Refuses a name that is taken, blank, too long or has a
- * `~`, which drafts' names use.
+ * A name for a new project, trimmed. Refuses a name that is taken, blank,
+ * too long or has a `~`, which drafts' names use.
  */
-export async function createProject(
-  ctx: MutationCtx,
+export async function newProjectName(
+  ctx: QueryCtx,
   owner: Id<'users'>,
   rawName: string,
-  from?: string,
 ) {
   const name = rawName.trim();
   if (!name) throw new ConvexError('Give the project a name.');
@@ -165,6 +163,21 @@ export async function createProject(
   if (await findProject(ctx, owner, name)) {
     throw new ConvexError(`There is already a project named ${name}.`);
   }
+  return name;
+}
+
+/**
+ * Starts an empty project, or a copy of the project named `from`, and
+ * returns its name. Refuses a name that is taken, blank, too long or has a
+ * `~`, which drafts' names use.
+ */
+export async function createProject(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  rawName: string,
+  from?: string,
+) {
+  const name = await newProjectName(ctx, owner, rawName);
   let document = readDocument(undefined);
   if (from !== undefined) {
     const source = await findProject(ctx, owner, from);

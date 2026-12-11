@@ -39,7 +39,8 @@ const apply = mutation({
 
 /**
  * The names of the signed-in person's projects, newest change first, for the
- * editor's project menu. Drafts agents work in are left out.
+ * editor's project menu. Drafts agents work in, and clips they suggested,
+ * which the Clips tab of their project lists, are left out.
  */
 const list = query({
   args: {},
@@ -50,7 +51,7 @@ const list = query({
       .withIndex('by_owner_name', q => q.eq('owner', owner))
       .collect();
     return projects
-      .filter(project => !project.draftOf)
+      .filter(project => !project.draftOf && !project.clipOf)
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(project => project.name);
   },

@@ -1037,6 +1037,7 @@ describe('mcp', () => {
       'get_keyframes',
       'get_project',
       'get_sound',
+      'list_clips',
       'list_effects',
       'list_projects',
       'list_shards',
