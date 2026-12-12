@@ -1,3 +1,4 @@
+import {Link} from '@tanstack/react-router';
 import {useMutation, useQuery} from 'convex/react';
 import {useState} from 'react';
 import {api} from '../lib/api';
@@ -133,12 +134,12 @@ export function AgentSettings({url}: {url: string}) {
           </ul>
         </div>
       )}
-      <a
+      <Link
         className="text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
-        href="/agents"
+        to="/agents"
       >
         API keys and all connections
-      </a>
+      </Link>
     </div>
   );
 }

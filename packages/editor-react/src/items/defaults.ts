@@ -1088,7 +1088,16 @@ export const defaultItemTypes: ItemType[] = [
       ...zoomDefaults,
       ...soundDefaults,
     },
-    bounds: values => box(values.width, (Number(values.width) * 9) / 16),
+    // A 16:9 picture, shaped by what the crop and the zoom leave of it.
+    bounds: values => {
+      const shown = zoomedCrop(cropProps(values), values);
+      const width = Math.max(1 - shown.cropLeft - shown.cropRight, 0.01);
+      const height = Math.max(1 - shown.cropTop - shown.cropBottom, 0.01);
+      return box(
+        values.width,
+        (Number(values.width) * 9 * height) / (16 * width),
+      );
+    },
     ...resizeBy('width'),
     // Cutting off the start of the clip skips that part of the video.
     trimStart: (values, seconds) => ({
@@ -1109,9 +1118,9 @@ export const defaultItemTypes: ItemType[] = [
             // seeked when it drifts, instead of being seeked on every frame,
             // which shows stale frames. Renders still seek exactly.
             playing: true,
-            // The sound plays from its own element, which follows the
-            // player's mute and volume.
-            muted: true,
+            // The sound comes from the same element, at the volume the editor
+            // sets for the player's mute and volume.
+            muted: false,
           }
         : null,
   },
@@ -1277,6 +1286,14 @@ export const defaultItemTypes: ItemType[] = [
       {key: 'fill', label: 'Color', type: 'color', group: 'Captions'},
       {key: 'stroke', label: 'Outline', type: 'color', group: 'Captions'},
       {
+        key: 'maxWidth',
+        label: 'Max width (0 for none)',
+        type: 'number',
+        min: 0,
+        step: 1,
+        group: 'Captions',
+      },
+      {
         key: 'lineWidth',
         label: 'Outline width',
         type: 'number',
@@ -1344,6 +1361,7 @@ export const defaultItemTypes: ItemType[] = [
       stroke: '#000000',
       lineWidth: 8,
       animation: 'pop',
+      maxWidth: 0,
     },
     bounds: values => {
       // The longest line, since the one showing changes with time.
@@ -1351,7 +1369,14 @@ export const defaultItemTypes: ItemType[] = [
         (text, cue) => (cue.text.length > text.length ? cue.text : text),
         'Captions',
       );
-      return textBounds(longest, values.fontSize, 0.55);
+      const bounds = textBounds(longest, values.fontSize, 0.55);
+      const maxWidth = Number(values.maxWidth);
+      if (!(maxWidth > 0) || bounds.width <= maxWidth) return bounds;
+      // Wrapped onto as many lines as the max width takes.
+      return {
+        width: maxWidth,
+        height: bounds.height * Math.ceil(bounds.width / maxWidth),
+      };
     },
     ...resizeBy('fontSize'),
     toProps: (values, time) => {
@@ -1374,6 +1399,11 @@ export const defaultItemTypes: ItemType[] = [
         // The outline goes behind the letters, so it doesn't thin them.
         strokeFirst: true,
         textAlign: 'center',
+        // Lines longer than the max width wrap, still centered, so they
+        // stay inside a narrow frame such as a vertical video.
+        ...(Number(values.maxWidth) > 0
+          ? {width: Number(values.maxWidth), textWrap: true}
+          : {width: null, textWrap: false}),
         opacity:
           values.animation === 'fade' || values.animation === 'pop'
             ? opacity * eased
