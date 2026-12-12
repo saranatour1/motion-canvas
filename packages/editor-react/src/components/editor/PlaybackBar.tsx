@@ -1,6 +1,6 @@
 import type {Player, Project} from '@saranatour1/core';
-import {useMemo} from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {timecode} from '../../lib/utils';
 import {
   aspectRatio,
   VIDEO_SHAPES,
@@ -28,7 +28,7 @@ import {
 } from './icons';
 
 /**
- * The bar under the preview: the time as minutes, seconds and frames, the
+ * The bar under the preview: the time in minutes and seconds, the
  * playback controls, and the video's shape, loop and sound.
  */
 export function PlaybackBar({
@@ -46,19 +46,6 @@ export function PlaybackBar({
   const duration = useSubscribableValue(player.onDurationChanged);
   const size = useSubscribableValue(project.meta.shared.size.onChanged);
   const fps = player.status.fps;
-  const two = useMemo(
-    () =>
-      new Intl.NumberFormat(undefined, {
-        minimumIntegerDigits: 2,
-        useGrouping: false,
-      }),
-    [],
-  );
-  /** A frame as minutes, seconds and frames, such as 0:04:12. */
-  const timecode = (at: number) => {
-    const whole = Math.floor(at / fps);
-    return `${Math.floor(whole / 60)}:${two.format(whole % 60)}:${two.format(Math.floor(at % fps))}`;
-  };
 
   return (
     <Toolbar className="grid h-12 grid-cols-[1fr_auto_1fr] items-center rounded-none border-x-0 border-t-0 px-3">
@@ -67,10 +54,10 @@ export function PlaybackBar({
         title={`Frame ${frame} of ${duration}, at ${fps} frames a second`}
       >
         <span className="font-medium text-base text-foreground">
-          {timecode(frame)}
+          {timecode(frame / fps)}
         </span>
         <span className="truncate text-muted-foreground text-xs">
-          / {timecode(duration)}
+          / {timecode(duration / fps)}
         </span>
       </div>
       <ToolbarGroup className="items-center gap-1">

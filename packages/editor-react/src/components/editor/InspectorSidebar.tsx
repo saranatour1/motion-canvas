@@ -1,9 +1,5 @@
-import {
-  MIN_VIDEO_SIDE,
-  type VideoSize,
-  videoSize,
-} from '../../hooks/useVideoSize';
-import type {Player, Project, Scene} from '@saranatour1/core';
+import type {VideoSize} from '../../hooks/useVideoSize';
+import type {Player, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useEffect, useId, useRef, useState} from 'react';
 import {
@@ -54,16 +50,12 @@ import type {
 } from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
 import {cn} from '../../lib/utils';
-import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -76,13 +68,13 @@ import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {Toggle} from '../ui/toggle';
 import {EffectsSection} from './EffectsSection';
-import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
   FieldRow,
   fieldControl,
   type KeyState,
   NumberInput,
+  Section,
   Select,
 } from './fields';
 import {
@@ -93,25 +85,23 @@ import {
   InspectIcon,
   KeyframeIcon,
   MotionIcon,
-  SettingsIcon,
   SplitIcon,
   TrashIcon,
 } from './icons';
 
-export type InspectorTab = 'inspect' | 'motion' | 'code' | 'settings';
+export type InspectorTab = 'inspect' | 'motion' | 'code';
 
 const selectItemHint =
   'Select an item in the layers list or on the canvas to edit it.';
 
 /**
- * The selected item's properties, and the editor's and project's settings.
+ * The selected item's properties, motion and script.
  */
 export function InspectorSidebar({
   side,
   collapsible,
   tab,
   onTabChange,
-  project,
   item,
   itemType,
   store,
@@ -120,21 +110,14 @@ export function InspectorSidebar({
   scene,
   selectedKeyframe,
   onSelectKeyframe,
-  settings,
-  onSettingsChange,
   onVideoSizeChange,
-  onReset,
   onConnect,
   targets = [],
-  agents,
 }: {
-  /** The way to connect AI agents, shown in the settings. */
-  agents?: React.ReactNode;
   side: SidebarSide;
   collapsible: SidebarCollapsible;
   tab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
-  project: Project;
   item: EditorItem | null;
   itemType: ItemType | null;
   store: ItemsStore;
@@ -144,11 +127,8 @@ export function InspectorSidebar({
   scene: Scene | null;
   selectedKeyframe: string | null;
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
-  settings: EditorSettings;
-  onSettingsChange: (change: Partial<EditorSettings>) => void;
   /** Gives the video a new size, in pixels. */
   onVideoSizeChange?: (size: VideoSize) => void;
-  onReset: () => void;
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
   /** The items of the scene that can be connected, by id. */
@@ -166,8 +146,7 @@ export function InspectorSidebar({
           <TabsList className="px-2" scrollable size="sm" variant="underline">
             <TabsTab value="inspect">Inspect</TabsTab>
             <TabsTab value="motion">Motion</TabsTab>
-            <TabsTab value="code">Code</TabsTab>
-            <TabsTab value="settings">Settings</TabsTab>
+            <TabsTab value="code">Script</TabsTab>
           </TabsList>
           <TabsPanel className="min-h-0 overflow-auto p-2" value="inspect">
             {item && itemType && player ? (
@@ -200,12 +179,9 @@ export function InspectorSidebar({
                 store={store}
               />
             ) : (
-              <>
-                <p className="px-2 py-1 text-muted-foreground text-xs">
-                  {selectItemHint} Its keyframes and easing are shown here.
-                </p>
-                <KeyframeExample />
-              </>
+              <p className="px-2 py-1 text-muted-foreground text-xs">
+                {selectItemHint} Its keyframes and easing are shown here.
+              </p>
             )}
           </TabsPanel>
           <TabsPanel className="min-h-0 overflow-auto p-2" value="code">
@@ -216,16 +192,6 @@ export function InspectorSidebar({
                 {selectItemHint} Code that runs on every frame goes here.
               </p>
             )}
-          </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="settings">
-            <SettingsPanel
-              agents={agents}
-              onChange={onSettingsChange}
-              onVideoSizeChange={onVideoSizeChange}
-              onReset={onReset}
-              project={project}
-              settings={settings}
-            />
           </TabsPanel>
         </Tabs>
       </ExpandedOnly>
@@ -282,18 +248,9 @@ function CollapsedRail({
           <SidebarMenuButton
             isActive={tab === 'code'}
             onClick={() => open('code')}
-            tooltip="Code"
+            tooltip="Script"
           >
             <CodeIcon />
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            isActive={tab === 'settings'}
-            onClick={() => open('settings')}
-            tooltip="Settings"
-          >
-            <SettingsIcon />
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -352,6 +309,36 @@ function Inspector({
     const group = field.group ?? 'Properties';
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }
+  const fieldControls = (fields: typeof itemType.fields) =>
+    fields.map(field => (
+      <FieldControl
+        field={field}
+        items={others}
+        key={field.key}
+        keyframe={
+          // Which items a connector joins doesn't animate, nor does a
+          // comment.
+          field.type === 'item' || note
+            ? undefined
+            : {
+                state: keyState(field.key),
+                onToggle: () =>
+                  store.toggleKey(
+                    item.id,
+                    field.key,
+                    frameNow(),
+                    values[field.key],
+                  ),
+              }
+        }
+        onChange={value =>
+          store.setValues(item.id, {[field.key]: value}, frameNow())
+        }
+        value={values[field.key]}
+      />
+    ));
+  const ownFields = groups.get(itemType.label) ?? [];
+  groups.delete(itemType.label);
 
   return (
     <div className="flex flex-col">
@@ -373,8 +360,8 @@ function Inspector({
             <Select
               onChange={layer => store.update(item.id, {layer})}
               options={[
-                {value: 'front', label: 'In front of the scene'},
-                {value: 'back', label: 'Behind the scene'},
+                {value: 'front', label: 'In front'},
+                {value: 'back', label: 'Behind'},
               ]}
               value={item.layer}
             />
@@ -402,36 +389,11 @@ function Inspector({
             />
           </FieldRow>
         )}
+        {fieldControls(ownFields)}
       </Section>
       {[...groups].map(([group, fields]) => (
         <Section key={group} title={group}>
-          {fields.map(field => (
-            <FieldControl
-              field={field}
-              items={others}
-              key={field.key}
-              keyframe={
-                // Which items a connector joins doesn't animate, nor does a
-                // comment.
-                field.type === 'item' || note
-                  ? undefined
-                  : {
-                      state: keyState(field.key),
-                      onToggle: () =>
-                        store.toggleKey(
-                          item.id,
-                          field.key,
-                          frameNow(),
-                          values[field.key],
-                        ),
-                    }
-              }
-              onChange={value =>
-                store.setValues(item.id, {[field.key]: value}, frameNow())
-              }
-              value={values[field.key]}
-            />
-          ))}
+          {fieldControls(fields)}
           {group === 'Crop' && (
             <p className="text-muted-foreground text-xs">
               Or crop on the canvas: double-click the picture, or press C, then
@@ -1284,7 +1246,6 @@ function MotionPanel({
         onSelectKeyframe={onSelectKeyframe}
         selectedKeyframe={selectedKeyframe}
       />
-      {!hasKeyframes(item) && <KeyframeExample />}
     </div>
   );
 }
@@ -1346,90 +1307,6 @@ function KeyframeList({
           );
         })}
       </ul>
-    </Section>
-  );
-}
-
-/** The keyframes of the example in {@link KeyframeExample}. */
-const exampleKeyframes: {
-  frame: number;
-  easing: EasingName | null;
-  sets: string;
-}[] = [
-  {frame: 0, easing: null, sets: 'X −300'},
-  {frame: 30, easing: 'easeInOutCubic', sets: 'X 0, Scale 1.5'},
-  {frame: 60, easing: 'easeOutBack', sets: 'X 300, Scale 1'},
-];
-
-/**
- * What keyframes look like, shown until an item has keyframes of its own.
- * It only shows an example and changes nothing.
- */
-function KeyframeExample() {
-  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
-  const last = exampleKeyframes[exampleKeyframes.length - 1].frame;
-  const x = (frame: number) => 12 + (frame / last) * 176;
-
-  return (
-    <Section title="Example">
-      <figure className="flex flex-col gap-2 rounded-lg border border-dashed p-2">
-        <p className="text-muted-foreground text-xs">
-          A circle that slides right and grows on the way would have these
-          keyframes:
-        </p>
-        <svg
-          aria-label="Three keyframes on a track, at frames 0, 30 and 60"
-          className="h-12 w-full text-primary"
-          role="img"
-          viewBox="0 0 200 48"
-        >
-          <path
-            className="text-border"
-            d="M12 18H188"
-            stroke="currentColor"
-            strokeWidth="2"
-          />
-          {exampleKeyframes.map(({frame}) => (
-            <g key={frame}>
-              <path d={`M${x(frame)} 11l7 7-7 7-7-7z`} fill="currentColor" />
-              <text
-                className="fill-muted-foreground"
-                fontSize="9"
-                textAnchor="middle"
-                x={x(frame)}
-                y="42"
-              >
-                {frame}
-              </text>
-            </g>
-          ))}
-        </svg>
-        <ul className="flex flex-col">
-          {exampleKeyframes.map(({frame, easing, sets}) => (
-            <li
-              className="flex items-center gap-2 px-1 py-1 text-xs"
-              key={frame}
-            >
-              <KeyframeIcon className="size-3.5 shrink-0 text-primary" />
-              <span className="w-16 shrink-0 font-medium tabular-nums">
-                Frame {frame}
-              </span>
-              <span className="w-20 shrink-0 truncate text-muted-foreground">
-                {easing ? labels.get(easing) : 'Start'}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                {sets}
-              </span>
-            </li>
-          ))}
-        </ul>
-        <EasingCurve easing="easeOutBack" label="Overshoot" />
-        <figcaption className="text-muted-foreground text-xs">
-          Each keyframe sets values at a frame. Between two keyframes the item
-          moves, and the later keyframe's easing shapes the move: Overshoot,
-          drawn above, goes past the end and settles back.
-        </figcaption>
-      </figure>
     </Section>
   );
 }
@@ -1663,215 +1540,5 @@ function CodePanel({
         )}
       </Section>
     </div>
-  );
-}
-
-function SettingsPanel({
-  settings,
-  onChange,
-  onVideoSizeChange,
-  onReset,
-  project,
-  agents,
-}: {
-  /** The way to connect AI agents, from the host. */
-  agents?: React.ReactNode;
-  settings: EditorSettings;
-  onChange: (change: Partial<EditorSettings>) => void;
-  onVideoSizeChange?: (size: VideoSize) => void;
-  onReset: () => void;
-  project: Project;
-}) {
-  const preview = project.meta.getFullPreviewSettings();
-  const rendering = project.meta.getFullRenderingSettings();
-  const widthId = useId();
-  const heightId = useId();
-
-  return (
-    <div className="flex flex-col">
-      {agents && <Section title="AI agents">{agents}</Section>}
-      <Section title="Appearance">
-        <FieldRow label="Theme">
-          <Select
-            onChange={theme => onChange({theme})}
-            options={[
-              {value: 'system', label: 'System'},
-              {value: 'dark', label: 'Dark'},
-              {value: 'light', label: 'Light'},
-            ]}
-            value={settings.theme}
-          />
-        </FieldRow>
-        <FieldRow label="Canvas backdrop">
-          <Select
-            onChange={viewportBackground => onChange({viewportBackground})}
-            options={[
-              {value: 'system', label: 'System'},
-              {value: 'dark', label: 'Dark'},
-              {value: 'light', label: 'Light'},
-              {value: 'checker', label: 'Checkerboard'},
-            ]}
-            value={settings.viewportBackground}
-          />
-        </FieldRow>
-        <ToggleRow
-          checked={settings.showTimeline}
-          label="Timeline"
-          onChange={showTimeline => onChange({showTimeline})}
-        />
-      </Section>
-      <Section title="Layout">
-        <FieldRow label="Closed sidebars">
-          <Select
-            onChange={collapseTo => onChange({collapseTo})}
-            options={[
-              {value: 'icon', label: 'Show icons'},
-              {value: 'offcanvas', label: 'Hide fully'},
-            ]}
-            value={settings.collapseTo}
-          />
-        </FieldRow>
-        <ToggleRow
-          checked={settings.swapSidebars}
-          label="Swap sides"
-          onChange={swapSidebars => onChange({swapSidebars})}
-        />
-        <p className="text-muted-foreground text-xs">
-          Ctrl+B opens and closes the left sidebar, and Alt+Ctrl+B the right
-          one. Drag the edges to resize them.
-        </p>
-      </Section>
-      <Section title="Fonts">
-        <FontsSettings />
-      </Section>
-      <Section title="Items">
-        <FieldRow label="New items go">
-          <Select
-            onChange={newItemLayer => onChange({newItemLayer})}
-            options={[
-              {value: 'front', label: 'In front'},
-              {value: 'back', label: 'Behind'},
-            ]}
-            value={settings.newItemLayer}
-          />
-        </FieldRow>
-        <FieldRow label="Snap when dragging">
-          <NumberInput
-            min={0}
-            onChange={snap => onChange({snap})}
-            step={1}
-            value={settings.snap}
-          />
-          <span className="text-muted-foreground text-xs">px</span>
-        </FieldRow>
-        <ToggleRow
-          checked={settings.showSelection}
-          label="Outline the selection"
-          onChange={showSelection => onChange({showSelection})}
-        />
-      </Section>
-      <Section title="Video">
-        {onVideoSizeChange && (
-          <>
-            <FieldRow htmlFor={widthId} label="Width">
-              <NumberInput
-                id={widthId}
-                min={MIN_VIDEO_SIDE}
-                onChange={width =>
-                  onVideoSizeChange(videoSize(width, preview.size.height))
-                }
-                step={2}
-                value={preview.size.width}
-              />
-              <span className="text-muted-foreground text-xs">px</span>
-            </FieldRow>
-            <FieldRow htmlFor={heightId} label="Height">
-              <NumberInput
-                id={heightId}
-                min={MIN_VIDEO_SIDE}
-                onChange={height =>
-                  onVideoSizeChange(videoSize(preview.size.width, height))
-                }
-                step={2}
-                value={preview.size.height}
-              />
-              <span className="text-muted-foreground text-xs">px</span>
-            </FieldRow>
-          </>
-        )}
-        <ReadOnlyRows
-          rows={[
-            ...(onVideoSizeChange
-              ? []
-              : ([
-                  ['Size', `${preview.size.width} × ${preview.size.height}`],
-                ] as [string, string][])),
-            ['Preview fps', String(preview.fps)],
-            ['Preview scale', String(preview.resolutionScale)],
-          ]}
-        />
-      </Section>
-      <Section title="Rendering">
-        <ReadOnlyRows
-          rows={[
-            ['Rendering fps', String(rendering.fps)],
-            ['Rendering scale', String(rendering.resolutionScale)],
-            ['Exporter', rendering.exporter.name],
-          ]}
-        />
-      </Section>
-      <div className="px-2 py-3">
-        <Button onClick={onReset} size="sm" variant="outline">
-          Reset layout and settings
-        </Button>
-      </div>
-    </div>
-  );
-}
-
-function Section({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <SidebarGroup className="px-0 py-1.5">
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
-      <SidebarGroupContent className="flex flex-col gap-2 px-2">
-        {children}
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-function ToggleRow({
-  label,
-  checked,
-  onChange,
-}: {
-  label: string;
-  checked: boolean;
-  onChange: (checked: boolean) => void;
-}) {
-  const id = useId();
-  return (
-    <FieldRow htmlFor={id} label={label}>
-      <Switch checked={checked} id={id} onCheckedChange={onChange} />
-    </FieldRow>
-  );
-}
-
-function ReadOnlyRows({rows}: {rows: [string, string][]}) {
-  return (
-    <dl className="grid grid-cols-[minmax(4.5rem,38%)_1fr] gap-x-2 gap-y-1 text-xs">
-      {rows.map(([label, value]) => (
-        <div className="contents" key={label}>
-          <dt className="text-muted-foreground">{label}</dt>
-          <dd className="font-mono tabular-nums">{value}</dd>
-        </div>
-      ))}
-    </dl>
   );
 }

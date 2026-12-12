@@ -33,12 +33,13 @@ import {ConnectorIcon, CropIcon, PointerIcon} from './icons';
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
-  {className: string; style?: React.CSSProperties}
+  {className: string; edge: string; style?: React.CSSProperties}
 > = {
-  dark: {className: 'bg-neutral-950'},
-  light: {className: 'bg-neutral-200'},
+  dark: {className: 'bg-neutral-950', edge: 'outline-white/20'},
+  light: {className: 'bg-neutral-200', edge: 'outline-black/15'},
   checker: {
     className: 'bg-neutral-800',
+    edge: 'outline-white/20',
     style: {
       backgroundImage:
         'conic-gradient(rgb(255 255 255 / 6%) 25%, transparent 0 50%, rgb(255 255 255 / 6%) 0 75%, transparent 0)',
@@ -969,7 +970,8 @@ export function Viewport({
       )}
       <div
         className={cn(
-          'relative shrink-0 touch-none',
+          'relative shrink-0 touch-none outline',
+          background.edge,
           activeTool === 'arrow' && 'cursor-crosshair',
         )}
         onPointerCancel={event => endDrag(event, false)}

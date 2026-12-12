@@ -897,6 +897,7 @@ export const defaultItemTypes: ItemType[] = [
         label: 'Code',
         type: 'text',
         multiline: true,
+        code: true,
         group: 'Code block',
       },
       {
