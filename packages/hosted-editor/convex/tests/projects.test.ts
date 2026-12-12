@@ -1,4 +1,4 @@
-import {describe, expect, test, vi} from 'vite-plus/test';
+import {describe, expect, test} from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
 import {setup, signIn} from './test.setup';
 
@@ -92,61 +92,7 @@ describe('projects', () => {
     expect(project?.document.items).toEqual([item('c'), item('a', 'renamed')]);
   });
 
-  test('reads and upgrades projects saved as JSON text', async () => {
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    await t.run(ctx =>
-      ctx.db.insert('projects', {
-        owner: alice.userId,
-        name: 'old',
-        document: JSON.stringify({schemaVersion: 1, items: [item('a')]}),
-        updatedAt: 0,
-      }),
-    );
-    expect(await alice.as.query(api.api.projects.load, {name: 'old'})).toEqual({
-      document: {schemaVersion: 1, items: [item('a')]},
-      rev: 0,
-    });
-    await alice.as.mutation(api.api.projects.apply, {
-      name: 'old',
-      operations: [{op: 'put', item: item('b'), index: 1}],
-    });
-    const [row] = await t.run(ctx => ctx.db.query('projects').collect());
-    expect(row.document).toBeUndefined();
-    const stored = await t.run(ctx => ctx.db.get('documents', row.documentId!));
-    expect(stored?.document).toEqual({
-      schemaVersion: 1,
-      items: [item('a'), item('b')],
-    });
-  });
-
-  test('moves documents saved on project rows into their own table', async () => {
-    vi.useFakeTimers();
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    const names = Array.from({length: 20}, (_, index) => `p${index}`);
-    await t.run(async ctx => {
-      for (const name of names) {
-        await ctx.db.insert('projects', {
-          owner: alice.userId,
-          name,
-          document: {schemaVersion: 1, items: [item(name)]},
-          updatedAt: 0,
-        });
-      }
-    });
-    await t.mutation(internal.model.projects.moveDocuments, {cursor: null});
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
-    vi.useRealTimers();
-    const rows = await t.run(ctx => ctx.db.query('projects').collect());
-    expect(rows.filter(row => row.document !== undefined)).toEqual([]);
-    expect(await alice.as.query(api.api.projects.load, {name: 'p13'})).toEqual({
-      document: {schemaVersion: 1, items: [item('p13')]},
-      rev: 0,
-    });
-  });
-
-  test('keeps change details apart and moves ones saved on change rows', async () => {
+  test('keeps change details apart from change rows', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const apply = (operations: {op: 'put'; item: unknown; index: number}[]) =>
@@ -163,33 +109,8 @@ describe('projects', () => {
       items: [{id: 'a', name: 'renamed', change: 'changed', fields: ['name']}],
     });
     const rows = await t.run(ctx => ctx.db.query('changes').collect());
-    expect(rows.map(row => [row.items, row.operations])).toEqual([
-      [['a'], undefined],
-      [['a'], undefined],
-    ]);
-    await t.run(async ctx => {
-      for (const row of rows) {
-        const details = await ctx.db.get('changeDetails', row.detailsId!);
-        await ctx.db.delete('changeDetails', row.detailsId!);
-        await ctx.db.replace('changes', row._id, {
-          project: row.project,
-          rev: row.rev,
-          by: row.by,
-          at: row.at,
-          operations: details!.operations,
-          before: details!.before,
-        });
-      }
-    });
-    await t.mutation(internal.model.history.moveChanges, {cursor: null});
-    const moved = await t.run(ctx => ctx.db.query('changes').collect());
-    expect(moved.map(row => [row.items, row.operations])).toEqual([
-      [['a'], undefined],
-      [['a'], undefined],
-    ]);
-    expect(
-      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 2}),
-    ).toEqual(diff);
+    expect(rows.map(row => row.items)).toEqual([['a'], ['a']]);
+    expect(rows.every(row => row.detailsId !== undefined)).toBe(true);
   });
 
   test('head tells the revision and size without the document', async () => {

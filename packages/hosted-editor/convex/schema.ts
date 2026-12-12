@@ -26,9 +26,6 @@ export default defineSchema({
     name: v.string(),
     // The project document, in `documents`, so lists of projects don't
     // read it. Changes arrive as item operations (`model/projects.ts`).
-    // `document` is where projects saved before kept it, as an object or
-    // JSON text, until `model/projects:moveDocuments` moves it.
-    document: v.optional(v.union(v.string(), vProjectDocument)),
     documentId: v.optional(v.id('documents')),
     // Goes up with every change, so an open editor can tell a change made
     // elsewhere from its own. Missing on projects saved before it existed.
@@ -64,11 +61,8 @@ export default defineSchema({
     items: v.optional(v.array(v.string())),
     // The item operations, and the items they replaced, in `changeDetails`,
     // so the activity log doesn't read them. Left out when they don't fit in
-    // a row, and the change can't be undone. `operations` and `before` are
-    // where changes kept them before `model/history:moveChanges`.
+    // a row, and the change can't be undone.
     detailsId: v.optional(v.id('changeDetails')),
-    operations: v.optional(v.array(v.any())),
-    before: v.optional(vBefore),
     checkpoint: v.optional(v.string()),
     at: v.number(),
   })
@@ -112,8 +106,6 @@ export default defineSchema({
     // What the editor heard in a video or audio file: its tempo, beats,
     // onsets and loudness, in seconds of the file, in `sounds`. Agents time
     // animations to it. Missing until an editor has listened to the file.
-    // `sound` is where files kept it before `model/media:moveSounds`.
-    sound: v.optional(vSound),
     soundId: v.optional(v.id('sounds')),
   })
     .index('by_owner_hash', ['owner', 'hash'])
