@@ -19,7 +19,12 @@ import {
 } from '../../../bundle/projectBundle';
 import {Message} from '../../../components/Message';
 import {api} from '../../../lib/api';
-import {mediaCollection, projectsCollection} from '../../../lib/collections';
+import {
+  activityFor,
+  clipsFor,
+  mediaCollection,
+  projectsCollection,
+} from '../../../lib/collections';
 import {convex, mcpUrl} from '../../../lib/convex';
 import {convexProjectStore} from '../../../storage/convexProjectStore';
 import {useDrawFrames} from '../../../storage/drawFrames';
@@ -27,17 +32,11 @@ import {createTranscribe} from '../../../storage/transcribe';
 import {createUploadMedia} from '../../../storage/uploadMedia';
 
 export const Route = createFileRoute('/_app/_signedIn/')({
-  // `?project=<name>` opens one of the person's projects. Without it, the
-  // editor opens the project named after the bundle, as it always has.
   validateSearch: (search: Record<string, unknown>): {project?: string} =>
     typeof search.project === 'string' && search.project
       ? {project: search.project}
       : {},
-  // Runs on every visit, also on Back and Forward, so a project never opens
-  // with the settings the last one left on the shared project.
   beforeLoad: ({search}) => openInBundle(search.project),
-  // The bundle is loaded once. Opening another project only changes the
-  // URL: the page stays, and only the editor below is made again.
   loader: () => loadProjectBundle(),
   staleTime: Infinity,
   pendingComponent: () => <Message>Loading the project</Message>,
@@ -45,10 +44,8 @@ export const Route = createFileRoute('/_app/_signedIn/')({
   component: Home,
 });
 
-/** Where the editor keeps a project's canvas size, by the project's name. */
 const VIDEO_SIZE_KEY = 'motion-canvas-editor:video-size:';
 
-/** Rejects with the backend's own message, such as that a name is taken. */
 async function withMessage<T>(work: Promise<T>, fallback?: string) {
   try {
     return await work;
@@ -66,7 +63,6 @@ function Home() {
   const bundle = Route.useLoaderData();
   const {project: projectName} = Route.useSearch();
 
-  // Without Convex, projects stay in the browser and nobody signs in.
   if (!convex) {
     return (
       <Editor
@@ -81,7 +77,6 @@ function Home() {
   );
 }
 
-/** The editor for someone signed in, saving to their account. */
 function SignedInEditor({
   client,
   bundle: {project, library},
@@ -89,12 +84,9 @@ function SignedInEditor({
 }: {
   client: ConvexReactClient;
   bundle: ProjectBundle;
-  /** The person's project to open, or the bundle's own name when left out. */
   projectName?: string;
 }) {
   const navigate = useNavigate();
-  // Another project opens in place: the URL changes, the editor below is
-  // made again for it, and the page, sign-in and lists stay.
   const openProject = useCallback(
     (name: string) => void navigate({to: '/', search: {project: name}}),
     [navigate],
@@ -142,7 +134,9 @@ function SignedInEditor({
   );
 
   const name = projectName ?? project.name;
-  const activity = useQuery(api.history.activity, {project: name});
+  const {data: activityRows, isReady: activityReady} = useLiveQuery(q =>
+    q.from({entry: activityFor(name)}).orderBy(({entry}) => entry.rev, 'desc'),
+  );
   const history = useMemo<ActivityHistory>(
     () => ({
       diff: rev => client.query(api.history.diff, {project: name, rev}),
@@ -152,15 +146,16 @@ function SignedInEditor({
     [client, name],
   );
   const clipState = useQuery(api.clips.forProject, {project: name});
+  const {data: clipRows} = useLiveQuery(q =>
+    q.from({clip: clipsFor(name)}).orderBy(({clip}) => clip.at, 'desc'),
+  );
   const reviewClip = useMutation(api.clips.review);
-  const removeClip = useMutation(api.clips.remove);
-  const clips = useMemo<ProjectClips>(
-    () => ({
-      state: clipState,
+  const clips = useMemo<ProjectClips>(() => {
+    const collection = clipsFor(name);
+    return {
+      state: clipState && {...clipState, clips: clipRows},
       onOpen(target) {
-        const clip = clipState?.clips.find(c => c.project === target);
-        // A clip opens on the canvas it was made for, or the one this
-        // project uses, unless it already has its own.
+        const clip = clipRows.find(c => c.project === target);
         const key = (of: string) => `${VIDEO_SIZE_KEY}${of}`;
         if (clip && localStorage.getItem(key(target)) === null) {
           const size = clip.size
@@ -172,25 +167,30 @@ function SignedInEditor({
       },
       onReview: (target, status, feedback) =>
         withMessage(
-          reviewClip({
-            project: target,
-            status,
-            ...(feedback === undefined ? {} : {feedback}),
-          }),
+          collection.has(target)
+            ? collection
+                .update(target, clip => {
+                  clip.status = status;
+                  clip.feedback = feedback;
+                })
+                .when('settled')
+            : reviewClip({
+                project: target,
+                status,
+                ...(feedback === undefined ? {} : {feedback}),
+              }),
         ),
-      onDelete: target => withMessage(removeClip({project: target})),
-    }),
-    [clipState, name, reviewClip, removeClip, openProject],
-  );
+      onDelete: target =>
+        withMessage(collection.delete(target).when('settled')),
+    };
+  }, [clipState, clipRows, name, reviewClip, openProject]);
 
   return (
     <Editor
-      // Each project gets an editor of its own, so nothing of the last one,
-      // such as its selection or player, carries over.
       key={name}
       account={account}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
-      activity={activity ?? null}
+      activity={activityReady ? activityRows : null}
       clips={clips}
       history={history}
       library={library}
