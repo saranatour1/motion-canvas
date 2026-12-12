@@ -67,6 +67,7 @@ export interface VideoProps extends RectProps {
    * {@inheritDoc Video.muted}
    */
   muted?: SignalValue<boolean>;
+  media?: SignalValue<string | null>;
 }
 
 /** The events after which a waiting video can play on. */
@@ -184,6 +185,10 @@ export class Video extends Rect {
   @signal()
   declare public readonly muted: SimpleSignal<boolean, this>;
 
+  @initial(null)
+  @signal()
+  declare public readonly media: SimpleSignal<string | null, this>;
+
   @initial(0)
   @signal()
   declare protected readonly time: SimpleSignal<number, this>;
@@ -248,7 +253,7 @@ export class Video extends Rect {
 
   @computed()
   protected video(): HTMLVideoElement {
-    const video = videoElement(this.key, this.src());
+    const video = videoElement(this.media() ?? this.key, this.src());
 
     if (video.readyState < 2) {
       DependencyContext.collectPromise(
@@ -277,7 +282,7 @@ export class Video extends Rect {
       video.pause();
     }
 
-    if (this.lastTime === time) {
+    if (this.lastTime === time && video.currentTime === time) {
       return video;
     }
 
@@ -458,7 +463,7 @@ export class Video extends Rect {
   public override dispose() {
     // A playing video would go on playing, and be heard, once its node is
     // gone.
-    findVideoElement(this.key, this.src())?.pause();
+    findVideoElement(this.media() ?? this.key, this.src())?.pause();
     super.dispose();
   }
 

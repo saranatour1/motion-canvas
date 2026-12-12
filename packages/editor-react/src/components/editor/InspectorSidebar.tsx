@@ -76,6 +76,7 @@ import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {Toggle} from '../ui/toggle';
 import {EffectsSection} from './EffectsSection';
+import {FramesSection} from './FramesSection';
 import {FontsSettings} from './FontsSettings';
 import {
   FieldControl,
@@ -123,6 +124,7 @@ export function InspectorSidebar({
   settings,
   onSettingsChange,
   onVideoSizeChange,
+  onSceneGrow,
   onReset,
   onConnect,
   targets = [],
@@ -148,6 +150,7 @@ export function InspectorSidebar({
   onSettingsChange: (change: Partial<EditorSettings>) => void;
   /** Gives the video a new size, in pixels. */
   onVideoSizeChange?: (size: VideoSize) => void;
+  onSceneGrow?: (frames: number) => void;
   onReset: () => void;
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
@@ -176,6 +179,7 @@ export function InspectorSidebar({
                 itemType={itemType}
                 onConnect={onConnect}
                 onSelect={onSelect}
+                onSceneGrow={onSceneGrow}
                 onVideoSizeChange={onVideoSizeChange}
                 player={player}
                 scene={scene}
@@ -308,6 +312,7 @@ function Inspector({
   onSelect,
   onConnect,
   onVideoSizeChange,
+  onSceneGrow,
   player,
   scene,
   targets,
@@ -319,6 +324,7 @@ function Inspector({
   onConnect?: (from: string, to: string) => void;
   /** Changes the video size, such as to 9:16 when a video is made vertical. */
   onVideoSizeChange?: (size: VideoSize) => void;
+  onSceneGrow?: (frames: number) => void;
   player: Player;
   scene: Scene | null;
   targets: {value: string; label: string}[];
@@ -440,6 +446,18 @@ function Inspector({
           )}
         </Section>
       ))}
+      {item.type === 'video' && (
+        <Section title="Frames">
+          <FramesSection
+            item={item}
+            items={store.items}
+            onSceneGrow={onSceneGrow}
+            onSelect={onSelect}
+            player={player}
+            scene={scene}
+          />
+        </Section>
+      )}
       {item.type === 'video' && (
         <Section title="Screen recording">
           <RecordingSection

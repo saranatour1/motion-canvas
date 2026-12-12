@@ -6,6 +6,7 @@ import {
 } from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
+import {takes} from './takes';
 import {setCodeLoaders} from './codeHighlight';
 import {codeLoaders} from './codeLoaders';
 import {
@@ -36,6 +37,10 @@ const KEY_PREFIX = 'editor-item:';
 /** The node key of an item, which finds it again on the canvas. */
 export function itemKey(id: string) {
   return `${KEY_PREFIX}${id}`;
+}
+
+export function mediaKey(items: readonly EditorItem[], id: string) {
+  return itemKey(takes(items).get(id) ?? id);
 }
 
 /**
@@ -704,11 +709,12 @@ export class SceneItems {
     if (loading) loading.then(() => this.scheduleUpdate());
     const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
+    const media = type.node === 'Video' ? mediaKey(this.items, item.id) : null;
     if (
       typeof props.src === 'string' &&
       !this.sourceReady(
         props.src,
-        type.node === 'Video' ? itemKey(item.id) : null,
+        media,
         typeof props.time === 'number' ? props.time : 0,
       )
     ) {
@@ -729,6 +735,7 @@ export class SceneItems {
       scale: Number(values.scale ?? 1),
       opacity: Number(values.opacity ?? 1),
       ...props,
+      ...(media ? {media} : {}),
     };
     // Effects size themselves in the item's pixels, which the canvas draws
     // bigger at a higher resolution or scale. An item whose effects were

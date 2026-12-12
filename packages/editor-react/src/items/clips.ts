@@ -112,10 +112,14 @@ export function splitClip(
   const clip = clipOf(item, sceneLength);
   const at = Math.round(frame);
   if (at <= clip.start || at >= clip.end) return null;
-  const first = withFittedClip(item, {start: clip.start, end: at}, sceneLength);
+  const first = withFittedClip(
+    withValue(item, 'fadeOut', 0),
+    {start: clip.start, end: at},
+    sceneLength,
+  );
   const rest = withClipTrimmed(
     {
-      ...item,
+      ...withValue(item, 'fadeIn', 0),
       id: newId(),
       keyframes: item.keyframes?.map(keyframe => ({...keyframe, id: newId()})),
     },
@@ -126,6 +130,12 @@ export function splitClip(
     framesToSeconds,
   );
   return [first, rest];
+}
+
+function withValue(item: EditorItem, key: string, value: number): EditorItem {
+  return key in item.values
+    ? {...item, values: {...item.values, [key]: value}}
+    : item;
 }
 
 /**
