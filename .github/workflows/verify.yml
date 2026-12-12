@@ -4,10 +4,31 @@ on:
   pull_request: {}
   workflow_dispatch: {}
 
+concurrency:
+  group: verify-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 env:
   VP_GIT_HOOKS: 0
 
 jobs:
+  changes:
+    name: Changed files
+    runs-on: ubuntu-latest
+    outputs:
+      docs: ${{ steps.docs.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v7
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 0
+      - id: docs
+        run: |
+          if [ "${{ github.event_name }}" != pull_request ] || git diff --name-only ${{ github.event.pull_request.base.sha }}...HEAD | grep -qvE '^packages/(hosted-editor|editor-react)/'; then
+            echo docs=true >> "$GITHUB_OUTPUT"
+          else
+            echo docs=false >> "$GITHUB_OUTPUT"
+          fi
   commit:
     name: Commit name
     runs-on: ubuntu-latest
@@ -136,6 +157,7 @@ jobs:
           cache: true
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run --filter "@saranatour1/*" test
+      - run: vp run --filter @motion-canvas/hosted-editor test
   ffmpeg:
     name: FFmpeg export (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -184,6 +206,8 @@ jobs:
           path: packages/e2e/src/__image_snapshots__/__diff_output__
   docs:
     name: Documentation
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -191,6 +215,11 @@ jobs:
         with:
           node-version: 26
           cache: true
+      - uses: actions/cache@v6
+        with:
+          path: packages/docs/node_modules/.cache
+          key: docusaurus-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: docusaurus-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run --filter "@saranatour1/*" bundle
       - run: vp run docs:build
