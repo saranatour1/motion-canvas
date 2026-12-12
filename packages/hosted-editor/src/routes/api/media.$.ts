@@ -28,6 +28,25 @@ const RESPONSE_HEADERS = [
   'last-modified',
 ];
 
+const LINK_REUSE = 60 * 60 * 1000;
+const MAX_LINKS = 500;
+const links = new Map<string, {link: Promise<string | null>; until: number}>();
+
+function signedLink(key: string): Promise<string | null> {
+  const cached = links.get(key);
+  if (cached && cached.until > Date.now()) return cached.link;
+  const link = fetch(`${MEDIA_URL}${key}`, {redirect: 'manual'}).then(answer =>
+    answer.headers.get('location'),
+  );
+  if (links.size >= MAX_LINKS) links.clear();
+  links.set(key, {link, until: Date.now() + LINK_REUSE});
+  link.then(
+    url => url || links.delete(key),
+    () => links.delete(key),
+  );
+  return link;
+}
+
 async function forward(request: Request, key: string) {
   if (!MEDIA_URL) {
     return new Response('Media needs Convex, and VITE_CONVEX_URL is not set.', {
@@ -39,11 +58,9 @@ async function forward(request: Request, key: string) {
     const value = request.headers.get(name);
     if (value) headers.set(name, value);
   }
-  const upstream = await fetch(`${MEDIA_URL}${key}`, {
-    method: request.method,
-    headers,
-    redirect: 'follow',
-  });
+  const url = await signedLink(key);
+  if (!url) return new Response('Not found', {status: 404});
+  const upstream = await fetch(url, {method: request.method, headers});
   const answer = new Headers();
   for (const name of RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
