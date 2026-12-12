@@ -503,7 +503,6 @@ export const defaultItemTypes: ItemType[] = [
     icon: ImageIcon,
     node: 'Img',
     fields: [
-      // Crop comes first, so it's easy to find.
       ...cropFields,
       ...transform,
       {
@@ -1050,7 +1049,6 @@ export const defaultItemTypes: ItemType[] = [
     node: 'Video',
     timed: true,
     fields: [
-      // Crop comes first, so it's easy to find.
       ...cropFields,
       ...transform,
       {

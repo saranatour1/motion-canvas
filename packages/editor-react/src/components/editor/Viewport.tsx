@@ -76,18 +76,7 @@ type Change = {id: string; values: ItemValues};
 
 type Drag =
   | {
-      kind: 'resize';
-      pointer: number;
-      id: string;
-      handle: ResizeHandle;
-      type: ItemType;
-      /** The item's size and place when the drag started. */
-      box: ItemBox;
-      /** The item's values when the drag started. */
-      values: ItemValues;
-    }
-  | {
-      kind: 'crop';
+      kind: 'resize' | 'crop';
       pointer: number;
       id: string;
       handle: ResizeHandle;
@@ -152,8 +141,6 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * that can be dragged onto an item to attach them, or off it to free them.
  * A single selected item that can be resized has handles on its corners and
  * edges, and Shift keeps its proportions while one is dragged.
- * With the crop tool, or after a double-click on an image or a video, those
- * handles cut off its sides instead, and the part cut off shows faintly.
  * With the arrow tool, dragging draws an arrow, attaching each end to the item
  * it starts or ends on.
  */
@@ -211,7 +198,6 @@ export function Viewport({
   const fitted = useRef({width: 0, height: 0});
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
-  /** The item the crop tool was picked for: picking another item leaves it. */
   const [cropFor, setCropFor] = useState<string | null>(null);
   const canDraw = onDrawArrow !== undefined;
 
@@ -238,27 +224,22 @@ export function Viewport({
     return box ? {item, type, box} : null;
   }, [sceneItems, selectedIds, settings.showSelection, items, typeOf]);
 
-  /** The selected item, when it's the only one and can be cropped. */
   const croppable = useCallback(() => {
     const target = resizable();
     if (!target || !canCrop(currentValues(target.item))) return null;
     return target;
   }, [resizable, currentValues]);
   const cropTarget = croppable();
-  const canCropNow = cropTarget !== null;
   const startCrop = (id: string) => {
     setCropFor(id);
     setTool('crop');
   };
-  const activeTool: Tool =
-    tool === 'crop'
-      ? cropTarget?.item.id === cropFor
-        ? 'crop'
-        : 'select'
-      : canDraw
-        ? tool
-        : 'select';
-  const cropping = activeTool === 'crop';
+  const cropping = tool === 'crop' && cropTarget?.item.id === cropFor;
+  const activeTool: Tool = cropping
+    ? 'crop'
+    : canDraw && tool === 'arrow'
+      ? 'arrow'
+      : 'select';
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -312,7 +293,7 @@ export function Viewport({
     // selected. An overlay that is already clear is left alone, so the
     // browser doesn't redraw a full-size empty layer on every frame.
     const sizing = sceneItems ? resizable() : null;
-    const crop = sizing && cropping ? croppable() : null;
+    const crop = cropping ? croppable() : null;
     const ends =
       sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
     const hovered =
@@ -357,7 +338,6 @@ export function Viewport({
 
     context.save();
     if (crop) {
-      // The whole picture, with the part the crop cuts off dimmed.
       const values = currentValues(crop.item);
       const whole = uncroppedBox(crop.box, values);
       const {a, b, c, d, e, f} = crop.box.toCanvas;
@@ -380,7 +360,6 @@ export function Viewport({
       context.strokeRect(whole.left, whole.top, whole.width, whole.height);
       context.restore();
 
-      // Bars on the sides and brackets on the corners, the usual crop look.
       const length = RESIZE_SIZE * 2.2 * ratio;
       context.lineCap = 'square';
       for (const stroke of [
@@ -413,15 +392,8 @@ export function Viewport({
             const side = handle.x === 0 ? {x: 1, y: 0} : {x: 0, y: 1};
             const one = toward(side.x, side.y);
             const two = toward(-side.x, -side.y);
-            const half = {x: (one.x + two.x) / 2, y: (one.y + two.y) / 2};
-            context.moveTo(
-              at.x + (one.x - half.x) / 2,
-              at.y + (one.y - half.y) / 2,
-            );
-            context.lineTo(
-              at.x + (two.x - half.x) / 2,
-              at.y + (two.y - half.y) / 2,
-            );
+            context.moveTo((at.x + one.x) / 2, (at.y + one.y) / 2);
+            context.lineTo((at.x + two.x) / 2, (at.y + two.y) / 2);
           }
           context.stroke();
         }
@@ -543,8 +515,6 @@ export function Viewport({
     };
   }, [player, stage, fit, drawOverlay]);
 
-  // A picks the arrow tool, C the crop tool and V the select tool. Escape and
-  // Enter leave either. None of these act while a field has focus.
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
@@ -730,7 +700,7 @@ export function Viewport({
     const sizing = resizeHandleAt(canvas);
     if (sizing) {
       drag.current = {
-        kind: cropping && croppable() ? 'crop' : 'resize',
+        kind: cropping ? 'crop' : 'resize',
         pointer,
         id: sizing.item.id,
         handle: sizing.handle,
@@ -821,42 +791,26 @@ export function Viewport({
     if (current.pointer !== event.pointerId || !sceneItems) return;
     const canvas = canvasPoint(event);
 
-    if (current.kind === 'crop') {
+    if (current.kind === 'crop' || current.kind === 'resize') {
       const local = current.box.toCanvas
         .inverse()
         .transformPoint(new DOMPoint(canvas.x, canvas.y));
-      const {values, center} = cropTo(
-        current.box,
-        current.values,
-        current.handle,
-        local,
-      );
+      const sized =
+        current.kind === 'crop'
+          ? cropTo(current.box, current.values, current.handle, local)
+          : resizeTo(
+              current.box,
+              current.handle,
+              local,
+              !!current.type.keepsProportions || event.shiftKey,
+            );
       const position = current.box.toScene.transformPoint(
-        new DOMPoint(center.x, center.y),
+        new DOMPoint(sized.center.x, sized.center.y),
       );
       onResize(current.id, {
-        ...values,
-        x: Math.round(position.x),
-        y: Math.round(position.y),
-      });
-      return;
-    }
-
-    if (current.kind === 'resize') {
-      const local = current.box.toCanvas
-        .inverse()
-        .transformPoint(new DOMPoint(canvas.x, canvas.y));
-      const {factor, center} = resizeTo(
-        current.box,
-        current.handle,
-        local,
-        !!current.type.keepsProportions || event.shiftKey,
-      );
-      const position = current.box.toScene.transformPoint(
-        new DOMPoint(center.x, center.y),
-      );
-      onResize(current.id, {
-        ...current.type.resize?.(current.values, factor),
+        ...('factor' in sized
+          ? current.type.resize?.(current.values, sized.factor)
+          : sized.values),
         x: Math.round(position.x),
         y: Math.round(position.y),
       });
@@ -932,7 +886,7 @@ export function Viewport({
         : {x: snap(scene.x), y: snap(scene.y)};
       current.currentCanvas = canvas;
       drawOverlay();
-    } else {
+    } else if (current.kind === 'marquee') {
       current.current = canvas;
       drawOverlay();
     }
@@ -960,7 +914,7 @@ export function Viewport({
       ref={container}
       style={background.style}
     >
-      {(canDraw || canCropNow) && sceneItems && (
+      {(canDraw || cropTarget) && sceneItems && (
         <Toolbar
           aria-label="Canvas tools"
           // Important, as the toolbar's own `relative` isn't replaced.
@@ -994,15 +948,13 @@ export function Viewport({
               <ConnectorIcon />
             </ToolbarButton>
           )}
-          {canCropNow && (
+          {cropTarget && (
             <ToolbarButton
               aria-label="Crop (C)"
               render={
                 <Toggle
                   onPressedChange={pressed =>
-                    pressed && cropTarget
-                      ? startCrop(cropTarget.item.id)
-                      : setTool('select')
+                    pressed ? startCrop(cropTarget.item.id) : setTool('select')
                   }
                   pressed={cropping}
                   size="sm"
@@ -1022,7 +974,6 @@ export function Viewport({
         )}
         onPointerCancel={event => endDrag(event, false)}
         onDoubleClick={event => {
-          // A double-click on an image or a video starts cropping it.
           if (!sceneItems) return;
           const canvas = canvasPoint(event);
           const id = sceneItems.itemAt(canvas.x, canvas.y);

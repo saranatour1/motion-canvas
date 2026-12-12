@@ -13,7 +13,6 @@ const box = {width: 640, height: 360};
 
 describe('cropping on the canvas', () => {
   test('dragging the left side in cuts off the left and keeps the scale', () => {
-    // The left side moves from -320 to -160: a quarter of the picture.
     const {values: next, center} = cropTo(
       box,
       values,
@@ -26,7 +25,6 @@ describe('cropping on the canvas', () => {
     expect(next.cropLeft).toBe(25);
     expect(next.cropRight).toBe(0);
     expect(next.width).toBe(480);
-    // The center moves right by half of what was cut, so the right side stays.
     expect(center).toEqual({x: 80, y: 0});
   });
 

@@ -1,81 +1,46 @@
-// Cropping an image or a video by dragging the sides of its box on the canvas.
-// Pure, so it can be tested without a canvas.
-
 import type {ResizeHandle} from './resize';
-import {zoomedCrop} from './zoom';
 import type {ItemValues} from './types';
+import {zoomedCrop} from './zoom';
 
-/** The keys of the crop fields, by side. */
-export const CROP_KEYS = {
-  top: 'cropTop',
-  right: 'cropRight',
-  bottom: 'cropBottom',
-  left: 'cropLeft',
-} as const;
+type Side = 'Top' | 'Right' | 'Bottom' | 'Left';
+type Crop = Record<`crop${Side}`, number>;
 
-/** Whether an item's values can be cropped. */
-export const canCrop = (values: ItemValues) => CROP_KEYS.left in values;
-
-/** The least share of the picture a crop leaves on each axis. */
 const LEAST = 0.02;
 
 const clamp = (value: number, min: number, max: number) =>
   Math.min(Math.max(value, min), max);
 
-/** A crop value, in percent, as a share from 0 to 1. */
-const share = (values: ItemValues, key: string) => {
-  const value = Number(values[key]);
-  return Number.isFinite(value) ? clamp(value, 0, 100) / 100 : 0;
+const share = (value: unknown) => {
+  const number = Number(value);
+  return Number.isFinite(number) ? clamp(number, 0, 100) / 100 : 0;
 };
 
-/** How much is cut off each side, as shares from 0 to 1. */
-export function cropShares(values: ItemValues) {
-  return {
-    top: share(values, CROP_KEYS.top),
-    right: share(values, CROP_KEYS.right),
-    bottom: share(values, CROP_KEYS.bottom),
-    left: share(values, CROP_KEYS.left),
-  };
-}
+export const canCrop = (values: ItemValues) => 'cropLeft' in values;
 
-/**
- * The whole picture before its crop, in the item's own coordinates, given the
- * size of its box: where it would reach if nothing were cut off.
- */
+const cropShares = (values: ItemValues): Crop => ({
+  cropTop: share(values.cropTop),
+  cropRight: share(values.cropRight),
+  cropBottom: share(values.cropBottom),
+  cropLeft: share(values.cropLeft),
+});
+
 export function uncroppedBox(
   box: {width: number; height: number},
   values: ItemValues,
 ) {
-  const crop = cropShares(values);
-  // What the box shows, once a zoom has picked part of what the crop leaves.
-  const shown = zoomedCrop(
-    {
-      cropTop: crop.top,
-      cropRight: crop.right,
-      cropBottom: crop.bottom,
-      cropLeft: crop.left,
-    },
-    values,
-  );
-  const across =
-    box.width / Math.max(1 - shown.cropLeft - shown.cropRight, LEAST / 100);
-  const down =
-    box.height / Math.max(1 - shown.cropTop - shown.cropBottom, LEAST / 100);
-  const left = -box.width / 2 - shown.cropLeft * across;
-  const top = -box.height / 2 - shown.cropTop * down;
-  return {left, top, width: across, height: down};
+  const shown = zoomedCrop(cropShares(values), values);
+  const width =
+    box.width / Math.max(1 - shown.cropLeft - shown.cropRight, LEAST);
+  const height =
+    box.height / Math.max(1 - shown.cropTop - shown.cropBottom, LEAST);
+  return {
+    left: -box.width / 2 - shown.cropLeft * width,
+    top: -box.height / 2 - shown.cropTop * height,
+    width,
+    height,
+  };
 }
 
-/**
- * The crop values an item gets when one of its handles is dragged to a point,
- * given in the item's own coordinates, and where its center moves to so that
- * the picture itself stays put. A side handle moves that side, a corner moves
- * both of its sides.
- *
- * @remarks
- * The width grows or shrinks with what is left of the picture, so it keeps
- * its scale: cropping hides part of it instead of stretching the rest.
- */
 export function cropTo(
   box: {width: number; height: number},
   values: ItemValues,
@@ -85,57 +50,48 @@ export function cropTo(
   const crop = cropShares(values);
   const whole = uncroppedBox(box, values);
   const next = {...crop};
-  if (handle.x === -1) {
-    next.left = clamp(
-      crop.left + (point.x + box.width / 2) / whole.width,
-      0,
-      1 - crop.right - LEAST,
-    );
-  } else if (handle.x === 1) {
-    next.right = clamp(
-      crop.right + (box.width / 2 - point.x) / whole.width,
-      0,
-      1 - crop.left - LEAST,
-    );
-  }
-  if (handle.y === -1) {
-    next.top = clamp(
-      crop.top + (point.y + box.height / 2) / whole.height,
-      0,
-      1 - crop.bottom - LEAST,
-    );
-  } else if (handle.y === 1) {
-    next.bottom = clamp(
-      crop.bottom + (box.height / 2 - point.y) / whole.height,
-      0,
-      1 - crop.top - LEAST,
-    );
+  const inward = {cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0};
+  const axes = [
+    {
+      at: handle.x,
+      to: point.x,
+      size: box.width,
+      span: whole.width,
+      sides: ['cropLeft', 'cropRight'] as const,
+    },
+    {
+      at: handle.y,
+      to: point.y,
+      size: box.height,
+      span: whole.height,
+      sides: ['cropTop', 'cropBottom'] as const,
+    },
+  ];
+  for (const {at, to, size, span, sides} of axes) {
+    if (at === 0) continue;
+    const [side, other] = at < 0 ? sides : [sides[1], sides[0]];
+    const moved = size / 2 + (at < 0 ? to : -to);
+    next[side] = clamp(crop[side] + moved / span, 0, 1 - crop[other] - LEAST);
+    inward[side] = (next[side] - crop[side]) * span;
   }
 
-  // How far each side moved inward, in the item's units.
-  const inward = {
-    left: (next.left - crop.left) * whole.width,
-    right: (next.right - crop.right) * whole.width,
-    top: (next.top - crop.top) * whole.height,
-    bottom: (next.bottom - crop.bottom) * whole.height,
-  };
-  const before = 1 - crop.left - crop.right;
-  const after = 1 - next.left - next.right;
-  const width = Number(values.width);
   const percent = (value: number) => Math.round(value * 1000) / 10;
+  const before = 1 - crop.cropLeft - crop.cropRight;
+  const after = 1 - next.cropLeft - next.cropRight;
+  const width = Number(values.width);
   return {
     values: {
-      [CROP_KEYS.top]: percent(next.top),
-      [CROP_KEYS.right]: percent(next.right),
-      [CROP_KEYS.bottom]: percent(next.bottom),
-      [CROP_KEYS.left]: percent(next.left),
-      ...(Number.isFinite(width) && before > 0
-        ? {width: Math.max(1, Math.round((width * after) / before))}
-        : {}),
+      cropTop: percent(next.cropTop),
+      cropRight: percent(next.cropRight),
+      cropBottom: percent(next.cropBottom),
+      cropLeft: percent(next.cropLeft),
+      ...(Number.isFinite(width) && {
+        width: Math.max(1, Math.round((width * after) / before)),
+      }),
     },
     center: {
-      x: (inward.left - inward.right) / 2,
-      y: (inward.top - inward.bottom) / 2,
+      x: (inward.cropLeft - inward.cropRight) / 2,
+      y: (inward.cropTop - inward.cropBottom) / 2,
     },
   };
 }
