@@ -776,7 +776,9 @@ function FocusPicker({
         crossOrigin="anonymous"
         muted
         playsInline
-        preload="auto"
+        // Only the frame at the playhead is shown, so only the file's index
+        // and that frame are loaded, not the file from its start.
+        preload="metadata"
         ref={video}
         src={src}
       />
@@ -998,7 +1000,9 @@ function RegionPicker({
         crossOrigin="anonymous"
         muted
         playsInline
-        preload="auto"
+        // Only the frame at the playhead is shown, so only the file's index
+        // and that frame are loaded, not the file from its start.
+        preload="metadata"
         ref={video}
         src={src}
       />
