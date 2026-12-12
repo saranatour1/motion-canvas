@@ -12,7 +12,7 @@ import {
 } from '../../items/captions';
 import type {EditorItem, ItemValues} from '../../items/types';
 import {useTranscribe} from '../../project/store';
-import {cn} from '../../lib/utils';
+import {cn, timecode} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
@@ -86,14 +86,6 @@ const WORD_MODES: {
   {label: '2', title: 'Two words at a time', display: 'words', count: 2},
   {label: '3', title: 'Three words at a time', display: 'words', count: 3},
 ];
-
-/** A time in seconds as m:ss.cc, the way the caption list shows it. */
-function timecode(seconds: number) {
-  const hundredths = Math.round(seconds * 100);
-  const minutes = Math.floor(hundredths / 6000);
-  const rest = (hundredths % 6000) / 100;
-  return `${minutes}:${rest.toFixed(2).padStart(5, '0')}`;
-}
 
 /**
  * The captions of the current scene: a list of their lines with their times,

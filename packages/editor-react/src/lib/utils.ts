@@ -41,3 +41,11 @@ export function cva<V extends VariantConfig>(
     return cn(...classes, props.className);
   };
 }
+
+/** A time in seconds as m:ss.cc, such as 0:04.25. */
+export function timecode(seconds: number) {
+  const hundredths = Math.round(seconds * 100);
+  const minutes = Math.floor(hundredths / 6000);
+  const rest = (hundredths % 6000) / 100;
+  return `${minutes}:${rest.toFixed(2).padStart(5, '0')}`;
+}

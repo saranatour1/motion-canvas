@@ -71,6 +71,7 @@ import {
   SHAPE_PRESETS,
 } from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
+import {SettingsPanel} from './SettingsPanel';
 import {PlaybackBar} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
 import {
@@ -158,6 +159,8 @@ export interface EditorProps {
 
 /** The space between a diagram step and the next. */
 const STEP_GAP = 120;
+/** How far a new item steps aside from one already in its place. */
+const CASCADE = 60;
 
 /**
  * The editor layout: a bar across the top, a sidebar on each side of the
@@ -254,6 +257,7 @@ export function Editor({
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>('inspect');
+  const [settingsOpen, setSettingsOpen] = useState(false);
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
@@ -296,10 +300,6 @@ export function Editor({
   const selectMany = useCallback((ids: string[]) => {
     setSelectedIds(ids);
     setKeyframeId(null);
-    // Stay on Motion when it is open, so its tools follow the selection.
-    if (ids.length > 0) {
-      setTab(open => (open === 'settings' ? 'inspect' : open));
-    }
   }, []);
 
   const select = useCallback(
@@ -311,7 +311,6 @@ export function Editor({
     setSelectedIds([id]);
     setKeyframeId(keyframe);
     if (keyframe) setTab('motion');
-    else setTab(open => (open === 'settings' ? 'inspect' : open));
   }, []);
 
   /** The current scene's frame, which keyframes count by. */
@@ -360,6 +359,26 @@ export function Editor({
         .at(-1);
       values[ends[0].key] = selected.id;
       if (other) values[ends[1].key] = other.id;
+    }
+    if (
+      !joinsItems(type.type) &&
+      type.fields.some(field => field.key === 'x') &&
+      given.x === undefined &&
+      given.y === undefined
+    ) {
+      const taken = new Set(
+        sceneEntries(store.items, itemTypes, current.name, currentValues)
+          .filter(entry => !joinsItems(entry.type.type))
+          .map(entry => `${Number(entry.values.x)},${Number(entry.values.y)}`),
+      );
+      let x = Number(type.defaults.x ?? 0);
+      let y = Number(type.defaults.y ?? 0);
+      for (let tries = 0; tries < 12 && taken.has(`${x},${y}`); tries++) {
+        x += CASCADE;
+        y += CASCADE;
+      }
+      values.x = x;
+      values.y = y;
     }
     const id = store.add(type, current.name, settings.newItemLayer, values);
     select(id);
@@ -597,7 +616,6 @@ export function Editor({
   );
   const renderInspectorSidebar = (side: SidebarSide) => (
     <InspectorSidebar
-      agents={agents}
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
@@ -605,18 +623,14 @@ export function Editor({
       targets={sceneItemsHere
         .filter(item => !joinsItems(item.type))
         .map(item => ({value: item.id, label: item.name}))}
-      onReset={resetAll}
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
-      onSettingsChange={changeSettings}
       onVideoSizeChange={setVideoSize}
       onSceneGrow={growScene}
       onTabChange={setTab}
       player={player}
-      project={project}
       scene={current}
       selectedKeyframe={selectedKeyframe}
-      settings={settings}
       side={side}
       store={store}
       tab={tab}
@@ -718,13 +732,18 @@ export function Editor({
             >
               <TopBar
                 account={account}
-                onOpenSettings={() => {
-                  setTab('settings');
-                  const side = settings.swapSidebars ? 'left' : 'right';
-                  changeSettings({
-                    sidebars: {...settings.sidebars, [side]: true},
-                  });
-                }}
+                onSettingsOpenChange={setSettingsOpen}
+                settings={
+                  <SettingsPanel
+                    agents={agents}
+                    onChange={changeSettings}
+                    onReset={resetAll}
+                    onVideoSizeChange={setVideoSize}
+                    project={project}
+                    settings={settings}
+                  />
+                }
+                settingsOpen={settingsOpen}
                 onThemeChange={theme => changeSettings({theme})}
                 theme={settings.theme}
                 itemTypes={itemTypes}
@@ -830,7 +849,7 @@ function SidebarPanel({
     <Panel
       collapsedSize={collapseTo === 'icon' ? 48 : 0}
       collapsible
-      defaultSize="20"
+      defaultSize={288}
       id={side}
       maxSize="45"
       minSize={220}
@@ -883,7 +902,7 @@ function WorkspaceLayout({
       onLayoutChanged={layout.onLayoutChanged}
       orientation="vertical"
     >
-      <Panel defaultSize="68" id="workspace" minSize={240}>
+      <Panel id="workspace" minSize={240}>
         {top}
       </Panel>
       <Separator className={`h-px ${separator}`} />
@@ -891,6 +910,7 @@ function WorkspaceLayout({
         // Folded, the timeline keeps its header with the button to open it.
         collapsedSize={TIMELINE_HEADER}
         collapsible
+        defaultSize={208}
         id="timeline"
         minSize={96}
         onResize={() => {

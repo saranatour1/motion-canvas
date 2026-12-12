@@ -217,6 +217,19 @@ const FRAME_WAIT = 30_000;
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
+async function poll<T>(limit: number, check: () => Promise<T | undefined>) {
+  for (
+    let waited = 0, delay = 100;
+    waited < limit;
+    waited += delay, delay = Math.min(delay * 2, 1000)
+  ) {
+    await sleep(delay);
+    const result = await check();
+    if (result !== undefined) return result;
+  }
+  return undefined;
+}
+
 /** The link that opens a project in the editor. */
 function projectUrl(name: string) {
   const url = new URL(appOrigins()[0]);
@@ -466,8 +479,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             via: await viaFor(ctx, user, 'apply_batch'),
           },
         );
-        for (let waited = 0; waited < BATCH_WAIT; waited += 250) {
-          await sleep(250);
+        const done = await poll(BATCH_WAIT, async () => {
           const state = await ctx.runQuery(
             internal.model.batches.batchForUser,
             {userId: user.userId, id: job},
@@ -475,9 +487,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           if (state?.status === 'failed') {
             throw new ConvexError(state.error ?? 'The batch failed.');
           }
-          if (state?.status === 'done') return {rev: state.rev};
-        }
-        return {job};
+          return state?.status === 'done' ? {rev: state.rev} : undefined;
+        });
+        return done ?? {job};
       },
     }),
     get_changes: tool({
@@ -1029,8 +1041,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             width: width ?? 960,
           },
         );
-        for (let waited = 0; waited < FRAME_WAIT; waited += 250) {
-          await sleep(250);
+        const drawn = await poll(FRAME_WAIT, async () => {
           const result = await ctx.runQuery(
             internal.model.frames.resultForUser,
             {userId: user.userId, id: job},
@@ -1040,25 +1051,28 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
               result.error ?? 'The editor couldn’t draw the frame.',
             );
           }
-          if (result?.status === 'done' && result.image) {
-            await ctx.runMutation(internal.model.frames.closeForUser, {
-              userId: user.userId,
-              id: job,
-            });
-            const [head, data] = result.image.split(',', 2);
-            const mimeType = head.slice('data:'.length, head.indexOf(';'));
-            return callToolResult({
-              content: [
-                {type: 'image', data, mimeType},
-                {
-                  type: 'text',
-                  text:
-                    result.note ??
-                    `Frame ${frame ?? 0} of ${scene ?? 'the first scene'} in ${project}.`,
-                },
-              ],
-            });
-          }
+          return result?.status === 'done' && result.image
+            ? {image: result.image, note: result.note}
+            : undefined;
+        });
+        if (drawn) {
+          await ctx.runMutation(internal.model.frames.closeForUser, {
+            userId: user.userId,
+            id: job,
+          });
+          const [head, data] = drawn.image.split(',', 2);
+          const mimeType = head.slice('data:'.length, head.indexOf(';'));
+          return callToolResult({
+            content: [
+              {type: 'image', data, mimeType},
+              {
+                type: 'text',
+                text:
+                  drawn.note ??
+                  `Frame ${frame ?? 0} of ${scene ?? 'the first scene'} in ${project}.`,
+              },
+            ],
+          });
         }
         const message =
           'No editor answered. Frames are drawn by the editor, so ask the person to open it in a browser, then try again.';

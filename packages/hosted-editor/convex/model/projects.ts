@@ -1,4 +1,5 @@
 import {v} from 'convex/values';
+import {internal} from '../_generated/api';
 import {
   internalMutation,
   internalQuery,
@@ -6,10 +7,13 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
+import {movePage} from '../lib/moves';
 import {
   applyToProject,
   createProject,
+  findProject,
   loadProject,
+  moveDocument,
   setProjectSize,
   vItemOperation,
 } from '../lib/projects';
@@ -74,7 +78,19 @@ const setSize = mutation({
     setProjectSize(ctx, await requireUser(ctx), name, {width, height}),
 });
 
-export const projectsApi = {load, apply, list, create, setSize};
+const head = query({
+  args: vProjectArgs,
+  handler: async (ctx, {name}) => {
+    const project = await findProject(ctx, await requireUser(ctx), name);
+    if (!project) return null;
+    return {
+      rev: project.rev ?? 0,
+      ...(project.size ? {size: project.size} : {}),
+    };
+  },
+});
+
+export const projectsApi = {load, head, apply, list, create, setSize};
 
 /** `setSize` for a user that an agent acts for. */
 export const setSizeForUser = internalMutation({
@@ -85,7 +101,11 @@ export const setSizeForUser = internalMutation({
 
 /** `create` for a user that an agent acts for, optionally copying a project. */
 export const createForUser = internalMutation({
-  args: {userId: v.id('users'), name: v.string(), from: v.optional(v.string())},
+  args: {
+    userId: v.id('users'),
+    name: v.string(),
+    from: v.optional(v.string()),
+  },
   handler: (ctx, {userId, name, from}) =>
     createProject(ctx, userId, name, from),
 });
@@ -108,4 +128,16 @@ export const listForUser = internalQuery({
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(project => ({name: project.name, updatedAt: project.updatedAt}));
   },
+});
+
+export const moveDocuments = internalMutation({
+  args: {cursor: v.union(v.string(), v.null())},
+  handler: (ctx, {cursor}): Promise<void> =>
+    movePage(
+      ctx,
+      'projects',
+      cursor,
+      moveDocument,
+      internal.model.projects.moveDocuments,
+    ),
 });

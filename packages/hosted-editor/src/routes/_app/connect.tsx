@@ -2,12 +2,14 @@ import {createFileRoute} from '@tanstack/react-router';
 import {useAction, useQuery} from 'convex/react';
 import {useState} from 'react';
 import {Gate} from '../../auth/Gate';
-import {button} from '../../auth/SignIn';
+import {button} from '../../components/styles';
 import {Message} from '../../components/Message';
 import {api} from '../../lib/api';
 import {convex} from '../../lib/convex';
+import {appHead} from '../../seo/site';
 
 export const Route = createFileRoute('/_app/connect')({
+  head: () => appHead('Connect an agent'),
   validateSearch: (search: Record<string, unknown>): {request?: string} =>
     typeof search.request === 'string' && search.request
       ? {request: search.request}

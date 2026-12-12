@@ -14,7 +14,7 @@ import {
 import {requireUser} from '../lib/access';
 import {runAction} from '../lib/actions';
 import {JOB_TIMEOUT, MAX_RUNNING_JOBS} from '../lib/limits';
-import {findProject, readDocument} from '../lib/projects';
+import {documentOf, findProject} from '../lib/projects';
 import {
   DEFAULT_FPS,
   type Source,
@@ -77,7 +77,7 @@ async function start(
   const source = await ownSource(
     ctx,
     owner,
-    findSource(readDocument(stored.document), item, fps ?? DEFAULT_FPS),
+    findSource(await documentOf(ctx, stored), item, fps ?? DEFAULT_FPS),
   );
   if (typeof source === 'string') throw new ConvexError(source);
   const running = await ctx.db
@@ -85,7 +85,7 @@ async function start(
     .withIndex('by_owner_kind_status', q =>
       q.eq('owner', owner).eq('kind', 'transcribe').eq('status', 'running'),
     )
-    .collect();
+    .take(MAX_RUNNING_JOBS);
   if (running.length >= MAX_RUNNING_JOBS) {
     throw new ConvexError(
       `${MAX_RUNNING_JOBS} transcriptions are already running. Wait for one to finish.`,
@@ -173,7 +173,7 @@ export const source = internalQuery({
     const found = await ownSource(
       ctx,
       job.owner,
-      findSource(readDocument(stored?.document), job.item ?? '', fps),
+      findSource(await documentOf(ctx, stored), job.item ?? '', fps),
     );
     return {language: job.language, source: found};
   },
@@ -246,7 +246,7 @@ export const finish = internalMutation({
     const stored = await findProject(ctx, job.owner, job.project);
     const captions =
       job.captions ??
-      readDocument(stored?.document).items.find(
+      (await documentOf(ctx, stored)).items.find(
         item => item.type === 'captions' && item.scene === scene,
       )?.id;
     await ctx.db.patch('jobs', id, {

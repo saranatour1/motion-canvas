@@ -10,7 +10,7 @@ import {
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
 import {runActions, stepsOf} from '../lib/actions';
-import {type Via, changesSince, vVia} from '../lib/changes';
+import {type Via, changesSince, deleteChange, vVia} from '../lib/changes';
 import {
   CLIP_SIZES,
   type ClipStatus,
@@ -22,7 +22,9 @@ import {
   MAX_PROJECT_NAME,
   findProject,
   newProjectName,
-  readDocument,
+  deleteProject,
+  documentOf,
+  insertProject,
 } from '../lib/projects';
 
 // Clips that agents suggest from a project, such as a hook, a highlight or a
@@ -210,25 +212,28 @@ async function suggestClip(
       : await newProjectName(ctx, owner, name);
   const steps = actions?.length ? stepsOf(actions) : [];
   const trimmedKind = kind?.trim();
-  await ctx.db.insert('projects', {
-    owner,
-    name: clip,
-    document: readDocument(parent.document),
-    rev: 0,
-    updatedAt: Date.now(),
-    clipOf: parent._id,
-    baseRev: parent.rev ?? 0,
-    suggestion: {
-      title,
-      pitch: pitch.trim(),
-      ...(trimmedKind ? {kind: trimmedKind.slice(0, 40)} : {}),
-      ...(size ? {size} : {}),
-      status: 'pending',
-      by,
-      ...(via ? {via} : {}),
-      at: Date.now(),
+  await insertProject(
+    ctx,
+    {
+      owner,
+      name: clip,
+      rev: 0,
+      updatedAt: Date.now(),
+      clipOf: parent._id,
+      baseRev: parent.rev ?? 0,
+      suggestion: {
+        title,
+        pitch: pitch.trim(),
+        ...(trimmedKind ? {kind: trimmedKind.slice(0, 40)} : {}),
+        ...(size ? {size} : {}),
+        status: 'pending',
+        by,
+        ...(via ? {via} : {}),
+        at: Date.now(),
+      },
     },
-  });
+    await documentOf(ctx, parent),
+  );
   if (steps.length === 0) return {project: clip, rev: 0, changed: []};
   const {rev, changed} = await runActions(
     ctx,
@@ -314,9 +319,9 @@ const remove = mutation({
     const owner = await requireUser(ctx);
     const clip = await requireClip(ctx, owner, project);
     for (const row of await changesSince(ctx, clip._id, -1).collect()) {
-      await ctx.db.delete('changes', row._id);
+      await deleteChange(ctx, row);
     }
-    await ctx.db.delete('projects', clip._id);
+    await deleteProject(ctx, clip);
     return null;
   },
 });

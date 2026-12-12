@@ -6,6 +6,11 @@ import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
 import {type UploadMedia, useUploadMedia} from '../../project/store';
 import {Input} from '../ui/input';
+import {
+  SidebarGroup,
+  SidebarGroupContent,
+  SidebarGroupLabel,
+} from '../ui/sidebar';
 import {Switch} from '../ui/switch';
 import {KeyframeIcon, UploadIcon} from './icons';
 
@@ -434,8 +439,7 @@ export function FieldControl({
       break;
   }
 
-  // Code needs the width of the panel, so its label goes above it.
-  const stacked = field.type === 'text' && field.code;
+  const stacked = field.type === 'text' && !!(field.multiline || field.code);
   return (
     <FieldRow htmlFor={id} label={field.label} stacked={stacked}>
       {control}
@@ -447,5 +451,23 @@ export function FieldControl({
         />
       )}
     </FieldRow>
+  );
+}
+
+/** A titled group of fields in a sidebar. */
+export function Section({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <SidebarGroup className="px-0 py-1.5">
+      <SidebarGroupLabel>{title}</SidebarGroupLabel>
+      <SidebarGroupContent className="flex flex-col gap-2 px-2">
+        {children}
+      </SidebarGroupContent>
+    </SidebarGroup>
   );
 }
