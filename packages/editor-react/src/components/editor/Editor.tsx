@@ -209,16 +209,11 @@ export function Editor({
   const store = useItems(name, projectStore);
   const runItems = store.run;
 
-  // The scene length is kept in this browser, so a project it hasn't been
-  // set for here, such as a clip that was just cut, would get the scenes'
-  // own default of a few seconds and cut its items off. It gets the length
-  // of its items instead, once they have loaded.
   useEffect(() => {
     if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
     if (store.sync === 'loading') return;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
-    // Rounded up to a tenth, so the last frame of every item shows.
     const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
     setSceneSeconds(Math.max(seconds, MIN_SCENE_LENGTH));
   }, [
