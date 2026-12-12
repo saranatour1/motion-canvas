@@ -1,4 +1,5 @@
 import Summary from '@site/src/components/Api/Comment/Summary';
+import {InlineAnchorsContext} from '@site/src/components/Api/Preview/SignaturePreview';
 import ParameterPreview from '@site/src/components/Api/Preview/ParameterPreview';
 import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
 import React, {useMemo} from 'react';
@@ -26,9 +27,12 @@ export default function Parameters({
         {data.map(parameter => (
           <li key={parameter.id}>
             <code>
-              <ParameterPreview
-                reflection={parameter as JSONOutput.ParameterReflection}
-              />
+              <InlineAnchorsContext.Provider value={false}>
+                <ParameterPreview
+                  reflection={parameter as JSONOutput.ParameterReflection}
+                  withAnchor={false}
+                />
+              </InlineAnchorsContext.Provider>
             </code>
             <Summary id={parameter.comment?.summaryId} />
           </li>

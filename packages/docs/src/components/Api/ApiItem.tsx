@@ -1,16 +1,11 @@
 import {TOCItem} from '@docusaurus/mdx-loader';
 import type {PropDocContent} from '@docusaurus/plugin-content-docs';
 import {DocProvider} from '@docusaurus/plugin-content-docs/client';
-import useIsBrowser from '@docusaurus/useIsBrowser';
 import Item from '@site/src/components/Api/Item';
 import Tooltip from '@site/src/components/Tooltip';
 import {useApiLookup} from '@site/src/contexts/api';
 import {ThemeDictProvider} from '@site/src/contexts/codeTheme';
-import {
-  DEFAULT_FILTERS,
-  matchFilters,
-  useFilters,
-} from '@site/src/contexts/filters';
+import {matchFilters, useFilters} from '@site/src/contexts/filters';
 import DocItemLayout from '@theme/DocItem/Layout';
 import DocItemMetadata from '@theme/DocItem/Metadata';
 import React, {useMemo} from 'react';
@@ -40,21 +35,16 @@ export default function ApiItem({route}: ApiItemProps): React.JSX.Element {
     lookup[route.reflectionId];
   const [filters] = useFilters();
 
-  const isBrowser = useIsBrowser();
   const toc = useMemo(() => {
     const toc: TOCItem[] = [];
     if (!reflection.groups || reflection.kind === ReflectionKind.Project) {
       return toc;
     }
 
-    // The TOC links only to the members the page shows, so it uses the same
-    // filters as `Group`. Until the page is hydrated, it uses the filters the
-    // server rendered the page with, so the TOC matches the server's HTML.
-    const tocFilters = isBrowser ? filters : DEFAULT_FILTERS;
     for (const group of reflection.groups) {
       const children = (group.children ?? [])
         .map(id => lookup[id])
-        .filter(child => child && matchFilters(tocFilters, child));
+        .filter(child => child && matchFilters(filters, child));
       // `Group` leaves out the heading when no member passes the filters.
       if (children.length === 0) {
         continue;
@@ -80,7 +70,7 @@ export default function ApiItem({route}: ApiItemProps): React.JSX.Element {
       }
     }
     return toc;
-  }, [filters, reflection, isBrowser]);
+  }, [filters, reflection]);
 
   // Docs give `DocProvider` their MDX component, with this data attached to it.
   // API pages render their own content, so they only have the data.

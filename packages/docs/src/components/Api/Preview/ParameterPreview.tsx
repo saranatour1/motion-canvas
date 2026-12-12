@@ -6,9 +6,13 @@ import type {JSONOutput} from 'typedoc';
 
 export default function ParameterPreview({
   reflection,
+  withAnchor = true,
+  linked = true,
 }: {
   // Properties are shown like parameters.
   reflection: JSONOutput.ParameterReflection | JSONOutput.DeclarationReflection;
+  withAnchor?: boolean;
+  linked?: boolean;
 }) {
   const name =
     reflection.name === '__namedParameters' ? '{...}' : reflection.name;
@@ -18,8 +22,8 @@ export default function ParameterPreview({
       <FlagsPreview flags={reflection.flags} />
       {reflection.flags.isRest && '...'}
       <Token
-        id={reflection.anchor}
-        to={reflection.anchor ? `#${reflection.anchor}` : undefined}
+        id={withAnchor ? reflection.anchor : undefined}
+        to={linked && reflection.anchor ? `#${reflection.anchor}` : undefined}
         type="plain"
       >
         {name}
