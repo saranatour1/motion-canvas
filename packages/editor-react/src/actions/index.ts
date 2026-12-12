@@ -51,6 +51,8 @@ export {
   diagramLines,
 } from './diagram';
 export {
+  type MakeVerticalArgs,
+  makeVertical,
   type StyleRecordingArgs,
   backdropLooks,
   styleRecording,
@@ -61,3 +63,4 @@ export {
 } from './recording';
 export {type ActionContext, type EditorAction, defineAction} from './types';
 export {findItem} from '../items/find';
+export {verticalLayouts} from '../items/vertical';
