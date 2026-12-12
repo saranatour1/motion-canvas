@@ -18,6 +18,7 @@ import {
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
   UPLOAD_TYPES,
+  formatBytes,
 } from '../lib/limits';
 import {decodeData, download, hashBytes} from '../lib/importMedia';
 import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
@@ -30,13 +31,13 @@ const MAX_NAME_LENGTH = 200;
 // first, which checks the person's limits and gives it a signed upload link,
 // then confirms it, which checks the stored file's size and type.
 
-const allowedType = (type: string) =>
+export const allowedType = (type: string) =>
   UPLOAD_TYPES.some(prefix => type.startsWith(prefix));
 
 /** Where a record's file is stored. */
-const keyOf = (file: Doc<'media'>) => file.key ?? file.hash;
+export const keyOf = (file: Doc<'media'>) => file.key ?? file.hash;
 
-function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
+export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
   return ctx.db
     .query('media')
     .withIndex('by_owner_hash', q => q.eq('owner', owner).eq('hash', hash))
@@ -48,7 +49,7 @@ function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
  * space, and returns where it goes. `stored` is set when the same file is
  * already stored, so it needn't be sent again.
  */
-async function reserveFile(
+export async function reserveFile(
   ctx: MutationCtx,
   owner: Id<'users'>,
   {
@@ -57,7 +58,7 @@ async function reserveFile(
     size,
     name,
   }: {hash: string; type: string; size: number; name?: string},
-): Promise<{key: string; stored: boolean}> {
+): Promise<{key: string; stored: boolean; id: Id<'media'>}> {
   if (!isHash(hash)) {
     throw new ConvexError('The name must be the SHA-256 hash of the file.');
   }
@@ -67,23 +68,29 @@ async function reserveFile(
     );
   }
   if (!Number.isInteger(size) || size <= 0 || size > MAX_UPLOAD_SIZE) {
-    throw new ConvexError('Files can be at most 100 MB.');
+    throw new ConvexError(
+      `Files can be at most ${formatBytes(MAX_UPLOAD_SIZE)}.`,
+    );
   }
   const existing = await findUpload(ctx, owner, hash);
   if (existing?.confirmedAt !== undefined) {
-    return {key: keyOf(existing), stored: true};
+    return {key: keyOf(existing), stored: true, id: existing._id};
   }
-  if (!existing) {
+  // A failed upload in parts holds no space, so trying it again is checked.
+  if (!existing || existing.upload?.state === 'failed') {
     let used = 0;
     for await (const file of ctx.db
       .query('media')
       .withIndex('by_owner', q => q.eq('owner', owner))) {
-      used += file.size;
+      if (file.upload?.state !== 'failed') used += file.size;
     }
     if (used + size > MAX_UPLOADED_BYTES) {
       throw new ConvexError('You have used all your upload space.');
     }
-    await ctx.db.insert('media', {
+  }
+  let id = existing?._id;
+  if (!id) {
+    id = await ctx.db.insert('media', {
       owner,
       hash,
       key: mediaKey(owner, hash),
@@ -95,6 +102,7 @@ async function reserveFile(
   return {
     key: existing ? keyOf(existing) : mediaKey(owner, hash),
     stored: false,
+    id,
   };
 }
 
@@ -183,7 +191,7 @@ const confirm = action({
       await ctx.runMutation(internal.model.media.drop, {id: file._id});
       throw new ConvexError(
         metadata
-          ? 'The file was refused: files can be at most 100 MB and must be images, videos, audio or fonts.'
+          ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
           : "The file didn't reach storage. Try again.",
       );
     }
@@ -278,7 +286,10 @@ const release = mutation({
   handler: async (ctx, {hash}) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
-    if (file && file.confirmedAt === undefined) await ctx.db.delete(file._id);
+    // Uploads in parts are dropped by their workflow, which also drops the parts.
+    if (file && file.confirmedAt === undefined && !file.upload) {
+      await ctx.db.delete(file._id);
+    }
   },
 });
 

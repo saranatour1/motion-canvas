@@ -560,6 +560,12 @@ importers:
 
   packages/hosted-editor:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: 3.1187.0
+        version: 3.1187.0
       '@convex-dev/auth':
         specifier: 2.1.0
         version: 2.1.0(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
@@ -572,6 +578,12 @@ importers:
       '@convex-dev/r2':
         specifier: 0.11.1
         version: 0.11.1(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      '@convex-dev/workflow':
+        specifier: 0.5.1
+        version: 0.5.1(@convex-dev/workpool@0.5.1(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))
+      '@convex-dev/workpool':
+        specifier: 0.5.1
+        version: 0.5.1(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
       '@motion-canvas/editor-react':
         specifier: workspace:*
         version: link:../editor-react
@@ -1847,6 +1859,19 @@ packages:
     peerDependenciesMeta:
       react:
         optional: true
+
+  '@convex-dev/workflow@0.5.1':
+    resolution: {integrity: sha512-kya2M5xsuXqwphnqQ//MlAvTr19fZ011+bVGnlRRfyp+aKLOfYaU5Z5voSsE4ku3VJ0Eoyq8Jx8Y84Lkuwg6oA==}
+    peerDependencies:
+      '@convex-dev/workpool': ^0.4.16 || ^0.5.0
+      convex: ^1.46.0
+      convex-helpers: ^0.1.127
+
+  '@convex-dev/workpool@0.5.1':
+    resolution: {integrity: sha512-qpvLpBnbJBvxHWgcTrf39KLeaPgC5RiPO9JeNOpuTWjvxS2uZ0JFOtbZ7+75KqPYGkk0rLiVi15z1kA2ZPqi9g==}
+    peerDependencies:
+      convex: ^1.47.0
+      convex-helpers: ^0.1.94
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -5047,6 +5072,9 @@ packages:
   astring@1.9.0:
     resolution: {integrity: sha512-LElXdjswlqjWrPpJFg1Fx4wpkOCxj1TDHlSV4PlaRxHGWko024xICaa97ZkMfs6DRKlCguiAI+rbXv5GWwXIkg==}
     hasBin: true
+
+  async-channel@0.2.0:
+    resolution: {integrity: sha512-BJyjI/sfKlyijaBt2hbOSxT28xGNtLR0QLzAKO1Hlnv5BULY7sAoYoTPW3lfr1ZIC7y+FxabxO9T8GXpyoofGg==}
 
   asynckit@0.4.0:
     resolution: {integrity: sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q==}
@@ -11274,6 +11302,26 @@ snapshots:
       - typescript
       - zod
 
+  '@convex-dev/workflow@0.5.1(@convex-dev/workpool@0.5.1(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))':
+    dependencies:
+      '@convex-dev/workpool': 0.5.1(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      async-channel: 0.2.0
+      convex: 1.51.1(react@19.3.1)
+      convex-helpers: 0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+
+  '@convex-dev/workpool@0.5.1(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)':
+    dependencies:
+      '@convex-dev/batch-worker': 0.3.7(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      convex: 1.51.1(react@19.3.1)
+      convex-helpers: 0.1.139(@typescript/typescript6@6.0.2)(convex@1.51.1(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+    transitivePeerDependencies:
+      - '@standard-schema/spec'
+      - hono
+      - prettier
+      - react
+      - typescript
+      - zod
+
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.9
@@ -15045,6 +15093,8 @@ snapshots:
   assertion-error@2.0.1: {}
 
   astring@1.9.0: {}
+
+  async-channel@0.2.0: {}
 
   asynckit@0.4.0: {}
 

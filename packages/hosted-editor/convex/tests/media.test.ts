@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
 import {hashBytes} from '../lib/importMedia';
+import {MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES} from '../lib/limits';
 import {setup, signIn} from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys to what R2 would report stands
@@ -103,8 +104,8 @@ describe('media', () => {
       'Only images',
     );
     await expect(
-      reserve({hash, type: 'image/png', size: 101 * 1024 * 1024}),
-    ).rejects.toThrow('100 MB');
+      reserve({hash, type: 'image/png', size: MAX_UPLOAD_SIZE + 1}),
+    ).rejects.toThrow('5 GB');
     await expect(
       t.mutation(api.api.media.reserve, {hash, type: 'image/png', size: 1}),
     ).rejects.toThrow('Sign in first.');
@@ -118,7 +119,7 @@ describe('media', () => {
         owner: alice.userId,
         hash: 'c'.repeat(64),
         type: 'video/mp4',
-        size: 2 * 1024 * 1024 * 1024 - 5,
+        size: MAX_UPLOADED_BYTES - 5,
       }),
     );
     await expect(
@@ -187,10 +188,10 @@ describe('media', () => {
       type: 'image/png',
       size: 10,
     });
-    put(key, 200 * 1024 * 1024, 'video/mp4');
+    put(key, MAX_UPLOAD_SIZE + 1, 'video/mp4');
     await expect(
       alice.as.action(api.api.media.confirm, {hash}),
-    ).rejects.toThrow('100 MB');
+    ).rejects.toThrow('5 GB');
     expect(bucket.has(key)).toBe(false);
     expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
   });

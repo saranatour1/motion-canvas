@@ -1,9 +1,9 @@
 import {useId, useMemo, useRef, useState} from 'react';
-import type {MediaFile, UploadMedia} from '../../project/store';
+import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon} from './icons';
-import {isPlaceable} from './QuickMedia';
+import {isPlaceable, uploadLabel} from './QuickMedia';
 
 /** The kinds of files the media library takes and can add to a scene. */
 const ACCEPT = 'image/*,video/*,audio/*';
@@ -12,6 +12,7 @@ interface Pending {
   id: number;
   name: string;
   error: string | null;
+  progress?: UploadProgress;
 }
 
 /**
@@ -57,7 +58,12 @@ export function MediaPanel({
     const id = nextId.current++;
     setPending(list => [...list, {id, name: file.name, error: null}]);
     try {
-      const url = await upload(file);
+      const url = await upload(file, {
+        onProgress: progress =>
+          setPending(list =>
+            list.map(entry => (entry.id === id ? {...entry, progress} : entry)),
+          ),
+      });
       setRecent(list => [
         {url, name: file.name, type: file.type, size: file.size},
         ...list,
@@ -165,8 +171,8 @@ export function MediaPanel({
                   </button>
                 </>
               ) : (
-                <span className="shrink-0 text-muted-foreground">
-                  Uploading…
+                <span className="shrink-0 text-muted-foreground tabular-nums">
+                  {uploadLabel(entry.progress)}
                 </span>
               )}
             </li>

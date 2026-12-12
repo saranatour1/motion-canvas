@@ -16,6 +16,7 @@ import type * as api_history from '../api/history.js';
 import type * as api_mcp from '../api/mcp.js';
 import type * as api_media from '../api/media.js';
 import type * as api_projects from '../api/projects.js';
+import type * as api_uploads from '../api/uploads.js';
 import type * as api_users from '../api/users.js';
 import type * as auth from '../auth.js';
 import type * as http from '../http.js';
@@ -28,6 +29,7 @@ import type * as lib_clips from '../lib/clips.js';
 import type * as lib_importMedia from '../lib/importMedia.js';
 import type * as lib_limits from '../lib/limits.js';
 import type * as lib_media from '../lib/media.js';
+import type * as lib_multipart from '../lib/multipart.js';
 import type * as lib_projects from '../lib/projects.js';
 import type * as lib_shards from '../lib/shards.js';
 import type * as lib_sound from '../lib/sound.js';
@@ -44,6 +46,7 @@ import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
 import type * as model_reviews from '../model/reviews.js';
 import type * as model_shards from '../model/shards.js';
+import type * as model_uploads from '../model/uploads.js';
 import type * as model_users from '../model/users.js';
 
 import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
@@ -57,6 +60,7 @@ declare const fullApi: ApiFromModules<{
   'api/mcp': typeof api_mcp;
   'api/media': typeof api_media;
   'api/projects': typeof api_projects;
+  'api/uploads': typeof api_uploads;
   'api/users': typeof api_users;
   auth: typeof auth;
   http: typeof http;
@@ -69,6 +73,7 @@ declare const fullApi: ApiFromModules<{
   'lib/importMedia': typeof lib_importMedia;
   'lib/limits': typeof lib_limits;
   'lib/media': typeof lib_media;
+  'lib/multipart': typeof lib_multipart;
   'lib/projects': typeof lib_projects;
   'lib/shards': typeof lib_shards;
   'lib/sound': typeof lib_sound;
@@ -85,6 +90,7 @@ declare const fullApi: ApiFromModules<{
   'model/projects': typeof model_projects;
   'model/reviews': typeof model_reviews;
   'model/shards': typeof model_shards;
+  'model/uploads': typeof model_uploads;
   'model/users': typeof model_users;
 }>;
 
@@ -122,4 +128,5 @@ export declare const components: {
   mcp: import('@convex-dev/mcp/_generated/component.js').ComponentApi<'mcp'>;
   r2: import('@convex-dev/r2/_generated/component.js').ComponentApi<'r2'>;
   batchWorker: import('@convex-dev/batch-worker/_generated/component.js').ComponentApi<'batchWorker'>;
+  workflow: import('@convex-dev/workflow/_generated/component.js').ComponentApi<'workflow'>;
 };

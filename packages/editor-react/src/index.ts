@@ -34,6 +34,7 @@ export type {
   StoredProject,
   TranscribeItem,
   UploadMedia,
+  UploadProgress,
 } from './project/store';
 export {
   applyOperations,

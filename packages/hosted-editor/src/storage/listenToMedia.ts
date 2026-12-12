@@ -24,10 +24,17 @@ export async function listenTo(src: string): Promise<SoundAnalysis> {
   }
 }
 
+/**
+ * The largest file listened to. Its whole sound is decoded in memory, which
+ * a long video, now that large ones can be uploaded, would run out of.
+ */
+const MAX_LISTEN_SIZE = 200 * 1024 * 1024;
+
 interface StoredFile {
   hash: string;
   src: string;
   type: string;
+  size: number;
   listened: boolean;
 }
 
@@ -35,7 +42,7 @@ interface StoredFile {
  * Listens to the person's uploaded video and audio files that haven't been
  * yet, one at a time, and keeps what it heard so agents can time animations
  * to the music. A file that can't be decoded, such as a video without sound,
- * is tried once per visit.
+ * is tried once per visit. Files over `MAX_LISTEN_SIZE` are left alone.
  */
 export function useListenToMedia(
   client: ConvexReactClient,
@@ -48,6 +55,7 @@ export function useListenToMedia(
     const next = files.find(
       file =>
         !file.listened &&
+        file.size <= MAX_LISTEN_SIZE &&
         /^(audio|video)\//.test(file.type) &&
         !tried.current.has(file.hash),
     );
