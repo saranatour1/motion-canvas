@@ -2,7 +2,7 @@ import {defineSchema, defineTable} from 'convex/server';
 import {v} from 'convex/values';
 import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
-import {vVia} from './lib/changes';
+import {vBefore, vVia} from './lib/changes';
 import {vSuggestion} from './lib/clips';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
@@ -60,24 +60,26 @@ export default defineSchema({
     by: v.string(),
     // For an agent's change, the AI app it came through and the tool.
     via: v.optional(vVia),
-    // The item operations, and the items they replaced: `item` is missing
-    // for an item that didn't exist, so going back removes it. Both are left
-    // out when they don't fit in a row, and the change can't be undone.
+    // The ids of the items it touched, for the activity log and the feed.
+    items: v.optional(v.array(v.string())),
+    // The item operations, and the items they replaced, in `changeDetails`,
+    // so the activity log doesn't read them. Left out when they don't fit in
+    // a row, and the change can't be undone. `operations` and `before` are
+    // where changes kept them before `model/history:moveChanges`.
+    detailsId: v.optional(v.id('changeDetails')),
     operations: v.optional(v.array(v.any())),
-    before: v.optional(
-      v.array(
-        v.object({
-          id: v.string(),
-          index: v.number(),
-          item: v.optional(v.any()),
-        }),
-      ),
-    ),
+    before: v.optional(vBefore),
     checkpoint: v.optional(v.string()),
     at: v.number(),
   })
     .index('by_project_rev', ['project', 'rev'])
     .index('by_project_checkpoint', ['project', 'checkpoint']),
+
+  // `item` is missing for an item that didn't exist, so going back removes it.
+  changeDetails: defineTable({
+    operations: v.array(v.any()),
+    before: vBefore,
+  }),
 
   media: defineTable({
     owner: v.id('users'),

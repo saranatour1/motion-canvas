@@ -7,7 +7,7 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {MOVE_BATCH} from '../lib/limits';
+import {movePage} from '../lib/moves';
 import {
   applyToProject,
   createProject,
@@ -132,15 +132,12 @@ export const listForUser = internalQuery({
 
 export const moveDocuments = internalMutation({
   args: {cursor: v.union(v.string(), v.null())},
-  handler: async (ctx, {cursor}) => {
-    const page = await ctx.db
-      .query('projects')
-      .paginate({cursor, numItems: MOVE_BATCH});
-    for (const project of page.page) await moveDocument(ctx, project);
-    if (!page.isDone) {
-      await ctx.scheduler.runAfter(0, internal.model.projects.moveDocuments, {
-        cursor: page.continueCursor,
-      });
-    }
-  },
+  handler: (ctx, {cursor}): Promise<void> =>
+    movePage(
+      ctx,
+      'projects',
+      cursor,
+      moveDocument,
+      internal.model.projects.moveDocuments,
+    ),
 });

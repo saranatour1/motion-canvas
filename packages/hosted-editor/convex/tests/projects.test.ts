@@ -146,6 +146,52 @@ describe('projects', () => {
     });
   });
 
+  test('keeps change details apart and moves ones saved on change rows', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const apply = (operations: {op: 'put'; item: unknown; index: number}[]) =>
+      alice.as.mutation(api.api.projects.apply, {name: 'demo', operations});
+    await apply([{op: 'put', item: item('a'), index: 0}]);
+    await apply([{op: 'put', item: item('a', 'renamed'), index: 0}]);
+    const diff = await alice.as.query(api.api.history.diff, {
+      project: 'demo',
+      rev: 2,
+    });
+    expect(diff).toEqual({
+      rev: 2,
+      kept: true,
+      items: [{id: 'a', name: 'renamed', change: 'changed', fields: ['name']}],
+    });
+    const rows = await t.run(ctx => ctx.db.query('changes').collect());
+    expect(rows.map(row => [row.items, row.operations])).toEqual([
+      [['a'], undefined],
+      [['a'], undefined],
+    ]);
+    await t.run(async ctx => {
+      for (const row of rows) {
+        const details = await ctx.db.get('changeDetails', row.detailsId!);
+        await ctx.db.delete('changeDetails', row.detailsId!);
+        await ctx.db.replace('changes', row._id, {
+          project: row.project,
+          rev: row.rev,
+          by: row.by,
+          at: row.at,
+          operations: details!.operations,
+          before: details!.before,
+        });
+      }
+    });
+    await t.mutation(internal.model.history.moveChanges, {cursor: null});
+    const moved = await t.run(ctx => ctx.db.query('changes').collect());
+    expect(moved.map(row => [row.items, row.operations])).toEqual([
+      [['a'], undefined],
+      [['a'], undefined],
+    ]);
+    expect(
+      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 2}),
+    ).toEqual(diff);
+  });
+
   test('head tells the revision and size without the document', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

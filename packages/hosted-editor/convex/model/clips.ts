@@ -10,7 +10,7 @@ import {
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
 import {runActions, stepsOf} from '../lib/actions';
-import {type Via, changesSince, vVia} from '../lib/changes';
+import {type Via, changesSince, deleteChange, vVia} from '../lib/changes';
 import {
   CLIP_SIZES,
   type ClipStatus,
@@ -319,7 +319,7 @@ const remove = mutation({
     const owner = await requireUser(ctx);
     const clip = await requireClip(ctx, owner, project);
     for (const row of await changesSince(ctx, clip._id, -1).collect()) {
-      await ctx.db.delete('changes', row._id);
+      await deleteChange(ctx, row);
     }
     await deleteProject(ctx, clip);
     return null;

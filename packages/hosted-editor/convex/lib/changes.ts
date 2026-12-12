@@ -15,7 +15,10 @@ import type {vItemOperation} from './projects';
 
 type Operation = Infer<typeof vItemOperation>;
 type Item = {id: string};
-type Before = NonNullable<Doc<'changes'>['before']>;
+export const vBefore = v.array(
+  v.object({id: v.string(), index: v.number(), item: v.optional(v.any())}),
+);
+type Before = Infer<typeof vBefore>;
 
 /**
  * Which AI app made a change, and with which of its tools: the name the
@@ -65,12 +68,19 @@ export async function recordChange(
   const fits =
     JSON.stringify(change.operations).length + JSON.stringify(before).length <
     MAX_CHANGE_LENGTH;
+  const detailsId = fits
+    ? await ctx.db.insert('changeDetails', {
+        operations: change.operations,
+        before,
+      })
+    : undefined;
   await ctx.db.insert('changes', {
     project: change.project,
     rev: change.rev,
     by: change.by,
     ...(change.via ? {via: change.via} : {}),
-    ...(fits ? {operations: change.operations, before} : {}),
+    items: idsOf(change.operations),
+    ...(detailsId ? {detailsId} : {}),
     at: Date.now(),
   });
   const old = await ctx.db
@@ -79,7 +89,41 @@ export async function recordChange(
       q.eq('project', change.project).lt('rev', change.rev - MAX_KEPT_CHANGES),
     )
     .take(8);
-  for (const row of old) await ctx.db.delete('changes', row._id);
+  for (const row of old) await deleteChange(ctx, row);
+}
+
+export async function deleteChange(ctx: MutationCtx, change: Doc<'changes'>) {
+  if (change.detailsId) await ctx.db.delete('changeDetails', change.detailsId);
+  await ctx.db.delete('changes', change._id);
+}
+
+export async function withDetails(
+  ctx: QueryCtx,
+  change: Doc<'changes'>,
+): Promise<Doc<'changes'>> {
+  const details = change.detailsId
+    ? await ctx.db.get('changeDetails', change.detailsId)
+    : null;
+  return details
+    ? {...change, operations: details.operations, before: details.before}
+    : change;
+}
+
+export async function moveChange(ctx: MutationCtx, change: Doc<'changes'>) {
+  if (change.operations === undefined && change.before === undefined) return;
+  const detailsId =
+    change.operations && change.before
+      ? await ctx.db.insert('changeDetails', {
+          operations: change.operations,
+          before: change.before,
+        })
+      : undefined;
+  await ctx.db.patch('changes', change._id, {
+    items: touched(change),
+    detailsId,
+    operations: undefined,
+    before: undefined,
+  });
 }
 
 /** A project's changes after a revision, oldest first. */
@@ -91,6 +135,15 @@ export function changesSince(
   return ctx.db
     .query('changes')
     .withIndex('by_project_rev', q => q.eq('project', project).gt('rev', rev));
+}
+
+export async function detailedSince(
+  ctx: QueryCtx,
+  project: Id<'projects'>,
+  rev: number,
+) {
+  const rows = await changesSince(ctx, project, rev).collect();
+  return Promise.all(rows.map(row => withDetails(ctx, row)));
 }
 
 /**
@@ -120,9 +173,17 @@ export function itemsAt(
 
 /** The ids of the items a change touched. */
 export function touched(change: Doc<'changes'>): string[] {
-  return (change.operations ?? []).map((operation: Operation) =>
-    operation.op === 'put' ? operation.item.id : operation.id,
-  );
+  return change.items ?? idsOf(change.operations ?? []);
+}
+
+function idsOf(operations: Operation[]) {
+  return [
+    ...new Set(
+      operations.map(operation =>
+        operation.op === 'put' ? operation.item.id : operation.id,
+      ),
+    ),
+  ];
 }
 
 /** What a change did to one item, for a diff. */

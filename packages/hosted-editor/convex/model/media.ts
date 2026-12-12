@@ -15,7 +15,6 @@ import {
 import {requireUser} from '../lib/access';
 import {
   MAX_SOUND_POINTS,
-  MOVE_BATCH,
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
   UPLOAD_TYPES,
@@ -23,6 +22,7 @@ import {
 } from '../lib/limits';
 import {decodeData, download, hashBytes} from '../lib/importMedia';
 import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
+import {movePage} from '../lib/moves';
 import {type Sound, vSound} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
@@ -423,19 +423,14 @@ export const soundForUser = internalQuery({
 
 export const moveSounds = internalMutation({
   args: {cursor: v.union(v.string(), v.null())},
-  handler: async (ctx, {cursor}) => {
-    const page = await ctx.db
-      .query('media')
-      .paginate({cursor, numItems: MOVE_BATCH});
-    for (const file of page.page) {
-      if (file.sound) await saveSound(ctx, file, file.sound);
-    }
-    if (!page.isDone) {
-      await ctx.scheduler.runAfter(0, internal.model.media.moveSounds, {
-        cursor: page.continueCursor,
-      });
-    }
-  },
+  handler: (ctx, {cursor}): Promise<void> =>
+    movePage(
+      ctx,
+      'media',
+      cursor,
+      async (ctx, file) => file.sound && saveSound(ctx, file, file.sound),
+      internal.model.media.moveSounds,
+    ),
 });
 
 export const mediaApi = {reserve, confirm, release, list, link, listen};
