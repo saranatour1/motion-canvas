@@ -18,6 +18,7 @@
     "./item-zoom": "./src/items/zoom.ts",
     "./item-auto-zoom": "./src/items/autoZoom.ts",
     "./item-vertical": "./src/items/vertical.ts",
+    "./item-crop": "./src/items/crop.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

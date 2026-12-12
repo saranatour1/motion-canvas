@@ -503,6 +503,8 @@ export const defaultItemTypes: ItemType[] = [
     icon: ImageIcon,
     node: 'Img',
     fields: [
+      // Crop comes first, so it's easy to find.
+      ...cropFields,
       ...transform,
       {
         key: 'src',
@@ -514,7 +516,6 @@ export const defaultItemTypes: ItemType[] = [
       },
       size('width', 'Width'),
       size('radius', 'Corner radius'),
-      ...cropFields,
       ...zoomFields,
     ],
     defaults: {
@@ -1049,6 +1050,8 @@ export const defaultItemTypes: ItemType[] = [
     node: 'Video',
     timed: true,
     fields: [
+      // Crop comes first, so it's easy to find.
+      ...cropFields,
       ...transform,
       {
         key: 'src',
@@ -1070,7 +1073,6 @@ export const defaultItemTypes: ItemType[] = [
       },
       {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
       {...speedField, group: 'Video'},
-      ...cropFields,
       ...zoomFields,
       ...soundFields,
     ],

@@ -427,6 +427,12 @@ function Inspector({
               value={values[field.key]}
             />
           ))}
+          {group === 'Crop' && (
+            <p className="text-muted-foreground text-xs">
+              Or crop on the canvas: double-click the picture, or press C, then
+              drag its sides or corners. Enter when done.
+            </p>
+          )}
         </Section>
       ))}
       {item.type === 'video' && (
