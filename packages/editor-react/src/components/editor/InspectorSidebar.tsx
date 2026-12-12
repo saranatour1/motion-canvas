@@ -867,7 +867,7 @@ function FocusPicker({
         crossOrigin="anonymous"
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         ref={video}
         src={src}
       />
@@ -1089,7 +1089,7 @@ function RegionPicker({
         crossOrigin="anonymous"
         muted
         playsInline
-        preload="auto"
+        preload="metadata"
         ref={video}
         src={src}
       />

@@ -8,6 +8,7 @@ const RATE = 60;
 interface Levels {
   values: Float32Array;
   rate: number;
+  offset: number;
 }
 
 const loaded = new Map<string, Levels>();
@@ -20,6 +21,7 @@ export function setSoundLevels(
   src: string,
   peaks: ArrayLike<number>,
   duration: number,
+  offset = 0,
 ) {
   const pairs = Math.floor(peaks.length / 2);
   const count = Math.max(1, Math.round(duration * RATE));
@@ -39,7 +41,7 @@ export function setSoundLevels(
   if (loudest > 0) {
     for (let index = 0; index < count; index++) values[index] /= loudest;
   }
-  loaded.set(src, {values, rate: RATE});
+  loaded.set(src, {values, rate: RATE, offset});
 }
 
 export function hasSoundLevels(src: string) {
@@ -50,7 +52,7 @@ export function hasSoundLevels(src: string) {
 export function levelAt(src: string, time: number): number {
   const sound = loaded.get(src);
   if (!sound) return 0;
-  const index = Math.floor(time * sound.rate);
+  const index = Math.floor((time - sound.offset) * sound.rate);
   return index >= 0 && index < sound.values.length ? sound.values[index] : 0;
 }
 
@@ -72,8 +74,8 @@ export function levelsBefore(
     const to = time - span + ((bar + 1) / count) * span;
     let loudest = 0;
     for (
-      let index = Math.floor(from * sound.rate);
-      index <= Math.floor(to * sound.rate);
+      let index = Math.floor((from - sound.offset) * sound.rate);
+      index <= Math.floor((to - sound.offset) * sound.rate);
       index++
     ) {
       if (index >= 0 && index < sound.values.length) {

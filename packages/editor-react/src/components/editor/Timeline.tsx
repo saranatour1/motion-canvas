@@ -11,6 +11,8 @@ import {
 } from 'react';
 import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
 import {analyzeSound} from '../../sound/analyze';
+import {latestClipSound} from '../../sound/clipSound';
+import {useClipSound} from '../../hooks/useClipSound';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
 import {speedOf} from '../../items/sound';
@@ -433,14 +435,13 @@ export function Timeline({
           frames.push(Math.round(cue.start * fps));
         }
       } else if (kind === 'video' && typeof item.values.src === 'string') {
-        const data = item.values.src
-          ? player.audioResources.get(item.values.src).onData.current
-          : null;
-        if (!data || data.duration <= 0) continue;
+        const sound = item.values.src ? latestClipSound(item.values.src) : null;
+        if (!sound || sound.data.duration <= 0) continue;
         const clip = clipOf(item, sceneLength);
         const start = Number(item.values.start ?? 0);
-        for (const beat of beatsOf(data)) {
-          const frame = clip.start + Math.round((beat - start) * fps);
+        for (const beat of beatsOf(sound.data)) {
+          const frame =
+            clip.start + Math.round((sound.from + beat - start) * fps);
           if (frame >= clip.start && frame <= clip.end) frames.push(frame);
         }
       }
@@ -698,6 +699,7 @@ export function Timeline({
           typeof item.values.src === 'string' && (
             <ClipWaveform
               className={TRACKS[kind].text}
+              partial={kind === 'video'}
               detail={zoom}
               length={
                 player.status.framesToSeconds(clip.end - clip.start) *
@@ -1359,6 +1361,7 @@ function CueBlocks({
 function ClipWaveform({
   player,
   source,
+  partial,
   start,
   length,
   detail,
@@ -1368,23 +1371,26 @@ function ClipWaveform({
   detail: number;
   player: Player;
   source: string;
+  partial: boolean;
   /** Where the clip starts in the video, in seconds. */
   start: number;
   /** How long the clip lasts, in seconds. */
   length: number;
   className?: string;
 }) {
-  const audio = useAudioData(player, source || undefined);
-  if (!audio || audio.duration <= 0 || length <= 0) return null;
+  const whole = useAudioData(player, partial ? undefined : source || undefined);
+  const part = useClipSound(partial ? source : '', start, start + length);
+  const sound = part ?? (whole && {from: 0, data: whole});
+  if (!sound || sound.data.duration <= 0 || length <= 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
       <Waveform
         beats
         className={cn('opacity-80', className)}
-        data={audio}
+        data={sound.data}
         detail={detail}
-        left={`${(-start / length) * 100}%`}
-        width={`${(audio.duration / length) * 100}%`}
+        left={`${((sound.from - start) / length) * 100}%`}
+        width={`${(sound.data.duration / length) * 100}%`}
       />
     </div>
   );

@@ -16,7 +16,11 @@ const pool: Map<string, HTMLVideoElement> = ((globalThis as any)[POOL] ??=
  * @param key - The key of the node that shows the video.
  * @param src - The source of the video.
  */
-export function videoElement(key: string, src: string): HTMLVideoElement {
+export function videoElement(
+  key: string,
+  src: string,
+  startAt = 0,
+): HTMLVideoElement {
   const id = `${key}/${src}`;
   let video = pool.get(id);
   if (!video) {
@@ -28,6 +32,18 @@ export function videoElement(key: string, src: string): HTMLVideoElement {
     // play to load the rest.
     video.preload = 'auto';
     video.playsInline = true;
+    if (startAt > 0) {
+      const element = video;
+      element.preload = 'metadata';
+      element.addEventListener(
+        'loadedmetadata',
+        () => {
+          if (element.currentTime === 0) element.currentTime = startAt;
+          element.preload = 'auto';
+        },
+        {once: true},
+      );
+    }
     video.src = src;
     pool.set(id, video);
   }
