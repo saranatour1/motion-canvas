@@ -108,3 +108,7 @@ export const MAX_CLIPS = 100;
 
 /** The longest a clip's pitch or the person's feedback on it can be. */
 export const MAX_PITCH_LENGTH = 2_000;
+
+export const JOB_RETENTION = 7 * 24 * 60 * 60 * 1000;
+
+export const JOB_SWEEP_SIZE = 500;

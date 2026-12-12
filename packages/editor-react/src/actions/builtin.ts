@@ -1,6 +1,7 @@
 import {type Cue, serializeCues} from '../items/captions';
 import {cutRange, rippleDelete, splitClip, unusedName} from '../items/clips';
 import {findItem} from '../items/find';
+import {freezeFrame, retimeRange} from '../items/retime';
 import type {EditorItem, ItemValues} from '../items/types';
 import {animate, removeKeyframes, setKeyframes} from './animation';
 import {setEffect} from './effects';
@@ -12,7 +13,7 @@ import {
   styleRecording,
   zoomRecording,
 } from './recording';
-import {defineAction} from './types';
+import {type ActionContext, defineAction} from './types';
 import {speedOf} from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
@@ -225,24 +226,78 @@ export const cutRangeAction = defineAction<CutRangeArgs>({
   description:
     "Cuts the frames from `from` up to, not including, `to` out of the clips of a scene, or of just the `items` named: a clip inside the range is deleted, one that overlaps it is trimmed, and one that spans it is split in two around it, with the second part named like split_clip names it. A video's later part skips ahead in its file, so the cut part is never played. Items without a clip show for the whole scene and are left alone, unless named in `items`. With `ripple`, every clip after the range moves back by its length, with its keyframes, so no gap is left: the way to cut a section out of a whole edit at once.",
   apply(items, {scene, items: refs, from, to, ripple}, context) {
-    const ids = refs?.map(ref => items[findItem(items, ref)].id);
-    const where =
-      scene ??
-      (ids ? items.find(item => item.id === ids[0])?.scene : undefined);
-    if (where === undefined) {
-      throw new Error('Name a `scene` or some `items` to cut.');
-    }
     return cutRange(items, {
-      scene: where,
+      ...rangeTarget(items, scene, refs, context),
       from,
       to,
-      ids,
       ripple,
-      // The scene's length isn't known here, as for clip.split.
-      sceneLength: Number.MAX_SAFE_INTEGER,
-      typeOf: item => context.itemType?.(item.type),
-      framesToSeconds: frames => frames / context.fps,
-      newId: () => context.newId(),
+    });
+  },
+});
+
+function rangeTarget(
+  items: readonly EditorItem[],
+  scene: string | undefined,
+  refs: string[] | undefined,
+  context: ActionContext,
+) {
+  const ids = refs?.map(ref => items[findItem(items, ref)].id);
+  const where =
+    scene ?? (ids ? items.find(item => item.id === ids[0])?.scene : undefined);
+  if (where === undefined) {
+    throw new Error('Name a `scene` or some `items` to change.');
+  }
+  return {
+    scene: where,
+    ids,
+    sceneLength: Number.MAX_SAFE_INTEGER,
+    typeOf: (item: EditorItem) => context.itemType?.(item.type),
+    framesToSeconds: (frames: number) => frames / context.fps,
+    newId: () => context.newId(),
+  };
+}
+
+export interface RetimeRangeArgs {
+  scene?: string;
+  items?: string[];
+  from: number;
+  to: number;
+  speed: number;
+}
+
+export const retimeRangeAction = defineAction<RetimeRangeArgs>({
+  name: 'clip.retime',
+  title: 'Speed up or slow down a range',
+  description:
+    "Plays the frames from `from` up to, not including, `to` of a scene `speed` times as fast as they play now: 2 for twice as fast, 0.5 for slow motion. Every video or audio clip in the range, or just the `items` named, is split at the range's edges and its part inside gets its own speed, so its sound follows; other clips in the range, such as titles, stretch or shrink with it, and so do keyframes. Clips after the range move by the time gained or lost, like cut_range with ripple. Each part is an item of its own, so crop, zoom and effects can be set on just that part.",
+  apply(items, {scene, items: refs, from, to, speed}, context) {
+    return retimeRange(items, {
+      ...rangeTarget(items, scene, refs, context),
+      from,
+      to,
+      factor: speed,
+    });
+  },
+});
+
+export interface FreezeFrameArgs {
+  scene?: string;
+  items?: string[];
+  frame: number;
+  seconds: number;
+  fps?: number;
+}
+
+export const freezeFrameAction = defineAction<FreezeFrameArgs>({
+  name: 'clip.freeze',
+  title: 'Freeze a frame',
+  description:
+    "Holds the picture at `frame` of a scene for `seconds`, as a pause: every video or audio clip showing at that frame, or just the `items` named, is split there and gets a still, silent part (speed 0) in between. Other clips showing at the frame last longer by the pause, and everything after the frame moves later by it. Pass `fps`, the project's frame rate, when it isn't 60.",
+  apply(items, {scene, items: refs, frame, seconds, fps}, context) {
+    return freezeFrame(items, {
+      ...rangeTarget(items, scene, refs, context),
+      frame,
+      length: Math.round(seconds * (fps ?? context.fps)),
     });
   },
 });
@@ -378,6 +433,8 @@ export const builtinActions = [
   trimVideo,
   splitClipAction,
   cutRangeAction,
+  retimeRangeAction,
+  freezeFrameAction,
   rippleDeleteAction,
   setCaptions,
   styleCaptions,

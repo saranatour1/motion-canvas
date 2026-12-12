@@ -14,6 +14,7 @@
     "./effects": "./src/items/effects/index.ts",
     "./operations": "./src/project/operations.ts",
     "./sound": "./src/sound/analyze.ts",
+    "./sound-stretch": "./src/sound/stretch.ts",
     "./item-sound": "./src/items/sound.ts",
     "./item-zoom": "./src/items/zoom.ts",
     "./item-auto-zoom": "./src/items/autoZoom.ts",

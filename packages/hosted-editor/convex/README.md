@@ -13,7 +13,7 @@ convex/
   model/      where functions are written, one file per feature.
   lib/        plain helpers. No Convex functions here.
   tests/      convex-test suites, one per feature.
-  schema.ts  convex.config.ts  auth.ts  auth.config.ts  http.ts
+  schema.ts  convex.config.ts  auth.ts  auth.config.ts  http.ts  crons.ts
 ```
 
 The split follows
@@ -73,6 +73,7 @@ the `…Api` object of the `model/` file with the same name.
 | `model/captions.ts`    | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                                                                              |
 | `model/clips.ts`       | Clips agents suggest from a project (a hook, a highlight, a vertical teaser): each a copy of it, cut by the agent's edits, kept as a project under it (`projects.clipOf`). The editor's `forProject`, `review` (approve, reject with feedback) and `remove`; `suggestForUser` and `listForUser` for agents.                                                                  |
 | `model/frames.ts`      | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                                                                                     |
+| `model/jobs.ts`        | Deleting finished `jobs` rows a week after they ended: `sweep`, which `crons.ts` runs daily.                                                                                                                                                                                                                                                                                 |
 | `model/reviews.ts`     | Comments and hand-backs, both items that are never drawn: `comment` items the person leaves on the timeline, and `review` items an agent hands back for them to watch first. `checkForUser` runs the check, and `handBackForUser` replaces a hand-back as one change once the check passes.                                                                                  |
 | `model/projects.ts`    | Saved projects: loading a person's project by name, its revision alone (`head`, which the editor watches), and applying item operations to it. Documents live in `documents`; `moveDocuments` moves ones still on project rows. `loadForUser` loads one for agents.                                                                                                          |
 | `model/mcp.ts`         | The MCP server agents connect to: one tool per editor action, plus `list_projects`, `get_project`, `get_frame`, `get_comments`, `get_diff`, `check_project`, `hand_back`, captions tools (transcribe, import and export subtitles) and `get_job`, with read and edit scopes. `mcpApi` is for the consent page and the connected-agents settings.                             |

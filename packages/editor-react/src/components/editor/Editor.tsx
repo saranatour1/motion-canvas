@@ -227,6 +227,13 @@ export function Editor({
     store.items,
     setSceneSeconds,
   ]);
+  const growScene = (frames: number) => {
+    if (!player || !sceneLengthVariable) return;
+    const seconds = Math.ceil(player.status.framesToSeconds(frames) * 10) / 10;
+    if (sceneSeconds === null || seconds > sceneSeconds) {
+      setSceneSeconds(seconds);
+    }
+  };
   const editorActions = useMemo<EditorActions>(() => {
     const list = [...builtinActions, ...(actions ?? [])];
     return {
@@ -619,6 +626,7 @@ export function Editor({
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onVideoSizeChange={setVideoSize}
+      onSceneGrow={growScene}
       onTabChange={setTab}
       player={player}
       scene={current}
