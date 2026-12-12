@@ -31,7 +31,9 @@ callers in `api/`, without losing jump-to-definition.
   function for agents, which come with a verified user id and no session
   (`model/projects.ts`).
 - `api/<feature>.ts` is one line, `export const {load, apply} = projectsApi;`.
-  That is what registers them.
+  That is what registers them. When the `model/` file is `"use node"`, the
+  `api/` file starts with `'use node';` too: otherwise Convex bundles the
+  functions it re-exports into its own runtime instead of Node.
 - The root keeps only the files Convex reads from there. `auth.ts` stays at the
   root too: Convex Auth sets sign-in up from it, and the app reaches it as
   `authApi`.
