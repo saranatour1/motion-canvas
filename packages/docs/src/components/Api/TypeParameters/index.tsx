@@ -1,4 +1,5 @@
 import Summary from '@site/src/components/Api/Comment/Summary';
+import {InlineAnchorsContext} from '@site/src/components/Api/Preview/SignaturePreview';
 import TypeParameterPreview from '@site/src/components/Api/Preview/TypeParameterPreview';
 import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
 import React, {useMemo} from 'react';
@@ -26,7 +27,13 @@ export default function TypeParameters({
         {data.map(parameter => (
           <li key={parameter.id}>
             <code>
-              <TypeParameterPreview reflection={parameter} />
+              {/* The signature preview carries these anchors. */}
+              <InlineAnchorsContext.Provider value={false}>
+                <TypeParameterPreview
+                  reflection={parameter}
+                  withAnchor={false}
+                />
+              </InlineAnchorsContext.Provider>
             </code>
             <Summary id={parameter.comment?.summaryId} />
           </li>

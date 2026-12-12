@@ -29,7 +29,7 @@ export default function PropertyItem({
       <Container>
         <CodeBlock link={reflection.sources?.[0]?.url}>
           <Line>
-            <PropertyPreview reflection={reflection} />
+            <PropertyPreview reflection={reflection} withAnchor={!!headless} />
           </Line>
         </CodeBlock>
       </Container>

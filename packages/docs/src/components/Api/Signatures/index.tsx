@@ -5,7 +5,9 @@ import Container from '@site/src/components/Api/Code/Container';
 import Line from '@site/src/components/Api/Code/Line';
 import Comment from '@site/src/components/Api/Comment';
 import Parameters from '@site/src/components/Api/Parameters';
-import SignaturePreview from '@site/src/components/Api/Preview/SignaturePreview';
+import SignaturePreview, {
+  InlineAnchorsContext,
+} from '@site/src/components/Api/Preview/SignaturePreview';
 import TypeParameters from '@site/src/components/Api/TypeParameters';
 import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
 import type {JSONOutput} from 'typedoc';
@@ -26,6 +28,27 @@ export default function Signatures({
   );
   const [signature, setSignature] = useState(data[0]);
 
+  // Overloads share their parameters' anchors, and each anchor belongs to one
+  // element. The selected overload carries all of its own, and each other one
+  // only those that no overload before it carries.
+  const skipAnchors = useMemo(() => {
+    const claimed = new Set<string>();
+    const skip = new Map<number, ReadonlySet<string>>();
+    for (const child of [signature, ...data.filter(c => c !== signature)]) {
+      skip.set(child.id, new Set(claimed));
+      for (const ref of [
+        ...(child.typeParameters ?? []),
+        ...(child.parameters ?? []),
+      ]) {
+        const anchor = find(ref).anchor;
+        if (anchor) {
+          claimed.add(anchor);
+        }
+      }
+    }
+    return skip;
+  }, [data, signature]);
+
   return (
     <>
       <Container>
@@ -39,7 +62,13 @@ export default function Signatures({
             }
           >
             <Line>
-              <SignaturePreview reflection={child} flags={flags} />
+              <InlineAnchorsContext.Provider value={child.id === signature.id}>
+                <SignaturePreview
+                  reflection={child}
+                  flags={flags}
+                  skipAnchors={skipAnchors.get(child.id)}
+                />
+              </InlineAnchorsContext.Provider>
             </Line>
           </CodeBlock>
         ))}

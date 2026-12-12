@@ -1,6 +1,5 @@
-import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import useIsBrowser from '@docusaurus/useIsBrowser';
-import React, {ReactNode, useContext, useState} from 'react';
+import React, {ReactNode, useContext, useEffect, useState} from 'react';
 import type {JSONOutput} from 'typedoc';
 
 export interface Filters {
@@ -21,23 +20,25 @@ export const DEFAULT_FILTERS: Filters = {
   private: false,
 };
 
-const StoredValue = ExecutionEnvironment.canUseDOM
-  ? localStorage.getItem(FILTERS_KEY)
-  : null;
-const DefaultValue: Filters = StoredValue
-  ? JSON.parse(StoredValue)
-  : DEFAULT_FILTERS;
-
 const Context = React.createContext<FiltersContext>([
-  DefaultValue,
+  DEFAULT_FILTERS,
   () => {
     // do nothing
   },
 ]);
 
 export function FiltersProvider({children}: {children: ReactNode}) {
-  const [filters, setFilters] = useState<Filters>(DefaultValue);
+  // The first render uses the defaults, like the server did, so hydration
+  // matches its HTML. The reader's stored choice is applied right after, to
+  // the member list and the TOC at once.
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const isBrowser = useIsBrowser();
+  useEffect(() => {
+    const stored = localStorage.getItem(FILTERS_KEY);
+    if (stored) {
+      setFilters(JSON.parse(stored));
+    }
+  }, []);
 
   return (
     <Context.Provider

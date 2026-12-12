@@ -6,8 +6,18 @@ import type {JSONOutput} from 'typedoc';
 
 export default function TypeParameterPreview({
   reflection,
+  withAnchor = true,
+  linked = true,
 }: {
   reflection: JSONOutput.TypeParameterReflection;
+  /**
+   * Whether the name carries the reflection's anchor as its id. Turn it off
+   * where the preview above already owns the anchor, like the type parameter
+   * list does.
+   */
+  withAnchor?: boolean;
+  /** Whether the name links to the anchor. */
+  linked?: boolean;
 }) {
   return (
     <>
@@ -16,8 +26,8 @@ export default function TypeParameterPreview({
         <Token type="keyword">{reflection.varianceModifier} </Token>
       )}
       <Token
-        id={reflection.anchor}
-        to={reflection.anchor ? `#${reflection.anchor}` : undefined}
+        id={withAnchor ? reflection.anchor : undefined}
+        to={linked && reflection.anchor ? `#${reflection.anchor}` : undefined}
         type="class-name"
       >
         {reflection.name}
