@@ -3,6 +3,7 @@ import {
   diffItems,
 } from '@motion-canvas/editor-react/operations';
 import {ConvexError, v} from 'convex/values';
+import {internal} from '../_generated/api';
 import type {Doc, Id} from '../_generated/dataModel';
 import {
   type MutationCtx,
@@ -17,13 +18,24 @@ import {
   EDITOR,
   type Via,
   changesSince,
+  deleteChange,
+  detailedSince,
   diffOf,
   itemsAt,
+  moveChange,
   touched,
   vVia,
+  withDetails,
 } from '../lib/changes';
 import {MAX_KEPT_CHANGES} from '../lib/limits';
-import {applyToProject, findProject, readDocument} from '../lib/projects';
+import {movePage} from '../lib/moves';
+import {
+  applyToProject,
+  deleteProject,
+  documentOf,
+  findProject,
+  insertProject,
+} from '../lib/projects';
 
 // A project's history for agents: the change feed, checkpoints to go back
 // to, and drafts, which are copies an agent works on and then merges back or
@@ -91,7 +103,7 @@ export const checkpointForUser = internalMutation({
         q.eq('project', project._id).eq('checkpoint', name),
       )
       .collect();
-    for (const row of old) await ctx.db.delete('changes', row._id);
+    for (const row of old) await deleteChange(ctx, row);
     const rev = project.rev ?? 0;
     await ctx.db.insert('changes', {
       project: project._id,
@@ -116,8 +128,8 @@ async function restoreTo(
   by: string,
   via?: Via,
 ) {
-  const items = readDocument(project.document).items as Item[];
-  const since = await changesSince(ctx, project._id, target).collect();
+  const items = (await documentOf(ctx, project)).items as Item[];
+  const since = await detailedSince(ctx, project._id, target);
   const oldest = await ctx.db
     .query('changes')
     .withIndex('by_project_rev', q => q.eq('project', project._id))
@@ -179,15 +191,18 @@ export const draftForUser = internalMutation({
     if (await findProject(ctx, userId, copy)) {
       throw new ConvexError(`There is already a draft named ${draft}.`);
     }
-    await ctx.db.insert('projects', {
-      owner: userId,
-      name: copy,
-      document: readDocument(project.document),
-      rev: 0,
-      updatedAt: Date.now(),
-      draftOf: project._id,
-      baseRev: project.rev ?? 0,
-    });
+    await insertProject(
+      ctx,
+      {
+        owner: userId,
+        name: copy,
+        rev: 0,
+        updatedAt: Date.now(),
+        draftOf: project._id,
+        baseRev: project.rev ?? 0,
+      },
+      await documentOf(ctx, project),
+    );
     return {project: copy};
   },
 });
@@ -201,8 +216,8 @@ async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
 
 async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
   const rows = await changesSince(ctx, draft._id, -1).collect();
-  for (const row of rows) await ctx.db.delete('changes', row._id);
-  await ctx.db.delete('projects', draft._id);
+  for (const row of rows) await deleteChange(ctx, row);
+  await deleteProject(ctx, draft);
 }
 
 /**
@@ -219,8 +234,8 @@ export const mergeDraftForUser = internalMutation({
   },
   handler: async (ctx, {userId, draft: name, by, via}) => {
     const {draft, base} = await requireDraft(ctx, userId, name);
-    const edits = await changesSince(ctx, draft._id, 0).collect();
-    const items = readDocument(base.document).items as Item[];
+    const edits = await detailedSince(ctx, draft._id, 0);
+    const items = (await documentOf(ctx, base)).items as Item[];
     let merged = items;
     for (const change of edits) {
       if (change.checkpoint !== undefined) continue;
@@ -297,8 +312,9 @@ async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
       q.eq('project', project._id).eq('rev', rev),
     )
     .collect();
-  const row = rows.find(row => row.checkpoint === undefined);
-  if (!row) return null;
+  const found = rows.find(row => row.checkpoint === undefined);
+  if (!found) return null;
+  const row = await withDetails(ctx, found);
   return {rev, kept: row.operations !== undefined, items: diffOf(row)};
 }
 
@@ -338,3 +354,15 @@ const restore = mutation({
 });
 
 export const historyApi = {activity, diff, restore};
+
+export const moveChanges = internalMutation({
+  args: {cursor: v.union(v.string(), v.null())},
+  handler: (ctx, {cursor}): Promise<void> =>
+    movePage(
+      ctx,
+      'changes',
+      cursor,
+      moveChange,
+      internal.model.history.moveChanges,
+    ),
+});

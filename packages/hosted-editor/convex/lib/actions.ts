@@ -43,8 +43,9 @@ import type {MutationCtx} from '../_generated/server';
 import {
   PROJECT_SCENES,
   applyToProject,
+  type ProjectDocument,
+  documentOf,
   findProject,
-  readDocument,
 } from './projects';
 import type {Via} from './changes';
 import {type Shard, outsideShard} from './shards';
@@ -307,7 +308,7 @@ export interface Step {
  * fails, or when the change goes outside the shard.
  */
 export function planActions(
-  items: ReturnType<typeof readDocument>['items'],
+  items: ProjectDocument['items'],
   steps: Step[],
   shard?: Shard,
 ) {
@@ -371,7 +372,7 @@ export async function runActions(
       throw new ConvexError(staleMessage(expectedRev, rev));
     }
   }
-  const items = readDocument(stored?.document).items;
+  const items = (await documentOf(ctx, stored)).items;
   const {operations, changed, removed} = planActions(items, steps, shard);
   const {rev} = await applyToProject(ctx, owner, project, operations, by, via);
   return {rev, changed, removed};
