@@ -6,6 +6,7 @@ import {useSignInWithUsernamePasskey} from '@convex-dev/auth/methods/username-pa
 import {useState} from 'react';
 import {temporaryUsername} from '../../convex/lib/usernames';
 import {authApi} from '../lib/api';
+import {button, input} from '../components/styles';
 
 /** What each sign-in error means, for the person signing in. */
 const messages: Record<string, string> = {
@@ -23,12 +24,6 @@ const messages: Record<string, string> = {
 
 export const describe = (error: string) =>
   messages[error] ?? `Signing in didn't work (${error}). Try again.`;
-
-export const button =
-  'flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg px-3 font-medium text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring';
-
-export const input =
-  'h-9 rounded-lg border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24';
 
 /**
  * Sign in with GitHub, or with a passkey. A new passkey account is made

@@ -9,15 +9,33 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import {Route as rootRouteImport} from './routes/__root';
+import {Route as IndexRouteImport} from './routes/index';
 import {Route as AppRouteImport} from './routes/_app';
+import {Route as RobotsDottxtRouteImport} from './routes/robots[.]txt';
+import {Route as SitemapDotxmlRouteImport} from './routes/sitemap[.]xml';
 import {Route as AppSignedInRouteImport} from './routes/_app/_signedIn';
 import {Route as AppConnectRouteImport} from './routes/_app/connect';
-import {Route as AppSignedInIndexRouteImport} from './routes/_app/_signedIn/index';
 import {Route as AppSignedInAgentsRouteImport} from './routes/_app/_signedIn/agents';
+import {Route as AppSignedInEditorRouteImport} from './routes/_app/_signedIn/editor';
 import {Route as ApiMediaSplatRouteImport} from './routes/api/media.$';
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any);
 const AppRoute = AppRouteImport.update({
   id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const RobotsDottxtRoute = RobotsDottxtRouteImport.update({
+  id: '/robots.txt',
+  path: '/robots.txt',
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any);
 const AppSignedInRoute = AppSignedInRouteImport.update({
@@ -29,14 +47,14 @@ const AppConnectRoute = AppConnectRouteImport.update({
   path: '/connect',
   getParentRoute: () => AppRoute,
 } as any);
-const AppSignedInIndexRoute = AppSignedInIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppSignedInRoute,
-} as any);
 const AppSignedInAgentsRoute = AppSignedInAgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
+  getParentRoute: () => AppSignedInRoute,
+} as any);
+const AppSignedInEditorRoute = AppSignedInEditorRouteImport.update({
+  id: '/editor',
+  path: '/editor',
   getParentRoute: () => AppSignedInRoute,
 } as any);
 const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
@@ -46,53 +64,103 @@ const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
 } as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof AppSignedInIndexRoute;
+  '/': typeof IndexRoute;
+  '/robots.txt': typeof RobotsDottxtRoute;
+  '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/connect': typeof AppConnectRoute;
   '/agents': typeof AppSignedInAgentsRoute;
+  '/editor': typeof AppSignedInEditorRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof AppSignedInIndexRoute;
+  '/': typeof IndexRoute;
+  '/robots.txt': typeof RobotsDottxtRoute;
+  '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/connect': typeof AppConnectRoute;
   '/agents': typeof AppSignedInAgentsRoute;
+  '/editor': typeof AppSignedInEditorRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
+  '/': typeof IndexRoute;
   '/_app': typeof AppRouteWithChildren;
+  '/robots.txt': typeof RobotsDottxtRoute;
+  '/sitemap.xml': typeof SitemapDotxmlRoute;
   '/_app/_signedIn': typeof AppSignedInRouteWithChildren;
   '/_app/connect': typeof AppConnectRoute;
   '/_app/_signedIn/agents': typeof AppSignedInAgentsRoute;
+  '/_app/_signedIn/editor': typeof AppSignedInEditorRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
-  '/_app/_signedIn/': typeof AppSignedInIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/connect' | '/agents' | '/api/media/$';
+  fullPaths:
+    | '/'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/connect'
+    | '/agents'
+    | '/editor'
+    | '/api/media/$';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/connect' | '/agents' | '/api/media/$';
+  to:
+    | '/'
+    | '/robots.txt'
+    | '/sitemap.xml'
+    | '/connect'
+    | '/agents'
+    | '/editor'
+    | '/api/media/$';
   id:
     | '__root__'
+    | '/'
     | '/_app'
+    | '/robots.txt'
+    | '/sitemap.xml'
     | '/_app/_signedIn'
     | '/_app/connect'
     | '/_app/_signedIn/agents'
-    | '/api/media/$'
-    | '/_app/_signedIn/';
+    | '/_app/_signedIn/editor'
+    | '/api/media/$';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute;
   AppRoute: typeof AppRouteWithChildren;
+  RobotsDottxtRoute: typeof RobotsDottxtRoute;
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute;
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof IndexRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
     '/_app': {
       id: '/_app';
       path: '';
       fullPath: '/';
       preLoaderRoute: typeof AppRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/robots.txt': {
+      id: '/robots.txt';
+      path: '/robots.txt';
+      fullPath: '/robots.txt';
+      preLoaderRoute: typeof RobotsDottxtRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    '/sitemap.xml': {
+      id: '/sitemap.xml';
+      path: '/sitemap.xml';
+      fullPath: '/sitemap.xml';
+      preLoaderRoute: typeof SitemapDotxmlRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     '/_app/_signedIn': {
@@ -109,18 +177,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppConnectRouteImport;
       parentRoute: typeof AppRoute;
     };
-    '/_app/_signedIn/': {
-      id: '/_app/_signedIn/';
-      path: '/';
-      fullPath: '/';
-      preLoaderRoute: typeof AppSignedInIndexRouteImport;
-      parentRoute: typeof AppSignedInRoute;
-    };
     '/_app/_signedIn/agents': {
       id: '/_app/_signedIn/agents';
       path: '/agents';
       fullPath: '/agents';
       preLoaderRoute: typeof AppSignedInAgentsRouteImport;
+      parentRoute: typeof AppSignedInRoute;
+    };
+    '/_app/_signedIn/editor': {
+      id: '/_app/_signedIn/editor';
+      path: '/editor';
+      fullPath: '/editor';
+      preLoaderRoute: typeof AppSignedInEditorRouteImport;
       parentRoute: typeof AppSignedInRoute;
     };
     '/api/media/$': {
@@ -135,12 +203,12 @@ declare module '@tanstack/react-router' {
 
 interface AppSignedInRouteChildren {
   AppSignedInAgentsRoute: typeof AppSignedInAgentsRoute;
-  AppSignedInIndexRoute: typeof AppSignedInIndexRoute;
+  AppSignedInEditorRoute: typeof AppSignedInEditorRoute;
 }
 
 const AppSignedInRouteChildren: AppSignedInRouteChildren = {
   AppSignedInAgentsRoute: AppSignedInAgentsRoute,
-  AppSignedInIndexRoute: AppSignedInIndexRoute,
+  AppSignedInEditorRoute: AppSignedInEditorRoute,
 };
 
 const AppSignedInRouteWithChildren = AppSignedInRoute._addFileChildren(
@@ -160,7 +228,10 @@ const AppRouteChildren: AppRouteChildren = {
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AppRoute: AppRouteWithChildren,
+  RobotsDottxtRoute: RobotsDottxtRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
 };
 export const routeTree = rootRouteImport

@@ -1,7 +1,8 @@
 import {useMutation} from 'convex/react';
 import {useState} from 'react';
 import {api} from '../lib/api';
-import {button, describe, input} from './SignIn';
+import {button, input} from '../components/styles';
+import {describe} from './SignIn';
 
 /**
  * Asked once, right after a passkey account is made: the name the person

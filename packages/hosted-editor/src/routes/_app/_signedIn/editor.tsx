@@ -26,12 +26,14 @@ import {
   projectsCollection,
 } from '../../../lib/collections';
 import {convex, mcpUrl} from '../../../lib/convex';
+import {appHead} from '../../../seo/site';
 import {convexProjectStore} from '../../../storage/convexProjectStore';
 import {useDrawFrames} from '../../../storage/drawFrames';
 import {createTranscribe} from '../../../storage/transcribe';
 import {createUploadMedia} from '../../../storage/uploadMedia';
 
-export const Route = createFileRoute('/_app/_signedIn/')({
+export const Route = createFileRoute('/_app/_signedIn/editor')({
+  head: () => appHead('Editor'),
   validateSearch: (search: Record<string, unknown>): {project?: string} =>
     typeof search.project === 'string' && search.project
       ? {project: search.project}
@@ -88,7 +90,7 @@ function SignedInEditor({
 }) {
   const navigate = useNavigate();
   const openProject = useCallback(
-    (name: string) => void navigate({to: '/', search: {project: name}}),
+    (name: string) => void navigate({to: '/editor', search: {project: name}}),
     [navigate],
   );
 
