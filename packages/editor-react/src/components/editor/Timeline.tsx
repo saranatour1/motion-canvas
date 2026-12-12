@@ -735,13 +735,11 @@ export function Timeline({
           typeof item.values.src === 'string' && (
             <ClipWaveform
               className={TRACKS[kind].text}
-              partial={kind === 'video'}
               detail={zoom}
               length={
                 player.status.framesToSeconds(clip.end - clip.start) *
                 speedOf(item.values)
               }
-              player={player}
               source={item.values.src}
               start={Number(item.values.start ?? 0)}
             />
@@ -1402,13 +1400,11 @@ function CueBlocks({
 }
 
 /**
- * The sound of a video item inside its clip: the part of the video's waveform
- * from where the clip starts in the video, for as long as the clip lasts.
+ * The sound of a video or audio item inside its clip: the part of the file's
+ * waveform from where the clip starts in it, for as long as the clip lasts.
  */
 function ClipWaveform({
-  player,
   source,
-  partial,
   start,
   length,
   detail,
@@ -1416,18 +1412,14 @@ function ClipWaveform({
 }: {
   /** How far the timeline is zoomed in, for how many bars to draw. */
   detail: number;
-  player: Player;
   source: string;
-  partial: boolean;
-  /** Where the clip starts in the video, in seconds. */
+  /** Where the clip starts in the file, in seconds. */
   start: number;
   /** How long the clip lasts, in seconds. */
   length: number;
   className?: string;
 }) {
-  const whole = useAudioData(player, partial ? undefined : source || undefined);
-  const part = useClipSound(partial ? source : '', start, start + length);
-  const sound = part ?? (whole && {from: 0, data: whole});
+  const sound = useClipSound(source, start, start + length);
   if (!sound || sound.data.duration <= 0 || length <= 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">

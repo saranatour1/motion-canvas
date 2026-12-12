@@ -1,7 +1,9 @@
 import type {EditorItem} from '@motion-canvas/editor-react';
 import {
+  cutRangeAction,
   freezeFrameAction,
   retimeRangeAction,
+  rippleDeleteAction,
 } from '@motion-canvas/editor-react/actions';
 import {defaultItemTypes} from '@motion-canvas/editor-react/item-types';
 import {stretch} from '@motion-canvas/editor-react/sound-stretch';
@@ -191,6 +193,39 @@ describe('captions follow the retime', () => {
     );
     expect([one.start, one.end]).toEqual([1, 4]);
     expect([two.start, two.end]).toEqual([8, 9]);
+  });
+
+  test('cutting a range and closing the gap moves later lines back', () => {
+    const [one, two] = cuesOf(
+      cutRangeAction.apply(
+        [video, captions],
+        {items: ['Talk'], from: 20, to: 60, ripple: true},
+        context,
+      ),
+    );
+    expect([one.start, one.end, one.words[0].end]).toEqual([1, 2, 2]);
+    expect([two.start, two.end]).toEqual([3, 4]);
+  });
+
+  test('deleting a clip and closing the gap drops the lines inside it', () => {
+    const later = {
+      ...captions,
+      values: {
+        cues: JSON.stringify([
+          {start: 7, end: 8, text: 'two'},
+          {start: 11, end: 12, text: 'three'},
+        ]),
+      },
+    };
+    expect(
+      cuesOf(
+        rippleDeleteAction.apply(
+          [video, outro, later],
+          {items: ['Talk']},
+          context,
+        ),
+      ),
+    ).toEqual([{start: 1, end: 2, text: 'three'}]);
   });
 });
 

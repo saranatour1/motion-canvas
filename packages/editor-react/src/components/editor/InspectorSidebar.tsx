@@ -1,7 +1,7 @@
 import type {VideoSize} from '../../hooks/useVideoSize';
 import type {Player, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
+import {useId, useRef, useState} from 'react';
 import {
   type AutoZoomSensitivity,
   autoZoomSettings,
@@ -49,6 +49,8 @@ import type {
   ItemValues,
 } from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
+import {mediaKey} from '../../items/sceneItems';
+import {VideoFrame} from './VideoFrame';
 import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
@@ -570,7 +572,8 @@ function RecordingSection({
       },
       {fps},
     );
-  const style = (aspect?: number) => {
+  const [aspect, setAspect] = useState<number>();
+  const style = () => {
     const size = scene?.getSize();
     store.run(
       styleRecording,
@@ -586,10 +589,6 @@ function RecordingSection({
       },
     );
   };
-  // The video's own shape, so a tall or 16:10 recording fits too.
-  const onClick = () => {
-    probeAspect(typeof values.src === 'string' ? values.src : '').then(style);
-  };
 
   return (
     <div className="flex flex-col gap-2 px-2 py-1">
@@ -597,7 +596,7 @@ function RecordingSection({
         Centers the video with room around it, rounds its corners, adds a soft
         shadow and puts a backdrop behind it.
       </p>
-      <Button onClick={onClick} size="sm" variant="outline">
+      <Button onClick={style} size="sm" variant="outline">
         Style as a product demo
       </Button>
       <p className="text-muted-foreground text-xs">
@@ -606,6 +605,8 @@ function RecordingSection({
       </p>
       {typeof values.src === 'string' && values.src && (
         <FocusPicker
+          media={mediaKey(store.items, item.id)}
+          onAspect={setAspect}
           onPick={onFocus}
           src={values.src}
           time={fileTime(values, shownAt)}
@@ -808,23 +809,20 @@ function AutoZoom({
  * point is kept in percent of what the item's crop leaves.
  */
 function FocusPicker({
+  media,
   src,
   time,
   values,
   onPick,
+  onAspect,
 }: {
+  media: string;
   src: string;
   time: number;
   values: ItemValues;
   onPick: (focusX: number, focusY: number) => void;
+  onAspect: (aspect: number) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const element = video.current;
-    if (element && Number.isFinite(time)) {
-      element.currentTime = Math.max(0, time);
-    }
-  }, [time]);
   const {x: left, y: top, width, height} = cropRegion(values);
   const focusX = Number(values.focusX ?? 50);
   const focusY = Number(values.focusY ?? 50);
@@ -842,14 +840,12 @@ function FocusPicker({
       }}
       title="Click the point to zoom into"
     >
-      <video
-        className="pointer-events-none block w-full"
-        crossOrigin="anonymous"
-        muted
-        playsInline
-        preload="metadata"
-        ref={video}
+      <VideoFrame
+        className="pointer-events-none block h-auto w-full"
+        media={media}
+        onAspect={onAspect}
         src={src}
+        time={time}
       />
       <span
         className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
@@ -863,35 +859,6 @@ function FocusPicker({
 }
 
 /** A video's width over its height, read from the file, or `undefined`. */
-function probeAspect(src: string): Promise<number | undefined> {
-  return new Promise(resolve => {
-    if (!src) {
-      resolve(undefined);
-      return;
-    }
-    const probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.crossOrigin = 'anonymous';
-    const done = (aspect?: number) => {
-      probe.removeAttribute('src');
-      probe.load();
-      resolve(aspect);
-    };
-    probe.addEventListener(
-      'loadedmetadata',
-      () =>
-        done(
-          probe.videoWidth && probe.videoHeight
-            ? probe.videoWidth / probe.videoHeight
-            : undefined,
-        ),
-      {once: true},
-    );
-    probe.addEventListener('error', () => done(), {once: true});
-    probe.src = src;
-  });
-}
-
 const layoutOptions: {value: VerticalLayout | 'auto'; label: string}[] = [
   {value: 'auto', label: 'Auto'},
   {value: 'split', label: 'Stack two speakers'},
@@ -928,15 +895,7 @@ function VerticalSection({
   });
   const [layout, setLayout] = useState<VerticalLayout | 'auto'>('auto');
   const [aspect, setAspect] = useState<number>();
-  useEffect(() => {
-    let live = true;
-    probeAspect(src).then(found => {
-      if (live) setAspect(found);
-    });
-    return () => {
-      live = false;
-    };
-  }, [src]);
+  const media = mediaKey(store.items, item.id);
   const shape = aspect ?? 16 / 9;
   const chosen = layout === 'auto' ? suggestedLayout(region, shape) : layout;
 
@@ -975,6 +934,8 @@ function VerticalSection({
       {src && (
         <RegionPicker
           aspect={shape}
+          media={media}
+          onAspect={setAspect}
           onChange={setRegion}
           region={region}
           split={chosen === 'split'}
@@ -1002,28 +963,25 @@ function VerticalSection({
  * into the two halves that get stacked.
  */
 function RegionPicker({
+  media,
   src,
   time,
   aspect,
   region,
   split,
   onChange,
+  onAspect,
 }: {
+  media: string;
   src: string;
   time: number;
   aspect: number;
   region: Region;
   split: boolean;
   onChange: (region: Region) => void;
+  onAspect: (aspect: number) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
   const from = useRef<{x: number; y: number} | null>(null);
-  useEffect(() => {
-    const element = video.current;
-    if (element && Number.isFinite(time)) {
-      element.currentTime = Math.max(0, time);
-    }
-  }, [time]);
   const point = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const clamp = (value: number) => Math.min(Math.max(value * 100, 0), 100);
@@ -1064,14 +1022,12 @@ function RegionPicker({
       style={{aspectRatio: String(aspect)}}
       title="Drag over the part to keep"
     >
-      <video
+      <VideoFrame
         className="pointer-events-none block size-full object-cover"
-        crossOrigin="anonymous"
-        muted
-        playsInline
-        preload="metadata"
-        ref={video}
+        media={media}
+        onAspect={onAspect}
         src={src}
+        time={time}
       />
       <span
         className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgb(0_0_0/0.55)]"

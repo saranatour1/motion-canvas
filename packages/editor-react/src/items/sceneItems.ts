@@ -6,7 +6,7 @@ import {
 } from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
-import {takes} from './takes';
+import {mediaOwners} from './takes';
 import {setCodeLoaders} from './codeHighlight';
 import {codeLoaders} from './codeLoaders';
 import {
@@ -40,7 +40,7 @@ export function itemKey(id: string) {
 }
 
 export function mediaKey(items: readonly EditorItem[], id: string) {
-  return itemKey(takes(items).get(id) ?? id);
+  return itemKey(mediaOwners(items).get(id) ?? id);
 }
 
 /**

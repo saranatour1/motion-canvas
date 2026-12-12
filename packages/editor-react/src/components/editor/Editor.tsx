@@ -1025,7 +1025,11 @@ function useItemShortcuts({
           selectKeyframe(selectedId, null);
         } else if (event.shiftKey) {
           // Shift closes the gap: later clips move back to fill it.
-          store.run(rippleDeleteAction, {items: selectedIds}, {fps: 60});
+          store.run(
+            rippleDeleteAction,
+            {items: selectedIds},
+            {fps: trim ? 1 / trim.framesToSeconds(1) : 60},
+          );
           select(null);
         } else {
           store.removeMany(selectedIds);
