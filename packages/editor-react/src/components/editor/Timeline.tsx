@@ -189,6 +189,12 @@ const TRACKS: Record<TrackKind, TrackStyle> = {
   },
 };
 
+function labelOf(item: EditorItem, kind: TrackKind) {
+  return kind === 'comments'
+    ? String(item.values.text || item.values.name || item.name)
+    : item.name;
+}
+
 /** The track an item goes on, from the node its type makes. */
 function trackOf(type: ItemType | undefined): TrackKind {
   if (type?.annotation) return 'comments';
@@ -663,6 +669,7 @@ export function Timeline({
 
   const clipBar = (item: EditorItem, kind: TrackKind) => {
     const clip = clipOf(item, sceneLength);
+    const text = kind === 'comments' ? labelOf(item, kind) : '';
     const handle = (part: 'start' | 'end') => (
       <button
         aria-label={`${part === 'start' ? 'Start' : 'End'} of ${item.name}`}
@@ -694,7 +701,18 @@ export function Timeline({
           left: percent(sceneStart + clip.start),
           width: `calc(${percent(sceneStart + clip.end)} - ${percent(sceneStart + clip.start)})`,
         }}
+        title={text || undefined}
       >
+        {text && (
+          <span
+            className={cn(
+              'pointer-events-none absolute inset-0 truncate px-2 text-[11px] leading-[18px]',
+              TRACKS[kind].text,
+            )}
+          >
+            {text}
+          </span>
+        )}
         {(kind === 'video' || kind === 'audio') &&
           typeof item.values.src === 'string' && (
             <ClipWaveform
@@ -771,11 +789,7 @@ export function Timeline({
     <Row
       indent
       key={item.id}
-      label={
-        kind === 'comments'
-          ? String(item.values.text || item.values.name || item.name)
-          : item.name
-      }
+      label={labelOf(item, kind)}
       onHover={hovered => onHover?.(hovered ? item.id : null)}
       onLabelClick={() => {
         onSelect(item.id);
