@@ -8,7 +8,10 @@ import {appOrigins, passkeyDomain} from './lib/appUrl';
 // as `authApi`, from src/lib/api.ts. The users they create are made in
 // model/users.ts.
 
-const auth = setupConvexAuth({component: components.auth});
+const auth = setupConvexAuth({
+  component: components.auth,
+  accessTokenTtlSeconds: 60 * 60,
+});
 export const {signOut, refreshSession, isAuthenticated} = auth;
 
 export const {startSignInWithGithub, completeSignInWithGithub} = setupGithub(
