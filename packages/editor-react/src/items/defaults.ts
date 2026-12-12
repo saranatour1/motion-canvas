@@ -1109,9 +1109,9 @@ export const defaultItemTypes: ItemType[] = [
             // seeked when it drifts, instead of being seeked on every frame,
             // which shows stale frames. Renders still seek exactly.
             playing: true,
-            // The sound plays from its own element, which follows the
-            // player's mute and volume.
-            muted: true,
+            // The sound comes from the same element, at the volume the editor
+            // sets for the player's mute and volume.
+            muted: false,
           }
         : null,
   },
