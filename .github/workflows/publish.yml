@@ -48,12 +48,6 @@ jobs:
       # Lets pnpm publish through npm trusted publishing (OIDC). Each package
       # needs a trusted publisher on npmjs.com for this workflow file.
       id-token: write
-    env:
-      # pnpm falls back to this token for any package where trusted
-      # publishing fails. Remove it, and the NPM_AUTH_TOKEN secret, once a
-      # release has published through trusted publishing.
-      NODE_AUTH_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
-      NPM_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -74,4 +68,11 @@ jobs:
           version=$(node -p "require('./packages/core/package.json').version")
           tag=latest
           case "$version" in *-*) tag=alpha ;; esac
-          vp pm publish -r --filter "@saranatour1/*" --no-git-checks --tag "$tag"
+          set -o pipefail
+          vp pm publish -r --filter "@saranatour1/*" --no-git-checks --tag "$tag" 2>&1 | tee publish.log
+          # pnpm only warns when the OIDC token exchange fails. There is no
+          # token to fall back to any more, so fail the job loudly instead.
+          if grep -q "Skipped OIDC" publish.log; then
+            echo "::error::Trusted publishing was skipped. Check the trusted publisher for each package on npmjs.com."
+            exit 1
+          fi
