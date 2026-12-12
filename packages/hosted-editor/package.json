@@ -11,8 +11,9 @@
     "dev": "vp run project && vp dev",
     "build": "vp run project && vp build",
     "preview": "vp preview",
-    "deploy": "vp run build && node scripts/deploy.mjs",
-    "deploy:check": "vp run build && node scripts/deploy.mjs --dry-run",
+    "worker": "wrangler deploy --config ../../wrangler.jsonc",
+    "deploy": "convex deploy --cmd-url-env-var-name VITE_CONVEX_URL --cmd \"vp run build\" && vp run worker",
+    "deploy:check": "vp run build && vp run worker --dry-run",
     "typecheck": "tsc --noEmit",
     "lint:convex": "eslint convex --max-warnings 0",
     "test": "vp test --config vitest.config.ts"
