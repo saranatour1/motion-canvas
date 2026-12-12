@@ -2,7 +2,7 @@
 // video to evenly spaced times, draws each frame small, and compares it with
 // the one before. `planZooms` turns the result into zooms.
 
-import type {MotionBox, MotionSample} from '../items/autoZoom';
+import type {MotionBox, MotionGrid, MotionSample} from '../items/autoZoom';
 
 export interface SampleMotionOptions {
   /** The first second of the file to look at. */
@@ -15,6 +15,8 @@ export interface SampleMotionOptions {
   width?: number;
   /** How much a pixel's brightness must change, from 0 to 255. */
   threshold?: number;
+  cols?: number;
+  region?: MotionBox;
   /** Called with how much is done, from 0 to 1. */
   onProgress?: (done: number) => void;
   signal?: AbortSignal;
@@ -81,6 +83,8 @@ export async function sampleMotion(
     step = 0.2,
     width = 320,
     threshold = 24,
+    cols = 32,
+    region = {x: 0, y: 0, width: 1, height: 1},
     onProgress,
     signal,
   }: SampleMotionOptions,
@@ -94,10 +98,17 @@ export async function sampleMotion(
   try {
     await loaded(video);
     const end = Math.min(to, video.duration || to);
+    const source = {
+      x: region.x * video.videoWidth,
+      y: region.y * video.videoHeight,
+      width: Math.max(1, region.width * video.videoWidth),
+      height: Math.max(1, region.height * video.videoHeight),
+    };
     const height = Math.max(
       1,
-      Math.round((width * video.videoHeight) / Math.max(1, video.videoWidth)),
+      Math.round((width * source.height) / source.width),
     );
+    const rows = Math.max(1, Math.round((cols * height) / width));
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
@@ -111,7 +122,17 @@ export async function sampleMotion(
       if (signal?.aborted) throw new DOMException('Stopped', 'AbortError');
       const time = from + index * step;
       await seek(video, time);
-      context.drawImage(video, 0, 0, width, height);
+      context.drawImage(
+        video,
+        source.x,
+        source.y,
+        source.width,
+        source.height,
+        0,
+        0,
+        width,
+        height,
+      );
       const pixels = context.getImageData(0, 0, width, height).data;
       const brightness = new Uint8ClampedArray(width * height);
       for (let i = 0; i < brightness.length; i++) {
@@ -122,16 +143,32 @@ export async function sampleMotion(
       if (previous) {
         const xs: number[] = [];
         const ys: number[] = [];
+        const counts = Array.from<number>({length: cols * rows}).fill(0);
         for (let i = 0; i < brightness.length; i++) {
           if (Math.abs(brightness[i] - previous[i]) > threshold) {
-            xs.push(i % width);
-            ys.push(Math.floor(i / width));
+            const x = i % width;
+            const y = Math.floor(i / width);
+            xs.push(x);
+            ys.push(y);
+            counts[
+              Math.min(rows - 1, Math.floor((y * rows) / height)) * cols +
+                Math.min(cols - 1, Math.floor((x * cols) / width))
+            ]++;
           }
         }
+        const cellPixels = (width * height) / (cols * rows);
+        const grid: MotionGrid = {
+          cols,
+          rows,
+          cells: counts.map(
+            count => Math.round(Math.min(1, count / cellPixels) * 1000) / 1000,
+          ),
+        };
         samples.push({
           time,
           changed: xs.length / brightness.length,
           box: boxOf(xs, ys, width, height),
+          grid,
         });
       }
       previous = brightness;

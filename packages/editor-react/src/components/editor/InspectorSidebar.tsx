@@ -6,7 +6,11 @@ import {
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useEffect, useId, useRef, useState} from 'react';
-import {planZooms} from '../../items/autoZoom';
+import {
+  type AutoZoomSensitivity,
+  autoZoomSettings,
+  planZooms,
+} from '../../items/autoZoom';
 import {sampleMotion} from '../../recording/motion';
 import {fileTime, speedOf} from '../../items/sound';
 import {
@@ -53,6 +57,7 @@ import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
+import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
 import {
   Sidebar,
   SidebarContent,
@@ -637,6 +642,37 @@ function RecordingSection({
   );
 }
 
+function cropRegion(values: ItemValues) {
+  const share = (key: string) =>
+    Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
+  const x = share('cropLeft');
+  const y = share('cropTop');
+  return {
+    x,
+    y,
+    width: Math.max(1 - x - share('cropRight'), 0.01),
+    height: Math.max(1 - y - share('cropBottom'), 0.01),
+  };
+}
+
+const AUTO_ZOOM_LEVELS: {
+  value: AutoZoomSensitivity;
+  label: string;
+  hint: string;
+}[] = [
+  {
+    value: 'calm',
+    label: 'Calm',
+    hint: 'Few, slow zooms on the clearest movement',
+  },
+  {
+    value: 'balanced',
+    label: 'Balanced',
+    hint: 'Zooms on clear movement, with a pause between them',
+  },
+  {value: 'lively', label: 'Lively', hint: 'Quick zooms on smaller movement'},
+];
+
 /**
  * Finds where a screen recording moves, such as the cursor or typing, and
  * zooms in there and back out on its own. It replaces the video's zooms.
@@ -657,7 +693,16 @@ function AutoZoom({
 }) {
   const [status, setStatus] = useState('');
   const [running, setRunning] = useState<AbortController | null>(null);
+  const [sensitivity, setSensitivity] =
+    useState<AutoZoomSensitivity>('balanced');
+  const [perMinute, setPerMinute] = useState(
+    autoZoomSettings('balanced').maxPerMinute,
+  );
   const src = typeof values.src === 'string' ? values.src : '';
+  const pick = (next: AutoZoomSensitivity) => {
+    setSensitivity(next);
+    setPerMinute(autoZoomSettings(next).maxPerMinute);
+  };
 
   const run = async () => {
     if (running) {
@@ -682,12 +727,16 @@ function AutoZoom({
       const samples = await sampleMotion(src, {
         from,
         to,
+        region: cropRegion(values),
         signal: controller.signal,
         onProgress: done =>
           setStatus(`Looking for movement… ${Math.round(done * 100)}%`),
       });
       // Zooms are planned in the file's seconds and keyed in the scene's.
-      const zooms = planZooms(samples).map(zoom => ({
+      const zooms = planZooms(samples, {
+        sensitivity,
+        maxPerMinute: perMinute,
+      }).map(zoom => ({
         ...zoom,
         time: offset + (zoom.time - start) / speed,
         hold: zoom.hold / speed,
@@ -713,8 +762,49 @@ function AutoZoom({
     <>
       <p className="text-muted-foreground text-xs">
         Or let it find where the cursor and the screen move, and zoom in there
-        on its own. This replaces the video's zooms.
+        on its own. This replaces the video's zooms. Parts that move all the
+        time, such as a webcam or a chat, are left out, and so is anything the
+        crop hides.
       </p>
+      <SegmentedControl
+        aria-label="How often to zoom"
+        className="w-full"
+        role="group"
+        size="sm"
+      >
+        {AUTO_ZOOM_LEVELS.map(option => {
+          const pressed = sensitivity === option.value;
+          return (
+            <SegmentedControlItem
+              aria-pressed={pressed}
+              className="flex-1"
+              data-pressed={pressed ? '' : undefined}
+              key={option.value}
+              onClick={() => pick(option.value)}
+              title={option.hint}
+            >
+              {option.label}
+            </SegmentedControlItem>
+          );
+        })}
+      </SegmentedControl>
+      <label className="flex items-center justify-between gap-2 text-muted-foreground text-xs">
+        At most, zooms a minute
+        <Input
+          className="w-16"
+          max={20}
+          min={1}
+          onChange={event => {
+            const next = Math.round(Number(event.target.value));
+            if (Number.isFinite(next)) {
+              setPerMinute(Math.min(Math.max(next, 1), 20));
+            }
+          }}
+          size="sm"
+          type="number"
+          value={perMinute}
+        />
+      </label>
       <Button onClick={run} size="sm" variant="outline">
         {running ? 'Stop' : 'Auto zoom'}
       </Button>
@@ -749,12 +839,7 @@ function FocusPicker({
       element.currentTime = Math.max(0, time);
     }
   }, [time]);
-  const share = (key: string) =>
-    Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
-  const left = share('cropLeft');
-  const top = share('cropTop');
-  const width = Math.max(1 - left - share('cropRight'), 0.01);
-  const height = Math.max(1 - top - share('cropBottom'), 0.01);
+  const {x: left, y: top, width, height} = cropRegion(values);
   const focusX = Number(values.focusX ?? 50);
   const focusY = Number(values.focusY ?? 50);
   const percent = (value: number) =>
