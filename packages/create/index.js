@@ -183,7 +183,6 @@ const PLUGINS = {
     plugin => PLUGINS[plugin].builds ?? [],
   );
   if (manager === 'npm' && builds.length > 0) {
-    // npm 12 and later skip install scripts that aren't allowed here.
     manifest.allowScripts = Object.fromEntries(
       builds.map(name => [name, true]),
     );
