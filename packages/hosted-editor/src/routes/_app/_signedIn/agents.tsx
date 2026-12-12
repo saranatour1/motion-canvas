@@ -1,13 +1,15 @@
 import {createFileRoute} from '@tanstack/react-router';
 import {useAction} from 'convex/react';
 import {useState} from 'react';
-import {button, input} from '../../../auth/SignIn';
+import {button, input} from '../../../components/styles';
 import {useConnections} from '../../../auth/useConnections';
 import {Message} from '../../../components/Message';
 import {api} from '../../../lib/api';
 import {mcpUrl} from '../../../lib/convex';
+import {appHead} from '../../../seo/site';
 
 export const Route = createFileRoute('/_app/_signedIn/agents')({
+  head: () => appHead('AI agents'),
   component: Agents,
 });
 

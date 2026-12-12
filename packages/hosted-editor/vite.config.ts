@@ -12,6 +12,12 @@ export default defineConfig({
   server: {
     port: 9100,
   },
+  define: {
+    'import.meta.env.PREVIEW_BUILD': JSON.stringify(
+      Boolean(process.env.WORKERS_CI_BRANCH) &&
+        process.env.WORKERS_CI_BRANCH !== 'main',
+    ),
+  },
   plugins: [
     cloudflare({
       viteEnvironment: {name: 'ssr'},
