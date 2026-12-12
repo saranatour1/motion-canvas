@@ -178,14 +178,23 @@ const PLUGINS = {
   if (manifest.devDependencies) {
     cloneVersions(manifest.devDependencies);
   }
+  const manager = getPackageManager();
+  const builds = response.plugins.flatMap(
+    plugin => PLUGINS[plugin].builds ?? [],
+  );
+  if (manager === 'npm' && builds.length > 0) {
+    // npm 12 and later skip install scripts that aren't allowed here.
+    manifest.allowScripts = Object.fromEntries(
+      builds.map(name => [name, true]),
+    );
+  }
   fs.writeFileSync(
     path.join(response.path, 'package.json'),
     JSON.stringify(manifest, undefined, 2),
   );
 
-  const manager = getPackageManager();
   if (manager === 'pnpm') {
-    createPnpmConfig(response);
+    createPnpmConfig(response, builds);
   }
 
   console.log(kleur.green('\n√ Scaffolding complete. You can now run:'));
@@ -265,10 +274,7 @@ export default defineConfig({
  * Allows the install scripts that the chosen plugins need. pnpm 10 skips
  * install scripts that aren't allowed, and pnpm 11 and later fail the install.
  */
-function createPnpmConfig(response) {
-  const builds = response.plugins.flatMap(
-    plugin => PLUGINS[plugin].builds ?? [],
-  );
+function createPnpmConfig(response, builds) {
   if (builds.length === 0) {
     return;
   }

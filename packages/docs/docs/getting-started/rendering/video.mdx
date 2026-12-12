@@ -51,6 +51,30 @@ And then configure it in your `vite.config.ts` file:
   });
 ```
 
+The FFmpeg binaries are downloaded by an install script of the
+`ffmpeg-ffprobe-static` package. Newer package managers skip install scripts
+that the project hasn't allowed, so allow this one:
+
+- **npm** (12 and later skip it): add this to your `package.json`, then run
+  `npm install` again.
+
+  ```json
+  "allowScripts": {
+    "ffmpeg-ffprobe-static": true
+  }
+  ```
+
+- **pnpm** (10 skips it, 11 and later fail the install): add this to your
+  `pnpm-workspace.yaml`.
+
+  ```yaml
+  allowBuilds:
+    ffmpeg-ffprobe-static: true
+  ```
+
+If the script was skipped, rendering stops with an error like
+`spawn .../ffmpeg-ffprobe-static/ffmpeg ENOENT`.
+
 ## Configuration
 
 After selecting the Video (FFmpeg) exporter in the Video Settings tab, the
