@@ -11,14 +11,7 @@ export default function ParameterPreview({
 }: {
   // Properties are shown like parameters.
   reflection: JSONOutput.ParameterReflection | JSONOutput.DeclarationReflection;
-  /**
-   * Whether the name carries the reflection's anchor as its id. Turn it off
-   * where another element already owns the anchor, so it belongs to one
-   * element: a property's heading, or the signature preview for the entry in
-   * the parameter list.
-   */
   withAnchor?: boolean;
-  /** Whether the name links to the anchor. */
   linked?: boolean;
 }) {
   const name =

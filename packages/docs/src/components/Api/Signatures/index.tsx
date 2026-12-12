@@ -28,9 +28,6 @@ export default function Signatures({
   );
   const [signature, setSignature] = useState(data[0]);
 
-  // Overloads share their parameters' anchors, and each anchor belongs to one
-  // element. The selected overload carries all of its own, and each other one
-  // only those that no overload before it carries.
   const skipAnchors = useMemo(() => {
     const claimed = new Set<string>();
     const skip = new Map<number, ReadonlySet<string>>();

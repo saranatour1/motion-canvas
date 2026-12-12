@@ -15,7 +15,7 @@ const FILTERS_KEY = 'api-filters';
  * The filters used when the reader hasn't picked any. The server renders the
  * pages with these, since it can't read the reader's stored choice.
  */
-export const DEFAULT_FILTERS: Filters = {
+const DEFAULT_FILTERS: Filters = {
   inherited: true,
   private: false,
 };
@@ -28,9 +28,6 @@ const Context = React.createContext<FiltersContext>([
 ]);
 
 export function FiltersProvider({children}: {children: ReactNode}) {
-  // The first render uses the defaults, like the server did, so hydration
-  // matches its HTML. The reader's stored choice is applied right after, to
-  // the member list and the TOC at once.
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const isBrowser = useIsBrowser();
   useEffect(() => {

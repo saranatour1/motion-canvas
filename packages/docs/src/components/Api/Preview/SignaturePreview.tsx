@@ -7,14 +7,9 @@ import ParameterPreview from '@site/src/components/Api/Preview/ParameterPreview'
 import TypeParameterPreview from '@site/src/components/Api/Preview/TypeParameterPreview';
 import {ReflectionKind} from '@site/src/components/Api/ReflectionKind';
 import Type from '@site/src/components/Api/Type';
-import {useApiFinder} from '@site/src/contexts/api';
+import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
 import type {JSONOutput} from 'typedoc';
 
-/**
- * Whether the inline function types in a signature carry their parameters'
- * anchors. Overloads repeat the same inline types with the same anchors, so
- * only the selected overload does.
- */
 export const InlineAnchorsContext = createContext(true);
 
 export default function SignaturePreview({
@@ -24,16 +19,18 @@ export default function SignaturePreview({
 }: {
   reflection: JSONOutput.SignatureReflection;
   flags?: JSONOutput.ReflectionFlags;
-  /**
-   * Anchors of parameters that another overload already carries. Overloads
-   * share their parameters' anchors, and each anchor belongs to one element.
-   */
   skipAnchors?: ReadonlySet<string>;
 }) {
   const find = useApiFinder();
   const isArrow = reflection.name === '__type';
-  // Without the anchor, a link to it would lead nowhere, so leave both out.
   const inline = !useContext(InlineAnchorsContext) && isArrow;
+  const anchorProps = (ref: ReflectionRef) => {
+    const anchor = find(ref).anchor;
+    return {
+      withAnchor: !inline && !(anchor && skipAnchors?.has(anchor)),
+      linked: !inline,
+    };
+  };
 
   return (
     <>
@@ -74,8 +71,7 @@ export default function SignaturePreview({
             <TypeParameterPreview
               key={type.id}
               reflection={find(type)}
-              withAnchor={!inline && !skipAnchors?.has(find(type).anchor ?? '')}
-              linked={!inline}
+              {...anchorProps(type)}
             />
           ))}
         </TokenList>
@@ -86,10 +82,7 @@ export default function SignaturePreview({
             <ParameterPreview
               key={parameter.id}
               reflection={find(parameter)}
-              withAnchor={
-                !inline && !skipAnchors?.has(find(parameter).anchor ?? '')
-              }
-              linked={!inline}
+              {...anchorProps(parameter)}
             />
           ))}
         </TokenList>

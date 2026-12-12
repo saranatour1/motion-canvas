@@ -8,7 +8,6 @@ export default function PropertyPreview({
   withAnchor = true,
 }: {
   reflection: JSONOutput.DeclarationReflection;
-  /** Off when the property's own heading is shown, since it owns the anchor. */
   withAnchor?: boolean;
 }) {
   return <ParameterPreview reflection={reflection} withAnchor={withAnchor} />;

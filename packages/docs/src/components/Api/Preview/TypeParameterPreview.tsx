@@ -10,13 +10,7 @@ export default function TypeParameterPreview({
   linked = true,
 }: {
   reflection: JSONOutput.TypeParameterReflection;
-  /**
-   * Whether the name carries the reflection's anchor as its id. Turn it off
-   * where the preview above already owns the anchor, like the type parameter
-   * list does.
-   */
   withAnchor?: boolean;
-  /** Whether the name links to the anchor. */
   linked?: boolean;
 }) {
   return (

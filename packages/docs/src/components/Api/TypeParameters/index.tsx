@@ -27,7 +27,6 @@ export default function TypeParameters({
         {data.map(parameter => (
           <li key={parameter.id}>
             <code>
-              {/* The signature preview carries these anchors. */}
               <InlineAnchorsContext.Provider value={false}>
                 <TypeParameterPreview
                   reflection={parameter}
