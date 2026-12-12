@@ -11,7 +11,7 @@ import {
 import {useProjectFonts} from '../../fonts/useFonts';
 import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
-import {useSceneLength} from '../../hooks/useSceneLength';
+import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
 import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
@@ -208,6 +208,22 @@ export function Editor({
   const [settings, setSettings] = useEditorSettings();
   const store = useItems(name, projectStore);
   const runItems = store.run;
+
+  useEffect(() => {
+    if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
+    if (store.sync === 'loading') return;
+    const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
+    if (end <= 0) return;
+    const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
+    setSceneSeconds(Math.max(seconds, MIN_SCENE_LENGTH));
+  }, [
+    player,
+    sceneLengthVariable,
+    sceneSeconds,
+    store.sync,
+    store.items,
+    setSceneSeconds,
+  ]);
   const editorActions = useMemo<EditorActions>(() => {
     const list = [...builtinActions, ...(actions ?? [])];
     return {
