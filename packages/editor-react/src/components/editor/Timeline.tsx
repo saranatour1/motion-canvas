@@ -15,9 +15,11 @@ import {latestClipSound} from '../../sound/clipSound';
 import {useClipSound} from '../../hooks/useClipSound';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
-import {speedOf} from '../../items/sound';
+import {playsSound, speedOf} from '../../items/sound';
+import {takes} from '../../items/takes';
 import {
   clipOf,
+  clipStart,
   showsAt,
   withClipMoved,
   withClipTrimmed,
@@ -299,6 +301,19 @@ export function Timeline({
     trackOf(itemTypes.find(type => type.type === item.type));
   const itemsOf = (kind: TrackKind) =>
     items.filter(item => kindOf(item) === kind);
+  const rowsOf = (list: EditorItem[]) => {
+    const firsts = takes(items);
+    const rows = new Map<string, EditorItem[]>();
+    for (const item of list) {
+      const first = playsSound(itemTypes.find(type => type.type === item.type))
+        ? (firsts.get(item.id) ?? item.id)
+        : item.id;
+      rows.set(first, [...(rows.get(first) ?? []), item]);
+    }
+    return [...rows.values()].map(parts =>
+      parts.sort((a, b) => clipStart(a) - clipStart(b)),
+    );
+  };
   const sceneStart = scene?.firstFrame ?? 0;
   const sceneLength = scene ? Math.max(scene.lastFrame - sceneStart, 0) : 0;
 
@@ -679,13 +694,16 @@ export function Timeline({
         type="button"
       />
     );
+    const speed = speedOf(item.values);
     return (
       <div
         className={cn(
           'absolute inset-y-0.5 cursor-grab touch-none rounded-sm border active:cursor-grabbing',
           TRACKS[kind].clip,
+          item.id === selectedId && 'ring-2 ring-primary',
         )}
         data-slot="clip"
+        key={item.id}
         onPointerCancel={endClipDrag}
         onPointerDown={event => startClipDrag(event, item, 'move')}
         onPointerMove={moveClipDrag}
@@ -710,6 +728,11 @@ export function Timeline({
               start={Number(item.values.start ?? 0)}
             />
           )}
+        {(kind === 'video' || kind === 'audio') && speed !== 1 && (
+          <span className="pointer-events-none absolute top-0.5 left-2 rounded bg-black/70 px-1 text-[10px] text-white">
+            {speed === 0 ? 'Still' : `${speed}×`}
+          </span>
+        )}
         {handle('start')}
         {handle('end')}
       </div>
@@ -767,93 +790,101 @@ export function Timeline({
     />
   );
 
-  const itemRow = (item: EditorItem, kind: TrackKind) => (
-    <Row
-      indent
-      key={item.id}
-      label={
-        kind === 'comments'
-          ? String(item.values.text || item.values.name || item.name)
-          : item.name
-      }
-      onHover={hovered => onHover?.(hovered ? item.id : null)}
-      onLabelClick={() => {
-        onSelect(item.id);
-        // An item can only be seen while its clip plays, so picking it
-        // outside its clip goes to where it starts.
-        if (!showsAt(item, player.playback.frame - sceneStart)) {
-          player.requestSeek(sceneStart + clipOf(item, sceneLength).start);
+  const itemRow = (parts: EditorItem[], kind: TrackKind) => {
+    const item = parts.find(part => part.id === selectedId) ?? parts[0];
+    return (
+      <Row
+        indent
+        key={parts[0].id}
+        label={
+          kind === 'comments'
+            ? String(item.values.text || item.values.name || item.name)
+            : item.name
         }
-      }}
-      selected={item.id === selectedId}
-    >
-      <div
-        className={cn(
-          'relative w-full cursor-pointer overflow-hidden rounded-md',
-          // Videos are taller, to show their sound.
-          kind === 'video' ? 'h-16' : 'h-6',
-          item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
-        )}
-        data-slot="keyframe-track"
-        onPointerDown={event => {
-          if (event.button !== 0) return;
+        onHover={hovered => onHover?.(hovered ? item.id : null)}
+        onLabelClick={() => {
           onSelect(item.id);
-          seekOnTrack(event);
+          // An item can only be seen while its clip plays, so picking it
+          // outside its clip goes to where it starts.
+          if (!showsAt(item, player.playback.frame - sceneStart)) {
+            player.requestSeek(sceneStart + clipOf(item, sceneLength).start);
+          }
         }}
+        selected={item.id === selectedId}
       >
-        {sceneSpan}
-        {kind === 'captions' ? (
-          <CueBlocks
-            className={TRACKS.captions.clip}
-            cues={parseCues(item.values.cues)}
-            fps={player.status.fps}
-            onSeek={frame => {
-              onSelect(item.id);
-              player.requestSeek(sceneStart + frame);
-            }}
-            percent={frame => percent(sceneStart + frame)}
-          />
-        ) : (
-          clipBar(item, kind)
-        )}
-        <Playhead player={player} view={view} />
-        {snapLine !== null && (
-          <div
-            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
-            data-slot="snap-line"
-            style={{left: percent(sceneStart + snapLine)}}
-          />
-        )}
-        {tracks.keyframes &&
-          (item.keyframes ?? []).map(keyframe => {
-            const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
-            const at = dragged ?? keyframe.frame;
-            const isSelected = keyframe.id === selectedKeyframe;
-            return (
-              <button
-                aria-label={`Keyframe at frame ${at} of ${item.name}`}
-                aria-pressed={isSelected}
-                className={cn(
-                  'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
-                  isSelected ? 'text-primary' : 'text-foreground/80',
-                )}
-                key={keyframe.id}
-                onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
-                onPointerCancel={endDrag}
-                onPointerDown={event => startDrag(event, item, keyframe)}
-                onPointerMove={moveDrag}
-                onPointerUp={endDrag}
-                style={{left: percent(sceneStart + at)}}
-                title={`Frame ${at}`}
-                type="button"
-              >
-                <KeyframeIcon filled />
-              </button>
-            );
-          })}
-      </div>
-    </Row>
-  );
+        <div
+          className={cn(
+            'relative w-full cursor-pointer overflow-hidden rounded-md',
+            // Videos are taller, to show their sound.
+            kind === 'video' ? 'h-16' : 'h-6',
+            item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
+          )}
+          data-slot="keyframe-track"
+          onPointerDown={event => {
+            if (event.button !== 0) return;
+            const frame =
+              frameAt(event.clientX, event.currentTarget) - sceneStart;
+            onSelect((parts.find(part => showsAt(part, frame)) ?? item).id);
+            seekOnTrack(event);
+          }}
+        >
+          {sceneSpan}
+          {kind === 'captions' ? (
+            <CueBlocks
+              className={TRACKS.captions.clip}
+              cues={parseCues(item.values.cues)}
+              fps={player.status.fps}
+              onSeek={frame => {
+                onSelect(item.id);
+                player.requestSeek(sceneStart + frame);
+              }}
+              percent={frame => percent(sceneStart + frame)}
+            />
+          ) : (
+            parts.map(part => clipBar(part, kind))
+          )}
+          <Playhead player={player} view={view} />
+          {snapLine !== null && (
+            <div
+              className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
+              data-slot="snap-line"
+              style={{left: percent(sceneStart + snapLine)}}
+            />
+          )}
+          {tracks.keyframes &&
+            parts.flatMap(item =>
+              (item.keyframes ?? []).map(keyframe => {
+                const dragged =
+                  drag?.keyframe === keyframe.id ? drag.frame : null;
+                const at = dragged ?? keyframe.frame;
+                const isSelected = keyframe.id === selectedKeyframe;
+                return (
+                  <button
+                    aria-label={`Keyframe at frame ${at} of ${item.name}`}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
+                      isSelected ? 'text-primary' : 'text-foreground/80',
+                    )}
+                    key={keyframe.id}
+                    onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
+                    onPointerCancel={endDrag}
+                    onPointerDown={event => startDrag(event, item, keyframe)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    style={{left: percent(sceneStart + at)}}
+                    title={`Frame ${at}`}
+                    type="button"
+                  >
+                    <KeyframeIcon filled />
+                  </button>
+                );
+              }),
+            )}
+        </div>
+      </Row>
+    );
+  };
 
   /**
    * A strip with every keyframe of a track, so a collapsed track still shows
@@ -1050,7 +1081,7 @@ export function Timeline({
             <div className="flex shrink-0 flex-col gap-1" key={kind}>
               <TrackHeader
                 collapsed={collapsed}
-                count={groupItems?.length}
+                count={groupItems ? rowsOf(groupItems).length : undefined}
                 isFirst={index === 0}
                 isLast={index === shown.length - 1}
                 kind={kind}
@@ -1066,7 +1097,9 @@ export function Timeline({
               >
                 {content(kind, collapsed)}
               </TrackHeader>
-              {!collapsed && groupItems?.map(item => itemRow(item, kind))}
+              {!collapsed &&
+                groupItems &&
+                rowsOf(groupItems).map(parts => itemRow(parts, kind))}
             </div>
           );
         })}

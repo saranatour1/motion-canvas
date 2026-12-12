@@ -4,6 +4,7 @@ import {
   retimeRangeAction,
 } from '@motion-canvas/editor-react/actions';
 import {defaultItemTypes} from '@motion-canvas/editor-react/item-types';
+import {stretch} from '@motion-canvas/editor-react/sound-stretch';
 import {describe, expect, test} from 'vite-plus/test';
 
 let ids = 0;
@@ -142,5 +143,82 @@ describe('freezing a frame', () => {
       )
       .find(item => item.name === 'Title')!;
     expect(kept.clip).toEqual({start: 30, end: 40});
+  });
+});
+
+describe('captions follow the retime', () => {
+  const captions: EditorItem = {
+    id: 'captions',
+    type: 'captions',
+    name: 'Captions',
+    scene: 'main',
+    hidden: false,
+    layer: 'front',
+    values: {
+      cues: JSON.stringify([
+        {
+          start: 1,
+          end: 3,
+          text: 'one',
+          words: [{start: 1, end: 3, text: 'one'}],
+        },
+        {start: 7, end: 8, text: 'two'},
+      ]),
+    },
+  };
+  const cuesOf = (items: EditorItem[]) =>
+    JSON.parse(String(items.find(item => item.id === 'captions')!.values.cues));
+
+  test('lines in a sped-up range get shorter, and later lines come sooner', () => {
+    const [one, two] = cuesOf(
+      retimeRangeAction.apply(
+        [video, captions],
+        {items: ['Talk'], from: 20, to: 60, speed: 2},
+        context,
+      ),
+    );
+    expect([one.start, one.end, one.words[0].end]).toEqual([1, 2.5, 2.5]);
+    expect([two.start, two.end]).toEqual([5, 6]);
+  });
+
+  test('a line showing at a freeze stays up through it', () => {
+    const [one, two] = cuesOf(
+      freezeFrameAction.apply(
+        [video, captions],
+        {scene: 'main', frame: 20, seconds: 1},
+        context,
+      ),
+    );
+    expect([one.start, one.end]).toEqual([1, 4]);
+    expect([two.start, two.end]).toEqual([8, 9]);
+  });
+});
+
+describe('sped-up sound keeps its pitch', () => {
+  const rate = 8000;
+  const tone = Float32Array.from({length: rate * 2}, (_, index) =>
+    Math.sin((2 * Math.PI * 200 * index) / rate),
+  );
+  const fakeBuffer = (channels: Float32Array[]) =>
+    ({
+      sampleRate: rate,
+      numberOfChannels: channels.length,
+      length: channels[0].length,
+      getChannelData: (channel: number) => channels[channel],
+    }) as unknown as AudioBuffer;
+  const fakeContext = {
+    createBuffer: (count: number, length: number) =>
+      fakeBuffer(Array.from({length: count}, () => new Float32Array(length))),
+  } as unknown as BaseAudioContext;
+  const crossings = (data: Float32Array) =>
+    data.slice(1).filter((value, index) => value >= 0 && data[index] < 0)
+      .length;
+
+  test('twice as fast lasts half as long at the same pitch', () => {
+    const out = stretch(fakeContext, fakeBuffer([tone]), 0, 0.5, 2);
+    const data = out.getChannelData(0);
+    expect(data.length).toBe(rate / 2);
+    expect(crossings(data)).toBeGreaterThan(95);
+    expect(crossings(data)).toBeLessThan(105);
   });
 });

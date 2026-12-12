@@ -17,6 +17,7 @@ import {
 } from 'mediabunny';
 import {valuesAt} from '../items/keyframes';
 import {playsSound, soundGain, speedOf} from '../items/sound';
+import {stretch} from '../sound/stretch';
 import {SceneItems} from '../items/sceneItems';
 import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
 
@@ -351,13 +352,20 @@ async function mixSound(
       duration === undefined ? undefined : Math.max(0, duration - skipped);
     if (playFor === 0 || at >= length) return;
     const source = context.createBufferSource();
-    source.buffer = buffer;
     let start = offset + skipped * speed;
+    let rate = speed;
     if (loop) {
       source.loop = true;
       start %= buffer.duration;
     } else if (start >= buffer.duration) {
       return;
+    }
+    if (!loop && speed !== 1 && playFor !== undefined) {
+      source.buffer = stretch(context, buffer, start, playFor, speed);
+      start = 0;
+      rate = 1;
+    } else {
+      source.buffer = buffer;
     }
     if (gainAt && duration !== undefined) {
       // The loudness as a curve, sampled often enough for smooth fades and
@@ -380,7 +388,7 @@ async function mixSound(
     } else {
       source.connect(context.destination);
     }
-    source.playbackRate.value = speed;
+    source.playbackRate.value = rate;
     source.start(Math.max(0, at), start);
     // Stopped at a time of the export, which a faster or looping sound
     // would not give as a length of the file.
