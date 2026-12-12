@@ -6,9 +6,11 @@ import {
   SignalValue,
   SimpleSignal,
   clamp,
+  findVideoElement,
   isReactive,
   useLogger,
   useThread,
+  videoElement,
 } from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
@@ -67,10 +69,20 @@ export interface VideoProps extends RectProps {
   muted?: SignalValue<boolean>;
 }
 
+/** The events after which a waiting video can play on. */
+const WAIT_EVENTS = ['canplay', 'playing', 'error', 'emptied'] as const;
+
+/** The longest the picture waits for a video's file, in milliseconds. */
+const MAX_WAIT = 4000;
+
+/** How far, in seconds, a playing video may be behind before it is seeked. */
+const MAX_BEHIND = 0.2;
+
+/** How far, in seconds, a playing video may be ahead before it is seeked. */
+const MAX_AHEAD = 0.5;
+
 @nodeName('Video')
 export class Video extends Rect {
-  private static readonly pool: Record<string, HTMLVideoElement> = {};
-
   /**
    * The source of this video.
    *
@@ -236,17 +248,7 @@ export class Video extends Rect {
 
   @computed()
   protected video(): HTMLVideoElement {
-    const src = this.src();
-    const key = `${this.key}/${src}`;
-    let video = Video.pool[key];
-    if (!video) {
-      video = document.createElement('video');
-      // Like images, so a video from another site doesn't taint the canvas,
-      // which would stop the frames from being read for an export.
-      video.crossOrigin = 'anonymous';
-      video.src = src;
-      Video.pool[key] = video;
-    }
+    const video = videoElement(this.key, this.src());
 
     if (video.readyState < 2) {
       DependencyContext.collectPromise(
@@ -290,7 +292,6 @@ export class Video extends Rect {
     const time = this.clampTime(this.time());
 
     video.playbackRate = this.playbackRate();
-    video.muted = this.muted();
 
     if (this.lastTime === time) {
       return video;
@@ -300,7 +301,10 @@ export class Video extends Rect {
       this.playing() && time < video.duration && video.playbackRate > 0;
     if (playing) {
       if (video.paused) {
-        DependencyContext.collectPromise(video.play());
+        // Set only before a play, so a video that had to be muted to play
+        // stays muted until the next one.
+        video.muted = this.muted();
+        DependencyContext.collectPromise(this.startPlaying(video));
       }
     } else {
       if (!video.paused) {
@@ -308,13 +312,62 @@ export class Video extends Rect {
       }
     }
 
-    if (Math.abs(video.currentTime - time) > 0.2) {
+    // A video a little ahead is left to play: it is the player that is late,
+    // and seeking the video back would make it wait for its file again.
+    const ahead = video.currentTime - time;
+    if (ahead < -MAX_BEHIND || ahead > (playing ? MAX_AHEAD : MAX_BEHIND)) {
       this.setCurrentTime(time);
     } else if (!playing) {
       video.currentTime = time;
     }
 
+    // While the video waits for its file, the picture waits with it, instead
+    // of moving on and seeking the video again, which would make it wait for
+    // the file all over again.
+    if (
+      playing &&
+      !video.paused &&
+      !video.seeking &&
+      video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA
+    ) {
+      DependencyContext.collectPromise(Video.loaded(video));
+    }
+
     return video;
+  }
+
+  /**
+   * Plays a video. A browser that refuses to play it with sound, because the
+   * page hasn't been clicked yet, plays it muted instead.
+   */
+  private async startPlaying(video: HTMLVideoElement) {
+    try {
+      await video.play();
+    } catch {
+      if (video.muted) return;
+      video.muted = true;
+      await video.play().catch(() => {});
+    }
+  }
+
+  /**
+   * Resolves once a video has enough of its file to play on, or after a few
+   * seconds, so a stalled download doesn't hold the player forever.
+   */
+  private static loaded(video: HTMLVideoElement) {
+    return new Promise<void>(resolve => {
+      const done = () => {
+        clearTimeout(timeout);
+        for (const event of WAIT_EVENTS) {
+          video.removeEventListener(event, done);
+        }
+        resolve();
+      };
+      const timeout = setTimeout(done, MAX_WAIT);
+      for (const event of WAIT_EVENTS) {
+        video.addEventListener(event, done);
+      }
+    });
   }
 
   protected override draw(context: CanvasRenderingContext2D) {
@@ -405,7 +458,7 @@ export class Video extends Rect {
   public override dispose() {
     // A playing video would go on playing, and be heard, once its node is
     // gone.
-    Video.pool[`${this.key}/${this.src()}`]?.pause();
+    findVideoElement(this.key, this.src())?.pause();
     super.dispose();
   }
 

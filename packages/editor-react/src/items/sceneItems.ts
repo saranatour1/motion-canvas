@@ -1,5 +1,9 @@
 import type {Scene} from '@saranatour1/core';
-import {SceneRenderEvent} from '@saranatour1/core';
+import {
+  SceneRenderEvent,
+  findVideoElement,
+  videoElement,
+} from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
 import {setCodeLoaders} from './codeHighlight';
@@ -101,7 +105,9 @@ function sceneFrame(scene: EditableScene) {
 
 /** The parts of a node that tell where it draws, for its outline. */
 interface OutlinedNode {
-  cacheBBox(): {transformCorners(matrix: DOMMatrix): {x: number; y: number}[]};
+  cacheBBox(): {
+    transformCorners(matrix: DOMMatrix): {x: number; y: number}[];
+  };
   localToWorld(): DOMMatrix;
 }
 
@@ -647,7 +653,10 @@ export class SceneItems {
     if (!props) return null;
     if (
       typeof props.src === 'string' &&
-      !this.sourceReady(props.src, type.node === 'Video')
+      !this.sourceReady(
+        props.src,
+        type.node === 'Video' ? itemKey(item.id) : null,
+      )
     ) {
       return null;
     }
@@ -786,10 +795,13 @@ export class SceneItems {
 
   /**
    * Loads an image or a video before its node is made, because a node whose
-   * source fails to load stops the whole scene from rendering.
+   * source fails to load stops the whole scene from rendering. A video loads
+   * in the element its node will play, given the node's key, so the file is
+   * downloaded once and the node can play it at once.
    */
-  private sourceReady(src: string, video: boolean): boolean {
-    const key = video ? `video:${src}` : src;
+  private sourceReady(src: string, videoKey: string | null): boolean {
+    const video = videoKey !== null;
+    const key = video ? `video:${videoKey}/${src}` : src;
     const state = this.sources.get(key);
     if (state) return state === 'loaded';
 
@@ -803,13 +815,22 @@ export class SceneItems {
       this.sources.set(key, 'failed');
       console.warn(`Could not load the ${kind} at ${src}.`);
     };
-    if (video) {
-      const element = document.createElement('video');
-      element.crossOrigin = 'anonymous';
-      element.preload = 'auto';
+    if (videoKey !== null) {
+      const made = findVideoElement(videoKey, src);
+      const element = made ?? videoElement(videoKey, src);
+      // Silent until the editor's sound sets its volume, so a player that
+      // doesn't, such as one in another view, plays the picture only.
+      if (!made) element.volume = 0;
+      if (element.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) {
+        this.sources.set(key, 'loaded');
+        return true;
+      }
+      if (element.error) {
+        failed();
+        return false;
+      }
       element.addEventListener('canplay', loaded, {once: true});
       element.addEventListener('error', failed, {once: true});
-      element.src = src;
     } else {
       const image = new Image();
       image.crossOrigin = 'anonymous';
