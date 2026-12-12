@@ -9,25 +9,35 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import {Route as rootRouteImport} from './routes/__root';
-import {Route as IndexRouteImport} from './routes/index';
-import {Route as AgentsRouteImport} from './routes/agents';
-import {Route as ConnectRouteImport} from './routes/connect';
+import {Route as AppRouteImport} from './routes/_app';
+import {Route as AppSignedInRouteImport} from './routes/_app/_signedIn';
+import {Route as AppConnectRouteImport} from './routes/_app/connect';
+import {Route as AppSignedInIndexRouteImport} from './routes/_app/_signedIn/index';
+import {Route as AppSignedInAgentsRouteImport} from './routes/_app/_signedIn/agents';
 import {Route as ApiMediaSplatRouteImport} from './routes/api/media.$';
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any);
-const AgentsRoute = AgentsRouteImport.update({
-  id: '/agents',
-  path: '/agents',
-  getParentRoute: () => rootRouteImport,
+const AppSignedInRoute = AppSignedInRouteImport.update({
+  id: '/_signedIn',
+  getParentRoute: () => AppRoute,
 } as any);
-const ConnectRoute = ConnectRouteImport.update({
+const AppConnectRoute = AppConnectRouteImport.update({
   id: '/connect',
   path: '/connect',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
+} as any);
+const AppSignedInIndexRoute = AppSignedInIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppSignedInRoute,
+} as any);
+const AppSignedInAgentsRoute = AppSignedInAgentsRouteImport.update({
+  id: '/agents',
+  path: '/agents',
+  getParentRoute: () => AppSignedInRoute,
 } as any);
 const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
   id: '/api/media/$',
@@ -36,61 +46,82 @@ const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
 } as any);
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
+  '/': typeof AppSignedInIndexRoute;
+  '/connect': typeof AppConnectRoute;
+  '/agents': typeof AppSignedInAgentsRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
+  '/': typeof AppSignedInIndexRoute;
+  '/connect': typeof AppConnectRoute;
+  '/agents': typeof AppSignedInAgentsRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport;
-  '/': typeof IndexRoute;
-  '/agents': typeof AgentsRoute;
-  '/connect': typeof ConnectRoute;
+  '/_app': typeof AppRouteWithChildren;
+  '/_app/_signedIn': typeof AppSignedInRouteWithChildren;
+  '/_app/connect': typeof AppConnectRoute;
+  '/_app/_signedIn/agents': typeof AppSignedInAgentsRoute;
   '/api/media/$': typeof ApiMediaSplatRoute;
+  '/_app/_signedIn/': typeof AppSignedInIndexRoute;
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath;
-  fullPaths: '/' | '/agents' | '/connect' | '/api/media/$';
+  fullPaths: '/' | '/connect' | '/agents' | '/api/media/$';
   fileRoutesByTo: FileRoutesByTo;
-  to: '/' | '/agents' | '/connect' | '/api/media/$';
-  id: '__root__' | '/' | '/agents' | '/connect' | '/api/media/$';
+  to: '/' | '/connect' | '/agents' | '/api/media/$';
+  id:
+    | '__root__'
+    | '/_app'
+    | '/_app/_signedIn'
+    | '/_app/connect'
+    | '/_app/_signedIn/agents'
+    | '/api/media/$'
+    | '/_app/_signedIn/';
   fileRoutesById: FileRoutesById;
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute;
-  AgentsRoute: typeof AgentsRoute;
-  ConnectRoute: typeof ConnectRoute;
+  AppRoute: typeof AppRouteWithChildren;
   ApiMediaSplatRoute: typeof ApiMediaSplatRoute;
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/';
-      path: '/';
+    '/_app': {
+      id: '/_app';
+      path: '';
       fullPath: '/';
-      preLoaderRoute: typeof IndexRouteImport;
+      preLoaderRoute: typeof AppRouteImport;
       parentRoute: typeof rootRouteImport;
     };
-    '/agents': {
-      id: '/agents';
-      path: '/agents';
-      fullPath: '/agents';
-      preLoaderRoute: typeof AgentsRouteImport;
-      parentRoute: typeof rootRouteImport;
+    '/_app/_signedIn': {
+      id: '/_app/_signedIn';
+      path: '';
+      fullPath: '/';
+      preLoaderRoute: typeof AppSignedInRouteImport;
+      parentRoute: typeof AppRoute;
     };
-    '/connect': {
-      id: '/connect';
+    '/_app/connect': {
+      id: '/_app/connect';
       path: '/connect';
       fullPath: '/connect';
-      preLoaderRoute: typeof ConnectRouteImport;
-      parentRoute: typeof rootRouteImport;
+      preLoaderRoute: typeof AppConnectRouteImport;
+      parentRoute: typeof AppRoute;
+    };
+    '/_app/_signedIn/': {
+      id: '/_app/_signedIn/';
+      path: '/';
+      fullPath: '/';
+      preLoaderRoute: typeof AppSignedInIndexRouteImport;
+      parentRoute: typeof AppSignedInRoute;
+    };
+    '/_app/_signedIn/agents': {
+      id: '/_app/_signedIn/agents';
+      path: '/agents';
+      fullPath: '/agents';
+      preLoaderRoute: typeof AppSignedInAgentsRouteImport;
+      parentRoute: typeof AppSignedInRoute;
     };
     '/api/media/$': {
       id: '/api/media/$';
@@ -102,10 +133,34 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AppSignedInRouteChildren {
+  AppSignedInAgentsRoute: typeof AppSignedInAgentsRoute;
+  AppSignedInIndexRoute: typeof AppSignedInIndexRoute;
+}
+
+const AppSignedInRouteChildren: AppSignedInRouteChildren = {
+  AppSignedInAgentsRoute: AppSignedInAgentsRoute,
+  AppSignedInIndexRoute: AppSignedInIndexRoute,
+};
+
+const AppSignedInRouteWithChildren = AppSignedInRoute._addFileChildren(
+  AppSignedInRouteChildren,
+);
+
+interface AppRouteChildren {
+  AppSignedInRoute: typeof AppSignedInRouteWithChildren;
+  AppConnectRoute: typeof AppConnectRoute;
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppSignedInRoute: AppSignedInRouteWithChildren,
+  AppConnectRoute: AppConnectRoute,
+};
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren);
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  AgentsRoute: AgentsRoute,
-  ConnectRoute: ConnectRoute,
+  AppRoute: AppRouteWithChildren,
   ApiMediaSplatRoute: ApiMediaSplatRoute,
 };
 export const routeTree = rootRouteImport

@@ -3,6 +3,7 @@ import type {Account as EditorAccount} from '@motion-canvas/editor-react';
 import {useQuery} from 'convex/react';
 import {useMemo} from 'react';
 import {api} from '../lib/api';
+import {forgetCollections} from '../lib/collections';
 
 /**
  * Forgets the copies of projects the editor keeps in this browser, so the
@@ -32,7 +33,10 @@ export function useAccount(): EditorAccount {
       detail: me?.githubLogin ? `@${me.githubLogin}` : undefined,
       image: me?.image ?? undefined,
       onSignOut: () => {
-        void signOut().then(forgetLocalProjects);
+        void signOut().then(() => {
+          forgetLocalProjects();
+          forgetCollections();
+        });
       },
     }),
     [me, signOut],
