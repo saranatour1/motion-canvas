@@ -7,9 +7,6 @@ import {Message} from '../../components/Message';
 import {api} from '../../lib/api';
 import {convex} from '../../lib/convex';
 
-// Where people approve an AI agent that wants to work on their projects. The
-// agent sends them here with `?request=<id>` (`convex/model/mcp.ts`). It is
-// not under `_signedIn`, because the frame check must come before sign-in.
 export const Route = createFileRoute('/_app/connect')({
   validateSearch: (search: Record<string, unknown>): {request?: string} =>
     typeof search.request === 'string' && search.request
@@ -20,7 +17,6 @@ export const Route = createFileRoute('/_app/connect')({
 
 function Connect() {
   const {request: requestId} = Route.useSearch();
-  // Another site could frame this page to trick a click on Allow.
   if (window.top !== window.self) {
     return <Message>Open this page in its own tab to continue.</Message>;
   }

@@ -1,7 +1,6 @@
 import {Link} from '@tanstack/react-router';
-import {useMutation, useQuery} from 'convex/react';
 import {useState} from 'react';
-import {api} from '../lib/api';
+import {useConnections} from './useConnections';
 
 /** The name agents list the editor's MCP server under. */
 const SERVER_NAME = 'motion-canvas';
@@ -29,8 +28,7 @@ function vsCodeLink(url: string) {
  * agents already connected are listed with a way to disconnect them.
  */
 export function AgentSettings({url}: {url: string}) {
-  const connections = useQuery(api.mcp.listConnections, {});
-  const revoke = useMutation(api.mcp.revokeConnection);
+  const {connections, revoke} = useConnections();
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = (what: string, text: string) => {
@@ -124,7 +122,7 @@ export function AgentSettings({url}: {url: string}) {
                 </span>
                 <button
                   className={small}
-                  onClick={() => void revoke({id: connection.id})}
+                  onClick={() => revoke(connection.id)}
                   type="button"
                 >
                   Disconnect

@@ -1,13 +1,12 @@
 import {createFileRoute} from '@tanstack/react-router';
-import {useAction, useMutation, useQuery} from 'convex/react';
+import {useAction} from 'convex/react';
 import {useState} from 'react';
 import {button, input} from '../../../auth/SignIn';
+import {useConnections} from '../../../auth/useConnections';
 import {Message} from '../../../components/Message';
 import {api} from '../../../lib/api';
 import {mcpUrl} from '../../../lib/convex';
 
-// The AI agents someone has connected, and API keys for agents that run in a
-// terminal, such as Claude Code. The `_signedIn` layout signs people in.
 export const Route = createFileRoute('/_app/_signedIn/agents')({
   component: Agents,
 });
@@ -23,8 +22,7 @@ function Agents() {
 }
 
 function Connections({url}: {url: string}) {
-  const connections = useQuery(api.mcp.listConnections, {});
-  const revoke = useMutation(api.mcp.revokeConnection);
+  const {connections, revoke} = useConnections();
   const createApiKey = useAction(api.mcp.createApiKey);
   const [name, setName] = useState('Claude Code');
   const [readOnly, setReadOnly] = useState(false);
@@ -75,7 +73,7 @@ function Connections({url}: {url: string}) {
                 </div>
                 <button
                   className={`${button.replace('w-full', 'w-auto')} shrink-0 border border-input hover:bg-accent`}
-                  onClick={() => void revoke({id: connection.id})}
+                  onClick={() => revoke(connection.id)}
                   type="button"
                 >
                   Disconnect
