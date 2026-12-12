@@ -6,8 +6,12 @@ import type {JSONOutput} from 'typedoc';
 
 export default function TypeParameterPreview({
   reflection,
+  withAnchor = true,
+  linked = true,
 }: {
   reflection: JSONOutput.TypeParameterReflection;
+  withAnchor?: boolean;
+  linked?: boolean;
 }) {
   return (
     <>
@@ -16,8 +20,8 @@ export default function TypeParameterPreview({
         <Token type="keyword">{reflection.varianceModifier} </Token>
       )}
       <Token
-        id={reflection.anchor}
-        to={reflection.anchor ? `#${reflection.anchor}` : undefined}
+        id={withAnchor ? reflection.anchor : undefined}
+        to={linked && reflection.anchor ? `#${reflection.anchor}` : undefined}
         type="class-name"
       >
         {reflection.name}

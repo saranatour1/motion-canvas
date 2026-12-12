@@ -450,6 +450,20 @@ export interface RenderStillOptions {
   type?: 'image/jpeg' | 'image/png';
 }
 
+export function canvasBlob(
+  canvas: HTMLCanvasElement,
+  type: 'image/jpeg' | 'image/png',
+): Promise<Blob> {
+  return new Promise((resolve, reject) =>
+    canvas.toBlob(
+      blob =>
+        blob ? resolve(blob) : reject(new Error('The frame came out empty.')),
+      type,
+      0.85,
+    ),
+  );
+}
+
 /**
  * Draws one frame of a scene with the editor's items, as an image, without
  * moving the editor's preview. Agents use it to see what they made.
@@ -487,14 +501,7 @@ export async function renderStill({
     sceneItems.setItems(items, types);
     await sceneItems.preload();
     const canvas = await renderer.renderStill(settings, scene, frame);
-    return await new Promise<Blob>((resolve, reject) =>
-      canvas.toBlob(
-        blob =>
-          blob ? resolve(blob) : reject(new Error('The frame came out empty.')),
-        type,
-        0.85,
-      ),
-    );
+    return await canvasBlob(canvas, type);
   } finally {
     sceneItems.dispose();
   }

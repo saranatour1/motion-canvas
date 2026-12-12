@@ -3,6 +3,7 @@ import {
   type EditorItem,
   type NodeLibrary,
   defaultItemTypes,
+  renderSourceFrame,
   renderStill,
 } from '@motion-canvas/editor-react';
 import {type ConvexReactClient, useQuery} from 'convex/react';
@@ -38,20 +39,31 @@ export function useDrawFrames(
       if (!stored) {
         throw new Error(`There is no project named ${next.project}.`);
       }
+      const items = stored.document.items as EditorItem[];
+      if (next.item !== undefined) {
+        const {image, note} = await renderSourceFrame({
+          items,
+          item: next.item,
+          frame: next.frame,
+          fps: project.meta.getFullPreviewSettings().fps,
+          width: next.width,
+        });
+        return {image: await dataUrl(image), note};
+      }
       const blob = await renderStill({
         project,
-        items: stored.document.items as EditorItem[],
+        items,
         itemTypes: defaultItemTypes,
         library,
         scene: next.scene,
         frame: next.frame,
         width: next.width,
       });
-      return dataUrl(blob);
+      return {image: await dataUrl(blob)};
     };
     draw()
       .then(
-        image => client.mutation(api.frames.finish, {id: next.id, image}),
+        drawn => client.mutation(api.frames.finish, {id: next.id, ...drawn}),
         (error: unknown) =>
           client.mutation(api.frames.finish, {
             id: next.id,

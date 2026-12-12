@@ -1,6 +1,5 @@
-import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 import useIsBrowser from '@docusaurus/useIsBrowser';
-import React, {ReactNode, useContext, useState} from 'react';
+import React, {ReactNode, useContext, useEffect, useState} from 'react';
 import type {JSONOutput} from 'typedoc';
 
 export interface Filters {
@@ -16,28 +15,27 @@ const FILTERS_KEY = 'api-filters';
  * The filters used when the reader hasn't picked any. The server renders the
  * pages with these, since it can't read the reader's stored choice.
  */
-export const DEFAULT_FILTERS: Filters = {
+const DEFAULT_FILTERS: Filters = {
   inherited: true,
   private: false,
 };
 
-const StoredValue = ExecutionEnvironment.canUseDOM
-  ? localStorage.getItem(FILTERS_KEY)
-  : null;
-const DefaultValue: Filters = StoredValue
-  ? JSON.parse(StoredValue)
-  : DEFAULT_FILTERS;
-
 const Context = React.createContext<FiltersContext>([
-  DefaultValue,
+  DEFAULT_FILTERS,
   () => {
     // do nothing
   },
 ]);
 
 export function FiltersProvider({children}: {children: ReactNode}) {
-  const [filters, setFilters] = useState<Filters>(DefaultValue);
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const isBrowser = useIsBrowser();
+  useEffect(() => {
+    const stored = localStorage.getItem(FILTERS_KEY);
+    if (stored) {
+      setFilters(JSON.parse(stored));
+    }
+  }, []);
 
   return (
     <Context.Provider

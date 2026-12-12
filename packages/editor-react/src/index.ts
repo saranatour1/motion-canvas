@@ -58,3 +58,8 @@ export {
   renderStill,
   renderVideo,
 } from './export/renderVideo';
+export {
+  type SourceFrame,
+  type SourceFrameOptions,
+  renderSourceFrame,
+} from './export/sourceFrame';

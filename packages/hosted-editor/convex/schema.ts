@@ -167,7 +167,9 @@ export default defineSchema({
         scene: v.optional(v.string()),
         frame: v.number(),
         width: v.number(),
+        item: v.optional(v.string()),
         image: v.optional(v.string()),
+        note: v.optional(v.string()),
       }),
     ),
     // Which AI app sent a batch, for the change it makes.

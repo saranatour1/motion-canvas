@@ -656,6 +656,7 @@ export class SceneItems {
       !this.sourceReady(
         props.src,
         type.node === 'Video' ? itemKey(item.id) : null,
+        typeof props.time === 'number' ? props.time : 0,
       )
     ) {
       return null;
@@ -799,7 +800,11 @@ export class SceneItems {
    * in the element its node will play, given the node's key, so the file is
    * downloaded once and the node can play it at once.
    */
-  private sourceReady(src: string, videoKey: string | null): boolean {
+  private sourceReady(
+    src: string,
+    videoKey: string | null,
+    videoTime = 0,
+  ): boolean {
     const video = videoKey !== null;
     const key = video ? `video:${videoKey}/${src}` : src;
     const state = this.sources.get(key);
@@ -817,7 +822,7 @@ export class SceneItems {
     };
     if (videoKey !== null) {
       const made = findVideoElement(videoKey, src);
-      const element = made ?? videoElement(videoKey, src);
+      const element = made ?? videoElement(videoKey, src, videoTime);
       // Silent until the editor's sound sets its volume, so a player that
       // doesn't, such as one in another view, plays the picture only.
       if (!made) element.volume = 0;

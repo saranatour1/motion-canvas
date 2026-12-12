@@ -5,8 +5,10 @@ import type {JSONOutput} from 'typedoc';
 
 export default function PropertyPreview({
   reflection,
+  withAnchor = true,
 }: {
   reflection: JSONOutput.DeclarationReflection;
+  withAnchor?: boolean;
 }) {
-  return <ParameterPreview reflection={reflection} />;
+  return <ParameterPreview reflection={reflection} withAnchor={withAnchor} />;
 }
