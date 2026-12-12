@@ -1,4 +1,5 @@
 import {ConvexError, v} from 'convex/values';
+import {internal} from '../_generated/api';
 import {
   internalMutation,
   internalQuery,
@@ -32,7 +33,7 @@ export const requestForUser = internalMutation({
     if (!Number.isFinite(frame) || frame < 0) {
       throw new ConvexError('`frame` is a frame of the scene, from 0.');
     }
-    return ctx.db.insert('jobs', {
+    const id = await ctx.db.insert('jobs', {
       owner: userId,
       project,
       kind: 'frame',
@@ -45,6 +46,12 @@ export const requestForUser = internalMutation({
       },
       updatedAt: Date.now(),
     });
+    await ctx.scheduler.runAfter(
+      FRAME_REQUEST_AGE,
+      internal.model.frames.closeForUser,
+      {userId, id, error: 'No editor answered in time.'},
+    );
+    return id;
   },
 });
 
@@ -52,7 +59,7 @@ export const requestForUser = internalMutation({
 export const resultForUser = internalQuery({
   args: {userId: v.id('users'), id: v.id('jobs')},
   handler: async (ctx, {userId, id}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.owner !== userId || job.kind !== 'frame') return null;
     return {
       status: job.status,
@@ -74,12 +81,12 @@ export const closeForUser = internalMutation({
     error: v.optional(v.string()),
   },
   handler: async (ctx, {userId, id, error}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.owner !== userId || job.kind !== 'frame' || !job.still) {
       return;
     }
     const {image: _image, note: _note, ...still} = job.still;
-    await ctx.db.patch(id, {
+    await ctx.db.patch('jobs', id, {
       still,
       ...(job.status === 'running' && error !== undefined
         ? {status: 'failed' as const, error}
@@ -94,7 +101,6 @@ const pending = query({
   args: {},
   handler: async ctx => {
     const owner = await requireUser(ctx);
-    const since = Date.now() - FRAME_REQUEST_AGE;
     const jobs = await ctx.db
       .query('jobs')
       .withIndex('by_owner_kind_status', q =>
@@ -102,7 +108,7 @@ const pending = query({
       )
       .take(20);
     return jobs
-      .filter(job => job._creationTime >= since && job.still)
+      .filter(job => job.still)
       .map(job => ({
         id: job._id,
         project: job.project,
@@ -127,7 +133,7 @@ const finish = mutation({
   },
   handler: async (ctx, {id, image, note, error}) => {
     const owner = await requireUser(ctx);
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (
       !job ||
       job.owner !== owner ||
@@ -144,7 +150,7 @@ const finish = mutation({
       ) {
         throw new ConvexError('The frame must be a JPEG or PNG data URL.');
       }
-      await ctx.db.patch(id, {
+      await ctx.db.patch('jobs', id, {
         status: 'done',
         still: {
           ...job.still,
@@ -155,7 +161,7 @@ const finish = mutation({
       });
       return;
     }
-    await ctx.db.patch(id, {
+    await ctx.db.patch('jobs', id, {
       status: 'failed',
       error: error?.slice(0, 500) ?? 'The editor couldn’t draw the frame.',
       updatedAt: Date.now(),

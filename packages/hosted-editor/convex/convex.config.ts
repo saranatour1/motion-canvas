@@ -11,6 +11,7 @@ import {v} from 'convex/values';
 
 const app = defineApp({
   env: {
+    APP_URLS: v.optional(v.string()),
     // The GitHub OAuth app. Its callback URL is
     // `<CONVEX_SITE_URL>/oauth/github/callback`.
     AUTH_GITHUB_CLIENT_ID: v.string(),

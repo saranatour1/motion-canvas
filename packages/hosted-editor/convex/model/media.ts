@@ -148,7 +148,7 @@ export const upload = internalQuery({
 export const stored = internalMutation({
   args: {id: v.id('media'), size: v.number(), type: v.string()},
   handler: async (ctx, {id, size, type}) => {
-    await ctx.db.patch(id, {size, type, confirmedAt: Date.now()});
+    await ctx.db.patch('media', id, {size, type, confirmedAt: Date.now()});
   },
 });
 
@@ -156,8 +156,10 @@ export const stored = internalMutation({
 export const drop = internalMutation({
   args: {id: v.id('media')},
   handler: async (ctx, {id}) => {
-    const file = await ctx.db.get(id);
-    if (file && file.confirmedAt === undefined) await ctx.db.delete(id);
+    const file = await ctx.db.get('media', id);
+    if (file && file.confirmedAt === undefined) {
+      await ctx.db.delete('media', id);
+    }
   },
 });
 
@@ -288,7 +290,7 @@ const release = mutation({
     const file = await findUpload(ctx, owner, hash);
     // Uploads in parts are dropped by their workflow, which also drops the parts.
     if (file && file.confirmedAt === undefined && !file.upload) {
-      await ctx.db.delete(file._id);
+      await ctx.db.delete('media', file._id);
     }
   },
 });
@@ -377,7 +379,7 @@ const listen = mutation({
     if (points > MAX_SOUND_POINTS) {
       throw new ConvexError('The sound analysis is too long to keep.');
     }
-    await ctx.db.patch(file._id, {sound});
+    await ctx.db.patch('media', file._id, {sound});
   },
 });
 

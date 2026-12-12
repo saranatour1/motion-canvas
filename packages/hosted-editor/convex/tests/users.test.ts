@@ -7,7 +7,7 @@ import {setup, signIn, type Test} from './test.setup';
 async function newPasskeyAccount(t: Test) {
   const account = await signIn(t, '');
   await t.run(async ctx => {
-    await ctx.db.patch(account.userId, {name: undefined});
+    await ctx.db.patch('users', account.userId, {name: undefined});
     await ctx.runMutation(components.authUsername.public.setUsername, {
       userId: account.userId,
       username: temporaryUsername(),

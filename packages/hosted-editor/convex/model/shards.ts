@@ -36,21 +36,21 @@ const view = (job: Doc<'jobs'>) => {
   };
 };
 
-function shardsOf(
+async function shardsOf(
   ctx: QueryCtx,
   owner: Id<'users'>,
   project: string,
   group?: string,
 ) {
-  return ctx.db
+  const shards = await ctx.db
     .query('jobs')
     .withIndex('by_owner_project_kind', q =>
       q.eq('owner', owner).eq('project', project).eq('kind', 'shard'),
     )
-    .filter(q =>
-      group === undefined ? true : q.eq(q.field('shard.group'), group),
-    )
     .collect();
+  return group === undefined
+    ? shards
+    : shards.filter(shard => shard.shard?.group === group);
 }
 
 /** Splits work on a project into shards for other agents to claim. */
@@ -117,7 +117,7 @@ export const claimForUser = internalMutation({
     );
     if (!next) return null;
     const shard = {...next.shard!, claimedBy: agent, claimedAt: now};
-    await ctx.db.patch(next._id, {shard, updatedAt: now});
+    await ctx.db.patch('jobs', next._id, {shard, updatedAt: now});
     return view({...next, shard});
   },
 });
@@ -131,14 +131,14 @@ export const finishForUser = internalMutation({
     failed: v.optional(v.boolean()),
   },
   handler: async (ctx, {userId, id, result, failed}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.owner !== userId || !job.shard) {
       throw new ConvexError(`There is no shard with the id ${id}.`);
     }
     if (job.status !== 'running') {
       throw new ConvexError(`Shard ${job.shard.name} is already finished.`);
     }
-    await ctx.db.patch(id, {
+    await ctx.db.patch('jobs', id, {
       status: failed ? 'failed' : 'done',
       shard: {...job.shard, result},
       updatedAt: Date.now(),

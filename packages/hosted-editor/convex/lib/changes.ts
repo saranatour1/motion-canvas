@@ -79,7 +79,7 @@ export async function recordChange(
       q.eq('project', change.project).lt('rev', change.rev - MAX_KEPT_CHANGES),
     )
     .take(8);
-  for (const row of old) await ctx.db.delete(row._id);
+  for (const row of old) await ctx.db.delete('changes', row._id);
 }
 
 /** A project's changes after a revision, oldest first. */

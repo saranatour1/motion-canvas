@@ -138,7 +138,10 @@ export async function setProjectSize(
     project = await findProject(ctx, owner, name);
   }
   if (!project) throw new ConvexError(`There is no project named ${name}.`);
-  await ctx.db.patch(project._id, {size: fitted, updatedAt: Date.now()});
+  await ctx.db.patch('projects', project._id, {
+    size: fitted,
+    updatedAt: Date.now(),
+  });
   return fitted;
 }
 
@@ -162,7 +165,7 @@ export async function applyToProject(
   const updatedAt = Date.now();
   let id = project?._id;
   if (id) {
-    await ctx.db.patch(id, {document, rev, updatedAt});
+    await ctx.db.patch('projects', id, {document, rev, updatedAt});
   } else {
     id = await ctx.db.insert('projects', {
       owner,
