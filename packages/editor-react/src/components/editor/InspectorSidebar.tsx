@@ -642,6 +642,19 @@ function RecordingSection({
   );
 }
 
+function cropRegion(values: ItemValues) {
+  const share = (key: string) =>
+    Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
+  const x = share('cropLeft');
+  const y = share('cropTop');
+  return {
+    x,
+    y,
+    width: Math.max(1 - x - share('cropRight'), 0.01),
+    height: Math.max(1 - y - share('cropBottom'), 0.01),
+  };
+}
+
 const AUTO_ZOOM_LEVELS: {
   value: AutoZoomSensitivity;
   label: string;
@@ -711,20 +724,10 @@ function AutoZoom({
     setRunning(controller);
     setStatus('Looking for movement…');
     try {
-      // Only what the crop leaves: movement in a cropped-off chat or
-      // webcam shouldn't zoom, and the focus is kept in percent of it.
-      const share = (key: string) =>
-        Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
-      const region = {
-        x: share('cropLeft'),
-        y: share('cropTop'),
-        width: Math.max(1 - share('cropLeft') - share('cropRight'), 0.01),
-        height: Math.max(1 - share('cropTop') - share('cropBottom'), 0.01),
-      };
       const samples = await sampleMotion(src, {
         from,
         to,
-        region,
+        region: cropRegion(values),
         signal: controller.signal,
         onProgress: done =>
           setStatus(`Looking for movement… ${Math.round(done * 100)}%`),
@@ -836,12 +839,7 @@ function FocusPicker({
       element.currentTime = Math.max(0, time);
     }
   }, [time]);
-  const share = (key: string) =>
-    Math.min(Math.max(Number(values[key] ?? 0) || 0, 0), 100) / 100;
-  const left = share('cropLeft');
-  const top = share('cropTop');
-  const width = Math.max(1 - left - share('cropRight'), 0.01);
-  const height = Math.max(1 - top - share('cropBottom'), 0.01);
+  const {x: left, y: top, width, height} = cropRegion(values);
   const focusX = Number(values.focusX ?? 50);
   const focusY = Number(values.focusY ?? 50);
   const percent = (value: number) =>

@@ -23,6 +23,29 @@ function moving(
 const still = (from: number, to: number): MotionSample[] =>
   moving(from, to).map(sample => ({...sample, changed: 0, box: null}));
 
+type Patch = [
+  left: number,
+  top: number,
+  right: number,
+  bottom: number,
+  share: number,
+];
+
+function gridSample(time: number, patches: Patch[]): MotionSample {
+  const cells = Array.from<number>({length: 32 * 18}).fill(0);
+  for (const [left, top, right, bottom, share] of patches) {
+    for (let y = top; y < bottom; y++) {
+      for (let x = left; x < right; x++) cells[y * 32 + x] = share;
+    }
+  }
+  return {
+    time,
+    changed: 0.05,
+    box: {x: 0, y: 0, width: 1, height: 1},
+    grid: {cols: 32, rows: 18, cells},
+  };
+}
+
 const video: EditorItem = {
   id: 'rec',
   type: 'video',
@@ -74,8 +97,6 @@ describe('auto zoom', () => {
       ...moving(7, 8.2, {x: 0.05, y: 0.05, width: 0.1, height: 0.1}),
     ]);
     expect(zooms).toHaveLength(2);
-    // The second starts zooming in at least the cooldown after the first
-    // is out.
     const {transition, cooldown} = autoZoomSettings('balanced');
     expect(zooms[1].time - transition).toBeGreaterThanOrEqual(
       zooms[0].time + zooms[0].hold + transition + cooldown - 1e-9,
@@ -104,26 +125,16 @@ describe('auto zoom', () => {
   });
 
   test('a webcam that moves all the time is left out', () => {
-    // A 32 by 18 grid: the webcam in the bottom right corner moves in every
-    // sample, a menu opens top left between 10 and 12 s.
     const samples: MotionSample[] = [];
     for (let i = 1; i <= 150; i++) {
       const time = i / 5;
-      const cells = Array.from<number>({length: 32 * 18}).fill(0);
-      for (let y = 13; y < 18; y++) {
-        for (let x = 26; x < 32; x++) cells[y * 32 + x] = 0.3;
-      }
-      if (time >= 10 && time <= 12) {
-        for (let y = 2; y < 5; y++) {
-          for (let x = 3; x < 7; x++) cells[y * 32 + x] = 0.5;
-        }
-      }
-      samples.push({
-        time,
-        changed: 0.05,
-        box: {x: 0, y: 0, width: 1, height: 1},
-        grid: {cols: 32, rows: 18, cells},
-      });
+      const menu = time >= 10 && time <= 12;
+      samples.push(
+        gridSample(time, [
+          [26, 13, 32, 18, 0.3],
+          ...(menu ? [[3, 2, 7, 5, 0.5] as Patch] : []),
+        ]),
+      );
     }
     const zooms = planZooms(samples);
     expect(zooms).toHaveLength(1);
@@ -131,7 +142,6 @@ describe('auto zoom', () => {
   });
 
   test('a blip every few seconds never adds up to one long zoom', () => {
-    // A chat line or a cursor twitch every 2 s, in about the same place.
     const samples: MotionSample[] = [];
     for (let time = 0.2; time <= 30; time += 0.2) {
       const blip = Math.round(time * 10) % 20 === 0;
@@ -149,16 +159,12 @@ describe('auto zoom', () => {
   test('two places moving at once zoom on the busier, not between them', () => {
     const samples: MotionSample[] = [];
     for (let i = 5; i <= 20; i++) {
-      const cells = Array.from<number>({length: 32 * 18}).fill(0);
-      // Typing, bottom left, and a blinking spot top right.
-      for (let x = 2; x < 10; x++) cells[15 * 32 + x] = 0.4;
-      cells[1 * 32 + 30] = 0.1;
-      samples.push({
-        time: i / 5,
-        changed: 0.01,
-        box: {x: 0, y: 0, width: 1, height: 1},
-        grid: {cols: 32, rows: 18, cells},
-      });
+      samples.push(
+        gridSample(i / 5, [
+          [2, 15, 10, 16, 0.4],
+          [30, 1, 31, 2, 0.1],
+        ]),
+      );
     }
     const [zoom] = planZooms(samples);
     expect(zoom.focusX).toBeLessThan(40);
@@ -166,7 +172,6 @@ describe('auto zoom', () => {
   });
 
   test('keeps at most a few zooms a minute, the busiest ones', () => {
-    // Movement for 1.2 s every 6 s for a minute, in turn in two places.
     const samples: MotionSample[] = [];
     for (let start = 1; start < 60; start += 6) {
       const busy = start === 19 ? 0.2 : 0.01;
@@ -186,9 +191,7 @@ describe('auto zoom', () => {
     const capped = planZooms(samples, {sensitivity: 'lively', maxPerMinute: 2});
     expect(capped.length).toBeLessThanOrEqual(2);
     expect(capped.length).toBeLessThan(lively.length);
-    // The busiest stretch is one of them.
     expect(capped.some(zoom => zoom.time === 19)).toBe(true);
-    // Calm keeps fewer than lively.
     expect(planZooms(samples, {sensitivity: 'calm'}).length).toBeLessThan(
       lively.length,
     );

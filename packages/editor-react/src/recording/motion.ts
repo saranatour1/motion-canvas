@@ -15,13 +15,7 @@ export interface SampleMotionOptions {
   width?: number;
   /** How much a pixel's brightness must change, from 0 to 255. */
   threshold?: number;
-  /** How many cells across the grid of where it moved has. */
   cols?: number;
-  /**
-   * The part of the picture to look at, such as what the item's crop
-   * leaves, as shares of its width and height. Boxes and grids are then in
-   * shares of that part. All of it by default.
-   */
   region?: MotionBox;
   /** Called with how much is done, from 0 to 1. */
   onProgress?: (done: number) => void;

@@ -1,16 +1,3 @@
-// Plans where a screen recording should zoom in on its own: on the parts of
-// the screen where something moves, such as the cursor, typing or a menu
-// opening. Pure: it reads how much of each sampled frame changed and where,
-// which the browser measures (`recording/motion.ts`), so it can be tested
-// and run anywhere.
-//
-// Real recordings move all the time: a webcam in a corner, a chat that
-// scrolls, a playing video, compression noise. So it leaves out the parts of
-// the frame that move most of the time, looks at one place at a time, keeps
-// zooms apart and caps how many there are a minute, keeping the ones with
-// the most going on.
-
-/** The part of a frame that changed, as shares of its width and height. */
 export interface MotionBox {
   x: number;
   y: number;
@@ -18,81 +5,44 @@ export interface MotionBox {
   height: number;
 }
 
-/**
- * How much of each cell of a coarse grid over the frame changed, row by
- * row, each from 0 to 1.
- */
 export interface MotionGrid {
   cols: number;
   rows: number;
   cells: number[];
 }
 
-/** How a frame differs from the one sampled before it. */
 export interface MotionSample {
-  /** Seconds into the file. */
   time: number;
-  /** The share of the frame's pixels that changed, from 0 to 1. */
   changed: number;
-  /** Where the changed pixels are, or `null` when none did. */
   box: MotionBox | null;
-  /**
-   * Where it changed, cell by cell. With it, the parts of the frame that
-   * move most of the time are left out and only one place counts at a time.
-   */
   grid?: MotionGrid;
 }
 
-/** One zoom in, hold and zoom out, as `recording.zoom` takes it. */
 export interface PlannedZoom {
-  /** When it is all the way in, in seconds into the file. */
   time: number;
-  /** How long it stays in, in seconds. */
   hold: number;
-  /** The point it zooms into, in percent of the frame. */
   focusX: number;
   focusY: number;
   zoom: number;
-  /** How long zooming in and out takes, in seconds. */
   transition: number;
 }
 
-/** How readily it zooms: calm zooms least and slowest. */
 export type AutoZoomSensitivity = 'calm' | 'balanced' | 'lively';
 
 export interface AutoZoomOptions {
-  /** A preset for everything below. `balanced` by default. */
   sensitivity?: AutoZoomSensitivity;
-  /** At most this many zooms in any minute. */
   maxPerMinute?: number;
-  /** Less of the frame than this changing is noise, such as compression. */
   minChange?: number;
-  /** A grid cell counts as moving when more than this share of it changed. */
   cellChange?: number;
-  /**
-   * A cell that moves in more than this share of the recording's
-   * five-second stretches, such as a webcam, a chat that keeps scrolling or
-   * a playing video, is left out.
-   */
   steadyShare?: number;
-  /**
-   * More than this changing is a new page or a scroll: nothing to zoom on,
-   * and it ends the zoom before it.
-   */
   maxChange?: number;
-  /** Movement less than this many seconds apart counts as one. */
   gap?: number;
-  /** Movement that lasts less than this, in seconds, is left out. */
   minLength?: number;
-  /** The shortest time a zoom stays in, in seconds. */
   minHold?: number;
-  /** Seconds between one zoom being out and the next starting in. */
   cooldown?: number;
-  /** How long zooming in and out takes, in seconds. */
   transition?: number;
   minZoom?: number;
   maxZoom?: number;
-  /** How far apart, as a share of the frame, movement is a new place. */
   distance?: number;
 }
 
@@ -146,7 +96,6 @@ const PRESETS: Record<AutoZoomSensitivity, Settings> = {
   },
 };
 
-/** The settings a sensitivity starts from, to show or override. */
 export function autoZoomSettings(
   sensitivity: AutoZoomSensitivity = 'balanced',
 ): Settings {
@@ -155,9 +104,7 @@ export function autoZoomSettings(
 
 interface Moment {
   time: number;
-  /** The share of the frame that moved, with steady parts left out. */
   changed: number;
-  /** The one place that moved, or `null`. */
   box: MotionBox | null;
 }
 
@@ -165,7 +112,6 @@ interface Segment {
   start: number;
   end: number;
   box: MotionBox;
-  /** How much moved, added up over its samples, to rank it. */
   activity: number;
 }
 
@@ -194,22 +140,35 @@ function near(a: MotionBox, b: MotionBox, distance: number) {
   return Math.hypot(ca.x - cb.x, ca.y - cb.y) <= distance;
 }
 
-/** How far to zoom so the box shows with room around it. */
 function zoomFor(box: MotionBox, settings: Settings) {
   const fits = 1 / Math.max(box.width * 1.8, box.height * 1.8, 1e-3);
   return Math.round(clamp(fits, settings.minZoom, settings.maxZoom) * 10) / 10;
 }
 
-/** Shorter than this, in seconds, nothing counts as always moving. */
 const STEADY_SPAN = 20;
-/** The stretches, in seconds, a cell is checked for movement in. */
+
 const STEADY_WINDOW = 5;
 
-/**
- * The cells that move in most stretches of the recording, and the cells around them, since a
- * webcam or a chat moves a little past its edges too. Only over a long
- * enough recording, so a short clip of someone typing still zooms.
- */
+function neighbours(cell: number, cols: number, rows: number, reach: number) {
+  const col = cell % cols;
+  const row = Math.floor(cell / cols);
+  const cells: number[] = [];
+  for (
+    let y = Math.max(0, row - reach);
+    y <= Math.min(rows - 1, row + reach);
+    y++
+  ) {
+    for (
+      let x = Math.max(0, col - reach);
+      x <= Math.min(cols - 1, col + reach);
+      x++
+    ) {
+      cells.push(y * cols + x);
+    }
+  }
+  return cells;
+}
+
 function steadyCells(samples: readonly MotionSample[], settings: Settings) {
   const first = samples.find(sample => sample.grid)?.grid;
   const span = (samples.at(-1)?.time ?? 0) - (samples[0]?.time ?? 0);
@@ -217,7 +176,6 @@ function steadyCells(samples: readonly MotionSample[], settings: Settings) {
   const {cols, rows} = first;
   const from = samples[0].time;
   const windows = Math.ceil(span / STEADY_WINDOW);
-  // For each cell, the stretches it moved in.
   const moved = Array.from({length: cols * rows}, () => new Set<number>());
   for (const sample of samples) {
     const grid = sample.grid;
@@ -233,26 +191,11 @@ function steadyCells(samples: readonly MotionSample[], settings: Settings) {
   const steady = Array.from<boolean>({length: cols * rows}).fill(false);
   moved.forEach((stretches, cell) => {
     if (stretches.size / windows <= settings.steadyShare) return;
-    const col = cell % cols;
-    const row = Math.floor(cell / cols);
-    for (let dy = -1; dy <= 1; dy++) {
-      for (let dx = -1; dx <= 1; dx++) {
-        const x = col + dx;
-        const y = row + dy;
-        if (x >= 0 && x < cols && y >= 0 && y < rows) {
-          steady[y * cols + x] = true;
-        }
-      }
-    }
+    for (const next of neighbours(cell, cols, rows, 1)) steady[next] = true;
   });
   return steady;
 }
 
-/**
- * What moved in a sample, read from its grid with the steady cells left
- * out: the share of the rest that moved, and the box of the biggest group of
- * moving cells, so movement in two places doesn't zoom on the middle.
- */
 function momentOf(
   sample: MotionSample,
   steady: boolean[] | null,
@@ -272,8 +215,6 @@ function momentOf(
   if (count === 0 || open === 0) {
     return {time: sample.time, changed: 0, box: null};
   }
-
-  // Groups of moving cells, joined across a one-cell gap.
   const seen = Array.from<boolean>({length: cells.length}).fill(false);
   let best: {cells: number[]; weight: number} | null = null;
   for (let startCell = 0; startCell < cells.length; startCell++) {
@@ -286,24 +227,10 @@ function momentOf(
       const cell = queue.pop() as number;
       group.push(cell);
       weight += cells[cell];
-      const col = cell % cols;
-      const row = Math.floor(cell / cols);
-      for (let dy = -2; dy <= 2; dy++) {
-        for (let dx = -2; dx <= 2; dx++) {
-          const x = col + dx;
-          const y = row + dy;
-          const next = y * cols + x;
-          if (
-            x >= 0 &&
-            x < cols &&
-            y >= 0 &&
-            y < rows &&
-            moving[next] &&
-            !seen[next]
-          ) {
-            seen[next] = true;
-            queue.push(next);
-          }
+      for (const next of neighbours(cell, cols, rows, 2)) {
+        if (moving[next] && !seen[next]) {
+          seen[next] = true;
+          queue.push(next);
         }
       }
     }
@@ -327,7 +254,6 @@ function momentOf(
   };
 }
 
-/** Stretches of movement in one place. */
 function segmentsOf(moments: Moment[], settings: Settings) {
   const segments: Segment[] = [];
   let current = null as Segment | null;
@@ -361,10 +287,6 @@ function segmentsOf(moments: Moment[], settings: Settings) {
   return segments;
 }
 
-/**
- * Joins stretches in about the same place with little time between them,
- * so it stays zoomed in rather than going out and back in.
- */
 function mergeNearby(segments: Segment[], settings: Settings) {
   const merged: Segment[] = [];
   const within = settings.cooldown + settings.transition * 2;
@@ -388,7 +310,6 @@ function mergeNearby(segments: Segment[], settings: Settings) {
   return merged;
 }
 
-/** Whether one more zoom at `time` keeps every minute within the cap. */
 function fitsPerMinute(times: number[], time: number, max: number) {
   const all = [...times, time].sort((a, b) => a - b);
   for (const from of all) {
@@ -398,14 +319,6 @@ function fitsPerMinute(times: number[], time: number, max: number) {
   return true;
 }
 
-/**
- * The zooms for a recording, from how its sampled frames changed: one for
- * each stretch of movement in one place, in at its start and out after it,
- * never overlapping, with a pause between them and no more than
- * `maxPerMinute` in any minute, keeping the stretches with most going on.
- * Movement in many places at once, such as a scroll or a new page, gets no
- * zoom, and neither do parts of the frame that move most of the time.
- */
 export function planZooms(
   samples: readonly MotionSample[],
   given: AutoZoomOptions = {},
@@ -420,17 +333,12 @@ export function planZooms(
   const sorted = [...samples].sort((a, b) => a.time - b.time);
   const steady = steadyCells(sorted, settings);
   const moments = sorted.map(sample => momentOf(sample, steady, settings));
-  // Blips are dropped before stretches are joined, so a chat line or a
-  // cursor twitch every few seconds never adds up to one long zoom.
   const segments = mergeNearby(
     segmentsOf(moments, settings).filter(
       segment => segment.end - segment.start >= settings.minLength,
     ),
     settings,
   );
-
-  // The busiest stretches first, each kept if it fits between the ones
-  // already kept.
   const {transition, cooldown, minHold} = settings;
   const kept: PlannedZoom[] = [];
   const ranked = [...segments].sort((a, b) => b.activity - a.activity);
