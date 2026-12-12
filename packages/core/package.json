@@ -1,6 +1,6 @@
 {
   "name": "@saranatour1/core",
-  "version": "3.24.0",
+  "version": "3.25.0",
   "description": "Web-based tool for creating animations programmatically",
   "type": "module",
   "main": "lib/index.js",
