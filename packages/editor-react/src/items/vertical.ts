@@ -99,6 +99,22 @@ export function windowAround(box: Box, ratio: number, aspect: number): Box {
   };
 }
 
+export const MAX_SPEAKERS = 3;
+
+function around(regions: Partial<Region>[]): Region {
+  const boxes = regions.map(shares);
+  const x = Math.min(...boxes.map(box => box.x));
+  const y = Math.min(...boxes.map(box => box.y));
+  const right = Math.max(...boxes.map(box => box.x + box.width));
+  const bottom = Math.max(...boxes.map(box => box.y + box.height));
+  return {
+    x: x * 100,
+    y: y * 100,
+    width: (right - x) * 100,
+    height: (bottom - y) * 100,
+  };
+}
+
 /** The layout that suits a part: two halves for a wide one, filling otherwise. */
 export function suggestedLayout(
   region: Partial<Region> | undefined,
@@ -115,21 +131,44 @@ export function suggestedLayout(
  * @param aspect - The video's width over its height, 16:9 for most.
  */
 export function verticalFrame({
-  region,
+  region: wholeRegion,
+  speakers,
   aspect,
   frameWidth,
   frameHeight,
   layout,
 }: {
   region?: Partial<Region>;
+  speakers?: Partial<Region>[];
   aspect: number;
   frameWidth: number;
   frameHeight: number;
   layout?: VerticalLayout;
 }): VerticalFrame {
-  const box = shares(region);
-  const chosen = layout ?? suggestedLayout(region, aspect);
   const maxWidth = Math.round(frameWidth * 0.86);
+  const people = (speakers ?? []).slice(0, MAX_SPEAKERS);
+
+  if (people.length >= 2 && (layout === undefined || layout === 'split')) {
+    const band = frameHeight / people.length;
+    const ratio = frameWidth / band;
+    const pieces = people.map((speaker, index) => ({
+      crop: toCrop(windowAround(shares(speaker), ratio, aspect)),
+      x: 0,
+      y: -frameHeight / 2 + band * (index + 0.5),
+      width: frameWidth,
+      height: band,
+    }));
+    return {
+      layout: 'split',
+      pieces,
+      captions: {x: 0, y: Math.round(-frameHeight / 2 + band), maxWidth},
+    };
+  }
+
+  const region = people.length > 0 ? around(people) : wholeRegion;
+  const box = shares(region);
+  const chosen =
+    layout ?? (people.length === 1 ? 'fill' : suggestedLayout(region, aspect));
 
   if (chosen === 'split') {
     const half = box.width / 2;

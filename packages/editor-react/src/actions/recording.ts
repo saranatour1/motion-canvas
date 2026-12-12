@@ -246,6 +246,7 @@ export interface MakeVerticalArgs {
    * when left out.
    */
   region?: Partial<Region>;
+  speakers?: Partial<Region>[];
   /** How the part fills the frame. Picked from the part's shape when left out. */
   layout?: VerticalLayout;
   /** The size of the frame, 1080 by 1920 when left out. */
@@ -299,7 +300,7 @@ export const makeVertical = defineAction<MakeVerticalArgs>({
   name: 'recording.vertical',
   title: 'Make a video vertical',
   description:
-    "Turns a wide video item into a vertical one, such as a podcast stream with a chat on the side into a 9:16 short. `region` is the part of the picture to keep ({x, y, width, height} in percent from its top left; all of it when left out), such as the speakers' cameras without the chat. `layout` is how it fills the frame: `fill` crops a window of the frame's shape around the part (one speaker), `split` stacks the part's left and right halves, each filling half the frame (two speakers side by side; it adds a muted copy of the video for the bottom half), and `fit` keeps the part whole across the frame with the captions under it. Left out, a wide part splits and a tall one fills. Every captions item in the video's scene moves to the middle of the frame across, with lines wrapping to fit. Call set_video_size with 1080×1920 first; pass sceneWidth and sceneHeight for another size, and the video's `aspect` (width / height) when it isn't 16:9.",
+    "Turns a wide video item into a vertical one, such as a podcast stream with a chat on the side into a 9:16 short. `region` is the part of the picture to keep ({x, y, width, height} in percent from its top left; all of it when left out), such as the speakers' cameras without the chat. `layout` is how it fills the frame: `fill` crops a window of the frame's shape around the part (one speaker), `split` stacks the part's left and right halves, each filling half the frame (two speakers side by side; it adds a muted copy of the video for the bottom half), and `fit` keeps the part whole across the frame with the captions under it. Left out, a wide part splits and a tall one fills. Better than `region` when the speakers aren't exactly in the left and right halves: pass `speakers`, each speaker's own box (same percent; up to three, in the order they stack from the top), and each gets its own band of the frame, framed on them, with the captions on the seam under the first; one speaker fills the frame around them. Find the boxes by looking: get_frame with `item` shows the video's whole picture with a percent grid. When who is on screen changes, split_clip the video at those frames first and call this on each part with its own speakers. Every captions item in the video's scene moves to the middle of the frame across, with lines wrapping to fit. Call set_video_size with 1080×1920 first; pass sceneWidth and sceneHeight for another size, and the video's `aspect` (width / height) when it isn't 16:9.",
   apply(items, args, context) {
     const index = findItem(items, args.id);
     const video = items[index];
@@ -310,6 +311,7 @@ export const makeVertical = defineAction<MakeVerticalArgs>({
     const frameHeight = positive(args.sceneHeight, 1920);
     const frame = verticalFrame({
       region: args.region,
+      speakers: args.speakers,
       aspect: positive(args.aspect, 16 / 9),
       frameWidth,
       frameHeight,
