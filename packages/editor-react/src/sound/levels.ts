@@ -44,10 +44,6 @@ export function setSoundLevels(
   loaded.set(src, {values, rate: RATE, offset});
 }
 
-export function hasSoundLevels(src: string) {
-  return loaded.has(src);
-}
-
 /** How loud a sound is at a time, from 0 to 1, or 0 before it has loaded. */
 export function levelAt(src: string, time: number): number {
   const sound = loaded.get(src);

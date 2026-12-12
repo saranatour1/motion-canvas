@@ -2,14 +2,14 @@ import {familyFromFileName} from './fontFamily';
 import {deleteFont, listFonts, saveFont, type StoredFont} from './storage';
 
 /** A font added to the project, as the editor lists it. */
-export interface ProjectFont {
+interface ProjectFont {
   id: string;
   family: string;
   /** Where it came from: the file's name, or the URL. */
   source: string;
 }
 
-export interface FontsSnapshot {
+interface FontsSnapshot {
   project: string | null;
   fonts: ProjectFont[];
   /** Families installed on this computer, once the user has allowed it. */

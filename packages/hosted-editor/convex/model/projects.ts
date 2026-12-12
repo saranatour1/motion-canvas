@@ -96,13 +96,6 @@ export const loadForUser = internalQuery({
   handler: (ctx, {userId, name}) => loadProject(ctx, userId, name),
 });
 
-/** `apply` for a user that an agent acts for. */
-export const applyForUser = internalMutation({
-  args: {userId: v.id('users'), ...vApplyArgs},
-  handler: (ctx, {userId, name, operations}) =>
-    applyToProject(ctx, userId, name, operations),
-});
-
 /** The names of a user's projects, newest change first, for agents. */
 export const listForUser = internalQuery({
   args: {userId: v.id('users')},

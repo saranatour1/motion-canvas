@@ -4,7 +4,7 @@
 
 import type {MotionBox, MotionGrid, MotionSample} from '../items/autoZoom';
 
-export interface SampleMotionOptions {
+interface SampleMotionOptions {
   /** The first second of the file to look at. */
   from: number;
   /** The last second of the file to look at. */

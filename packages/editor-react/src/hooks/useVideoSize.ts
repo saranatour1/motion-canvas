@@ -12,7 +12,7 @@ export interface VideoSize {
 }
 
 /** A shape the video can take, with the size it gets. */
-export interface VideoShape {
+interface VideoShape {
   label: string;
   hint: string;
   size: VideoSize;
@@ -46,7 +46,7 @@ function parseSize(stored: unknown): VideoSize | null {
 
 /** The smallest and largest side a video can have, in pixels. */
 export const MIN_VIDEO_SIDE = 16;
-export const MAX_VIDEO_SIDE = 7680;
+const MAX_VIDEO_SIDE = 7680;
 
 /**
  * A video size from any width and height: whole, even numbers (as video

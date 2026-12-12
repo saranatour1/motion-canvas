@@ -100,7 +100,7 @@ type Runs = Run[];
  * It has the shape of the 2D library's `CodeHighlighter`, which the editor
  * can't import: nodes come from the project's own copy of that library.
  */
-export class CodeHighlighter {
+class CodeHighlighter {
   private shiki: HighlighterCore | null = null;
   private loading: Promise<void> | null = null;
   private failed = false;

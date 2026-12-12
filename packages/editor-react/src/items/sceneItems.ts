@@ -42,7 +42,7 @@ export function itemKey(id: string) {
  * What the items need from a player or a renderer: its scenes, its frame rate
  * and a way to draw the frame again.
  */
-export interface SceneHost {
+interface SceneHost {
   readonly playback: {
     readonly onScenesRecalculated: {
       subscribe(handler: (scenes: Scene[]) => void): () => void;

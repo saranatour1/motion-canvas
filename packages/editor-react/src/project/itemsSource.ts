@@ -133,7 +133,7 @@ function writeRows(collection: Collection<Row, string>, next: EditorItem[]) {
   });
 }
 
-export interface ItemsSource {
+interface ItemsSource {
   items(): EditorItem[];
   write(next: EditorItem[]): void;
   subscribe(listener: () => void): () => void;

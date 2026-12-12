@@ -5,7 +5,7 @@ import {useSyncExternalStore} from 'react';
  * item is drawn in, with the item's node, the frame and time in its scene and
  * the values the item has at that frame.
  */
-export type ItemCode = (
+type ItemCode = (
   node: unknown,
   frame: number,
   time: number,

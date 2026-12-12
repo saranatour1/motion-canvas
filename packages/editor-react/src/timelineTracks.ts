@@ -9,7 +9,7 @@ export type TrackKind =
   | 'images'
   | 'video';
 
-export const trackKinds: TrackKind[] = [
+const trackKinds: TrackKind[] = [
   'scenes',
   'comments',
   'captions',

@@ -108,7 +108,7 @@ function format(value: number) {
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
 /** A color swatch with the value as text, so any CSS color can be typed. */
-export function ColorInput({
+function ColorInput({
   value,
   onChange,
   id,
@@ -144,7 +144,7 @@ export function ColorInput({
  * and the fonts installed on this computer once they have been listed. Any
  * other name can be typed too.
  */
-export function FontInput({
+function FontInput({
   value,
   onChange,
   id,
@@ -217,7 +217,7 @@ export type KeyState = 'static' | 'animated' | 'keyed';
  * The diamond next to a field. Pressing it keys the field at the current
  * frame, or takes the key out when there is one here.
  */
-export function KeyButton({
+function KeyButton({
   label,
   state,
   onToggle,

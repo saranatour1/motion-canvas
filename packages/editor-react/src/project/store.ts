@@ -141,7 +141,7 @@ export type TranscribeItem = (
 ) => Promise<void>;
 
 /** Transcribes an item of the open project, by its id. */
-export type TranscribeHere = (item: string, fps: number) => Promise<void>;
+type TranscribeHere = (item: string, fps: number) => Promise<void>;
 
 export const TranscribeContext = createContext<TranscribeHere | null>(null);
 
