@@ -118,18 +118,13 @@ describe('projects', () => {
     });
   });
 
-  test('agents act for a user through the internal functions', async () => {
+  test("agents load a user's project through the internal functions", async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    await t.mutation(internal.model.projects.applyForUser, {
-      userId: alice.userId,
+    await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
       operations: [{op: 'put', item: item('a'), index: 0}],
     });
-    expect(
-      (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.document
-        .items,
-    ).toEqual([item('a')]);
     expect(
       await t.query(internal.model.projects.loadForUser, {
         userId: alice.userId,

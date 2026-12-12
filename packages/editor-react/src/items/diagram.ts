@@ -10,12 +10,12 @@
 // Plain words work too: `Idea -> Plan -> Build`.
 
 /** The outline of a diagram node. */
-export type DiagramFigure = 'rectangle' | 'ellipse' | 'diamond';
+type DiagramFigure = 'rectangle' | 'ellipse' | 'diamond';
 
 /** Which way a diagram flows: down or to the right, or the other way. */
 export type DiagramDirection = 'down' | 'right' | 'up' | 'left';
 
-export interface DiagramNode {
+interface DiagramNode {
   id: string;
   label: string;
   figure: DiagramFigure;
@@ -32,7 +32,7 @@ export interface DiagramEdge {
   endArrow: boolean;
 }
 
-export interface Diagram {
+interface Diagram {
   /** The direction the text asks for, if it names one. */
   direction?: DiagramDirection;
   nodes: DiagramNode[];
@@ -40,7 +40,7 @@ export interface Diagram {
 }
 
 /** The most nodes one diagram can have. */
-export const MAX_DIAGRAM_NODES = 100;
+const MAX_DIAGRAM_NODES = 100;
 
 const DIRECTIONS: Record<string, DiagramDirection> = {
   TB: 'down',
@@ -283,7 +283,7 @@ export function parseDiagram(text: string): Diagram {
 }
 
 /** Sizes a layout is made with, before it's scaled to fit. */
-export interface DiagramStyle {
+interface DiagramStyle {
   fontSize: number;
   /** The space between nodes that follow each other. */
   rankGap: number;
@@ -291,7 +291,7 @@ export interface DiagramStyle {
   nodeGap: number;
 }
 
-export interface PlacedNode extends DiagramNode {
+interface PlacedNode extends DiagramNode {
   x: number;
   y: number;
   width: number;
@@ -301,7 +301,7 @@ export interface PlacedNode extends DiagramNode {
   rank: number;
 }
 
-export interface DiagramLayout {
+interface DiagramLayout {
   nodes: PlacedNode[];
   /** The edges that go back against the flow, as in a loop. */
   backEdges: Set<DiagramEdge>;

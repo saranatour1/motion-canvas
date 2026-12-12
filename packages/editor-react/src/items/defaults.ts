@@ -182,7 +182,7 @@ const shapeProps = (values: ItemValues) => ({
 });
 
 /** The outlines a labeled shape can have. */
-export const figureOptions = [
+const figureOptions = [
   {value: 'rectangle', label: 'Rectangle'},
   {value: 'ellipse', label: 'Ellipse'},
   {value: 'diamond', label: 'Diamond'},

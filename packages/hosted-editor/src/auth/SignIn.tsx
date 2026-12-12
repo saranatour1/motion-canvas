@@ -8,7 +8,7 @@ import {temporaryUsername} from '../../convex/lib/usernames';
 import {authApi} from '../lib/api';
 
 /** What each sign-in error means, for the person signing in. */
-export const messages: Record<string, string> = {
+const messages: Record<string, string> = {
   CEREMONY_ABORTED: 'The passkey prompt was closed. Try again when ready.',
   WEBAUTHN_UNSUPPORTED: "This browser can't use passkeys.",
   PASSKEY_ALREADY_REGISTERED: 'That passkey is already saved for an account.',

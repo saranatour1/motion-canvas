@@ -10,7 +10,7 @@ const SAMPLES = 64;
  * end. It may use `len` (the path's length in pixels), `pi`, `e`, the usual
  * operators including `^` and `%`, and the functions in {@link FUNCTIONS}.
  */
-export type Formula = (variables: Record<string, number>) => number;
+type Formula = (variables: Record<string, number>) => number;
 
 const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   sin: Math.sin,
@@ -41,7 +41,7 @@ const formulas = new Map<string, Formula | null>();
  * numbers, the variables, the constants and the functions above are allowed,
  * so a formula can't run any other code.
  */
-export function compileFormula(source: string): Formula | null {
+function compileFormula(source: string): Formula | null {
   const cached = formulas.get(source);
   if (cached !== undefined) return cached;
   let compiled: Formula | null;
@@ -349,7 +349,7 @@ function bend(points: Point[], formula: Formula): Point[] {
 }
 
 /** The path of a connector, in scene coordinates. */
-export interface ConnectorPath {
+interface ConnectorPath {
   points: Point[];
   /** False while the items touch, so there's no room for a line. */
   visible: boolean;

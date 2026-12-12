@@ -55,7 +55,7 @@ import {
 import {MediaPanel} from './MediaPanel';
 import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 
-export type LibraryTab =
+type LibraryTab =
   | 'media'
   | 'captions'
   | 'elements'

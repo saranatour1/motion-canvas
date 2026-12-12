@@ -4,7 +4,7 @@ import {useCallback, useSyncExternalStore} from 'react';
  * Whether a CSS media query matches, such as
  * `(prefers-color-scheme: dark)`, updated when it starts or stops matching.
  */
-export function useMediaQuery(query: string): boolean {
+function useMediaQuery(query: string): boolean {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const list = window.matchMedia(query);

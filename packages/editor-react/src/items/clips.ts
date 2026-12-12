@@ -150,7 +150,7 @@ export function withoutClip(item: EditorItem): EditorItem {
 }
 
 /** What cutting a range of frames out of a scene needs. */
-export interface CutRangeOptions {
+interface CutRangeOptions {
   /** The scene to cut. */
   scene: string;
   /** The first frame to cut, from the start of the scene. */

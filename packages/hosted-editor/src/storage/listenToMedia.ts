@@ -8,7 +8,7 @@ import {useEffect, useRef} from 'react';
 import {api} from '../lib/api';
 
 /** Decodes a file's sound in the browser and listens to it. */
-export async function listenTo(src: string): Promise<SoundAnalysis> {
+async function listenTo(src: string): Promise<SoundAnalysis> {
   const response = await fetch(src);
   if (!response.ok) throw new Error(`Couldn't download ${src}.`);
   const context = new AudioContext();

@@ -5,7 +5,7 @@ import {levelAt, levelsBefore} from './levels';
 
 export type VisualizerStyle = 'bars' | 'wave' | 'ring';
 
-export interface VisualizerShape {
+interface VisualizerShape {
   style: VisualizerStyle;
   width: number;
   height: number;

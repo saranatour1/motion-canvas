@@ -34,7 +34,7 @@ import {
 
 /** The modifier key that shortcuts use, as the keyboard labels it. */
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-export const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
+const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
 /** Who is signed in, for the menu on their picture. */
 export interface Account {
