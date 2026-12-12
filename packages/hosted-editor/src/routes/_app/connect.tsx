@@ -1,33 +1,37 @@
 import {createFileRoute} from '@tanstack/react-router';
 import {useAction, useQuery} from 'convex/react';
 import {useState} from 'react';
-import {SignedIn} from '../auth/SignedIn';
-import {button} from '../auth/SignIn';
-import {Message} from '../components/Message';
-import {api} from '../lib/api';
-import {convex} from '../lib/convex';
+import {Gate} from '../../auth/Gate';
+import {button} from '../../auth/SignIn';
+import {Message} from '../../components/Message';
+import {api} from '../../lib/api';
+import {convex} from '../../lib/convex';
 
 // Where people approve an AI agent that wants to work on their projects. The
-// agent sends them here with `?request=<id>` (`convex/model/mcp.ts`).
-export const Route = createFileRoute('/connect')({
-  ssr: false,
+// agent sends them here with `?request=<id>` (`convex/model/mcp.ts`). It is
+// not under `_signedIn`, because the frame check must come before sign-in.
+export const Route = createFileRoute('/_app/connect')({
+  validateSearch: (search: Record<string, unknown>): {request?: string} =>
+    typeof search.request === 'string' && search.request
+      ? {request: search.request}
+      : {},
   component: Connect,
 });
 
 function Connect() {
+  const {request: requestId} = Route.useSearch();
   // Another site could frame this page to trick a click on Allow.
   if (window.top !== window.self) {
     return <Message>Open this page in its own tab to continue.</Message>;
   }
-  const requestId = new URLSearchParams(window.location.search).get('request');
   if (!convex) return <Message>Agents need the editor's backend.</Message>;
   if (!requestId) {
     return <Message>Start connecting from your AI agent.</Message>;
   }
   return (
-    <SignedIn client={convex}>
+    <Gate>
       <Consent requestId={requestId} />
-    </SignedIn>
+    </Gate>
   );
 }
 

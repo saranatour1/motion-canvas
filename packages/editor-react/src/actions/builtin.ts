@@ -6,7 +6,12 @@ import {animate, removeKeyframes, setKeyframes} from './animation';
 import {setEffect} from './effects';
 import {removeBackground} from './background';
 import {addDiagram} from './diagram';
-import {setZooms, styleRecording, zoomRecording} from './recording';
+import {
+  makeVertical,
+  setZooms,
+  styleRecording,
+  zoomRecording,
+} from './recording';
 import {defineAction} from './types';
 import {speedOf} from '../items/sound';
 
@@ -339,13 +344,15 @@ export interface StyleCaptionsArgs {
   /** Where the lines show, from the center of the canvas. */
   x?: number;
   y?: number;
+  /** How wide a line gets before it wraps, in pixels; 0 for no limit. */
+  maxWidth?: number;
 }
 
 export const styleCaptions = defineAction<StyleCaptionsArgs>({
   name: 'captions.style',
   title: 'Style captions',
   description:
-    'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), whether it shows whole lines or a few words at a time (display line or words, with wordsAtOnce, such as 1 for word by word), whether the word being spoken is highlighted (highlightWord, in highlightFill), and where the lines show (x and y from the center of the canvas). Values left out stay as they are.',
+    'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), whether it shows whole lines or a few words at a time (display line or words, with wordsAtOnce, such as 1 for word by word), whether the word being spoken is highlighted (highlightWord, in highlightFill), where the lines show (x and y from the center of the canvas), and how wide a line gets before it wraps, still centered (maxWidth in pixels, 0 for no limit). Values left out stay as they are.',
   apply(items, {id, ...style}) {
     const index = findItem(items, id);
     const item = items[index];
@@ -383,4 +390,5 @@ export const builtinActions = [
   styleRecording,
   zoomRecording,
   setZooms,
+  makeVertical,
 ];

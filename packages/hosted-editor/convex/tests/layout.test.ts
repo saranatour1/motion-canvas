@@ -26,7 +26,7 @@ describe('convex layout', () => {
       const source = read(file).trim();
       expect(source, file).toMatch(
         new RegExp(
-          `^import \\{${name}Api\\} from '(\\.\\./)+model/${feature}';\\n\\nexport const \\{[\\w,\\s]+\\} = ${name}Api;$`,
+          `^(?:'use node';\n\n)?import \\{${name}Api\\} from '(\\.\\./)+model/${feature}';\\n\\nexport const \\{[\\w,\\s]+\\} = ${name}Api;$`,
         ),
       );
       expect(files('model'), file).toContain(`model/${feature}.ts`);

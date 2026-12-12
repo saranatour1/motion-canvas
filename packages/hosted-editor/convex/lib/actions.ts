@@ -6,6 +6,8 @@ import {
   styleRecording,
   zoomRecording,
   setZooms,
+  makeVertical,
+  verticalLayouts,
   cutRangeAction,
   rippleDeleteAction,
   animate,
@@ -164,6 +166,7 @@ export const served = {
     highlightFill: v.optional(v.string()),
     x: v.optional(v.number()),
     y: v.optional(v.number()),
+    maxWidth: v.optional(v.number()),
   }),
   setKeyframes: serve(setKeyframes, {
     id: v.string(),
@@ -254,6 +257,21 @@ export const served = {
     focusY: v.optional(v.number()),
     transition: v.optional(v.number()),
     fps: v.optional(v.number()),
+  }),
+  makeVertical: serve(makeVertical, {
+    id: v.string(),
+    region: v.optional(
+      v.object({
+        x: v.optional(v.number()),
+        y: v.optional(v.number()),
+        width: v.optional(v.number()),
+        height: v.optional(v.number()),
+      }),
+    ),
+    layout: v.optional(literals(verticalLayouts)),
+    sceneWidth: v.optional(v.number()),
+    sceneHeight: v.optional(v.number()),
+    aspect: v.optional(v.number()),
   }),
   setZooms: serve(setZooms, {
     id: v.string(),

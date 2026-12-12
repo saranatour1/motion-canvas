@@ -94,7 +94,7 @@ async function uploadInParts(
   report: Report,
 ): Promise<string> {
   const hash = await partHash(file, report);
-  const begun = await client.action(api.uploads.begin, {
+  const begun = await client.action(api.uploadParts.begin, {
     hash,
     type: file.type || 'application/octet-stream',
     size: file.size,
@@ -130,7 +130,7 @@ async function uploadInParts(
     const linkFor = async (part: number, fresh = false) => {
       if (fresh || !links.has(part)) {
         const batch = [part, ...todo.slice(0, PARALLEL_PARTS * 2 - 1)];
-        for (const signed of await client.action(api.uploads.parts, {
+        for (const signed of await client.action(api.uploadParts.parts, {
           hash,
           parts: batch,
         })) {

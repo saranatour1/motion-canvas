@@ -1,16 +1,14 @@
 import {createFileRoute} from '@tanstack/react-router';
 import {useAction, useMutation, useQuery} from 'convex/react';
 import {useState} from 'react';
-import {SignedIn} from '../auth/SignedIn';
-import {button, input} from '../auth/SignIn';
-import {Message} from '../components/Message';
-import {api} from '../lib/api';
-import {convex, mcpUrl} from '../lib/convex';
+import {button, input} from '../../../auth/SignIn';
+import {Message} from '../../../components/Message';
+import {api} from '../../../lib/api';
+import {mcpUrl} from '../../../lib/convex';
 
 // The AI agents someone has connected, and API keys for agents that run in a
-// terminal, such as Claude Code.
-export const Route = createFileRoute('/agents')({
-  ssr: false,
+// terminal, such as Claude Code. The `_signedIn` layout signs people in.
+export const Route = createFileRoute('/_app/_signedIn/agents')({
   component: Agents,
 });
 
@@ -20,14 +18,8 @@ const dates = new Intl.DateTimeFormat(undefined, {
 });
 
 function Agents() {
-  if (!convex || !mcpUrl) {
-    return <Message>Agents need the editor's backend.</Message>;
-  }
-  return (
-    <SignedIn client={convex}>
-      <Connections url={mcpUrl} />
-    </SignedIn>
-  );
+  if (!mcpUrl) return <Message>Agents need the editor's backend.</Message>;
+  return <Connections url={mcpUrl} />;
 }
 
 function Connections({url}: {url: string}) {

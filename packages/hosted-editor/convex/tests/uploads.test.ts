@@ -104,7 +104,7 @@ describe('uploads in parts', () => {
     const size = 40 * MiB;
     const file = {hash, type: 'video/mp4', size, name: 'talk.mp4'};
 
-    const begun = await alice.as.action(api.api.uploads.begin, file);
+    const begun = await alice.as.action(api.api.uploadParts.begin, file);
     expect(begun).toMatchObject({
       src: `/api/media/${alice.userId}/${hash}`,
       stored: false,
@@ -112,7 +112,7 @@ describe('uploads in parts', () => {
       partSize: PART,
       uploaded: [],
     });
-    const links = await alice.as.action(api.api.uploads.parts, {
+    const links = await alice.as.action(api.api.uploadParts.parts, {
       hash,
       parts: [1, 2, 3],
     });
@@ -120,7 +120,7 @@ describe('uploads in parts', () => {
 
     // Two parts go up, then the tab closes. Beginning again lists them.
     put(size, [1, 2]);
-    const again = await alice.as.action(api.api.uploads.begin, file);
+    const again = await alice.as.action(api.api.uploadParts.begin, file);
     expect(again).toMatchObject({stored: false, uploaded: [1, 2]});
     expect(r2.uploads.size).toBe(1);
 
@@ -142,7 +142,7 @@ describe('uploads in parts', () => {
     expect(listed.map(entry => entry.name)).toEqual(['talk.mp4']);
 
     // The same file again needs no upload.
-    expect(await alice.as.action(api.api.uploads.begin, file)).toEqual({
+    expect(await alice.as.action(api.api.uploadParts.begin, file)).toEqual({
       src: `/api/media/${alice.userId}/${hash}`,
       stored: true,
     });
@@ -153,7 +153,7 @@ describe('uploads in parts', () => {
     const alice = await signIn(t, 'Alice');
     const size = 40 * MiB;
     const file = {hash, type: 'video/mp4', size};
-    await alice.as.action(api.api.uploads.begin, file);
+    await alice.as.action(api.api.uploadParts.begin, file);
     put(size, [1, 2]);
     await alice.as.mutation(api.api.uploads.finish, {hash});
     await settle(t);
@@ -163,7 +163,7 @@ describe('uploads in parts', () => {
     });
     expect(r2.uploads.size).toBe(0);
 
-    const again = await alice.as.action(api.api.uploads.begin, file);
+    const again = await alice.as.action(api.api.uploadParts.begin, file);
     expect(again).toMatchObject({stored: false, uploaded: []});
     put(size, [1, 2, 3]);
     await alice.as.mutation(api.api.uploads.finish, {hash});
@@ -176,7 +176,7 @@ describe('uploads in parts', () => {
   test('drops an upload that was never finished', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    await alice.as.action(api.api.uploads.begin, {
+    await alice.as.action(api.api.uploadParts.begin, {
       hash,
       type: 'video/mp4',
       size: 40 * MiB,
@@ -200,33 +200,33 @@ describe('uploads in parts', () => {
     const alice = await signIn(t, 'Alice');
     const bob = await signIn(t, 'Bob');
     await expect(
-      alice.as.action(api.api.uploads.begin, {
+      alice.as.action(api.api.uploadParts.begin, {
         hash,
         type: 'application/zip',
         size: 40 * MiB,
       }),
     ).rejects.toThrow(/images, videos, audio and fonts/);
     await expect(
-      alice.as.action(api.api.uploads.begin, {
+      alice.as.action(api.api.uploadParts.begin, {
         hash,
         type: 'video/mp4',
         size: 6 * 1024 * MiB,
       }),
     ).rejects.toThrow(/at most 5 GB/);
-    await alice.as.action(api.api.uploads.begin, {
+    await alice.as.action(api.api.uploadParts.begin, {
       hash,
       type: 'video/mp4',
       size: 40 * MiB,
     });
     // Bob has no upload of that file.
     await expect(
-      bob.as.action(api.api.uploads.parts, {hash, parts: [1]}),
+      bob.as.action(api.api.uploadParts.parts, {hash, parts: [1]}),
     ).rejects.toThrow(/Start the upload first/);
     await expect(
       bob.as.mutation(api.api.uploads.finish, {hash}),
     ).rejects.toThrow(/Start the upload first/);
     await expect(
-      t.action(api.api.uploads.parts, {hash, parts: [1]}),
+      t.action(api.api.uploadParts.parts, {hash, parts: [1]}),
     ).rejects.toThrow(/Sign in first/);
   });
 });

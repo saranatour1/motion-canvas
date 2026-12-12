@@ -1,6 +1,12 @@
+import {unusedName} from '../items/clips';
 import {findEffect, withEffect} from '../items/effects';
 import {findItem} from '../items/find';
 import type {EditorItem} from '../items/types';
+import {
+  type Region,
+  type VerticalLayout,
+  verticalFrame,
+} from '../items/vertical';
 import {type KeyframeArgs, removeKeyframes, setKeyframes} from './animation';
 import {defineAction} from './types';
 
@@ -226,6 +232,158 @@ export const setZooms = defineAction<SetZoomsArgs>({
     };
     for (const zoom of zooms) {
       next = zoomRecording.apply(next, {...zoom, id: item.id, fps}, context);
+    }
+    return next;
+  },
+});
+
+export interface MakeVerticalArgs {
+  /** The video item to reframe. */
+  id: string;
+  /**
+   * The part of the picture to keep, such as the speakers' cameras without
+   * the chat beside them, in percent from the picture's top left. All of it
+   * when left out.
+   */
+  region?: Partial<Region>;
+  /** How the part fills the frame. Picked from the part's shape when left out. */
+  layout?: VerticalLayout;
+  /** The size of the frame, 1080 by 1920 when left out. */
+  sceneWidth?: number;
+  sceneHeight?: number;
+  /** The video's width over its height, 16:9 when left out. */
+  aspect?: number;
+}
+
+/** The fields reframing sets, so keyframes on them would undo it. */
+const framedFields = [
+  'x',
+  'y',
+  'width',
+  'scale',
+  'rotation',
+  'radius',
+  'zoom',
+  'focusX',
+  'focusY',
+  'cropTop',
+  'cropRight',
+  'cropBottom',
+  'cropLeft',
+];
+
+/** An item with no keyframe setting any of some fields. */
+function withoutKeyframesOn(item: EditorItem, fields: string[]): EditorItem {
+  if (!item.keyframes?.length) return item;
+  const keyframes = item.keyframes
+    .map(keyframe => ({
+      ...keyframe,
+      values: Object.fromEntries(
+        Object.entries(keyframe.values).filter(
+          ([key]) => !fields.includes(key),
+        ),
+      ),
+    }))
+    .filter(keyframe => Object.keys(keyframe.values).length > 0);
+  return {...item, keyframes};
+}
+
+const percent = (share: number) => Math.round(share * 10000) / 100;
+
+/**
+ * Turns a wide video into a vertical one: keeps the part with the speakers,
+ * crops the rest, lays it out in the taller frame and puts the scene's
+ * captions centered across it.
+ */
+export const makeVertical = defineAction<MakeVerticalArgs>({
+  name: 'recording.vertical',
+  title: 'Make a video vertical',
+  description:
+    "Turns a wide video item into a vertical one, such as a podcast stream with a chat on the side into a 9:16 short. `region` is the part of the picture to keep ({x, y, width, height} in percent from its top left; all of it when left out), such as the speakers' cameras without the chat. `layout` is how it fills the frame: `fill` crops a window of the frame's shape around the part (one speaker), `split` stacks the part's left and right halves, each filling half the frame (two speakers side by side; it adds a muted copy of the video for the bottom half), and `fit` keeps the part whole across the frame with the captions under it. Left out, a wide part splits and a tall one fills. Every captions item in the video's scene moves to the middle of the frame across, with lines wrapping to fit. Call set_video_size with 1080×1920 first; pass sceneWidth and sceneHeight for another size, and the video's `aspect` (width / height) when it isn't 16:9.",
+  apply(items, args, context) {
+    const index = findItem(items, args.id);
+    const video = items[index];
+    if (video.type !== 'video') {
+      throw new Error(`${video.name} is not a video item.`);
+    }
+    const frameWidth = positive(args.sceneWidth, 1080);
+    const frameHeight = positive(args.sceneHeight, 1920);
+    const frame = verticalFrame({
+      region: args.region,
+      aspect: positive(args.aspect, 16 / 9),
+      frameWidth,
+      frameHeight,
+      layout: args.layout,
+    });
+
+    const base = withoutKeyframesOn(video, framedFields);
+    const placed = frame.pieces.map((piece, at): EditorItem => ({
+      ...base,
+      ...(at === 0
+        ? {}
+        : {
+            id: context.newId(),
+            name: unusedName(items, video.name),
+            keyframes: base.keyframes?.map(keyframe => ({
+              ...keyframe,
+              id: context.newId(),
+            })),
+          }),
+      values: {
+        ...base.values,
+        x: Math.round(piece.x),
+        y: Math.round(piece.y),
+        width: Math.round(piece.width),
+        scale: 1,
+        rotation: 0,
+        radius: 0,
+        zoom: 1,
+        cropTop: percent(piece.crop.cropTop),
+        cropRight: percent(piece.crop.cropRight),
+        cropBottom: percent(piece.crop.cropBottom),
+        cropLeft: percent(piece.crop.cropLeft),
+        // One sound is enough: the copies play without it.
+        ...(at === 0 ? {} : {muted: true}),
+      },
+    }));
+
+    const next: EditorItem[] = [];
+    items.forEach((item, at) => {
+      if (at === index) {
+        next.push(...placed);
+        return;
+      }
+      if (item.scene === video.scene && item.type === 'captions') {
+        const captions = withoutKeyframesOn(item, ['x', 'y']);
+        next.push({
+          ...captions,
+          values: {
+            ...captions.values,
+            x: frame.captions.x,
+            y: frame.captions.y,
+            maxWidth: frame.captions.maxWidth,
+          },
+        });
+        return;
+      }
+      next.push(item);
+    });
+
+    // Kept whole, the part leaves room around it: a dark backdrop fills it.
+    if (
+      frame.layout === 'fit' &&
+      !next.some(item => item.scene === video.scene && item.type === 'backdrop')
+    ) {
+      const first = next.findIndex(item => item.scene === video.scene);
+      next.splice(first === -1 ? next.length : first, 0, {
+        id: context.newId(),
+        type: 'backdrop',
+        name: context.label?.('backdrop') ?? 'Backdrop',
+        scene: video.scene,
+        hidden: false,
+        layer: 'back',
+        values: {look: 'color', color: '#0b0b0f'},
+      });
     }
     return next;
   },

@@ -16,6 +16,7 @@ import type * as api_history from '../api/history.js';
 import type * as api_mcp from '../api/mcp.js';
 import type * as api_media from '../api/media.js';
 import type * as api_projects from '../api/projects.js';
+import type * as api_uploadParts from '../api/uploadParts.js';
 import type * as api_uploads from '../api/uploads.js';
 import type * as api_users from '../api/users.js';
 import type * as auth from '../auth.js';
@@ -46,6 +47,7 @@ import type * as model_media from '../model/media.js';
 import type * as model_projects from '../model/projects.js';
 import type * as model_reviews from '../model/reviews.js';
 import type * as model_shards from '../model/shards.js';
+import type * as model_uploadParts from '../model/uploadParts.js';
 import type * as model_uploads from '../model/uploads.js';
 import type * as model_users from '../model/users.js';
 
@@ -60,6 +62,7 @@ declare const fullApi: ApiFromModules<{
   'api/mcp': typeof api_mcp;
   'api/media': typeof api_media;
   'api/projects': typeof api_projects;
+  'api/uploadParts': typeof api_uploadParts;
   'api/uploads': typeof api_uploads;
   'api/users': typeof api_users;
   auth: typeof auth;
@@ -90,6 +93,7 @@ declare const fullApi: ApiFromModules<{
   'model/projects': typeof model_projects;
   'model/reviews': typeof model_reviews;
   'model/shards': typeof model_shards;
+  'model/uploadParts': typeof model_uploadParts;
   'model/uploads': typeof model_uploads;
   'model/users': typeof model_users;
 }>;
