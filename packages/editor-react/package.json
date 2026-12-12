@@ -17,6 +17,7 @@
     "./item-sound": "./src/items/sound.ts",
     "./item-zoom": "./src/items/zoom.ts",
     "./item-auto-zoom": "./src/items/autoZoom.ts",
+    "./item-vertical": "./src/items/vertical.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

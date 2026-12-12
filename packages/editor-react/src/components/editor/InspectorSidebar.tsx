@@ -22,7 +22,17 @@ import {
   withoutClip,
 } from '../../items/clips';
 import {rippleDeleteAction} from '../../actions/builtin';
-import {setZooms, styleRecording, zoomRecording} from '../../actions/recording';
+import {
+  makeVertical,
+  setZooms,
+  styleRecording,
+  zoomRecording,
+} from '../../actions/recording';
+import {
+  type Region,
+  type VerticalLayout,
+  suggestedLayout,
+} from '../../items/vertical';
 import {useCodeError} from '../../items/itemCode';
 import {
   hasKeyframes,
@@ -161,6 +171,7 @@ export function InspectorSidebar({
                 itemType={itemType}
                 onConnect={onConnect}
                 onSelect={onSelect}
+                onVideoSizeChange={onVideoSizeChange}
                 player={player}
                 scene={scene}
                 store={store}
@@ -291,6 +302,7 @@ function Inspector({
   store,
   onSelect,
   onConnect,
+  onVideoSizeChange,
   player,
   scene,
   targets,
@@ -300,6 +312,8 @@ function Inspector({
   store: ItemsStore;
   onSelect: (id: string | null) => void;
   onConnect?: (from: string, to: string) => void;
+  /** Changes the video size, such as to 9:16 when a video is made vertical. */
+  onVideoSizeChange?: (size: VideoSize) => void;
   player: Player;
   scene: Scene | null;
   targets: {value: string; label: string}[];
@@ -425,6 +439,18 @@ function Inspector({
               store.setValues(item.id, {focusX, focusY}, frameNow())
             }
             player={player}
+            scene={scene}
+            store={store}
+            values={values}
+          />
+        </Section>
+      )}
+      {item.type === 'video' && (
+        <Section title="Vertical video">
+          <VerticalSection
+            fps={player.status.fps}
+            item={item}
+            onVideoSizeChange={onVideoSizeChange}
             scene={scene}
             store={store}
             values={values}
@@ -569,33 +595,9 @@ function RecordingSection({
       },
     );
   };
+  // The video's own shape, so a tall or 16:10 recording fits too.
   const onClick = () => {
-    const src = typeof values.src === 'string' ? values.src : '';
-    if (!src) {
-      style();
-      return;
-    }
-    // The video's own shape, so a tall or 16:10 recording fits too.
-    const probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.crossOrigin = 'anonymous';
-    const done = (aspect?: number) => {
-      probe.removeAttribute('src');
-      probe.load();
-      style(aspect);
-    };
-    probe.addEventListener(
-      'loadedmetadata',
-      () =>
-        done(
-          probe.videoWidth && probe.videoHeight
-            ? probe.videoWidth / probe.videoHeight
-            : undefined,
-        ),
-      {once: true},
-    );
-    probe.addEventListener('error', () => done(), {once: true});
-    probe.src = src;
+    probeAspect(typeof values.src === 'string' ? values.src : '').then(style);
   };
 
   return (
@@ -785,6 +787,234 @@ function FocusPicker({
           top: `${(top + (height * focusY) / 100) * 100}%`,
         }}
       />
+    </div>
+  );
+}
+
+/** A video's width over its height, read from the file, or `undefined`. */
+function probeAspect(src: string): Promise<number | undefined> {
+  return new Promise(resolve => {
+    if (!src) {
+      resolve(undefined);
+      return;
+    }
+    const probe = document.createElement('video');
+    probe.preload = 'metadata';
+    probe.crossOrigin = 'anonymous';
+    const done = (aspect?: number) => {
+      probe.removeAttribute('src');
+      probe.load();
+      resolve(aspect);
+    };
+    probe.addEventListener(
+      'loadedmetadata',
+      () =>
+        done(
+          probe.videoWidth && probe.videoHeight
+            ? probe.videoWidth / probe.videoHeight
+            : undefined,
+        ),
+      {once: true},
+    );
+    probe.addEventListener('error', () => done(), {once: true});
+    probe.src = src;
+  });
+}
+
+const layoutOptions: {value: VerticalLayout | 'auto'; label: string}[] = [
+  {value: 'auto', label: 'Auto'},
+  {value: 'split', label: 'Stack two speakers'},
+  {value: 'fill', label: 'Fill the frame'},
+  {value: 'fit', label: 'Keep it whole'},
+];
+
+/**
+ * Turns a wide video into a 9:16 one: drag a box over the part to keep, such
+ * as the speakers without the chat beside them, and it is cropped, laid out
+ * in the vertical frame, and the captions are centered across it.
+ */
+function VerticalSection({
+  item,
+  values,
+  store,
+  scene,
+  fps,
+  onVideoSizeChange,
+}: {
+  item: EditorItem;
+  values: ItemValues;
+  store: ItemsStore;
+  scene: Scene | null;
+  fps: number;
+  onVideoSizeChange?: (size: VideoSize) => void;
+}) {
+  const src = typeof values.src === 'string' ? values.src : '';
+  const [region, setRegion] = useState<Region>({
+    x: 0,
+    y: 0,
+    width: 100,
+    height: 100,
+  });
+  const [layout, setLayout] = useState<VerticalLayout | 'auto'>('auto');
+  const [aspect, setAspect] = useState<number>();
+  useEffect(() => {
+    let live = true;
+    probeAspect(src).then(found => {
+      if (live) setAspect(found);
+    });
+    return () => {
+      live = false;
+    };
+  }, [src]);
+  const shape = aspect ?? 16 / 9;
+  const chosen = layout === 'auto' ? suggestedLayout(region, shape) : layout;
+
+  const apply = () => {
+    const current = scene?.getSize();
+    // A frame already taller than wide is kept; a wide one becomes 9:16.
+    const size =
+      current && current.y > current.x
+        ? {width: current.x, height: current.y}
+        : {width: 1080, height: 1920};
+    onVideoSizeChange?.(size);
+    store.run(
+      makeVertical,
+      {
+        id: item.id,
+        region,
+        layout: chosen,
+        sceneWidth: size.width,
+        sceneHeight: size.height,
+        aspect: shape,
+      },
+      {
+        fps,
+        label: type => (type === 'backdrop' ? 'Backdrop' : undefined),
+      },
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-2 px-2 py-1">
+      <p className="text-muted-foreground text-xs">
+        Drag a box over the part to keep, such as the speakers without the chat
+        beside them. The rest is cropped, the video becomes 9:16 and the
+        captions are centered across it.
+      </p>
+      {src && (
+        <RegionPicker
+          aspect={shape}
+          onChange={setRegion}
+          region={region}
+          split={chosen === 'split'}
+          src={src}
+          time={Number(values.start ?? 0) || 0}
+        />
+      )}
+      <FieldRow label="Layout">
+        <Select
+          onChange={value => setLayout(value as VerticalLayout | 'auto')}
+          options={layoutOptions}
+          value={layout}
+        />
+      </FieldRow>
+      <Button onClick={apply} size="sm" variant="outline">
+        Make vertical
+      </Button>
+    </div>
+  );
+}
+
+/**
+ * The video's frame, to drag a box over the part to keep. The box is kept in
+ * percent of the whole picture. With `split`, a line shows where it is cut
+ * into the two halves that get stacked.
+ */
+function RegionPicker({
+  src,
+  time,
+  aspect,
+  region,
+  split,
+  onChange,
+}: {
+  src: string;
+  time: number;
+  aspect: number;
+  region: Region;
+  split: boolean;
+  onChange: (region: Region) => void;
+}) {
+  const video = useRef<HTMLVideoElement>(null);
+  const from = useRef<{x: number; y: number} | null>(null);
+  useEffect(() => {
+    const element = video.current;
+    if (element && Number.isFinite(time)) {
+      element.currentTime = Math.max(0, time);
+    }
+  }, [time]);
+  const point = (event: React.PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    const clamp = (value: number) => Math.min(Math.max(value * 100, 0), 100);
+    return {
+      x: clamp((event.clientX - box.left) / box.width),
+      y: clamp((event.clientY - box.top) / box.height),
+    };
+  };
+  const drag = (event: React.PointerEvent<HTMLDivElement>) => {
+    const start = from.current;
+    if (!start) return;
+    const end = point(event);
+    const width = Math.abs(end.x - start.x);
+    const height = Math.abs(end.y - start.y);
+    // A click without a drag leaves the box as it was.
+    if (width < 2 || height < 2) return;
+    const round = (value: number) => Math.round(value * 10) / 10;
+    onChange({
+      x: round(Math.min(start.x, end.x)),
+      y: round(Math.min(start.y, end.y)),
+      width: round(width),
+      height: round(height),
+    });
+  };
+
+  return (
+    <div
+      className="relative cursor-crosshair touch-none select-none overflow-hidden rounded-md border"
+      onPointerDown={event => {
+        event.currentTarget.setPointerCapture(event.pointerId);
+        from.current = point(event);
+      }}
+      onPointerMove={drag}
+      onPointerUp={event => {
+        drag(event);
+        from.current = null;
+      }}
+      style={{aspectRatio: String(aspect)}}
+      title="Drag over the part to keep"
+    >
+      <video
+        className="pointer-events-none block size-full object-cover"
+        crossOrigin="anonymous"
+        muted
+        playsInline
+        preload="auto"
+        ref={video}
+        src={src}
+      />
+      <span
+        className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgb(0_0_0/0.55)]"
+        style={{
+          left: `${region.x}%`,
+          top: `${region.y}%`,
+          width: `${region.width}%`,
+          height: `${region.height}%`,
+        }}
+      >
+        {split && (
+          <span className="absolute inset-y-0 left-1/2 border-white border-l-2 border-dashed" />
+        )}
+      </span>
     </div>
   );
 }
