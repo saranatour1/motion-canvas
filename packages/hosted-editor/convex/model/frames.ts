@@ -26,8 +26,9 @@ export const requestForUser = internalMutation({
     scene: v.optional(v.string()),
     frame: v.number(),
     width: v.number(),
+    item: v.optional(v.string()),
   },
-  handler: async (ctx, {userId, project, scene, frame, width}) => {
+  handler: async (ctx, {userId, project, scene, frame, width, item}) => {
     if (!Number.isFinite(frame) || frame < 0) {
       throw new ConvexError('`frame` is a frame of the scene, from 0.');
     }
@@ -38,6 +39,7 @@ export const requestForUser = internalMutation({
       status: 'running',
       still: {
         ...(scene === undefined ? {} : {scene}),
+        ...(item === undefined ? {} : {item}),
         frame: Math.round(frame),
         width: Math.round(Math.min(Math.max(width, 64), MAX_FRAME_WIDTH)),
       },
@@ -55,6 +57,7 @@ export const resultForUser = internalQuery({
     return {
       status: job.status,
       ...(job.still?.image === undefined ? {} : {image: job.still.image}),
+      ...(job.still?.note === undefined ? {} : {note: job.still.note}),
       ...(job.error === undefined ? {} : {error: job.error}),
     };
   },
@@ -75,7 +78,7 @@ export const closeForUser = internalMutation({
     if (!job || job.owner !== userId || job.kind !== 'frame' || !job.still) {
       return;
     }
-    const {image: _image, ...still} = job.still;
+    const {image: _image, note: _note, ...still} = job.still;
     await ctx.db.patch(id, {
       still,
       ...(job.status === 'running' && error !== undefined
@@ -104,6 +107,7 @@ const pending = query({
         id: job._id,
         project: job.project,
         ...(job.still!.scene === undefined ? {} : {scene: job.still!.scene}),
+        ...(job.still!.item === undefined ? {} : {item: job.still!.item}),
         frame: job.still!.frame,
         width: job.still!.width,
       }));
@@ -118,9 +122,10 @@ const finish = mutation({
   args: {
     id: v.id('jobs'),
     image: v.optional(v.string()),
+    note: v.optional(v.string()),
     error: v.optional(v.string()),
   },
-  handler: async (ctx, {id, image, error}) => {
+  handler: async (ctx, {id, image, note, error}) => {
     const owner = await requireUser(ctx);
     const job = await ctx.db.get(id);
     if (
@@ -141,7 +146,11 @@ const finish = mutation({
       }
       await ctx.db.patch(id, {
         status: 'done',
-        still: {...job.still, image},
+        still: {
+          ...job.still,
+          image,
+          ...(note === undefined ? {} : {note: note.slice(0, 1000)}),
+        },
         updatedAt: Date.now(),
       });
       return;

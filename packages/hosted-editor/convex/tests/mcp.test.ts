@@ -1159,6 +1159,34 @@ describe('mcp', () => {
     expect(failed.isError).toBe(true);
     expect(failed.content[0].text).toContain('no scene named');
   });
+  test("an agent sees a video item whole, with the editor's note", async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const note = 'The whole picture of Stream (1920×1080, aspect 1.778).';
+    const editor = async () => {
+      for (let tries = 0; tries < 100; tries++) {
+        const pending = await alice.as.query(api.api.frames.pending, {});
+        if (pending.length > 0) {
+          expect(pending[0]).toMatchObject({item: 'Stream', frame: 0});
+          await alice.as.mutation(api.api.frames.finish, {
+            id: pending[0].id,
+            image: 'data:image/jpeg;base64,AAEC',
+            note,
+          });
+          return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 50));
+      }
+      throw new Error('No frame was asked for.');
+    };
+    const [seen] = await Promise.all([
+      tool(t, key, 'get_frame', {project: 'demo', item: 'Stream'}),
+      editor(),
+    ]);
+    expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
+    expect(seen.content[1]).toEqual({type: 'text', text: note});
+  });
   test('an agent does a comment and hands back what to look at', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

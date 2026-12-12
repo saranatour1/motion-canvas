@@ -268,6 +268,16 @@ export const served = {
         height: v.optional(v.number()),
       }),
     ),
+    speakers: v.optional(
+      v.array(
+        v.object({
+          x: v.optional(v.number()),
+          y: v.optional(v.number()),
+          width: v.optional(v.number()),
+          height: v.optional(v.number()),
+        }),
+      ),
+    ),
     layout: v.optional(literals(verticalLayouts)),
     sceneWidth: v.optional(v.number()),
     sceneHeight: v.optional(v.number()),
