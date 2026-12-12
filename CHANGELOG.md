@@ -3,6 +3,70 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.25.0](https://github.com/saranatour1/motion-canvas/compare/v3.24.0...v3.25.0) (2026-12-12)
+
+
+### Features
+
+* add music and voiceover as audio items, with volume, mute and fades ([#208](https://github.com/saranatour1/motion-canvas/issues/208)) ([3722194](https://github.com/saranatour1/motion-canvas/commit/3722194906655091f37d4b1e1d6ec862e93cc434))
+* agents suggest clips as sub-projects to approve, reject or edit ([#210](https://github.com/saranatour1/motion-canvas/issues/210)) ([3ad9776](https://github.com/saranatour1/motion-canvas/commit/3ad9776bb4bfe8fac4b2c1c76d8953a9580c8edb))
+* comments on the timeline, and hand-backs from agents ([#204](https://github.com/saranatour1/motion-canvas/issues/204)) ([e12f89f](https://github.com/saranatour1/motion-canvas/commit/e12f89f0e4be2020963f3e6a0e210d6f65e42490))
+* crop images and videos ([#212](https://github.com/saranatour1/motion-canvas/issues/212)) ([fae105a](https://github.com/saranatour1/motion-canvas/commit/fae105a3984c28012e8fa0d9ce027122ef6dcdba))
+* cut a range out of a scene and ripple delete clips ([#199](https://github.com/saranatour1/motion-canvas/issues/199)) ([01b288c](https://github.com/saranatour1/motion-canvas/commit/01b288cc6c6be287c9260528a4625c8bca761172))
+* **editor-react:** crop images and videos by dragging on the canvas ([#232](https://github.com/saranatour1/motion-canvas/issues/232)) ([43bf4bb](https://github.com/saranatour1/motion-canvas/commit/43bf4bb5d0e8d73fa84f88c2e71a2285f4c5e8ba))
+* **editor-react:** export the project to an MP4 in the browser ([#202](https://github.com/saranatour1/motion-canvas/issues/202)) ([08bd096](https://github.com/saranatour1/motion-canvas/commit/08bd0968a06f9c68d83799c3a7cd758fcc47144b))
+* **editor-react:** let Claude see a video and frame each speaker for vertical ([#233](https://github.com/saranatour1/motion-canvas/issues/233)) ([dd79332](https://github.com/saranatour1/motion-canvas/commit/dd79332a52b27947bf16ff614b6df817eb9cf2c1))
+* **editor-react:** make a wide video vertical, with centered captions ([#229](https://github.com/saranatour1/motion-canvas/issues/229)) ([e083a56](https://github.com/saranatour1/motion-canvas/commit/e083a567902f3546f3af869c0a94c558563489be))
+* **editor-react:** polish the editor layout and panels ([#248](https://github.com/saranatour1/motion-canvas/issues/248)) ([bed2883](https://github.com/saranatour1/motion-canvas/commit/bed2883de5488730b43d13a4021ddefd357c4fbe))
+* **editor-react:** polish the editor's tabs, scrollbars, timeline and menus ([#221](https://github.com/saranatour1/motion-canvas/issues/221)) ([2209f67](https://github.com/saranatour1/motion-canvas/commit/2209f67e6e53f6c97c7fdf6e429fb944c3f302c4))
+* **editor-react:** show comment text on timeline bars ([#245](https://github.com/saranatour1/motion-canvas/issues/245)) ([12fbf24](https://github.com/saranatour1/motion-canvas/commit/12fbf2467af7653dd8292a11f86db2e7f1f74495))
+* **editor-react:** snap dragged clips to other clips' edges ([#200](https://github.com/saranatour1/motion-canvas/issues/200)) ([963bdb5](https://github.com/saranatour1/motion-canvas/commit/963bdb54f69cc8c692b9c777d2173249042def63))
+* **editor-react:** speed up, slow down and freeze parts of a video ([#246](https://github.com/saranatour1/motion-canvas/issues/246)) ([319717a](https://github.com/saranatour1/motion-canvas/commit/319717a408d7b585ca00074c51ba49886e125eaa))
+* **editor-react:** trim and split clips at the playhead from the keyboard ([#196](https://github.com/saranatour1/motion-canvas/issues/196)) ([be4661c](https://github.com/saranatour1/motion-canvas/commit/be4661cd5ff0530244267f44f64f0999a325cab9))
+* **hosted-editor:** add a landing page with full SEO ([#247](https://github.com/saranatour1/motion-canvas/issues/247)) ([79bc892](https://github.com/saranatour1/motion-canvas/commit/79bc892d9bcf6a7b1645173aa3a1ef04a9749071))
+* **hosted-editor:** check a project before an agent hands it back ([#207](https://github.com/saranatour1/motion-canvas/issues/207)) ([6cc3d69](https://github.com/saranatour1/motion-canvas/commit/6cc3d69c513436e517292957937a3847000a1755))
+* **hosted-editor:** delete finished jobs daily ([#249](https://github.com/saranatour1/motion-canvas/issues/249)) ([a57520d](https://github.com/saranatour1/motion-canvas/commit/a57520dc364f3eb36c1180a9d57f05b7ff5e8671))
+* **hosted-editor:** dry runs and stale-edit protection for agent batches ([#198](https://github.com/saranatour1/motion-canvas/issues/198)) ([6848f2f](https://github.com/saranatour1/motion-canvas/commit/6848f2f60926c694528c98d11c8d1c31a50ae17c))
+* **hosted-editor:** log which AI app and tool made each change ([#205](https://github.com/saranatour1/motion-canvas/issues/205)) ([124549e](https://github.com/saranatour1/motion-canvas/commit/124549e35f282f15109f7d5b88342ddc92303e80))
+* **hosted-editor:** shared layouts so pages and projects open without reloading ([#230](https://github.com/saranatour1/motion-canvas/issues/230)) ([c70c70c](https://github.com/saranatour1/motion-canvas/commit/c70c70c18c23ac539a0c58c6772473e05c958a2f))
+* **hosted-editor:** show what each change did, and go back to it ([#206](https://github.com/saranatour1/motion-canvas/issues/206)) ([9437f6b](https://github.com/saranatour1/motion-canvas/commit/9437f6b37eb0405a6511fb0ab6d6cb698a1e6dda))
+* **hosted-editor:** upload large videos in parts, finished by a Convex workflow ([#223](https://github.com/saranatour1/motion-canvas/issues/223)) ([594cb12](https://github.com/saranatour1/motion-canvas/commit/594cb122ee1563cf0cace70f8476e863f6ccd3f2))
+* html animations follow the timeline, with a hook for gsap or motion ([#220](https://github.com/saranatour1/motion-canvas/issues/220)) ([e662825](https://github.com/saranatour1/motion-canvas/commit/e6628251402b97da5afe1bcd6f50ec9323459a6d))
+* let agents remove the background from images and videos ([#218](https://github.com/saranatour1/motion-canvas/issues/218)) ([2df4272](https://github.com/saranatour1/motion-canvas/commit/2df4272b164eaaf1b9b482223e95d7fddbcbfe5b))
+* let agents see a frame of a project with get_frame ([#203](https://github.com/saranatour1/motion-canvas/issues/203)) ([c63bc6c](https://github.com/saranatour1/motion-canvas/commit/c63bc6cf317bd8c3eec4f4b61c838740160d5490))
+* local-first editing on TanStack DB collections ([#239](https://github.com/saranatour1/motion-canvas/issues/239)) ([915d3d1](https://github.com/saranatour1/motion-canvas/commit/915d3d1f127d63fa3a4d6caffc23c4d981a6a74c))
+* open and start projects from the editor, and create_project for agents ([#201](https://github.com/saranatour1/motion-canvas/issues/201)) ([9d7d00e](https://github.com/saranatour1/motion-canvas/commit/9d7d00e9c50687ca9fd9d3cff66b6c5b2cf36d29))
+* play video and audio clips faster, slower or frozen ([#209](https://github.com/saranatour1/motion-canvas/issues/209)) ([69e943c](https://github.com/saranatour1/motion-canvas/commit/69e943c94587013a9f6188dca88c0b5b537a97cb))
+* record a voiceover in the editor and make captions from it ([#216](https://github.com/saranatour1/motion-canvas/issues/216)) ([de93f5f](https://github.com/saranatour1/motion-canvas/commit/de93f5f60a3853b6990e096f39ebf7b5726aedf9))
+* save the video size with the project, and set any size ([#215](https://github.com/saranatour1/motion-canvas/issues/215)) ([10db2a9](https://github.com/saranatour1/motion-canvas/commit/10db2a90d4fbe58d05b6bc16538e8f2e591d5256))
+* show captions word by word or a few words at a time, and highlight the spoken word ([#211](https://github.com/saranatour1/motion-canvas/issues/211)) ([a7d6de4](https://github.com/saranatour1/motion-canvas/commit/a7d6de485f1266a0e83c4a3aa6beeb386c49ebb8))
+* style a video as a product demo, on a backdrop ([#214](https://github.com/saranatour1/motion-canvas/issues/214)) ([407a4c3](https://github.com/saranatour1/motion-canvas/commit/407a4c3c98a6651e583daf6e338c6deaa8020e09))
+* style text with an outline, alignment, letter spacing, italics and a box behind it ([#213](https://github.com/saranatour1/motion-canvas/issues/213)) ([098c297](https://github.com/saranatour1/motion-canvas/commit/098c29758fe85587b3969a5bbd2b2f5f44a1146b))
+* syntax highlighting and highlighted lines for code blocks ([#222](https://github.com/saranatour1/motion-canvas/issues/222)) ([9f94130](https://github.com/saranatour1/motion-canvas/commit/9f94130341f897b8154e04e704ffdd34ea302178))
+* zoom into a point of a video or an image, and back out ([#217](https://github.com/saranatour1/motion-canvas/issues/217)) ([c1934d7](https://github.com/saranatour1/motion-canvas/commit/c1934d7dcd971d1182c313de397ec22cf2a0b892))
+* zoom into a screen recording where the cursor and screen move ([#219](https://github.com/saranatour1/motion-canvas/issues/219)) ([0b9b385](https://github.com/saranatour1/motion-canvas/commit/0b9b385f23dd096f429e80900077962820e2c124))
+
+
+### Bug Fixes
+
+* **create:** allow the FFmpeg install script for npm projects ([#224](https://github.com/saranatour1/motion-canvas/issues/224)) ([fc67039](https://github.com/saranatour1/motion-canvas/commit/fc670391841e33b448b05c4f96a03f9afb856145))
+* **docs:** one element per API anchor, and stored filters applied after hydration ([#227](https://github.com/saranatour1/motion-canvas/issues/227)) ([d8e2e2e](https://github.com/saranatour1/motion-canvas/commit/d8e2e2e9bcda37cae383be3f82509474f97e381f))
+* **editor-react:** calm auto zoom down on real recordings ([#235](https://github.com/saranatour1/motion-canvas/issues/235)) ([adac50e](https://github.com/saranatour1/motion-canvas/commit/adac50e015a23b1a18646a2bb95a1f4ff65aeb8e))
+* **editor-react:** keep items' nodes when other items change ([#240](https://github.com/saranatour1/motion-canvas/issues/240)) ([68324d9](https://github.com/saranatour1/motion-canvas/commit/68324d9421cabc6d12f1d9f8dc98b89b354993f0))
+* **editor-react:** load only the part of a video a clip shows ([#234](https://github.com/saranatour1/motion-canvas/issues/234)) ([6371494](https://github.com/saranatour1/motion-canvas/commit/63714942c79562c9b6f4f9244aa1708e166c8280))
+* **editor-react:** load videos once and play their sound from the same element ([#231](https://github.com/saranatour1/motion-canvas/issues/231)) ([3340d0d](https://github.com/saranatour1/motion-canvas/commit/3340d0d9dd07fd2aeb04e6c3b10de8f1b80d7f62))
+* **editor-react:** move captions with gap cuts and stop media reloads ([#253](https://github.com/saranatour1/motion-canvas/issues/253)) ([2f8f81b](https://github.com/saranatour1/motion-canvas/commit/2f8f81b18f19bb132dc3ece3ddd5d4b16cc0829a))
+* **editor-react:** open a clip as long as its items, not 5 seconds ([#236](https://github.com/saranatour1/motion-canvas/issues/236)) ([19cf4f4](https://github.com/saranatour1/motion-canvas/commit/19cf4f4a0bcd68ac664d89d19996c7aed9550b98))
+* **hosted-editor:** run api/uploadParts in Node too ([#226](https://github.com/saranatour1/motion-canvas/issues/226)) ([aa7cd5b](https://github.com/saranatour1/motion-canvas/commit/aa7cd5badfba5a781567db5f7809db990481f674))
+* **hosted-editor:** run large-upload R2 calls in Node ([#225](https://github.com/saranatour1/motion-canvas/issues/225)) ([32446e7](https://github.com/saranatour1/motion-canvas/commit/32446e7f1647a7eb0b1766c37afe90b49a54d6f8))
+* **hosted-editor:** stop refreshing the auth token every 50 seconds ([#237](https://github.com/saranatour1/motion-canvas/issues/237)) ([33e90f3](https://github.com/saranatour1/motion-canvas/commit/33e90f364285fdb304df347527b1fa3bb9e29e33))
+
+
+### Performance Improvements
+
+* **hosted-editor:** keep large fields out of hot Convex reads ([#244](https://github.com/saranatour1/motion-canvas/issues/244)) ([2b12e21](https://github.com/saranatour1/motion-canvas/commit/2b12e213e251fa5293ffdb7220c2505e595d7cc2))
+* **hosted-editor:** reuse signed media links in the media route ([#241](https://github.com/saranatour1/motion-canvas/issues/241)) ([5bdc9b6](https://github.com/saranatour1/motion-canvas/commit/5bdc9b63a01286815175a202733d4535fc00046d))
+
 ## [3.24.0](https://github.com/saranatour1/motion-canvas/compare/v3.23.0...v3.24.0) (2026-12-10)
 
 
