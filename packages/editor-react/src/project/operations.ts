@@ -70,3 +70,74 @@ export function diffItems<T extends IdentifiedItem>(
   });
   return operations;
 }
+
+export type AnchoredOperation<T extends IdentifiedItem = IdentifiedItem> =
+  | ItemOperation<T>
+  | {
+      op: 'put';
+      item: T;
+      index: number;
+      place: {after: string | null; before: string | null};
+    };
+
+function neighbours(items: readonly IdentifiedItem[], id: string) {
+  const at = items.findIndex(item => item.id === id);
+  return at === -1
+    ? null
+    : {after: items[at - 1]?.id ?? null, before: items[at + 1]?.id ?? null};
+}
+
+export function anchorOperations<T extends IdentifiedItem>(
+  items: readonly T[],
+  operations: readonly ItemOperation<T>[],
+): AnchoredOperation<T>[] {
+  let current = [...items];
+  return operations.map(operation => {
+    const was =
+      operation.op === 'put' ? neighbours(current, operation.item.id) : null;
+    current = applyOperations(current, [operation]);
+    if (operation.op === 'remove') return operation;
+    const place = neighbours(current, operation.item.id)!;
+    return was?.after === place.after && was.before === place.before
+      ? operation
+      : {...operation, place};
+  });
+}
+
+function indexFor<T extends IdentifiedItem>(
+  items: readonly T[],
+  operation: Extract<AnchoredOperation<T>, {op: 'put'}>,
+) {
+  if (!('place' in operation)) {
+    const at = items.findIndex(item => item.id === operation.item.id);
+    return at === -1 ? operation.index : at;
+  }
+  const rest = items.filter(item => item.id !== operation.item.id);
+  const find = (id: string | null) =>
+    id === null ? -1 : rest.findIndex(item => item.id === id);
+  const {after, before} = operation.place;
+  const afterAt = find(after);
+  if (afterAt !== -1) return afterAt + 1;
+  const beforeAt = find(before);
+  if (beforeAt !== -1) return beforeAt;
+  return after === null ? 0 : operation.index;
+}
+
+export function applyAnchored<T extends IdentifiedItem>(
+  items: readonly T[],
+  operations: readonly AnchoredOperation<T>[],
+): T[] {
+  return operations.reduce<T[]>(
+    (current, operation) =>
+      applyOperations(current, [
+        operation.op === 'remove'
+          ? operation
+          : {
+              op: 'put',
+              item: operation.item,
+              index: indexFor(current, operation),
+            },
+      ]),
+    [...items],
+  );
+}

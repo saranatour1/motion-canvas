@@ -136,6 +136,7 @@ jobs:
           cache: true
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run --filter "@saranatour1/*" test
+      - run: vp run --filter "@motion-canvas/editor-react" test
   ffmpeg:
     name: FFmpeg export (${{ matrix.os }})
     runs-on: ${{ matrix.os }}

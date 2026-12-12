@@ -25,6 +25,7 @@ type Row = {
 type Outbox = Record<string, ItemOperation<EditorItem>>;
 
 const SAVE_DELAY = 800;
+const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
 const snapshotKey = (project: string) =>
   `motion-canvas-editor:items:${project}`;
@@ -230,7 +231,7 @@ export function createItemsSource(
           : Object.values(outbox);
         replace(remote);
         resolveLoaded();
-        setStatus('saved');
+        setStatus(open.size > 0 ? 'saving' : 'saved');
         if (pending.length > 0) source.write(applyOperations(remote, pending));
         stopWatching = store!.watch?.(project, changed => {
           const items = storedItems(changed);
@@ -254,6 +255,23 @@ export function createItemsSource(
   const open = new Set<Transaction<Row>>();
   let sending = Promise.resolve();
 
+  let disposed = false;
+  const applyUntilSaved = async (operations: ItemOperation<EditorItem>[]) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await store!.apply(project, operations);
+        if (attempt > 0) setStatus('saving');
+        return;
+      } catch (error) {
+        if (disposed) throw error;
+        console.error(error);
+        setStatus('error');
+        const wait = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
+    }
+  };
+
   const send = async (mutations: PendingMutation<Row>[]) => {
     await loaded;
     const visible = sorted(collection.values());
@@ -271,17 +289,14 @@ export function createItemsSource(
         }))
         .sort((a, b) => a.index - b.index),
     ];
-    try {
-      await store!.apply(project, operations);
-    } finally {
-      for (const operation of operations) {
-        const id = operation.op === 'put' ? operation.item.id : operation.id;
-        if (JSON.stringify(outbox[id]) === JSON.stringify(operation)) {
-          delete outbox[id];
-        }
+    await applyUntilSaved(operations);
+    for (const operation of operations) {
+      const id = operation.op === 'put' ? operation.item.id : operation.id;
+      if (JSON.stringify(outbox[id]) === JSON.stringify(operation)) {
+        delete outbox[id];
       }
-      writeJson(outboxKey(project), Object.keys(outbox).length ? outbox : null);
     }
+    writeJson(outboxKey(project), Object.keys(outbox).length ? outbox : null);
   };
 
   const save = store
@@ -348,6 +363,7 @@ export function createItemsSource(
     },
     status: () => status,
     dispose() {
+      disposed = true;
       changes.unsubscribe();
       listeners.clear();
       void Promise.allSettled(

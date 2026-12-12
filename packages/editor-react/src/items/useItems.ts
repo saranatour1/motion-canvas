@@ -8,8 +8,9 @@ import {
 } from 'react';
 import {createItemsSource} from '../project/itemsSource';
 import {
-  type ItemOperation,
-  applyOperations,
+  type AnchoredOperation,
+  anchorOperations,
+  applyAnchored,
   diffItems,
 } from '../project/operations';
 import type {ProjectStore} from '../project/store';
@@ -43,7 +44,7 @@ const HISTORY_LIMIT = 100;
  */
 const MERGE_WINDOW = 1000;
 
-type Operations = ItemOperation<EditorItem>[];
+type Operations = AnchoredOperation<EditorItem>[];
 
 /**
  * One undo step, as the operations that take it back and make it again.
@@ -123,9 +124,10 @@ export function useItems(projectName: string, store?: ProjectStore) {
       const previous = source.items();
       const next = apply(previous);
       if (next === previous) return;
-      const redo = diffItems(previous, next);
-      if (redo.length === 0) return;
-      const undo = diffItems(next, previous);
+      const changes = diffItems(previous, next);
+      if (changes.length === 0) return;
+      const redo = anchorOperations(previous, changes);
+      const undo = anchorOperations(next, diffItems(next, previous));
 
       const record = history.current;
       const now = Date.now();
@@ -157,7 +159,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     if (!step) return;
     record.future.push(step);
     record.lastKind = null;
-    show(applyOperations(source.items(), step.undo));
+    show(applyAnchored(source.items(), step.undo));
   }, [source, show]);
 
   /** Makes the last change that was undone again. */
@@ -167,7 +169,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     if (!step) return;
     record.past.push(step);
     record.lastKind = null;
-    show(applyOperations(source.items(), step.redo));
+    show(applyAnchored(source.items(), step.redo));
   }, [source, show]);
 
   /** Applies a change to one item. */
