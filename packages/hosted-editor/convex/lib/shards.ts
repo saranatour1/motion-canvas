@@ -45,7 +45,7 @@ export async function openShard(
   project: string,
   id: Id<'jobs'>,
 ) {
-  const job = await ctx.db.get(id);
+  const job = await ctx.db.get('jobs', id);
   if (!job || job.owner !== owner || !job.shard) {
     throw new ConvexError(`There is no shard with the id ${id}.`);
   }

@@ -91,7 +91,7 @@ export const checkpointForUser = internalMutation({
         q.eq('project', project._id).eq('checkpoint', name),
       )
       .collect();
-    for (const row of old) await ctx.db.delete(row._id);
+    for (const row of old) await ctx.db.delete('changes', row._id);
     const rev = project.rev ?? 0;
     await ctx.db.insert('changes', {
       project: project._id,
@@ -194,15 +194,15 @@ export const draftForUser = internalMutation({
 
 async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   const draft = await requireProject(ctx, owner, name);
-  const base = draft.draftOf && (await ctx.db.get(draft.draftOf));
+  const base = draft.draftOf && (await ctx.db.get('projects', draft.draftOf));
   if (!base) throw new ConvexError(`${name} isn't a draft of a project.`);
   return {draft, base};
 }
 
 async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
   const rows = await changesSince(ctx, draft._id, -1).collect();
-  for (const row of rows) await ctx.db.delete(row._id);
-  await ctx.db.delete(draft._id);
+  for (const row of rows) await ctx.db.delete('changes', row._id);
+  await ctx.db.delete('projects', draft._id);
 }
 
 /**
@@ -291,13 +291,13 @@ const activity = query({
 
 /** What one change did to each item, or `null` when it isn't kept. */
 async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
-  const row = await ctx.db
+  const rows = await ctx.db
     .query('changes')
     .withIndex('by_project_rev', q =>
       q.eq('project', project._id).eq('rev', rev),
     )
-    .filter(q => q.eq(q.field('checkpoint'), undefined))
-    .first();
+    .collect();
+  const row = rows.find(row => row.checkpoint === undefined);
   if (!row) return null;
   return {rev, kept: row.operations !== undefined, items: diffOf(row)};
 }

@@ -30,6 +30,17 @@ jobs:
           node-version: 26
           cache: true
       - run: vp lint
+  convex-lint:
+    name: Convex lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version: 26
+          cache: true
+      - run: vp run --filter "@saranatour1/*" build
+      - run: vp run --filter @motion-canvas/hosted-editor lint:convex
   peer-pins:
     name: Vite+ peer pins
     runs-on: ubuntu-latest

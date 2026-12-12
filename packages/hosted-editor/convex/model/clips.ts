@@ -165,7 +165,7 @@ async function suggestClip(
     );
   }
   if (parent.clipOf) {
-    const root = await ctx.db.get(parent.clipOf);
+    const root = await ctx.db.get('projects', parent.clipOf);
     throw new ConvexError(
       `${project} is already a clip. Suggest clips on ${root?.name ?? 'its project'} instead.`,
     );
@@ -264,7 +264,7 @@ const forProject = query({
     const project = await findProject(ctx, owner, name);
     if (!project) return null;
     if (project.clipOf && project.suggestion) {
-      const parent = await ctx.db.get(project.clipOf);
+      const parent = await ctx.db.get('projects', project.clipOf);
       return {
         clip: clipView(project),
         parent: parent && {name: parent.name, rev: parent.rev ?? 0},
@@ -295,7 +295,7 @@ const review = mutation({
       );
     }
     const {feedback: _old, reviewedAt: _at, ...rest} = clip.suggestion!;
-    await ctx.db.patch(clip._id, {
+    await ctx.db.patch('projects', clip._id, {
       suggestion: {
         ...rest,
         status: status satisfies ClipStatus,
@@ -314,9 +314,9 @@ const remove = mutation({
     const owner = await requireUser(ctx);
     const clip = await requireClip(ctx, owner, project);
     for (const row of await changesSince(ctx, clip._id, -1).collect()) {
-      await ctx.db.delete(row._id);
+      await ctx.db.delete('changes', row._id);
     }
-    await ctx.db.delete(clip._id);
+    await ctx.db.delete('projects', clip._id);
     return null;
   },
 });

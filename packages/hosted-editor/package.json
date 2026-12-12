@@ -14,6 +14,7 @@
     "deploy": "vp run build && node scripts/deploy.mjs",
     "deploy:check": "vp run build && node scripts/deploy.mjs --dry-run",
     "typecheck": "tsc --noEmit",
+    "lint:convex": "eslint convex --max-warnings 0",
     "test": "vp test --config vitest.config.ts"
   },
   "dependencies": {
@@ -37,12 +38,15 @@
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "2.0.1",
+    "@convex-dev/eslint-plugin": "6.0.1",
     "@motion-canvas/template": "workspace:*",
     "@saranatour1/2d": "workspace:*",
     "@saranatour1/vite-plugin": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "@types/react": "19.3.3",
+    "@typescript-eslint/parser": "8.58.2",
     "convex-test": "0.0.76",
+    "eslint": "10.16.0",
     "tailwindcss": "4.3.5",
     "vite": "catalog:",
     "vite-plus": "catalog:",

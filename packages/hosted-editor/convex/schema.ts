@@ -112,6 +112,7 @@ export default defineSchema({
     sound: v.optional(vSound),
   })
     .index('by_owner_hash', ['owner', 'hash'])
+    // eslint-disable-next-line @convex-dev/no-duplicate-indexes
     .index('by_owner', ['owner']),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
@@ -181,7 +182,6 @@ export default defineSchema({
     cost: v.optional(v.number()),
     updatedAt: v.number(),
   })
-    .index('by_owner', ['owner'])
     .index('by_queue', ['queuedAt'])
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status']),

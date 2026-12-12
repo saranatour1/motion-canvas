@@ -133,7 +133,7 @@ async function ownSource(
 }
 
 async function read(ctx: QueryCtx, owner: Id<'users'>, id: Id<'jobs'>) {
-  const job = await ctx.db.get(id);
+  const job = await ctx.db.get('jobs', id);
   return job && job.owner === owner ? view(job) : null;
 }
 
@@ -167,7 +167,7 @@ export const jobForUser = internalQuery({
 export const source = internalQuery({
   args: {job: v.id('jobs'), fps: v.number()},
   handler: async (ctx, {job: id, fps}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.status !== 'running') return null;
     const stored = await findProject(ctx, job.owner, job.project);
     const found = await ownSource(
@@ -226,7 +226,7 @@ export const finish = internalMutation({
     cost: v.optional(v.number()),
   },
   handler: async (ctx, {job: id, scene, cues, cost}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.status !== 'running') return;
     try {
       await runAction(ctx, job.owner, job.project, setCaptions, {
@@ -234,7 +234,7 @@ export const finish = internalMutation({
         cues,
       });
     } catch (error) {
-      await ctx.db.patch(id, {
+      await ctx.db.patch('jobs', id, {
         status: 'failed',
         error:
           error instanceof ConvexError ? String(error.data) : String(error),
@@ -249,7 +249,7 @@ export const finish = internalMutation({
       readDocument(stored?.document).items.find(
         item => item.type === 'captions' && item.scene === scene,
       )?.id;
-    await ctx.db.patch(id, {
+    await ctx.db.patch('jobs', id, {
       status: 'done',
       ...(captions === undefined ? {} : {captions}),
       ...(cost === undefined ? {} : {cost}),
@@ -262,8 +262,12 @@ export const finish = internalMutation({
 export const fail = internalMutation({
   args: {job: v.id('jobs'), error: v.string()},
   handler: async (ctx, {job, error}) => {
-    const current = await ctx.db.get(job);
+    const current = await ctx.db.get('jobs', job);
     if (!current || current.status !== 'running') return;
-    await ctx.db.patch(job, {status: 'failed', error, updatedAt: Date.now()});
+    await ctx.db.patch('jobs', job, {
+      status: 'failed',
+      error,
+      updatedAt: Date.now(),
+    });
   },
 });

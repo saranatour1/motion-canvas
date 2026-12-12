@@ -54,11 +54,14 @@ export const reserve = internalMutation({
   },
   handler: async (ctx, {owner, ...file}) => {
     const reserved = await reserveFile(ctx, owner, file);
-    const record = await ctx.db.get(reserved.id);
+    const record = await ctx.db.get('media', reserved.id);
     if (!record) throw new ConvexError("The upload couldn't be recorded.");
     if (record.upload?.state === 'failed') {
       // Tried again: the size and type are this time's.
-      await ctx.db.patch(record._id, {size: file.size, type: file.type});
+      await ctx.db.patch('media', record._id, {
+        size: file.size,
+        type: file.type,
+      });
     }
     return {
       ...reserved,
@@ -76,7 +79,7 @@ export const reserve = internalMutation({
 export const start = internalMutation({
   args: {id: v.id('media'), uploadId: v.string()},
   handler: async (ctx, {id, uploadId}): Promise<string> => {
-    const record = await ctx.db.get(id);
+    const record = await ctx.db.get('media', id);
     if (!record || record.confirmedAt !== undefined) {
       throw new ConvexError('That upload is no longer there.');
     }
@@ -92,7 +95,7 @@ export const start = internalMutation({
       {id, uploadId},
       {onComplete: internal.model.uploads.ended, context: {id, uploadId}},
     );
-    await ctx.db.patch(id, {
+    await ctx.db.patch('media', id, {
       upload: {id: uploadId, workflowId, state: 'uploading'},
     });
     await ctx.scheduler.runAfter(UPLOAD_EXPIRY, internal.model.uploads.expire, {
@@ -121,7 +124,7 @@ const finish = mutation({
     const record = await findUpload(ctx, owner, hash);
     if (!record?.upload) throw new ConvexError('Start the upload first.');
     if (record.upload.state !== 'uploading') return;
-    await ctx.db.patch(record._id, {
+    await ctx.db.patch('media', record._id, {
       upload: {...record.upload, state: 'finishing'},
     });
     await workflow.sendEvent(ctx, {
@@ -245,7 +248,10 @@ export const stored = internalMutation({
   args: {id: v.id('media'), uploadId: v.string()},
   handler: async (ctx, {id, uploadId}) => {
     if (!(await current(ctx, id, uploadId))) return;
-    await ctx.db.patch(id, {confirmedAt: Date.now(), upload: undefined});
+    await ctx.db.patch('media', id, {
+      confirmedAt: Date.now(),
+      upload: undefined,
+    });
   },
 });
 
@@ -256,7 +262,7 @@ export const fail = internalMutation({
   handler: async (ctx, {id, uploadId, error}) => {
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
-    await ctx.db.patch(id, {
+    await ctx.db.patch('media', id, {
       upload: {...record.upload, state: 'failed', error},
     });
     await ctx.scheduler.runAfter(UPLOAD_EXPIRY, internal.model.uploads.expire, {
@@ -276,7 +282,7 @@ export const expire = internalMutation({
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
     if (record.upload.state === 'failed') {
-      await ctx.db.delete(id);
+      await ctx.db.delete('media', id);
     } else if (record.upload.state === 'uploading') {
       await workflow.sendEvent(ctx, {
         workflowId: record.upload.workflowId as WorkflowId,
@@ -301,7 +307,7 @@ export const ended = internalMutation({
     if (result.kind === 'failed') {
       const record = await current(ctx, id, uploadId);
       if (record?.upload && record.confirmedAt === undefined) {
-        await ctx.db.patch(id, {
+        await ctx.db.patch('media', id, {
           upload: {
             ...record.upload,
             state: 'failed',

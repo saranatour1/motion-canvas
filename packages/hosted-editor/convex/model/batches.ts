@@ -107,7 +107,7 @@ export const apply = internalMutation({
   args: vMutationArgs,
   handler: async (ctx, {jobs}) => {
     for (const id of jobs) {
-      const job = await ctx.db.get(id);
+      const job = await ctx.db.get('jobs', id);
       if (!job || job.status !== 'running' || !job.actions) continue;
       try {
         const scope = job.inShard
@@ -123,9 +123,13 @@ export const apply = internalMutation({
           job.expectedRev,
           job.via,
         );
-        await ctx.db.patch(id, {status: 'done', rev, updatedAt: Date.now()});
+        await ctx.db.patch('jobs', id, {
+          status: 'done',
+          rev,
+          updatedAt: Date.now(),
+        });
       } catch (error) {
-        await ctx.db.patch(id, {
+        await ctx.db.patch('jobs', id, {
           status: 'failed',
           error:
             error instanceof ConvexError ? String(error.data) : String(error),
@@ -140,7 +144,7 @@ export const apply = internalMutation({
 export const batchForUser = internalQuery({
   args: {userId: v.id('users'), id: v.id('jobs')},
   handler: async (ctx, {userId, id}) => {
-    const job = await ctx.db.get(id);
+    const job = await ctx.db.get('jobs', id);
     if (!job || job.owner !== userId || job.kind !== 'batch') return null;
     return {
       status: job.status,
