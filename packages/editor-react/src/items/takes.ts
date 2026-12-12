@@ -1,6 +1,7 @@
 import type {EditorItem} from './types';
 
 const cache = new WeakMap<readonly EditorItem[], Map<string, string>>();
+const shared = new WeakMap<readonly EditorItem[], Map<string, string>>();
 
 export function takes(items: readonly EditorItem[]): Map<string, string> {
   const known = cache.get(items);
@@ -34,4 +35,30 @@ export function takeItems(
   return items
     .filter(item => first !== undefined && all.get(item.id) === first)
     .sort((a, b) => (a.clip?.start ?? 0) - (b.clip?.start ?? 0));
+}
+
+export function mediaOwners(items: readonly EditorItem[]): Map<string, string> {
+  const known = shared.get(items);
+  if (known) return known;
+  const firsts = takes(items);
+  const owners = new Map<string, string>();
+  const playing = new Map<string, string>();
+  for (const item of items) {
+    const first = firsts.get(item.id);
+    if (first === undefined) continue;
+    const same = [
+      item.scene,
+      item.type,
+      item.values.src,
+      item.clip?.start,
+      item.clip?.end,
+      item.values.start ?? 0,
+      item.values.speed ?? 1,
+    ].join('\n');
+    const owner = playing.get(same) ?? first;
+    playing.set(same, owner);
+    owners.set(item.id, owner);
+  }
+  shared.set(items, owners);
+  return owners;
 }

@@ -1,3 +1,4 @@
+import {withCuesMoved} from './captions';
 import type {EditorItem, ItemClip, ItemType} from './types';
 
 /**
@@ -221,8 +222,16 @@ export function cutRange(
   if (!(to > from)) throw new Error('The end must come after the start.');
   const length = to - from;
   const only = ids ? new Set(ids) : null;
+  const closed = (frame: number) =>
+    frame <= from ? frame : frame >= to ? frame - length : from;
   const result: EditorItem[] = [];
-  for (const item of items) {
+  for (const each of items) {
+    const item = ripple
+      ? withCuesMoved(each, scene, framesToSeconds, {
+          start: closed,
+          end: closed,
+        })
+      : each;
     const cut = only ? only.has(item.id) : item.scene === scene && !!item.clip;
     if (!cut) {
       result.push(item);
@@ -297,6 +306,7 @@ export function rippleDelete(
   items: readonly EditorItem[],
   ids: readonly string[],
   sceneLength: number,
+  framesToSeconds: (frames: number) => number,
 ): EditorItem[] {
   const gone = new Set(ids);
   // Each scene's gaps, merged where removed clips overlap.
@@ -319,7 +329,19 @@ export function rippleDelete(
   }
   return items
     .filter(item => !gone.has(item.id))
-    .map(item => {
+    .map(each => {
+      const closing = gaps.get(each.scene) ?? [];
+      const closed = (frame: number) =>
+        frame -
+        closing.reduce(
+          (sum, gap) =>
+            sum + Math.min(Math.max(frame - gap.start, 0), gap.end - gap.start),
+          0,
+        );
+      const item = withCuesMoved(each, each.scene, framesToSeconds, {
+        start: closed,
+        end: closed,
+      });
       if (!item.clip) return item;
       const back = (gaps.get(item.scene) ?? [])
         .filter(gap => gap.end <= item.clip!.start)

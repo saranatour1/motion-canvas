@@ -3,6 +3,8 @@
 // and undone like any other value. Times are in seconds from the start of the
 // item's scene. Everything here is pure, so actions can use it on the server.
 
+import type {EditorItem} from './types';
+
 /** A word of a line, timed, for word-by-word highlighting. */
 export interface CaptionWord {
   start: number;
@@ -64,6 +66,34 @@ export function parseCues(value: unknown): Cue[] {
 /** The value an item stores for its cues. */
 export function serializeCues(cues: readonly Cue[]): string {
   return JSON.stringify(normalizeCues(cues));
+}
+
+export interface FrameMap {
+  start: (frame: number) => number;
+  end: (frame: number) => number;
+}
+
+export function withCuesMoved(
+  item: EditorItem,
+  scene: string,
+  framesToSeconds: (frames: number) => number,
+  map: FrameMap,
+): EditorItem {
+  if (item.scene !== scene || typeof item.values.cues !== 'string') return item;
+  const fps = 1 / framesToSeconds(1);
+  const seconds = (frame: number) => Math.round((frame / fps) * 1000) / 1000;
+  const timed = <T extends CaptionWord>(span: T): T => ({
+    ...span,
+    start: seconds(map.start(span.start * fps)),
+    end: seconds(map.end(span.end * fps)),
+  });
+  const cues = parseCues(item.values.cues).map(cue => ({
+    ...timed(cue),
+    ...(cue.words
+      ? {words: cue.words.map(timed).filter(word => word.end > word.start)}
+      : {}),
+  }));
+  return {...item, values: {...item.values, cues: serializeCues(cues)}};
 }
 
 /** The line showing at a time, if any. A later line wins where two overlap. */

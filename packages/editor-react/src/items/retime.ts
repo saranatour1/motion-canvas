@@ -1,4 +1,4 @@
-import {parseCues, serializeCues} from './captions';
+import {type FrameMap, withCuesMoved} from './captions';
 import {clipOf, splitClip, unusedName} from './clips';
 import {speedOf} from './sound';
 import type {EditorItem, ItemType} from './types';
@@ -12,9 +12,7 @@ interface RetimeTarget {
   newId: () => string;
 }
 
-interface FrameMap {
-  start: (frame: number) => number;
-  end: (frame: number) => number;
+interface ItemFrameMap extends FrameMap {
   key: (frame: number) => number;
 }
 
@@ -46,7 +44,7 @@ function cutAt(
   return parts;
 }
 
-function remapped(item: EditorItem, map: FrameMap): EditorItem {
+function remapped(item: EditorItem, map: ItemFrameMap): EditorItem {
   const clip = item.clip!;
   const start = Math.round(map.start(clip.start));
   return {
@@ -57,26 +55,6 @@ function remapped(item: EditorItem, map: FrameMap): EditorItem {
       frame: Math.round(map.key(keyframe.frame)),
     })),
   };
-}
-
-function withCues(
-  item: EditorItem,
-  map: FrameMap,
-  {scene, framesToSeconds}: RetimeTarget,
-): EditorItem {
-  if (item.scene !== scene || typeof item.values.cues !== 'string') return item;
-  const fps = 1 / framesToSeconds(1);
-  const seconds = (frame: number) => Math.round((frame / fps) * 1000) / 1000;
-  const timed = <T extends {start: number; end: number}>(span: T): T => ({
-    ...span,
-    start: seconds(map.start(span.start * fps)),
-    end: seconds(map.end(span.end * fps)),
-  });
-  const cues = parseCues(item.values.cues).map(cue => ({
-    ...timed(cue),
-    ...(cue.words ? {words: cue.words.map(timed)} : {}),
-  }));
-  return {...item, values: {...item.values, cues: serializeCues(cues)}};
 }
 
 function named(
@@ -121,7 +99,12 @@ export function retimeRange(
 
   const result: EditorItem[] = [];
   for (const each of items) {
-    const item = withCues(each, frames, target);
+    const item = withCuesMoved(
+      each,
+      target.scene,
+      target.framesToSeconds,
+      frames,
+    );
     if (!targeted(item, target) || !item.clip) {
       result.push(item);
       continue;
@@ -168,7 +151,12 @@ export function freezeFrame(
 
   const result: EditorItem[] = [];
   for (const each of items) {
-    const item = withCues(each, frames, target);
+    const item = withCuesMoved(
+      each,
+      target.scene,
+      target.framesToSeconds,
+      frames,
+    );
     const clip = item.clip;
     if (!targeted(item, target) || !clip) {
       result.push(item);

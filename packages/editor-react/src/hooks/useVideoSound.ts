@@ -140,8 +140,19 @@ export function useVideoSound(
 
       const pictures = sounding
         .filter(sound => sound.type?.node === 'Video' && !sound.item.hidden)
-        .sort((a, b) => clipStart(a.item) - clipStart(b.item))
-        .map(sound => ({...sound, media: mediaKey(items, sound.item.id)}));
+        .sort(
+          (a, b) =>
+            clipStart(a.item) - clipStart(b.item) || b.volume - a.volume,
+        )
+        .map(sound => ({...sound, media: mediaKey(items, sound.item.id)}))
+        .filter(
+          (sound, at, all) =>
+            all.findIndex(
+              other =>
+                other.media === sound.media &&
+                clipStart(other.item) === clipStart(sound.item),
+            ) === at,
+        );
       const driven = new Set(
         pictures
           .filter(sound => showsAt(sound.item, frame))
@@ -198,7 +209,7 @@ export function useVideoSound(
         let audio = sounds.get(item.id);
         if (!audio) {
           audio = new Audio();
-          audio.preload = 'auto';
+          audio.preload = 'metadata';
           sounds.set(item.id, audio);
         }
         if (audio.getAttribute('src') !== src) audio.src = src;

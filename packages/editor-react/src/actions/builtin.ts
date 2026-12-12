@@ -224,7 +224,7 @@ export const cutRangeAction = defineAction<CutRangeArgs>({
   name: 'clip.cut',
   title: 'Cut out a range',
   description:
-    "Cuts the frames from `from` up to, not including, `to` out of the clips of a scene, or of just the `items` named: a clip inside the range is deleted, one that overlaps it is trimmed, and one that spans it is split in two around it, with the second part named like split_clip names it. A video's later part skips ahead in its file, so the cut part is never played. Items without a clip show for the whole scene and are left alone, unless named in `items`. With `ripple`, every clip after the range moves back by its length, with its keyframes, so no gap is left: the way to cut a section out of a whole edit at once.",
+    "Cuts the frames from `from` up to, not including, `to` out of the clips of a scene, or of just the `items` named: a clip inside the range is deleted, one that overlaps it is trimmed, and one that spans it is split in two around it, with the second part named like split_clip names it. A video's later part skips ahead in its file, so the cut part is never played. Items without a clip show for the whole scene and are left alone, unless named in `items`. With `ripple`, every clip after the range moves back by its length, with its keyframes and the scene's caption lines, so no gap is left: the way to cut a section out of a whole edit at once.",
   apply(items, {scene, items: refs, from, to, ripple}, context) {
     return cutRange(items, {
       ...rangeTarget(items, scene, refs, context),
@@ -311,10 +311,15 @@ export const rippleDeleteAction = defineAction<RippleDeleteArgs>({
   name: 'clip.rippleDelete',
   title: 'Delete and close the gap',
   description:
-    'Deletes items, then moves every clip that starts after one of them back by its length, with its keyframes, so the gap it leaves is closed. Clips that overlap a deleted one, and items without a clip, stay where they are.',
-  apply(items, {items: refs}) {
+    'Deletes items, then moves every clip that starts after one of them back by its length, with its keyframes, so the gap it leaves is closed. Caption lines after the gap move back too, and lines inside it are dropped. Clips that overlap a deleted one, and items without a clip, stay where they are.',
+  apply(items, {items: refs}, context) {
     const ids = refs.map(ref => items[findItem(items, ref)].id);
-    return rippleDelete(items, ids, Number.MAX_SAFE_INTEGER);
+    return rippleDelete(
+      items,
+      ids,
+      Number.MAX_SAFE_INTEGER,
+      frames => frames / context.fps,
+    );
   },
 });
 
