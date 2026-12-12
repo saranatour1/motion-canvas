@@ -8,7 +8,6 @@ const RATE = 60;
 interface Levels {
   values: Float32Array;
   rate: number;
-  /** Where the values start in the file, in seconds. */
   offset: number;
 }
 
@@ -17,7 +16,6 @@ const loaded = new Map<string, Levels>();
 /**
  * Keeps the loudness of a sound from its interleaved max/min peak pairs over
  * `duration` seconds, as Motion Canvas's `AudioData` has them, from 0 to 1.
- * The peaks start `offset` seconds into the file.
  */
 export function setSoundLevels(
   src: string,

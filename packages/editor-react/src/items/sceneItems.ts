@@ -803,7 +803,6 @@ export class SceneItems {
   private sourceReady(
     src: string,
     videoKey: string | null,
-    /** For a video, where in it the node shows it now, in seconds. */
     videoTime = 0,
   ): boolean {
     const video = videoKey !== null;

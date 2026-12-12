@@ -6,18 +6,11 @@ import {clipOf} from '../items/clips';
 import {speedOf} from '../items/sound';
 import type {EditorItem} from '../items/types';
 
-/** A sound a visualizer follows, and for a video the part of it shown. */
 interface Followed {
   src: string;
-  /** For a video, the seconds of it its clip shows. */
   part?: [number, number];
 }
 
-/**
- * Loads the loudness of every sound a sound visualizer follows, so the
- * visualizers can draw it, and draws the frame again once a sound loads. A
- * video can be far longer than its clip, so only the part it shows is loaded.
- */
 export function useSoundLevels(player: Player | null, items: EditorItem[]) {
   const followed = useMemo(() => {
     const result = new Map<string, Followed>();
@@ -31,7 +24,6 @@ export function useSoundLevels(player: Player | null, items: EditorItem[]) {
         continue;
       }
       const start = Number(source.values.start ?? 0);
-      // Without a clip, the video plays for its whole scene.
       const scene = player.playback.onScenesRecalculated.current.find(
         candidate => candidate.name === source.scene,
       );
@@ -72,7 +64,6 @@ export function useSoundLevels(player: Player | null, items: EditorItem[]) {
     return () => {
       for (const unsubscribe of unsubscribers) unsubscribe();
     };
-    // `key` changes only when the followed sounds do.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, key]);
 }

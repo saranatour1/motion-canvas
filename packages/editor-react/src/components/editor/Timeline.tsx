@@ -435,7 +435,6 @@ export function Timeline({
           frames.push(Math.round(cue.start * fps));
         }
       } else if (kind === 'video' && typeof item.values.src === 'string') {
-        // The part of the video's sound the timeline has loaded.
         const sound = item.values.src ? latestClipSound(item.values.src) : null;
         if (!sound || sound.data.duration <= 0) continue;
         const clip = clipOf(item, sceneLength);
@@ -1360,68 +1359,38 @@ function CueBlocks({
  * from where the clip starts in the video, for as long as the clip lasts.
  */
 function ClipWaveform({
+  player,
+  source,
   partial,
-  ...props
-}: ClipWaveformProps & {
-  /**
-   * Whether to load only the clip's part of the sound, for a video, which
-   * can be far longer than the clip and too large to download whole.
-   */
-  partial: boolean;
-}) {
-  return partial ? (
-    <PartialClipWaveform {...props} />
-  ) : (
-    <WholeClipWaveform {...props} />
-  );
-}
-
-interface ClipWaveformProps {
+  start,
+  length,
+  detail,
+  className,
+}: {
   /** How far the timeline is zoomed in, for how many bars to draw. */
   detail: number;
   player: Player;
   source: string;
+  partial: boolean;
   /** Where the clip starts in the video, in seconds. */
   start: number;
   /** How long the clip lasts, in seconds. */
   length: number;
   className?: string;
-}
-
-function WholeClipWaveform({player, source, ...props}: ClipWaveformProps) {
-  const audio = useAudioData(player, source || undefined);
-  return audio && <ClipWaveformAt {...props} audio={audio} from={0} />;
-}
-
-function PartialClipWaveform({source, ...props}: ClipWaveformProps) {
-  const sound = useClipSound(source, props.start, props.start + props.length);
-  return (
-    sound && <ClipWaveformAt {...props} audio={sound.data} from={sound.from} />
-  );
-}
-
-/** The waveform of a sound that starts `from` seconds into the file. */
-function ClipWaveformAt({
-  audio,
-  from,
-  start,
-  length,
-  detail,
-  className,
-}: Omit<ClipWaveformProps, 'player' | 'source'> & {
-  audio: AudioData;
-  from: number;
 }) {
-  if (audio.duration <= 0 || length <= 0) return null;
+  const whole = useAudioData(player, partial ? undefined : source || undefined);
+  const part = useClipSound(partial ? source : '', start, start + length);
+  const sound = part ?? (whole && {from: 0, data: whole});
+  if (!sound || sound.data.duration <= 0 || length <= 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
       <Waveform
         beats
         className={cn('opacity-80', className)}
-        data={audio}
+        data={sound.data}
         detail={detail}
-        left={`${((from - start) / length) * 100}%`}
-        width={`${(audio.duration / length) * 100}%`}
+        left={`${((sound.from - start) / length) * 100}%`}
+        width={`${(sound.data.duration / length) * 100}%`}
       />
     </div>
   );

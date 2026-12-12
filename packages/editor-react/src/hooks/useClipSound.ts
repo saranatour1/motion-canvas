@@ -6,14 +6,8 @@ import {
   onClipSound,
 } from '../sound/clipSound';
 
-/** How long the times have to stay put before another part is loaded. */
 const SETTLE_DELAY = 400;
 
-/**
- * The sound of the video at `src` from `from` to `to` seconds, loaded once
- * the times stop changing, so trimming a clip doesn't load every step. Until
- * then it's the part that loaded last, or `null`.
- */
 export function useClipSound(
   src: string,
   from: number,
