@@ -59,7 +59,6 @@ type LibraryTab =
   | 'media'
   | 'captions'
   | 'elements'
-  | 'scenes'
   | 'layers'
   | 'activity'
   | 'clips';
@@ -68,14 +67,13 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
   value === 'captions' ||
   value === 'elements' ||
-  value === 'scenes' ||
   value === 'layers' ||
   value === 'activity' ||
   value === 'clips';
 
 /**
  * The library: tabs for the media to add, the items that can be added to the
- * current scene, the project's scenes, and the items already in the scene.
+ * current scene, and the project's scenes with the items already in the scene.
  * Collapsed to icons, it shows the scenes, the items to add and the layers
  * in one column, and a button that opens the media.
  */
@@ -158,12 +156,13 @@ export function ProjectSidebar({
     .reverse();
   const addable = itemTypes.filter(type => !type.annotation);
 
+  const sceneList = scenes.length > 0 ? scenes : project.scenes;
   const scenesGroup = (
     <SidebarGroup>
       <SidebarGroupLabel>Scenes</SidebarGroupLabel>
       <SidebarGroupContent>
         <SidebarMenu>
-          {(scenes.length > 0 ? scenes : project.scenes).map((scene, index) => (
+          {sceneList.map((scene, index) => (
             <SidebarMenuItem key={scene.name}>
               <SidebarMenuButton
                 isActive={scene.name === currentScene?.name}
@@ -201,7 +200,11 @@ export function ProjectSidebar({
                     variant="outline"
                   >
                     <type.icon />
-                    <span>{type.label}</span>
+                    <span>
+                      <span className="block whitespace-normal leading-tight">
+                        {type.label}
+                      </span>
+                    </span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
@@ -368,7 +371,7 @@ export function ProjectSidebar({
         layers={layersGroup}
         media={media}
         onTabChange={setTab}
-        scenes={scenesGroup}
+        scenes={sceneList.length > 1 ? scenesGroup : null}
         side={side}
         tab={tab}
       />
@@ -460,27 +463,24 @@ function LibraryContent({
     >
       <TabsList className="px-2" scrollable size="sm" variant="underline">
         <TabsTab value="media">Media</TabsTab>
-        <TabsTab value="captions">Captions</TabsTab>
         <TabsTab value="elements">Elements</TabsTab>
-        <TabsTab value="scenes">Scenes</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
+        <TabsTab value="captions">Captions</TabsTab>
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
         {media}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
-        {captions}
-      </TabsPanel>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="elements">
         {elements}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="scenes">
-        {scenes}
-      </TabsPanel>
       <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
+        {scenes}
         {layers}
+      </TabsPanel>
+      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
+        {captions}
       </TabsPanel>
       {clips !== null && (
         <TabsPanel className="min-h-0 flex-1 overflow-auto" value="clips">

@@ -17,6 +17,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
+import {Popover, PopoverPopup, PopoverTrigger} from '../ui/popover';
 import type {EditorSettings} from '../../settings';
 import {SidebarTrigger} from '../ui/sidebar';
 import {ExportButton} from './ExportButton';
@@ -76,7 +77,9 @@ export function TopBar({
   library,
   theme,
   onThemeChange,
-  onOpenSettings,
+  settings,
+  settingsOpen,
+  onSettingsOpenChange,
 }: {
   project: Project;
   player: Player | null;
@@ -85,8 +88,10 @@ export function TopBar({
   account?: Account;
   theme: EditorSettings['theme'];
   onThemeChange: (theme: EditorSettings['theme']) => void;
-  /** Shows the editor's settings in the sidebar. */
-  onOpenSettings: () => void;
+  /** The editor's settings, shown from the gear button. */
+  settings: React.ReactNode;
+  settingsOpen: boolean;
+  onSettingsOpenChange: (open: boolean) => void;
   /** The name the project is saved under. */
   projectName?: string;
   projects?: ProjectsMenu;
@@ -151,11 +156,24 @@ export function TopBar({
         {account && (
           <AccountMenu
             account={account}
-            onOpenSettings={onOpenSettings}
+            onOpenSettings={() => onSettingsOpenChange(true)}
             onThemeChange={onThemeChange}
             theme={theme}
           />
         )}
+        <Popover onOpenChange={onSettingsOpenChange} open={settingsOpen}>
+          <PopoverTrigger
+            aria-label="Editor settings"
+            render={
+              <Button size="icon-sm" title="Editor settings" variant="ghost" />
+            }
+          >
+            <SettingsIcon />
+          </PopoverTrigger>
+          <PopoverPopup align="end" className="w-96 py-1">
+            {settings}
+          </PopoverPopup>
+        </Popover>
         <ExportButton
           itemTypes={itemTypes}
           items={store.items}
