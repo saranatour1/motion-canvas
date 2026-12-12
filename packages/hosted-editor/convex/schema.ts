@@ -166,10 +166,8 @@ export default defineSchema({
         scene: v.optional(v.string()),
         frame: v.number(),
         width: v.number(),
-        // An image or a video item to show whole, uncropped, with a grid.
         item: v.optional(v.string()),
         image: v.optional(v.string()),
-        // What the editor says the picture shows, such as the file's size.
         note: v.optional(v.string()),
       }),
     ),

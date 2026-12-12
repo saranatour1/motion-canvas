@@ -246,10 +246,6 @@ export interface MakeVerticalArgs {
    * when left out.
    */
   region?: Partial<Region>;
-  /**
-   * Each speaker's own box, in the same percent, in the order they stack
-   * from the top. Takes the place of `region`.
-   */
   speakers?: Partial<Region>[];
   /** How the part fills the frame. Picked from the part's shape when left out. */
   layout?: VerticalLayout;

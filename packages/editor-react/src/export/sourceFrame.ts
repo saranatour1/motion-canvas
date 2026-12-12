@@ -1,26 +1,18 @@
-// The whole picture of an image or a video item, uncropped, with a grid in
-// percent over it, so an agent can see where the speakers are and read the
-// region to keep straight off the picture.
-
 import {findItem} from '../items/find';
 import {fileTime} from '../items/sound';
 import type {EditorItem} from '../items/types';
+import {canvasBlob} from './renderVideo';
 
 export interface SourceFrameOptions {
   items: EditorItem[];
-  /** The image or video item, by id or name. */
   item: string;
-  /** The frame, counted from the first frame of the item's scene. */
   frame: number;
-  /** The editor's frames per second, to turn the frame into a time. */
   fps: number;
-  /** How wide the picture is, in pixels. */
   width: number;
 }
 
 export interface SourceFrame {
   image: Blob;
-  /** What the picture shows, in words, for the agent. */
   note: string;
 }
 
@@ -46,8 +38,7 @@ function loadVideoAt(src: string, time: number): Promise<HTMLVideoElement> {
     video.muted = true;
     video.preload = 'auto';
     video.playsInline = true;
-    const fail = () => reject(new Error(`Could not load ${src}.`));
-    video.onerror = fail;
+    video.onerror = () => reject(new Error(`Could not load ${src}.`));
     video.onloadedmetadata = () => {
       const end = Number.isFinite(video.duration) ? video.duration : time;
       video.onseeked = () => resolve(video);
@@ -57,11 +48,6 @@ function loadVideoAt(src: string, time: number): Promise<HTMLVideoElement> {
   });
 }
 
-/**
- * Draws an image or a video item's whole picture at a frame of its scene,
- * with lines every 10% across and down, labelled, and the item's crop
- * outlined, for picking a part of it to keep.
- */
 export async function renderSourceFrame({
   items,
   item: ref,
@@ -146,8 +132,6 @@ export async function renderSourceFrame({
     }
   }
   context.setLineDash([]);
-
-  // Where the item is cropped now, if it is.
   const left = percent(item.values.cropLeft);
   const top = percent(item.values.cropTop);
   const right = percent(item.values.cropRight);
@@ -164,14 +148,7 @@ export async function renderSourceFrame({
     );
   }
 
-  const image = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob(
-      blob =>
-        blob ? resolve(blob) : reject(new Error('The frame came out empty.')),
-      'image/jpeg',
-      0.85,
-    ),
-  );
+  const image = await canvasBlob(canvas, 'image/jpeg');
   const aspect = Math.round((sourceWidth / sourceHeight) * 1000) / 1000;
   const note =
     `The whole picture of ${item.name} (${sourceWidth}×${sourceHeight}, aspect ${aspect}${at}), uncropped. ` +

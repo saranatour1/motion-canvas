@@ -139,7 +139,6 @@ describe('making a video vertical', () => {
   });
 
   test('each speaker gets their own band, framed on them', () => {
-    // Two cameras not split down the middle: a big host, a small guest.
     const host = {x: 2, y: 10, width: 40, height: 70};
     const guest = {x: 48, y: 30, width: 14, height: 25};
     const frame = verticalFrame({
@@ -156,7 +155,6 @@ describe('making a video vertical', () => {
       [frame.pieces[1], guest],
     ] as const) {
       expect(shapeOf(piece.crop)).toBeCloseTo(1080 / 960, 3);
-      // The window is centered on the speaker, inside the picture.
       const left = piece.crop.cropLeft * 100;
       const right = 100 - piece.crop.cropRight * 100;
       expect(left).toBeLessThanOrEqual(box.x + 0.01);

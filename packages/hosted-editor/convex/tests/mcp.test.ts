@@ -38,6 +38,26 @@ const tool = async (
   args: Record<string, unknown>,
 ) => (await call(t, key, 'tools/call', {name, arguments: args})).body.result;
 
+async function answerFrame(
+  user: Awaited<ReturnType<typeof signIn>>,
+  expected: Record<string, unknown>,
+  answer: {image?: string; note?: string; error?: string},
+) {
+  for (let tries = 0; tries < 100; tries++) {
+    const pending = await user.as.query(api.api.frames.pending, {});
+    if (pending.length > 0) {
+      expect(pending[0]).toMatchObject(expected);
+      await user.as.mutation(api.api.frames.finish, {
+        id: pending[0].id,
+        ...answer,
+      });
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('No frame was asked for.');
+}
+
 describe('mcp', () => {
   test('the tool setup has no risky gaps', () => {
     expect(mcp.lint()).toEqual([]);
@@ -1116,28 +1136,9 @@ describe('mcp', () => {
     const key = await keyFor(t, alice.userId);
     const image = 'data:image/jpeg;base64,AAEC';
 
-    // The editor answers the first request it sees, as the open page does.
-    const editor = async (answer: {image?: string; error?: string}) => {
-      for (let tries = 0; tries < 100; tries++) {
-        const pending = await alice.as.query(api.api.frames.pending, {});
-        if (pending.length > 0) {
-          expect(pending[0]).toMatchObject({
-            project: 'demo',
-            scene: 'example',
-            frame: 30,
-            width: 640,
-          });
-          await alice.as.mutation(api.api.frames.finish, {
-            id: pending[0].id,
-            ...answer,
-          });
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, 50));
-      }
-      throw new Error('No frame was asked for.');
-    };
     const args = {project: 'demo', scene: 'example', frame: 30, width: 640};
+    const editor = (answer: {image?: string; error?: string}) =>
+      answerFrame(alice, args, answer);
 
     const [seen] = await Promise.all([
       tool(t, key, 'get_frame', args),
@@ -1164,25 +1165,13 @@ describe('mcp', () => {
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId);
     const note = 'The whole picture of Stream (1920×1080, aspect 1.778).';
-    const editor = async () => {
-      for (let tries = 0; tries < 100; tries++) {
-        const pending = await alice.as.query(api.api.frames.pending, {});
-        if (pending.length > 0) {
-          expect(pending[0]).toMatchObject({item: 'Stream', frame: 0});
-          await alice.as.mutation(api.api.frames.finish, {
-            id: pending[0].id,
-            image: 'data:image/jpeg;base64,AAEC',
-            note,
-          });
-          return;
-        }
-        await new Promise(resolve => setTimeout(resolve, 50));
-      }
-      throw new Error('No frame was asked for.');
-    };
     const [seen] = await Promise.all([
       tool(t, key, 'get_frame', {project: 'demo', item: 'Stream'}),
-      editor(),
+      answerFrame(
+        alice,
+        {item: 'Stream', frame: 0},
+        {image: 'data:image/jpeg;base64,AAEC', note},
+      ),
     ]);
     expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
     expect(seen.content[1]).toEqual({type: 'text', text: note});

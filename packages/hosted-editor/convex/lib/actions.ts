@@ -94,6 +94,13 @@ const vValues = v.record(
 const literals = <T extends string>(names: readonly [T, T, ...T[]]) =>
   v.union(...names.map(name => v.literal(name)));
 
+const vRegion = v.object({
+  x: v.optional(v.number()),
+  y: v.optional(v.number()),
+  width: v.optional(v.number()),
+  height: v.optional(v.number()),
+});
+
 /** Every action the backend can run, with its validators. */
 export const served = {
   addItem: serve(addItem, {
@@ -260,24 +267,8 @@ export const served = {
   }),
   makeVertical: serve(makeVertical, {
     id: v.string(),
-    region: v.optional(
-      v.object({
-        x: v.optional(v.number()),
-        y: v.optional(v.number()),
-        width: v.optional(v.number()),
-        height: v.optional(v.number()),
-      }),
-    ),
-    speakers: v.optional(
-      v.array(
-        v.object({
-          x: v.optional(v.number()),
-          y: v.optional(v.number()),
-          width: v.optional(v.number()),
-          height: v.optional(v.number()),
-        }),
-      ),
-    ),
+    region: v.optional(vRegion),
+    speakers: v.optional(v.array(vRegion)),
     layout: v.optional(literals(verticalLayouts)),
     sceneWidth: v.optional(v.number()),
     sceneHeight: v.optional(v.number()),

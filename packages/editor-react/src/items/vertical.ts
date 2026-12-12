@@ -20,8 +20,7 @@ export interface Region {
  * - `fit`: the part as it is, across the frame's width, with the captions
  *   under it, for a part that must stay whole.
  * - `split`: the part's left and right halves stacked, each filling half the
- *   frame, for two speakers side by side. With `speakers`, each speaker's
- *   own box gets a band of the frame instead, top to bottom.
+ *   frame, for two speakers side by side.
  */
 export const verticalLayouts = ['fill', 'fit', 'split'] as const;
 export type VerticalLayout = (typeof verticalLayouts)[number];
@@ -100,10 +99,8 @@ export function windowAround(box: Box, ratio: number, aspect: number): Box {
   };
 }
 
-/** The most speakers stacked in a split frame. */
 export const MAX_SPEAKERS = 3;
 
-/** The smallest box around some regions. */
 function around(regions: Partial<Region>[]): Region {
   const boxes = regions.map(shares);
   const x = Math.min(...boxes.map(box => box.x));
@@ -142,11 +139,6 @@ export function verticalFrame({
   layout,
 }: {
   region?: Partial<Region>;
-  /**
-   * Each speaker's own box, left to right or as they should stack, top to
-   * bottom. Two or more stack in bands of the frame, one band each; one
-   * fills the frame. Takes the place of `region`.
-   */
   speakers?: Partial<Region>[];
   aspect: number;
   frameWidth: number;
@@ -166,7 +158,6 @@ export function verticalFrame({
       width: frameWidth,
       height: band,
     }));
-    // On the seam under the first speaker, clear of the faces.
     return {
       layout: 'split',
       pieces,
@@ -174,7 +165,6 @@ export function verticalFrame({
     };
   }
 
-  // One speaker, or several kept together in one window.
   const region = people.length > 0 ? around(people) : wholeRegion;
   const box = shares(region);
   const chosen =
