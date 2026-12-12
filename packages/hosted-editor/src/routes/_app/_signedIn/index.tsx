@@ -1,184 +1,146 @@
-import type {Project} from '@saranatour1/core';
 import {
   Editor,
   type ActivityHistory,
   type MediaFile,
-  type NodeLibrary,
   type ProjectClips,
   type ProjectsMenu,
 } from '@motion-canvas/editor-react';
-import {createFileRoute} from '@tanstack/react-router';
+import {createFileRoute, useNavigate} from '@tanstack/react-router';
+import {useLiveQuery} from '@tanstack/react-db';
 import {type ConvexReactClient, useMutation, useQuery} from 'convex/react';
 import {ConvexError} from 'convex/values';
-import {useEffect, useMemo, useState} from 'react';
-import {useAccount} from '../auth/Account';
-import {AgentSettings} from '../auth/AgentSettings';
-import {SignedIn} from '../auth/SignedIn';
-import {api} from '../lib/api';
-import {Message} from '../components/Message';
-import {convex, mcpUrl} from '../lib/convex';
-import {convexProjectStore} from '../storage/convexProjectStore';
-import {useDrawFrames} from '../storage/drawFrames';
-import {useListenToMedia} from '../storage/listenToMedia';
-import {createUploadMedia} from '../storage/uploadMedia';
-import {createTranscribe} from '../storage/transcribe';
+import {useCallback, useMemo} from 'react';
+import {useAccount} from '../../../auth/Account';
+import {AgentSettings} from '../../../auth/AgentSettings';
+import {
+  type ProjectBundle,
+  loadProjectBundle,
+  openInBundle,
+} from '../../../bundle/projectBundle';
+import {Message} from '../../../components/Message';
+import {api} from '../../../lib/api';
+import {mediaCollection, projectsCollection} from '../../../lib/collections';
+import {convex, mcpUrl} from '../../../lib/convex';
+import {convexProjectStore} from '../../../storage/convexProjectStore';
+import {useDrawFrames} from '../../../storage/drawFrames';
+import {createTranscribe} from '../../../storage/transcribe';
+import {createUploadMedia} from '../../../storage/uploadMedia';
 
-const PROJECT_SRC = '/project/project.js';
-const LIBRARY_SRC = '/project/library.js';
-
-export const Route = createFileRoute('/')({
-  // The editor needs the canvas and the DOM, so this route renders in the
-  // browser only.
-  ssr: false,
-  component: Home,
+export const Route = createFileRoute('/_app/_signedIn/')({
   // `?project=<name>` opens one of the person's projects. Without it, the
   // editor opens the project named after the bundle, as it always has.
   validateSearch: (search: Record<string, unknown>): {project?: string} =>
     typeof search.project === 'string' && search.project
       ? {project: search.project}
       : {},
+  // Runs on every visit, also on Back and Forward, so a project never opens
+  // with the settings the last one left on the shared project.
+  beforeLoad: ({search}) => openInBundle(search.project),
+  // The bundle is loaded once. Opening another project only changes the
+  // URL: the page stays, and only the editor below is made again.
+  loader: () => loadProjectBundle(),
+  staleTime: Infinity,
+  pendingComponent: () => <Message>Loading the project</Message>,
+  errorComponent: () => <Message>The project could not be loaded</Message>,
+  component: Home,
 });
 
 /** Where the editor keeps a project's canvas size, by the project's name. */
 const VIDEO_SIZE_KEY = 'motion-canvas-editor:video-size:';
 
 /** Rejects with the backend's own message, such as that a name is taken. */
-async function withMessage<T>(work: Promise<T>) {
+async function withMessage<T>(work: Promise<T>, fallback?: string) {
   try {
     return await work;
   } catch (error) {
     throw new Error(
       error instanceof ConvexError
         ? String(error.data)
-        : "That didn't work. Try again.",
+        : (fallback ?? "That didn't work. Try again."),
       {cause: error},
     );
   }
 }
 
-/** Opens a project by loading the editor again for it. */
-function openProject(name: string) {
-  const url = new URL(window.location.href);
-  url.searchParams.set('project', name);
-  // A fresh page, so nothing of the last project, such as its video size,
-  // carries over.
-  window.location.assign(url.toString());
-}
-
-type State =
-  | {status: 'loading'}
-  | {status: 'error'}
-  | {status: 'ready'; project: Project; library?: NodeLibrary};
-
 function Home() {
-  const search = Route.useSearch();
-  const [state, setState] = useState<State>({status: 'loading'});
-
-  useEffect(() => {
-    let disposed = false;
-    // The project is a separate bundle with its own copy of core, so it is
-    // loaded at runtime instead of being part of the app's build. The node
-    // library comes from the same bundle; without it the editor still opens,
-    // but items can't be added.
-    Promise.all([
-      import(/* @vite-ignore */ PROJECT_SRC),
-      import(/* @vite-ignore */ LIBRARY_SRC).catch(error => {
-        console.warn('The node library could not be loaded.', error);
-        return null;
-      }),
-    ])
-      .then(([project, library]) => {
-        if (disposed) return;
-        setState({
-          status: 'ready',
-          project: project.default,
-          library: library ?? undefined,
-        });
-      })
-      .catch(error => {
-        console.error(error);
-        if (!disposed) setState({status: 'error'});
-      });
-    return () => {
-      disposed = true;
-    };
-  }, []);
-
-  if (state.status !== 'ready') {
-    return (
-      <Message>
-        {state.status === 'loading'
-          ? 'Loading the project'
-          : 'The project could not be loaded'}
-      </Message>
-    );
-  }
+  const bundle = Route.useLoaderData();
+  const {project: projectName} = Route.useSearch();
 
   // Without Convex, projects stay in the browser and nobody signs in.
   if (!convex) {
     return (
       <Editor
-        library={state.library}
-        project={state.project}
+        library={bundle.library}
+        project={bundle.project}
         sceneLengthVariable="sceneLength"
       />
     );
   }
-
   return (
-    <SignedIn client={convex}>
-      <SignedInEditor
-        client={convex}
-        library={state.library}
-        project={state.project}
-        projectName={search.project}
-      />
-    </SignedIn>
+    <SignedInEditor bundle={bundle} client={convex} projectName={projectName} />
   );
 }
 
 /** The editor for someone signed in, saving to their account. */
 function SignedInEditor({
   client,
-  project,
-  library,
+  bundle: {project, library},
   projectName,
 }: {
   client: ConvexReactClient;
-  project: Project;
-  library?: NodeLibrary;
+  bundle: ProjectBundle;
   /** The person's project to open, or the bundle's own name when left out. */
   projectName?: string;
 }) {
-  const names = useQuery(api.projects.list, {});
+  const navigate = useNavigate();
+  // Another project opens in place: the URL changes, the editor below is
+  // made again for it, and the page, sign-in and lists stay.
+  const openProject = useCallback(
+    (name: string) => void navigate({to: '/', search: {project: name}}),
+    [navigate],
+  );
+
+  const {data: projectRows, isReady: projectsReady} = useLiveQuery(q =>
+    q.from({project: projectsCollection!}).orderBy(({project}) => project.rank),
+  );
   const create = useMutation(api.projects.create);
   const projects = useMemo<ProjectsMenu>(
     () => ({
-      names,
+      names: projectsReady ? projectRows.map(row => row.name) : undefined,
       onOpen: openProject,
       async onCreate(name) {
-        try {
-          openProject(await create({name}));
-        } catch (error) {
-          // The backend's own message, such as that the name is taken.
-          throw new Error(
-            error instanceof ConvexError
-              ? String(error.data)
-              : "The project couldn't be started.",
-            {cause: error},
-          );
-        }
+        openProject(
+          await withMessage(create({name}), "The project couldn't be started."),
+        );
       },
     }),
-    [names, create],
+    [projectRows, projectsReady, create, openProject],
   );
+
   const account = useAccount();
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const transcribe = useMemo(() => createTranscribe(client), [client]);
-  const stored = useQuery(api.media.list);
-  useListenToMedia(client, stored);
   useDrawFrames(client, project, library);
+
+  const {data: stored, isReady: mediaReady} = useLiveQuery(q =>
+    q
+      .from({file: mediaCollection!})
+      .orderBy(({file}) => file.uploadedAt, 'desc'),
+  );
+  const media = useMemo<MediaFile[] | undefined>(
+    () =>
+      mediaReady
+        ? stored.map(file => ({
+            url: file.src,
+            name: file.name,
+            type: file.type,
+            size: file.size,
+          }))
+        : undefined,
+    [stored, mediaReady],
+  );
+
   const name = projectName ?? project.name;
   const activity = useQuery(api.history.activity, {project: name});
   const history = useMemo<ActivityHistory>(
@@ -218,20 +180,14 @@ function SignedInEditor({
         ),
       onDelete: target => withMessage(removeClip({project: target})),
     }),
-    [clipState, name, reviewClip, removeClip],
+    [clipState, name, reviewClip, removeClip, openProject],
   );
-  const media = useMemo<MediaFile[] | undefined>(
-    () =>
-      stored?.map(file => ({
-        url: file.src,
-        name: file.name,
-        type: file.type,
-        size: file.size,
-      })),
-    [stored],
-  );
+
   return (
     <Editor
+      // Each project gets an editor of its own, so nothing of the last one,
+      // such as its selection or player, carries over.
+      key={name}
       account={account}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activity ?? null}

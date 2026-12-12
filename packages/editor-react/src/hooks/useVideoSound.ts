@@ -1,7 +1,9 @@
 import type {Player, Scene} from '@saranatour1/core';
+import {videoElement} from '@saranatour1/core';
 import {useEffect, useRef} from 'react';
 import {clipOf, clipStart, showsAt} from '../items/clips';
 import {valuesAt} from '../items/keyframes';
+import {itemKey} from '../items/sceneItems';
 import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
 import type {EditorItem, ItemType} from '../items/types';
 import {sceneFrameOf} from './useSceneFrame';
@@ -9,17 +11,31 @@ import {sceneFrameOf} from './useSceneFrame';
 /** How far, in seconds, the sound may drift from the picture before a seek. */
 const MAX_DRIFT = 0.15;
 
+/** How far, in seconds, a video waiting for its clip may be from its start. */
+const CUE_TOLERANCE = 0.05;
+
+/** The events that tell a video has stopped to wait for its file. */
+const STALL_EVENTS = ['waiting', 'seeking', 'stalled'] as const;
+
 /**
  * Plays the sound of the current scene's video and audio items while the
  * player plays, at each item's volume, with its fades.
  *
  * @remarks
- * The editor sets a video's time on every frame instead of playing it, so the
- * video node only shows pictures. Its sound comes from an audio element per
- * item, which plays along with the player. When the player falls behind the
- * sound, as on a machine that can't draw every frame in time, the player skips
- * ahead to the sound, so the sound never stutters. When the sound falls
- * behind, as while it loads, the sound seeks back into step. It follows the player's mute, volume and speed, and stays quiet
+ * A video's sound comes from the element its node draws the picture from, so
+ * both come from one download and stay together: while the video waits for
+ * its file, the picture and its sound wait with it. The video node plays and
+ * seeks that element, and this hook only sets how loud it is. Before its clip
+ * starts, a video is moved to its first frame, so it has loaded that part when
+ * the clip starts.
+ *
+ * An audio item plays from an audio element of its own, which plays along
+ * with the player. It pauses while a video waits for its file, and seeks back
+ * into step when it drifts.
+ *
+ * When the player falls behind the sound, as on a machine that can't draw
+ * every frame in time, the player skips ahead to the sound, so the sound never
+ * stutters. It follows the player's mute, volume and speed, and stays quiet
  * outside the item's clip and while the item is hidden.
  */
 export function useVideoSound(
@@ -38,6 +54,9 @@ export function useVideoSound(
   useEffect(() => {
     if (!player) return;
     const sounds = elements.current;
+    // The videos whose stalls are listened to, so the audio items pause as
+    // soon as one stops, even though no frame is drawn while it waits.
+    const watched = new Set<HTMLVideoElement>();
 
     const update = () => {
       const {scene, items, itemTypes} = latest.current;
@@ -45,86 +64,169 @@ export function useVideoSound(
       const frame = sceneFrameOf(player, scene);
       const fps = player.status.fps;
       const playing = !state.paused && !state.muted;
+      const sceneLength = scene ? scene.lastFrame - scene.firstFrame : 0;
       const kept = new Set<string>();
+      const videos = new Set<HTMLVideoElement>();
       // The player catches up with one sound at most per frame.
       let caughtUp = false;
+      // Whether a video on screen is waiting for its file.
+      let stalled = false;
 
-      for (const item of items) {
+      const sounding = items.flatMap(item => {
         const type = itemTypes.find(other => other.type === item.type);
-        if (!playsSound(type) || item.scene !== scene?.name) continue;
+        if (!playsSound(type) || item.scene !== scene?.name) return [];
         const values = valuesAt(item, type, frame);
         const src = typeof values.src === 'string' ? values.src : '';
-        if (!src) continue;
-        kept.add(item.id);
-
-        let sound = sounds.get(item.id);
-        if (!sound) {
-          sound = new Audio();
-          sound.preload = 'auto';
-          sounds.set(item.id, sound);
-        }
-        if (sound.getAttribute('src') !== src) sound.src = src;
-
-        const duration = Number.isFinite(sound.duration) ? sound.duration : 0;
+        if (!src) return [];
+        const duration = (element: HTMLMediaElement) =>
+          Number.isFinite(element.duration) ? element.duration : 0;
         const speed = speedOf(values);
-        let time = fileTime(values, Math.max(0, frame - clipStart(item)) / fps);
-        if (values.loop && duration > 0) time %= duration;
-        const audible =
+        const clipTime = Math.max(0, frame - clipStart(item)) / fps;
+        const timeIn = (element: HTMLMediaElement) => {
+          const time = fileTime(values, clipTime);
+          const length = duration(element);
+          return values.loop && length > 0 ? time % length : time;
+        };
+        const audibleIn = (element: HTMLMediaElement) =>
           playing &&
           !item.hidden &&
           showsAt(item, frame) &&
           speed > 0 &&
-          (duration === 0 || time < duration);
-
-        if (!audible) {
-          if (!sound.paused) sound.pause();
-          continue;
-        }
-        const sceneLength = scene ? scene.lastFrame - scene.firstFrame : 0;
+          (duration(element) === 0 || timeIn(element) < duration(element));
         const clip = clipOf(item, sceneLength);
-        const gain = soundGain(
-          values,
-          Math.max(0, frame - clip.start) / fps,
-          (clip.end - clip.start) / fps,
+        const volume = Math.min(
+          Math.max(
+            state.volume *
+              soundGain(
+                values,
+                Math.max(0, frame - clip.start) / fps,
+                (clip.end - clip.start) / fps,
+              ),
+            0,
+          ),
+          1,
         );
-        sound.volume = Math.min(Math.max(state.volume * gain, 0), 1);
-        sound.playbackRate = (state.speed > 0 ? state.speed : 1) * speed;
         // A faster sound drifts further between two frames.
         const maxDrift = MAX_DRIFT * Math.max(1, speed);
-        if (sound.paused) {
-          sound.currentTime = time;
+        /** Skips the player ahead to a sound that has got ahead of it. */
+        const catchUp = (element: HTMLMediaElement) => {
+          if (caughtUp || !scene || state.speed !== 1 || values.loop) {
+            return false;
+          }
+          if (element.currentTime - timeIn(element) <= maxDrift) return false;
+          caughtUp = true;
+          const start = Number(values.start ?? 0);
+          player.requestSeek(
+            scene.firstFrame +
+              clipStart(item) +
+              Math.round(((element.currentTime - start) / speed) * fps),
+          );
+          return true;
+        };
+        return [
+          {
+            item,
+            type,
+            values,
+            src,
+            speed,
+            volume,
+            timeIn,
+            audibleIn,
+            catchUp,
+          },
+        ];
+      });
+
+      // Videos first, to know whether one is waiting for its file.
+      for (const sound of sounding) {
+        if (sound.type?.node !== 'Video' || sound.item.hidden) continue;
+        const {item, values} = sound;
+        const video = videoElement(itemKey(item.id), sound.src);
+        videos.add(video);
+        if (!watched.has(video)) {
+          watched.add(video);
+          for (const event of STALL_EVENTS) {
+            video.addEventListener(event, update);
+          }
+        }
+
+        if (!showsAt(item, frame)) {
+          // Its node isn't drawn outside its clip, so it doesn't stop it.
+          if (!video.paused) video.pause();
+          video.volume = 0;
+          // Loads the start of the clip before the clip starts.
+          const first = fileTime(values, 0);
+          if (
+            frame < clipStart(item) &&
+            !video.seeking &&
+            video.readyState >= HTMLMediaElement.HAVE_METADATA &&
+            Math.abs(video.currentTime - first) > CUE_TOLERANCE
+          ) {
+            video.currentTime = first;
+          }
+          continue;
+        }
+
+        if (
+          !state.paused &&
+          (video.seeking ||
+            video.readyState < HTMLMediaElement.HAVE_FUTURE_DATA)
+        ) {
+          stalled = true;
+        }
+        const audible = sound.audibleIn(video);
+        video.volume = audible ? sound.volume : 0;
+        if (audible && !video.paused && !video.seeking) sound.catchUp(video);
+      }
+
+      for (const sound of sounding) {
+        if (sound.type?.node === 'Video') continue;
+        const {item, src} = sound;
+        kept.add(item.id);
+
+        let audio = sounds.get(item.id);
+        if (!audio) {
+          audio = new Audio();
+          audio.preload = 'auto';
+          sounds.set(item.id, audio);
+        }
+        if (audio.getAttribute('src') !== src) audio.src = src;
+
+        if (!sound.audibleIn(audio) || stalled) {
+          if (!audio.paused) audio.pause();
+          continue;
+        }
+        const time = sound.timeIn(audio);
+        audio.volume = sound.volume;
+        audio.playbackRate = (state.speed > 0 ? state.speed : 1) * sound.speed;
+        if (audio.paused) {
+          audio.currentTime = time;
           // Refused when the page hasn't been interacted with yet, which the
           // next play after a click fixes.
-          sound.play().catch(() => {});
-        } else {
-          const ahead = sound.currentTime - time;
-          if (
-            ahead > maxDrift &&
-            !caughtUp &&
-            scene &&
-            state.speed === 1 &&
-            !values.loop
-          ) {
-            // The picture is late: skip to where the sound is.
-            caughtUp = true;
-            const start = Number(values.start ?? 0);
-            player.requestSeek(
-              scene.firstFrame +
-                clipStart(item) +
-                Math.round(((sound.currentTime - start) / speed) * fps),
-            );
-          } else if (Math.abs(ahead) > maxDrift) {
-            sound.currentTime = time;
-          }
+          audio.play().catch(() => {});
+        } else if (
+          !sound.catchUp(audio) &&
+          Math.abs(audio.currentTime - time) >
+            MAX_DRIFT * Math.max(1, sound.speed)
+        ) {
+          audio.currentTime = time;
         }
       }
 
-      for (const [id, sound] of sounds) {
+      for (const [id, audio] of sounds) {
         if (kept.has(id)) continue;
-        sound.pause();
-        sound.removeAttribute('src');
-        sound.load();
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
         sounds.delete(id);
+      }
+      for (const video of watched) {
+        if (videos.has(video)) continue;
+        for (const event of STALL_EVENTS) {
+          video.removeEventListener(event, update);
+        }
+        watched.delete(video);
       }
     };
 
@@ -136,7 +238,13 @@ export function useVideoSound(
       refresh.current = null;
       unsubscribeFrame();
       unsubscribeState();
-      for (const sound of sounds.values()) sound.pause();
+      for (const audio of sounds.values()) audio.pause();
+      for (const video of watched) {
+        for (const event of STALL_EVENTS) {
+          video.removeEventListener(event, update);
+        }
+      }
+      watched.clear();
     };
   }, [player]);
 

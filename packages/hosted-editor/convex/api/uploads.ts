@@ -1,3 +1,3 @@
 import {uploadsApi} from '../model/uploads';
 
-export const {begin, parts, finish, state} = uploadsApi;
+export const {finish, state} = uploadsApi;
