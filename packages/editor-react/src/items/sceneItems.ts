@@ -519,7 +519,11 @@ export class SceneItems {
   }
 
   private apply(scene: EditableScene, removeOld: boolean) {
-    if (removeOld) this.removeNodes(this.placed.get(scene) ?? []);
+    const previous = new Map(
+      removeOld
+        ? (this.placed.get(scene) ?? []).map(entry => [entry.item.id, entry])
+        : [],
+    );
 
     const view = scene.getView();
     const created: PlacedItem[] = [];
@@ -530,6 +534,13 @@ export class SceneItems {
         !this.types.get(item.type)?.annotation,
     );
     items.forEach((item, index) => {
+      const old = previous.get(item.id);
+      previous.delete(item.id);
+      if (old && this.update(scene, old, item, index)) {
+        created.push(old);
+        return;
+      }
+      if (old) this.removeNodes([old]);
       const placed = this.createNode(scene, item, index);
       if (!placed) return;
       try {
@@ -539,7 +550,49 @@ export class SceneItems {
         console.warn(`Could not add "${item.name}" to the scene.`, error);
       }
     });
+    this.removeNodes([...previous.values()]);
     this.placed.set(scene, created);
+  }
+
+  private update(
+    scene: EditableScene,
+    entry: PlacedItem,
+    item: EditorItem,
+    index: number,
+  ) {
+    const type = this.types.get(item.type);
+    if (type !== entry.type) return false;
+    const zIndex = zIndexOf(item, index);
+    if (item === entry.item && entry.applied.get('zIndex') === `${zIndex}`) {
+      return true;
+    }
+    const frame = sceneFrame(scene);
+    const props = this.nodeProps(
+      item,
+      type,
+      valuesAt(item, type, frame),
+      frame,
+      this.context(scene, frame),
+      resolutionScale(scene),
+      entry.applied.has('shaders'),
+    );
+    if (!props) return false;
+    if (!showsAt(item, frame)) props.opacity = 0;
+    const names = Object.keys(props);
+    if (
+      names.length !== entry.applied.size - 1 ||
+      names.some(name => !entry.applied.has(name)) ||
+      names.some(
+        name =>
+          entry.applied.get(name) !== JSON.stringify(props[name]) &&
+          !propSetter(entry.node, name).setter,
+      )
+    ) {
+      return false;
+    }
+    entry.item = item;
+    scene.execute(() => this.setProps(entry, {...props, zIndex}, false));
+    return true;
   }
 
   /**
@@ -749,10 +802,15 @@ export class SceneItems {
           new NodeClass({
             ...given,
             key: itemKey(item.id),
-            zIndex: (item.layer === 'back' ? -1000 : 1000) + index,
+            zIndex: zIndexOf(item, index),
           }),
       );
-      const placed: PlacedItem = {item, type, node, applied: new Map()};
+      const placed: PlacedItem = {
+        item,
+        type,
+        node,
+        applied: new Map([['zIndex', `${zIndexOf(item, index)}`]]),
+      };
       for (const [name, value] of Object.entries(given)) {
         placed.applied.set(name, JSON.stringify(value));
       }
@@ -887,6 +945,10 @@ export class SceneItems {
       }
     }
   }
+}
+
+function zIndexOf(item: EditorItem, index: number) {
+  return (item.layer === 'back' ? -1000 : 1000) + index;
 }
 
 /** Pixels of the canvas per pixel of the scene. */
