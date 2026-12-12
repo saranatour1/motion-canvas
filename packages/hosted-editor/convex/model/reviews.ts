@@ -8,7 +8,7 @@ import {
 import {type Step, actions, runActions} from '../lib/actions';
 import {vVia} from '../lib/changes';
 import {type Problem, checkItems} from '../lib/check';
-import {PROJECT_SCENES, findProject, readDocument} from '../lib/projects';
+import {PROJECT_SCENES, documentOf, findProject} from '../lib/projects';
 import {
   MAX_HANDBACK_NAME,
   MAX_HANDBACK_NOTE,
@@ -37,10 +37,10 @@ async function checkProject(
   if (!stored) throw new ConvexError(`There is no project named ${project}.`);
   const files = await ctx.db
     .query('media')
-    .withIndex('by_owner', q => q.eq('owner', userId))
+    .withIndex('by_owner_hash', q => q.eq('owner', userId))
     .take(MAX_MEDIA_CHECKED);
   const media = new Set(files.map(file => file.key ?? file.hash));
-  return checkItems(readDocument(stored.document).items, media, canvas);
+  return checkItems((await documentOf(ctx, stored)).items, media, canvas);
 }
 
 /** What the check finds in a project, for agents. */
@@ -126,7 +126,7 @@ export const handBackForUser = internalMutation({
       }
     }
     const stored = await findProject(ctx, userId, project);
-    const reviews = readDocument(stored?.document).items.filter(
+    const reviews = (await documentOf(ctx, stored)).items.filter(
       (item: {type?: unknown}) => item.type === 'review',
     ) as {id: string}[];
     const step = (name: string, args: Record<string, unknown>): Step => ({

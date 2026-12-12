@@ -24,11 +24,12 @@ export default defineSchema({
     owner: v.id('users'),
     // The project's name, which the editor keys its saves by.
     name: v.string(),
-    // The project document, read by the editor's `parseProjectDocument`.
-    // Changes arrive as item operations (`model/projects.ts`), so the
-    // browser, Convex functions and agents can all edit it. Projects saved
-    // before operations hold it as JSON text until their next change.
-    document: v.union(v.string(), vProjectDocument),
+    // The project document, in `documents`, so lists of projects don't
+    // read it. Changes arrive as item operations (`model/projects.ts`).
+    // `document` is where projects saved before kept it, as an object or
+    // JSON text, until `model/projects:moveDocuments` moves it.
+    document: v.optional(v.union(v.string(), vProjectDocument)),
+    documentId: v.optional(v.id('documents')),
     // Goes up with every change, so an open editor can tell a change made
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
@@ -107,13 +108,18 @@ export default defineSchema({
       }),
     ),
     // What the editor heard in a video or audio file: its tempo, beats,
-    // onsets and loudness, in seconds of the file. Agents time animations
-    // to it. Missing until an editor has listened to the file.
+    // onsets and loudness, in seconds of the file, in `sounds`. Agents time
+    // animations to it. Missing until an editor has listened to the file.
+    // `sound` is where files kept it before `model/media:moveSounds`.
     sound: v.optional(vSound),
+    soundId: v.optional(v.id('sounds')),
   })
     .index('by_owner_hash', ['owner', 'hash'])
-    // eslint-disable-next-line @convex-dev/no-duplicate-indexes
-    .index('by_owner', ['owner']),
+    .index('by_owner_confirmed', ['owner', 'confirmedAt']),
+
+  documents: defineTable({document: vProjectDocument}),
+
+  sounds: defineTable({sound: vSound}),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
   // of edits waiting for the batch worker. A job ends `done`, with its

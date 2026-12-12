@@ -23,7 +23,13 @@ import {
   vVia,
 } from '../lib/changes';
 import {MAX_KEPT_CHANGES} from '../lib/limits';
-import {applyToProject, findProject, readDocument} from '../lib/projects';
+import {
+  applyToProject,
+  deleteProject,
+  documentOf,
+  findProject,
+  insertProject,
+} from '../lib/projects';
 
 // A project's history for agents: the change feed, checkpoints to go back
 // to, and drafts, which are copies an agent works on and then merges back or
@@ -116,7 +122,7 @@ async function restoreTo(
   by: string,
   via?: Via,
 ) {
-  const items = readDocument(project.document).items as Item[];
+  const items = (await documentOf(ctx, project)).items as Item[];
   const since = await changesSince(ctx, project._id, target).collect();
   const oldest = await ctx.db
     .query('changes')
@@ -179,15 +185,18 @@ export const draftForUser = internalMutation({
     if (await findProject(ctx, userId, copy)) {
       throw new ConvexError(`There is already a draft named ${draft}.`);
     }
-    await ctx.db.insert('projects', {
-      owner: userId,
-      name: copy,
-      document: readDocument(project.document),
-      rev: 0,
-      updatedAt: Date.now(),
-      draftOf: project._id,
-      baseRev: project.rev ?? 0,
-    });
+    await insertProject(
+      ctx,
+      {
+        owner: userId,
+        name: copy,
+        rev: 0,
+        updatedAt: Date.now(),
+        draftOf: project._id,
+        baseRev: project.rev ?? 0,
+      },
+      await documentOf(ctx, project),
+    );
     return {project: copy};
   },
 });
@@ -202,7 +211,7 @@ async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
 async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
   const rows = await changesSince(ctx, draft._id, -1).collect();
   for (const row of rows) await ctx.db.delete('changes', row._id);
-  await ctx.db.delete('projects', draft._id);
+  await deleteProject(ctx, draft);
 }
 
 /**
@@ -220,7 +229,7 @@ export const mergeDraftForUser = internalMutation({
   handler: async (ctx, {userId, draft: name, by, via}) => {
     const {draft, base} = await requireDraft(ctx, userId, name);
     const edits = await changesSince(ctx, draft._id, 0).collect();
-    const items = readDocument(base.document).items as Item[];
+    const items = (await documentOf(ctx, base)).items as Item[];
     let merged = items;
     for (const change of edits) {
       if (change.checkpoint !== undefined) continue;

@@ -4,7 +4,7 @@ import {components, internal} from '../_generated/api';
 import {internalMutation, internalQuery} from '../_generated/server';
 import {planActions, runActions, staleMessage, stepsOf} from '../lib/actions';
 import {vVia} from '../lib/changes';
-import {findProject, readDocument} from '../lib/projects';
+import {documentOf, findProject} from '../lib/projects';
 import {MAX_BATCH_ACTIONS} from '../lib/limits';
 import {openShard} from '../lib/shards';
 
@@ -176,7 +176,7 @@ export const previewForUser = internalQuery({
     }
     const stored = await findProject(ctx, userId, project);
     const {changed, removed} = planActions(
-      readDocument(stored?.document).items,
+      (await documentOf(ctx, stored)).items,
       stepsOf(actions),
       scope || undefined,
     );

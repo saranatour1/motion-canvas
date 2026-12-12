@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vite-plus/test';
+import {describe, expect, test, vi} from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
 import {setup, signIn} from './test.setup';
 
@@ -112,10 +112,58 @@ describe('projects', () => {
       operations: [{op: 'put', item: item('b'), index: 1}],
     });
     const [row] = await t.run(ctx => ctx.db.query('projects').collect());
-    expect(row.document).toEqual({
+    expect(row.document).toBeUndefined();
+    const stored = await t.run(ctx => ctx.db.get('documents', row.documentId!));
+    expect(stored?.document).toEqual({
       schemaVersion: 1,
       items: [item('a'), item('b')],
     });
+  });
+
+  test('moves documents saved on project rows into their own table', async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const names = Array.from({length: 20}, (_, index) => `p${index}`);
+    await t.run(async ctx => {
+      for (const name of names) {
+        await ctx.db.insert('projects', {
+          owner: alice.userId,
+          name,
+          document: {schemaVersion: 1, items: [item(name)]},
+          updatedAt: 0,
+        });
+      }
+    });
+    await t.mutation(internal.model.projects.moveDocuments, {cursor: null});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
+    const rows = await t.run(ctx => ctx.db.query('projects').collect());
+    expect(rows.filter(row => row.document !== undefined)).toEqual([]);
+    expect(await alice.as.query(api.api.projects.load, {name: 'p13'})).toEqual({
+      document: {schemaVersion: 1, items: [item('p13')]},
+      rev: 0,
+    });
+  });
+
+  test('head tells the revision and size without the document', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    expect(await alice.as.query(api.api.projects.head, {name: 'demo'})).toBe(
+      null,
+    );
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'demo',
+      operations: [{op: 'put', item: item('a'), index: 0}],
+    });
+    await alice.as.mutation(api.api.projects.setSize, {
+      name: 'demo',
+      width: 1080,
+      height: 1920,
+    });
+    expect(await alice.as.query(api.api.projects.head, {name: 'demo'})).toEqual(
+      {rev: 1, size: {width: 1080, height: 1920}},
+    );
   });
 
   test("agents load a user's project through the internal functions", async () => {

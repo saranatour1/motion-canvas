@@ -15,6 +15,7 @@ import {
 import {requireUser} from '../lib/access';
 import {
   MAX_SOUND_POINTS,
+  MOVE_BATCH,
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
   UPLOAD_TYPES,
@@ -22,7 +23,7 @@ import {
 } from '../lib/limits';
 import {decodeData, download, hashBytes} from '../lib/importMedia';
 import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
-import {vSound} from '../lib/sound';
+import {type Sound, vSound} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
@@ -42,6 +43,20 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
     .query('media')
     .withIndex('by_owner_hash', q => q.eq('owner', owner).eq('hash', hash))
     .unique();
+}
+
+export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
+  const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
+  return row?.sound ?? file.sound ?? null;
+}
+
+async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
+  if (file.soundId) {
+    await ctx.db.replace('sounds', file.soundId, {sound});
+    return;
+  }
+  const soundId = await ctx.db.insert('sounds', {sound});
+  await ctx.db.patch('media', file._id, {soundId, sound: undefined});
 }
 
 /**
@@ -81,7 +96,7 @@ export async function reserveFile(
     let used = 0;
     for await (const file of ctx.db
       .query('media')
-      .withIndex('by_owner', q => q.eq('owner', owner))) {
+      .withIndex('by_owner_hash', q => q.eq('owner', owner))) {
       if (file.upload?.state !== 'failed') used += file.size;
     }
     if (used + size > MAX_UPLOADED_BYTES) {
@@ -175,7 +190,10 @@ const confirm = action({
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
     );
     if (owner === null) throw new ConvexError('Sign in first.');
-    const file = await ctx.runQuery(internal.model.media.upload, {owner, hash});
+    const file = await ctx.runQuery(internal.model.media.upload, {
+      owner,
+      hash,
+    });
     if (!file) throw new ConvexError('Reserve the upload first.');
     const key = keyOf(file);
     if (file.confirmedAt !== undefined) return mediaPath(key);
@@ -249,7 +267,13 @@ export const importForUser = internalAction({
     const hash = await hashBytes(file.bytes);
     const reserved: {key: string; stored: boolean} = await ctx.runMutation(
       internal.model.media.reserveForUser,
-      {owner: userId, hash, type: file.type, size: file.bytes.byteLength, name},
+      {
+        owner: userId,
+        hash,
+        type: file.type,
+        size: file.bytes.byteLength,
+        name,
+      },
     );
     const result = {
       src: mediaPath(reserved.key),
@@ -308,21 +332,20 @@ const list = query({
     const owner = await requireUser(ctx);
     const files = await ctx.db
       .query('media')
-      .withIndex('by_owner', q => q.eq('owner', owner))
+      .withIndex('by_owner_confirmed', q =>
+        q.eq('owner', owner).gt('confirmedAt', 0),
+      )
       .order('desc')
-      .take(LIST_LIMIT * 2);
-    return files
-      .filter(file => file.confirmedAt !== undefined)
-      .slice(0, LIST_LIMIT)
-      .map(file => ({
-        hash: file.hash,
-        src: mediaPath(keyOf(file)),
-        name: file.name ?? null,
-        type: file.type,
-        size: file.size,
-        uploadedAt: file.confirmedAt ?? file._creationTime,
-        listened: file.sound !== undefined,
-      }));
+      .take(LIST_LIMIT);
+    return files.map(file => ({
+      hash: file.hash,
+      src: mediaPath(keyOf(file)),
+      name: file.name ?? null,
+      type: file.type,
+      size: file.size,
+      uploadedAt: file.confirmedAt ?? file._creationTime,
+      listened: file.soundId !== undefined || file.sound !== undefined,
+    }));
   },
 });
 
@@ -348,7 +371,10 @@ const link = action({
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
     );
     if (owner === null) throw new ConvexError('Sign in first.');
-    const file = await ctx.runQuery(internal.model.media.upload, {owner, hash});
+    const file = await ctx.runQuery(internal.model.media.upload, {
+      owner,
+      hash,
+    });
     if (!file || file.confirmedAt === undefined) {
       throw new ConvexError("That file isn't one of your uploads.");
     }
@@ -379,7 +405,7 @@ const listen = mutation({
     if (points > MAX_SOUND_POINTS) {
       throw new ConvexError('The sound analysis is too long to keep.');
     }
-    await ctx.db.patch('media', file._id, {sound});
+    await saveSound(ctx, file, sound);
   },
 });
 
@@ -391,7 +417,24 @@ export const soundForUser = internalQuery({
     if (!file || file.confirmedAt === undefined || keyOf(file) !== key) {
       return null;
     }
-    return {sound: file.sound ?? null};
+    return {sound: await soundOf(ctx, file)};
+  },
+});
+
+export const moveSounds = internalMutation({
+  args: {cursor: v.union(v.string(), v.null())},
+  handler: async (ctx, {cursor}) => {
+    const page = await ctx.db
+      .query('media')
+      .paginate({cursor, numItems: MOVE_BATCH});
+    for (const file of page.page) {
+      if (file.sound) await saveSound(ctx, file, file.sound);
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.model.media.moveSounds, {
+        cursor: page.continueCursor,
+      });
+    }
   },
 });
 

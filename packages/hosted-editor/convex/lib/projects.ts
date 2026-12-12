@@ -3,7 +3,8 @@ import {
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
 import {ConvexError, type Infer, v} from 'convex/values';
-import type {Id} from '../_generated/dataModel';
+import type {Doc, Id} from '../_generated/dataModel';
+import type {WithoutSystemFields} from 'convex/server';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
 import {EDITOR, type Via, recordChange} from './changes';
 import {MAX_PROJECT_LENGTH} from './limits';
@@ -56,6 +57,63 @@ export function readDocument(
   return parsed as ProjectDocument;
 }
 
+export async function documentOf(
+  ctx: QueryCtx,
+  project: Doc<'projects'> | null,
+): Promise<ProjectDocument> {
+  const row = project?.documentId
+    ? await ctx.db.get('documents', project.documentId)
+    : null;
+  return row?.document ?? readDocument(project?.document);
+}
+
+async function saveDocument(
+  ctx: MutationCtx,
+  project: Doc<'projects'>,
+  document: ProjectDocument,
+) {
+  if (project.documentId) {
+    await ctx.db.replace('documents', project.documentId, {document});
+    return {};
+  }
+  const documentId = await ctx.db.insert('documents', {document});
+  return {documentId, document: undefined};
+}
+
+type ProjectFields = Omit<
+  WithoutSystemFields<Doc<'projects'>>,
+  'document' | 'documentId'
+>;
+
+export async function insertProject(
+  ctx: MutationCtx,
+  fields: ProjectFields,
+  document: ProjectDocument,
+) {
+  const documentId = await ctx.db.insert('documents', {document});
+  return ctx.db.insert('projects', {...fields, documentId});
+}
+
+export async function deleteProject(
+  ctx: MutationCtx,
+  project: Doc<'projects'>,
+) {
+  if (project.documentId) {
+    await ctx.db.delete('documents', project.documentId);
+  }
+  await ctx.db.delete('projects', project._id);
+}
+
+export async function moveDocument(ctx: MutationCtx, project: Doc<'projects'>) {
+  if (project.document === undefined) return;
+  const document = await documentOf(ctx, project);
+  await ctx.db.patch(
+    'projects',
+    project._id,
+    await saveDocument(ctx, project, document),
+  );
+}
+
 /**
  * Applies operations to a document. Refuses ones that would leave it
  * unreadable or too large, and documents from a newer editor.
@@ -102,7 +160,7 @@ export async function loadProject(
   const project = await findProject(ctx, owner, name);
   if (!project) return null;
   return {
-    document: readDocument(project.document),
+    document: await documentOf(ctx, project),
     rev: project.rev ?? 0,
     ...(project.size ? {size: project.size} : {}),
   };
@@ -159,22 +217,21 @@ export async function applyToProject(
   via?: Via,
 ) {
   const project = await findProject(ctx, owner, name);
-  const items = readDocument(project?.document).items as Item[];
-  const document = applyToDocument(readDocument(project?.document), operations);
+  const current = await documentOf(ctx, project);
+  const items = current.items as Item[];
+  const document = applyToDocument(current, operations);
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
-  let id = project?._id;
-  if (id) {
-    await ctx.db.patch('projects', id, {document, rev, updatedAt});
-  } else {
-    id = await ctx.db.insert('projects', {
-      owner,
-      name,
-      document,
+  if (project) {
+    await ctx.db.patch('projects', project._id, {
+      ...(await saveDocument(ctx, project, document)),
       rev,
       updatedAt,
     });
   }
+  const id =
+    project?._id ??
+    (await insertProject(ctx, {owner, name, rev, updatedAt}, document));
   await recordChange(ctx, {project: id, rev, by, via, items, operations});
   return {rev};
 }
@@ -223,14 +280,12 @@ export async function createProject(
   if (from !== undefined) {
     const source = await findProject(ctx, owner, from);
     if (!source) throw new ConvexError(`There is no project named ${from}.`);
-    document = readDocument(source.document);
+    document = await documentOf(ctx, source);
   }
-  await ctx.db.insert('projects', {
-    owner,
-    name,
+  await insertProject(
+    ctx,
+    {owner, name, rev: 0, updatedAt: Date.now()},
     document,
-    rev: 0,
-    updatedAt: Date.now(),
-  });
+  );
   return name;
 }
