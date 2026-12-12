@@ -11,6 +11,7 @@ export const siteOrigin = createIsomorphicFn()
   .client(() => window.location.origin);
 
 export const isPreview = (origin: string) =>
+  import.meta.env.PREVIEW_BUILD ||
   new URL(origin).hostname.endsWith('.workers.dev');
 
 export const NOINDEX = {name: 'robots', content: 'noindex, nofollow'};
