@@ -22,7 +22,6 @@ import {
 } from '../lib/limits';
 import {decodeData, download, hashBytes} from '../lib/importMedia';
 import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
-import {movePage} from '../lib/moves';
 import {type Sound, vSound} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
@@ -47,7 +46,7 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
 
 export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
   const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
-  return row?.sound ?? file.sound ?? null;
+  return row?.sound ?? null;
 }
 
 async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
@@ -56,7 +55,7 @@ async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
     return;
   }
   const soundId = await ctx.db.insert('sounds', {sound});
-  await ctx.db.patch('media', file._id, {soundId, sound: undefined});
+  await ctx.db.patch('media', file._id, {soundId});
 }
 
 /**
@@ -344,7 +343,7 @@ const list = query({
       type: file.type,
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
-      listened: file.soundId !== undefined || file.sound !== undefined,
+      listened: file.soundId !== undefined,
     }));
   },
 });
@@ -419,18 +418,6 @@ export const soundForUser = internalQuery({
     }
     return {sound: await soundOf(ctx, file)};
   },
-});
-
-export const moveSounds = internalMutation({
-  args: {cursor: v.union(v.string(), v.null())},
-  handler: (ctx, {cursor}): Promise<void> =>
-    movePage(
-      ctx,
-      'media',
-      cursor,
-      async (ctx, file) => file.sound && saveSound(ctx, file, file.sound),
-      internal.model.media.moveSounds,
-    ),
 });
 
 export const mediaApi = {reserve, confirm, release, list, link, listen};

@@ -41,21 +41,10 @@ export const vItemOperation = v.union(
 
 type Item = {id: string};
 
-/** Reads a stored document, including one saved as JSON text. */
-export function readDocument(
-  stored: string | ProjectDocument | undefined,
-): ProjectDocument {
-  if (stored === undefined) {
-    return {schemaVersion: PROJECT_SCHEMA_VERSION, items: []};
-  }
-  if (typeof stored !== 'string') return stored;
-  const parsed: unknown = JSON.parse(stored);
-  // Before version 1, the editor kept a bare list of items.
-  if (Array.isArray(parsed)) {
-    return {schemaVersion: PROJECT_SCHEMA_VERSION, items: parsed};
-  }
-  return parsed as ProjectDocument;
-}
+const emptyDocument = (): ProjectDocument => ({
+  schemaVersion: PROJECT_SCHEMA_VERSION,
+  items: [],
+});
 
 export async function documentOf(
   ctx: QueryCtx,
@@ -64,7 +53,7 @@ export async function documentOf(
   const row = project?.documentId
     ? await ctx.db.get('documents', project.documentId)
     : null;
-  return row?.document ?? readDocument(project?.document);
+  return row?.document ?? emptyDocument();
 }
 
 async function saveDocument(
@@ -76,14 +65,10 @@ async function saveDocument(
     await ctx.db.replace('documents', project.documentId, {document});
     return {};
   }
-  const documentId = await ctx.db.insert('documents', {document});
-  return {documentId, document: undefined};
+  return {documentId: await ctx.db.insert('documents', {document})};
 }
 
-type ProjectFields = Omit<
-  WithoutSystemFields<Doc<'projects'>>,
-  'document' | 'documentId'
->;
+type ProjectFields = Omit<WithoutSystemFields<Doc<'projects'>>, 'documentId'>;
 
 export async function insertProject(
   ctx: MutationCtx,
@@ -102,16 +87,6 @@ export async function deleteProject(
     await ctx.db.delete('documents', project.documentId);
   }
   await ctx.db.delete('projects', project._id);
-}
-
-export async function moveDocument(ctx: MutationCtx, project: Doc<'projects'>) {
-  if (project.document === undefined) return;
-  const document = await documentOf(ctx, project);
-  await ctx.db.patch(
-    'projects',
-    project._id,
-    await saveDocument(ctx, project, document),
-  );
 }
 
 /**
@@ -276,7 +251,7 @@ export async function createProject(
   from?: string,
 ) {
   const name = await newProjectName(ctx, owner, rawName);
-  let document = readDocument(undefined);
+  let document = emptyDocument();
   if (from !== undefined) {
     const source = await findProject(ctx, owner, from);
     if (!source) throw new ConvexError(`There is no project named ${from}.`);

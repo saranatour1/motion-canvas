@@ -131,44 +131,6 @@ describe('media', () => {
     ).rejects.toThrow('upload space');
   });
 
-  test('moves sounds kept on media rows into their own table', async () => {
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    const sound = {
-      bpm: 120,
-      beats: [0.5],
-      onsets: [0.5],
-      levels: [0.2],
-      rate: 20,
-      duration: 1,
-    };
-    const key = `${alice.userId}/${hash}`;
-    await t.run(ctx =>
-      ctx.db.insert('media', {
-        owner: alice.userId,
-        hash,
-        key,
-        type: 'audio/mpeg',
-        size: 10,
-        confirmedAt: 1,
-        sound,
-      }),
-    );
-    await t.mutation(internal.model.media.moveSounds, {cursor: null});
-    const [row] = await t.run(ctx => ctx.db.query('media').collect());
-    expect(row.sound).toBeUndefined();
-    expect(row.soundId).toBeDefined();
-    expect(
-      await t.query(internal.model.media.soundForUser, {
-        userId: alice.userId,
-        key,
-      }),
-    ).toEqual({sound});
-    expect((await alice.as.query(api.api.media.list, {}))[0].listened).toBe(
-      true,
-    );
-  });
-
   test('lists your stored files, newest first', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

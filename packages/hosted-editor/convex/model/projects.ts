@@ -1,5 +1,4 @@
 import {v} from 'convex/values';
-import {internal} from '../_generated/api';
 import {
   internalMutation,
   internalQuery,
@@ -7,13 +6,11 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {movePage} from '../lib/moves';
 import {
   applyToProject,
   createProject,
   findProject,
   loadProject,
-  moveDocument,
   setProjectSize,
   vItemOperation,
 } from '../lib/projects';
@@ -128,16 +125,4 @@ export const listForUser = internalQuery({
       .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(project => ({name: project.name, updatedAt: project.updatedAt}));
   },
-});
-
-export const moveDocuments = internalMutation({
-  args: {cursor: v.union(v.string(), v.null())},
-  handler: (ctx, {cursor}): Promise<void> =>
-    movePage(
-      ctx,
-      'projects',
-      cursor,
-      moveDocument,
-      internal.model.projects.moveDocuments,
-    ),
 });
