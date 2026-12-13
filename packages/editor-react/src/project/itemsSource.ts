@@ -26,6 +26,7 @@ type Row = {
 type Outbox = Record<string, ItemOperation<EditorItem>>;
 
 const SAVE_DELAY = 800;
+const STORE_DELAY = 250;
 const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
 const snapshotKey = (project: string) =>
@@ -34,6 +35,7 @@ const outboxKey = (project: string) =>
   `motion-canvas-editor:unsaved:${project}`;
 
 function readJson(key: string): unknown {
+  if (unstored.has(key)) return unstored.get(key);
   try {
     const stored = localStorage.getItem(key);
     return stored === null ? null : JSON.parse(stored);
@@ -49,6 +51,25 @@ function writeJson(key: string, value: unknown) {
   } catch {
     return;
   }
+}
+
+const unstored = new Map<string, unknown>();
+let storing: ReturnType<typeof setTimeout> | undefined;
+
+function storeNow() {
+  clearTimeout(storing);
+  storing = undefined;
+  for (const [key, value] of unstored) writeJson(key, value);
+  unstored.clear();
+}
+
+function storeSoon(key: string, value: unknown) {
+  unstored.set(key, value);
+  storing ??= setTimeout(storeNow, STORE_DELAY);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', storeNow);
 }
 
 function storedItems(project: StoredProject | null): EditorItem[] | null {
@@ -297,7 +318,7 @@ export function createItemsSource(
         delete outbox[id];
       }
     }
-    writeJson(outboxKey(project), Object.keys(outbox).length ? outbox : null);
+    storeSoon(outboxKey(project), Object.keys(outbox).length ? outbox : null);
   };
 
   const save = store
@@ -331,7 +352,7 @@ export function createItemsSource(
 
   const show = (items: EditorItem[]) => {
     snapshot = items;
-    writeJson(snapshotKey(project), snapshot);
+    storeSoon(snapshotKey(project), snapshot);
     listeners.forEach(listener => listener());
   };
   const changes = collection.subscribeChanges(() =>
@@ -354,7 +375,7 @@ export function createItemsSource(
         outbox[operation.op === 'put' ? operation.item.id : operation.id] =
           operation;
       }
-      writeJson(outboxKey(project), outbox);
+      storeSoon(outboxKey(project), outbox);
       track(save!(next));
       show(next);
     },
@@ -365,6 +386,7 @@ export function createItemsSource(
     status: () => status,
     dispose() {
       disposed = true;
+      storeNow();
       changes.unsubscribe();
       listeners.clear();
       void Promise.allSettled(
