@@ -108,6 +108,25 @@ export function useClipboardShortcuts({
   }, []);
 }
 
+export function usePaletteKey(open: () => void) {
+  const latest = useRef(open);
+  latest.current = open;
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() !== 'k' ||
+        !(event.metaKey || event.ctrlKey)
+      ) {
+        return;
+      }
+      event.preventDefault();
+      latest.current();
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, []);
+}
+
 export function useSettingsKeys(open: (shortcuts: boolean) => void) {
   const latest = useRef(open);
   latest.current = open;

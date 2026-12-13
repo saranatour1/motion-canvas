@@ -18,6 +18,7 @@ import {
   useClipboardShortcuts,
   useItemCommandShortcuts,
   usePlaybackShortcut,
+  usePaletteKey,
   useSettingsKeys,
 } from '../../hooks/useEditorShortcuts';
 import {withGroupMates} from '../../items/groups';
@@ -84,6 +85,8 @@ import {
 } from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {type SettingsSection, SettingsView} from './SettingsView';
+import {CommandPalette} from './CommandPalette';
+import {editorCommands} from './commands';
 import {
   PlaybackBar,
   PlaybackGroup,
@@ -91,7 +94,7 @@ import {
   PlaybackTime,
   PlaybackTransport,
 } from './PlaybackBar';
-import {ProjectSidebar} from './ProjectSidebar';
+import {ProjectSidebar, useLibraryTab} from './ProjectSidebar';
 import {
   QuickMediaDropHint,
   QuickMediaStatus,
@@ -299,6 +302,8 @@ export function Editor({
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
   const closeSettings = useCallback(() => setSettingsSection(null), []);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [libraryTab, setLibraryTab] = useLibraryTab();
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
@@ -735,6 +740,38 @@ export function Editor({
         : editorActions.run('item.arrange', {items: selectedHere, to: command}),
   };
   useItemCommandShortcuts(itemCommands);
+  usePaletteKey(() => setPaletteOpen(open => !open));
+  const librarySide = settings.swapSidebars ? 'right' : 'left';
+  const commands = paletteOpen
+    ? editorCommands({
+        player,
+        undo: undoable.undo,
+        redo: undoable.redo,
+        settings,
+        onSettingsChange: changeSettings,
+        openSettings: setSettingsSection,
+        agents: agents !== undefined,
+        libraryTabs: [
+          'media',
+          'elements',
+          'layers',
+          'captions',
+          ...(clips ? (['clips'] as const) : []),
+          ...(activity === undefined ? [] : (['activity'] as const)),
+        ],
+        onLibraryTab: tab => {
+          setLibraryTab(tab);
+          changeSettings({
+            sidebars: {...settings.sidebars, [librarySide]: true},
+          });
+        },
+        itemTypes: canAddItems === true ? itemTypes : [],
+        onAdd: type => addItem(type),
+        items: sceneItemsHere,
+        onSelect: select,
+        itemCommands,
+      })
+    : [];
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -767,6 +804,8 @@ export function Editor({
       onAddMedia={addMedia}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onScribbleWipe={sketchType ? addScribbleWipe : undefined}
+      onTabChange={setLibraryTab}
+      tab={libraryTab}
       onHover={setHoveredId}
       itemCommands={itemCommands}
       onSelect={select}
@@ -918,6 +957,7 @@ export function Editor({
             >
               <TopBar
                 account={account}
+                onSearch={() => setPaletteOpen(true)}
                 onSettingsOpenChange={open =>
                   setSettingsSection(open ? 'Appearance' : null)
                 }
@@ -944,6 +984,11 @@ export function Editor({
                 projects={projects}
                 sceneName={current?.name}
                 store={undoable}
+              />
+              <CommandPalette
+                commands={commands}
+                onOpenChange={setPaletteOpen}
+                open={paletteOpen}
               />
               <div className="relative min-h-0 flex-1">
                 {settingsSection && (

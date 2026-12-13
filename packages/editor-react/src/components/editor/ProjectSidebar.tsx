@@ -61,7 +61,7 @@ import {MediaPanel} from './MediaPanel';
 
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
 
-type LibraryTab =
+export type LibraryTab =
   | 'media'
   | 'captions'
   | 'elements'
@@ -77,6 +77,15 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'activity' ||
   value === 'clips';
 
+/** The library tab that shows, saved in the browser. */
+export function useLibraryTab() {
+  return usePersistentState<LibraryTab>(
+    'motion-canvas-editor:library-tab',
+    'media',
+    stored => (isLibraryTab(stored) ? stored : null),
+  );
+}
+
 /**
  * The library: tabs for the media to add, the items that can be added to the
  * current scene, and the project's scenes with the items already in the scene.
@@ -85,6 +94,8 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
  */
 export function ProjectSidebar({
   side,
+  tab,
+  onTabChange,
   collapsible,
   project,
   player,
@@ -110,6 +121,8 @@ export function ProjectSidebar({
   clips,
 }: {
   side: SidebarSide;
+  tab: LibraryTab;
+  onTabChange: (tab: LibraryTab) => void;
   collapsible: SidebarCollapsible;
   project: Project;
   player: Player | null;
@@ -144,11 +157,6 @@ export function ProjectSidebar({
   /** The clips agents suggested; without it, the Clips tab is hidden. */
   clips?: ProjectClips;
 }) {
-  const [tab, setTab] = usePersistentState<LibraryTab>(
-    'motion-canvas-editor:library-tab',
-    'media',
-    stored => (isLibraryTab(stored) ? stored : null),
-  );
   const uploadMedia = useUploadMedia();
   // The item whose name is being edited in the layers list.
   const [renaming, setRenaming] = useState<string | null>(null);
@@ -419,7 +427,7 @@ export function ProjectSidebar({
         elements={elementsGroup}
         layers={layersGroup}
         media={media}
-        onTabChange={setTab}
+        onTabChange={onTabChange}
         scenes={sceneList.length > 1 ? scenesGroup : null}
         side={side}
         tab={tab}
