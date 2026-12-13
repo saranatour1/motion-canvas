@@ -125,4 +125,6 @@ export const DELETED_RETENTION = 30 * 24 * 60 * 60 * 1000;
 
 export const DELETED_SWEEP_SIZE = 20;
 
+export const PURGE_BATCH = 100;
+
 export const PROJECT_LIST_LIMIT = 500;

@@ -13,7 +13,9 @@ import {
   DELETED_RETENTION,
   DELETED_SWEEP_SIZE,
   PROJECT_LIST_LIMIT,
+  PURGE_BATCH,
 } from '../lib/limits';
+import {changesSince, deleteChange} from '../lib/changes';
 import {movePage} from '../lib/moves';
 import {
   applyToProject,
@@ -172,6 +174,26 @@ export const sweepDeleted = internalMutation({
     if (projects.length === DELETED_SWEEP_SIZE) {
       await ctx.scheduler.runAfter(0, internal.model.projects.sweepDeleted, {});
     }
+  },
+});
+
+export const purgeHistory = internalMutation({
+  args: {project: v.id('projects')},
+  returns: v.null(),
+  handler: async (ctx, {project}): Promise<null> => {
+    const rows = await changesSince(ctx, project, -1).take(PURGE_BATCH);
+    for (const row of rows) await deleteChange(ctx, row);
+    const clips = await ctx.db
+      .query('projects')
+      .withIndex('by_clip_of', q => q.eq('clipOf', project))
+      .take(PURGE_BATCH);
+    for (const clip of clips) await purgeProject(ctx, clip);
+    if (rows.length === PURGE_BATCH || clips.length === PURGE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
+        project,
+      });
+    }
+    return null;
   },
 });
 

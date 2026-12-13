@@ -215,6 +215,7 @@ describe('projects', () => {
   });
 
   test('renames, duplicates, deletes, restores and purges projects', async () => {
+    vi.useFakeTimers();
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const names = async () =>
@@ -275,9 +276,35 @@ describe('projects', () => {
       names: ['Launch copy 2'],
     });
     expect((await names()).sort()).toEqual(['Launch', 'Launch copy']);
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
     expect(await t.run(ctx => ctx.db.query('changes').collect())).toHaveLength(
       1,
     );
+    vi.useRealTimers();
+  });
+
+  test('purges a long history in batches', async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    for (let i = 0; i < 150; i++) {
+      await alice.as.mutation(api.api.projects.apply, {
+        name: 'Long',
+        operations: [{op: 'put', item: item(`i${i}`), index: 0}],
+      });
+    }
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Long',
+      deleted: true,
+    });
+    await alice.as.mutation(api.api.projects.purge, {names: ['Long']});
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const left = await t.run(async ctx => ({
+      changes: (await ctx.db.query('changes').collect()).length,
+      details: (await ctx.db.query('changeDetails').collect()).length,
+    }));
+    expect(left).toEqual({changes: 0, details: 0});
+    vi.useRealTimers();
   });
 
   test('removes projects for good 30 days after they were deleted', async () => {
