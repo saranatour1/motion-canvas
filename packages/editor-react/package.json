@@ -13,6 +13,7 @@
     "./item-types": "./src/items/catalog.ts",
     "./effects": "./src/items/effects/index.ts",
     "./operations": "./src/project/operations.ts",
+    "./render": "./src/export/index.ts",
     "./sound": "./src/sound/analyze.ts",
     "./sound-stretch": "./src/sound/stretch.ts",
     "./item-sound": "./src/items/sound.ts",
