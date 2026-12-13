@@ -4,7 +4,7 @@ import type {
   RendererSettings,
   Scene,
 } from '@saranatour1/core';
-import {Renderer, RendererResult} from '@saranatour1/core';
+import {Renderer, RendererResult, setVideoFrameReader} from '@saranatour1/core';
 import {
   AudioBufferSource,
   BufferTarget,
@@ -16,7 +16,9 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import {valuesAt} from '../items/keyframes';
-import {playsSound, soundGain, speedOf} from '../items/sound';
+import {createFrameReader} from './frameReader';
+import {type SoundRange, decodeSoundRange} from './soundRange';
+import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
 import {stretch} from '../sound/stretch';
 import {SceneItems} from '../items/sceneItems';
 import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
@@ -114,6 +116,8 @@ export async function renderVideo({
   );
   const abort = () => renderer.abort();
   signal?.addEventListener('abort', abort);
+  const frames = createFrameReader();
+  setVideoFrameReader(frames);
   try {
     sceneItems.setItems(items, types);
     await sceneItems.preload();
@@ -137,6 +141,8 @@ export async function renderVideo({
     return exporter.video;
   } finally {
     signal?.removeEventListener('abort', abort);
+    setVideoFrameReader(null);
+    frames.dispose();
     sceneItems.dispose();
   }
 }
@@ -312,21 +318,15 @@ async function mixSound(
     Math.max(1, Math.ceil(length * SAMPLE_RATE)),
     SAMPLE_RATE,
   );
-  const decoded = new Map<string, Promise<AudioBuffer | null>>();
-  const decode = (src: string) => {
-    let buffer = decoded.get(src);
-    if (!buffer) {
-      buffer = fetch(src)
-        .then(response => {
-          if (!response.ok) throw new Error(`${response.status} for ${src}`);
-          return response.arrayBuffer();
-        })
-        .then(data => context.decodeAudioData(data))
-        // A video without a sound track has nothing to add.
-        .catch(() => null);
-      decoded.set(src, buffer);
+  const decoded = new Map<string, Promise<SoundRange | null>>();
+  const decode = (src: string, start = 0, end?: number) => {
+    const key = `${src}\n${start}\n${end}`;
+    let sound = decoded.get(key);
+    if (!sound) {
+      sound = decodeSoundRange(context, src, start, end);
+      decoded.set(key, sound);
     }
-    return buffer;
+    return sound;
   };
 
   let sounds = 0;
@@ -344,8 +344,6 @@ async function mixSound(
     gainAt?: (time: number) => number,
     speed = 1,
   ) => {
-    // A freeze frame is silent.
-    if (speed <= 0) return;
     // A part that starts before the export plays from where the export does.
     const skipped = Math.max(0, -at);
     const playFor =
@@ -400,8 +398,10 @@ async function mixSound(
   if (project.audio) {
     const offset = settings.audioOffset;
     jobs.push(
-      decode(project.audio).then(buffer => {
-        if (buffer) play(buffer, offset - from, Math.max(0, -offset));
+      decode(project.audio).then(sound => {
+        if (sound) {
+          play(sound.buffer, offset - from, Math.max(0, -offset) - sound.from);
+        }
       }),
     );
   }
@@ -417,22 +417,29 @@ async function mixSound(
     if (!src) continue;
     const at = (scene.firstFrame + clip.start) / fps - from;
     const duration = (Math.min(clip.end, sceneLength) - clip.start) / fps;
+    const start = Number(values.start ?? 0);
+    const speed = speedOf(values);
+    if (speed <= 0) continue;
+    const loop = Boolean(values.loop);
+    const sound = loop
+      ? decode(src)
+      : decode(src, start, fileTime(values, duration) + 1);
     jobs.push(
-      decode(src).then(buffer => {
-        if (buffer) {
+      sound.then(range => {
+        if (range) {
           play(
-            buffer,
+            range.buffer,
             at,
-            Number(values.start ?? 0),
+            start - range.from,
             duration,
-            Boolean(values.loop),
+            loop,
             time =>
               soundGain(
                 valuesAt(item, type, clip.start + Math.round(time * fps)),
                 time,
                 duration,
               ),
-            speedOf(values),
+            speed,
           );
         }
       }),

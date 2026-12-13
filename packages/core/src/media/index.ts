@@ -10,3 +10,4 @@ export * from './AudioManagerPool.js';
 export * from './AudioResourceManager.js';
 export * from './loadImage.js';
 export * from './videoElements.js';
+export * from './videoFrames.js';

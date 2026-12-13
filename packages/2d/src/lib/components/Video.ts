@@ -11,6 +11,7 @@ import {
   useLogger,
   useThread,
   videoElement,
+  videoFrameReader,
 } from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
@@ -375,17 +376,41 @@ export class Video extends Rect {
     });
   }
 
+  private renderedFrame(): HTMLCanvasElement | null {
+    if (this.view().playbackState() !== PlaybackState.Rendering) return null;
+    const frame = videoFrameReader()?.frame(
+      this.media() ?? this.key,
+      this.src(),
+      this.clampTime(this.time()),
+    );
+    if (!frame) return null;
+    if (frame.ready) DependencyContext.collectPromise(frame.ready);
+    return frame.canvas;
+  }
+
+  private picture(): {
+    image: CanvasImageSource;
+    width: number;
+    height: number;
+  } {
+    const frame = this.renderedFrame();
+    if (frame) {
+      return {image: frame, width: frame.width, height: frame.height};
+    }
+    const playbackState = this.view().playbackState();
+    const video =
+      playbackState === PlaybackState.Playing ||
+      playbackState === PlaybackState.Presenting
+        ? this.fastSeekedVideo()
+        : this.seekedVideo();
+    return {image: video, width: video.videoWidth, height: video.videoHeight};
+  }
+
   protected override draw(context: CanvasRenderingContext2D) {
     this.drawShape(context);
     const alpha = this.alpha();
-    if (alpha > 0) {
-      const playbackState = this.view().playbackState();
-      const video =
-        playbackState === PlaybackState.Playing ||
-        playbackState === PlaybackState.Presenting
-          ? this.fastSeekedVideo()
-          : this.seekedVideo();
-
+    const picture = alpha > 0 ? this.picture() : null;
+    if (picture && picture.width > 0 && picture.height > 0) {
       const box = BBox.fromSizeCentered(this.computedSize());
       context.save();
       context.clip(this.getPath());
@@ -393,8 +418,12 @@ export class Video extends Rect {
         context.globalAlpha *= alpha;
       }
       context.imageSmoothingEnabled = this.smoothing();
-      const source = this.croppedSource(video.videoWidth, video.videoHeight);
-      drawImage(context, video, source, box);
+      drawImage(
+        context,
+        picture.image,
+        this.croppedSource(picture.width, picture.height),
+        box,
+      );
       context.restore();
     }
 
@@ -502,6 +531,6 @@ export class Video extends Rect {
 
   protected override collectAsyncResources() {
     super.collectAsyncResources();
-    this.seekedVideo();
+    if (!this.renderedFrame()) this.seekedVideo();
   }
 }
