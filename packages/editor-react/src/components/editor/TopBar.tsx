@@ -28,6 +28,7 @@ import {
   SettingsIcon,
   SignOutIcon,
   UndoIcon,
+  SearchIcon,
 } from './icons';
 
 /** Who is signed in, for the menu on their picture. */
@@ -71,6 +72,7 @@ export function TopBar({
   onThemeChange,
   settingsOpen,
   onSettingsOpenChange,
+  onSearch,
   record,
 }: {
   project: Project;
@@ -82,6 +84,8 @@ export function TopBar({
   /** Whether the settings show in place of the canvas and the timeline. */
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  /** Opens the command palette. */
+  onSearch: () => void;
   record?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
@@ -95,6 +99,27 @@ export function TopBar({
         <SidebarTrigger side="left">
           <LeftPanelIcon />
         </SidebarTrigger>
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+        <nav
+          aria-label="Project and scene"
+          className="flex min-w-0 items-center gap-1.5 px-1 text-sm"
+        >
+          {projects ? (
+            <ProjectMenu current={projectName} projects={projects} />
+          ) : (
+            <span className="truncate text-muted-foreground">
+              {projectName}
+            </span>
+          )}
+          {sceneName && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground/48">
+                /
+              </span>
+              <span className="truncate font-medium">{sceneName}</span>
+            </>
+          )}
+        </nav>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
         <Button
           aria-label="Undo"
@@ -119,28 +144,19 @@ export function TopBar({
         <SyncLabel status={store.sync} />
       </div>
 
-      <div className="flex min-w-0 flex-col items-center leading-tight">
-        <nav
-          aria-label="Project and scene"
-          className="flex min-w-0 max-w-full items-center gap-1.5 text-sm"
-        >
-          {projects ? (
-            <ProjectMenu current={projectName} projects={projects} />
-          ) : (
-            <span className="truncate text-muted-foreground">
-              {projectName}
-            </span>
-          )}
-          {sceneName && (
-            <>
-              <span aria-hidden="true" className="text-muted-foreground/48">
-                /
-              </span>
-              <span className="truncate font-medium">{sceneName}</span>
-            </>
-          )}
-        </nav>
-      </div>
+      <button
+        className="flex h-8 w-[min(22rem,32vw)] cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32"
+        onClick={onSearch}
+        type="button"
+      >
+        <SearchIcon className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">
+          Search actions, items, settings
+        </span>
+        <kbd className="shrink-0 rounded border px-1 font-mono text-xs">
+          {MOD_KEY}+K
+        </kbd>
+      </button>
 
       <div className="flex min-w-0 items-center justify-end gap-2">
         {account && (

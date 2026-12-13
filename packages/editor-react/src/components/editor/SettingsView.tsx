@@ -10,7 +10,7 @@ import {FontsSettings} from './FontsSettings';
 import {NumberInput, SCENE_LAYERS, Select} from './fields';
 import {SHORTCUT_GROUPS, ShortcutsList} from './Shortcuts';
 
-const SECTIONS = [
+export const SETTINGS_SECTIONS = [
   {id: 'General', words: ['New items go', 'Reset layout and settings']},
   {
     id: 'Appearance',
@@ -26,7 +26,7 @@ const SECTIONS = [
   {id: 'AI agents', words: ['Connect', 'MCP', 'Claude']},
 ] as const;
 
-export type SettingsSection = (typeof SECTIONS)[number]['id'];
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];
 
 const opensSettings = (event: React.KeyboardEvent) =>
   event.key === '?' || (event.key === ',' && (event.metaKey || event.ctrlKey));
@@ -73,7 +73,7 @@ export function SettingsView({
   const [query, setQuery] = useState('');
   const search = query.trim().toLowerCase();
   const shortcuts = shortcutsMatching(search);
-  const shown = SECTIONS.filter(
+  const shown = SETTINGS_SECTIONS.filter(
     ({id, words}) =>
       (id !== 'AI agents' || agents) &&
       (!search ||
