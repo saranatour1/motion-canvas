@@ -40,6 +40,7 @@ import {type ItemsStore, useItems} from '../../items/useItems';
 import {type Account, type ProjectsMenu, TopBar} from './TopBar';
 import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
+import {scribbleWipe} from '../../actions/sketch';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
 import type {EditorAction} from '../../actions/types';
 import {
@@ -539,6 +540,35 @@ export function Editor({
     );
   };
 
+  const sketchType = itemTypes.find(type => type.type === 'sketch') ?? null;
+
+  const addScribbleWipe = () => {
+    if (!current || !player) return;
+    const fps = player.status.fps;
+    const length = current.lastFrame - current.firstFrame;
+    const frame = sceneFrame();
+    const index = scenes.indexOf(current);
+    const next = scenes[index + 1];
+    const across =
+      next !== undefined && canHoldItems(next) && length - frame < fps / 2;
+    const size = project.meta.shared.size.get();
+    runItems(
+      scribbleWipe,
+      {
+        scene: current.name,
+        time: (across ? length : frame) / fps,
+        width: size.x,
+        height: size.y,
+        ...(across ? {nextScene: next.name} : {}),
+      },
+      {fps},
+    );
+  };
+  const addSketchItem = (values: ItemValues) => {
+    if (!current || !sketchType) return;
+    select(store.add(sketchType, current.name, settings.newItemLayer, values));
+  };
+
   /** Adds a connector from the selected item to another one. */
   const connect = (from: string, to: string) => {
     if (!current || !connectorType) return;
@@ -604,6 +634,7 @@ export function Editor({
       onAddMedia={addMedia}
       onVoiceover={addVoiceover}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
+      onScribbleWipe={sketchType ? addScribbleWipe : undefined}
       onHover={setHoveredId}
       onSelect={select}
       player={player}
@@ -646,6 +677,7 @@ export function Editor({
       onDrawArrow={
         connectorType && canAddItems === true ? drawArrow : undefined
       }
+      onSketch={sketchType && canAddItems === true ? addSketchItem : undefined}
       onResize={(id, values) => store.setValues(id, values, sceneFrame())}
       onSelect={select}
       onSelectMany={selectMany}

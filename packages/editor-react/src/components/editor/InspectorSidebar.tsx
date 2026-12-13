@@ -71,6 +71,7 @@ import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {Toggle} from '../ui/toggle';
 import {EffectsSection} from './EffectsSection';
 import {FramesSection} from './FramesSection';
+import {SketchSection} from './SketchSection';
 import {
   FieldControl,
   FieldRow,
@@ -410,6 +411,17 @@ function Inspector({
           )}
         </Section>
       ))}
+      {item.type === 'sketch' && (
+        <Section title="Transitions">
+          <SketchSection
+            fps={player.status.fps}
+            item={item}
+            now={() => player.status.framesToSeconds(frameNow())}
+            store={store}
+            targets={others}
+          />
+        </Section>
+      )}
       {item.type === 'video' && (
         <Section title="Frames">
           <FramesSection

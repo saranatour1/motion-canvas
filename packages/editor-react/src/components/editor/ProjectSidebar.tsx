@@ -43,6 +43,7 @@ import {
   PlusIcon,
   ScenesIcon,
   TrashIcon,
+  ScribbleIcon,
 } from './icons';
 import {ActivityPanel} from './ActivityPanel';
 import {ClipsPanel} from './ClipsPanel';
@@ -95,6 +96,7 @@ export function ProjectSidebar({
   onAddMedia,
   onVoiceover,
   onAddDiagramShape,
+  onScribbleWipe,
   activity,
   history,
   clips,
@@ -121,6 +123,7 @@ export function ProjectSidebar({
   onVoiceover?: (voiceover: Voiceover) => Promise<void>;
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
+  onScribbleWipe?: () => void;
   /**
    * The project's saved changes, newest first, `null` while they load, or
    * `undefined` when the host keeps no log, which hides the Activity tab.
@@ -210,6 +213,20 @@ export function ProjectSidebar({
               ))}
             </SidebarMenu>
             {onAddDiagramShape && <DiagramPanel onAdd={onAddDiagramShape} />}
+            {onScribbleWipe && (
+              <section
+                aria-label="Transitions"
+                className="mt-3 flex flex-col gap-2 group-data-[collapsible=icon]/sidebar:hidden"
+              >
+                <h3 className="flex items-center gap-1.5 px-2 font-medium text-muted-foreground text-xs">
+                  <ScribbleIcon className="size-3.5" />
+                  Transitions
+                </h3>
+                <Button onClick={onScribbleWipe} size="sm" variant="outline">
+                  Scribble wipe at playhead
+                </Button>
+              </section>
+            )}
           </>
         ) : (
           <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
