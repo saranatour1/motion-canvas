@@ -1,5 +1,5 @@
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
+import {useId, useRef, useState} from 'react';
 import {COMMON_FONTS} from '../../fonts/fontFamily';
 import {useFonts} from '../../fonts/useFonts';
 import {usePersistentState} from '../../hooks/usePersistentState';
@@ -73,12 +73,7 @@ export function NumberInput({
   step?: number;
   id?: string;
 }) {
-  const [text, setText] = useState(format(value));
-  const focused = useRef(false);
-
-  useEffect(() => {
-    if (!focused.current) setText(format(value));
-  }, [value]);
+  const [draft, setDraft] = useState<string | null>(null);
 
   return (
     <Input
@@ -86,24 +81,18 @@ export function NumberInput({
       inputMode="decimal"
       max={max}
       min={min}
-      onBlur={() => {
-        focused.current = false;
-        setText(format(value));
-      }}
+      onBlur={() => setDraft(null)}
       onChange={event => {
         const input = event.currentTarget as HTMLInputElement;
-        setText(input.value);
+        setDraft(input.value);
         const number = input.valueAsNumber;
         if (!Number.isFinite(number)) return;
         onChange(Math.min(max ?? Infinity, Math.max(min ?? -Infinity, number)));
       }}
-      onFocus={() => {
-        focused.current = true;
-      }}
       size="sm"
       step={step}
       type="number"
-      value={text}
+      value={draft ?? format(value)}
     />
   );
 }
