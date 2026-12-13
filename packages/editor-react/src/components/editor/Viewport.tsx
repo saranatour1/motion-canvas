@@ -23,13 +23,34 @@ import {
   resizeTo,
 } from '../../items/resize';
 import {canCrop, cropTo, uncroppedBox} from '../../items/crop';
+import {
+  SKETCH_DEFAULTS,
+  type SketchShape,
+  centered,
+  formatPoints,
+  isBoxed,
+  isSketchShape,
+  sketchPoints,
+} from '../../items/sketch';
+import {usePersistentState} from '../../hooks/usePersistentState';
 import type {SceneItems} from '../../items/sceneItems';
 import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 import {Toggle} from '../ui/toggle';
-import {Toolbar, ToolbarButton} from '../ui/toolbar';
-import {ConnectorIcon, CropIcon, PointerIcon} from './icons';
+import {Toolbar, ToolbarButton, ToolbarSeparator} from '../ui/toolbar';
+import {
+  ArrowIcon,
+  CircleIcon,
+  ConnectorIcon,
+  CropIcon,
+  HighlighterIcon,
+  PointerIcon,
+  RectangleIcon,
+  ScribbleIcon,
+  SketchIcon,
+  StraightLineIcon,
+} from './icons';
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
@@ -79,7 +100,7 @@ function cursorFor(box: ItemBox, handle: ResizeHandle) {
   return resizeCursor(Math.atan2(at.y - center.y, at.x - center.x));
 }
 
-type Tool = 'select' | 'arrow' | 'crop';
+type Tool = 'select' | 'arrow' | 'crop' | 'sketch';
 
 interface TextEdit {
   id: string;
@@ -150,6 +171,13 @@ type Drag =
       entries: SceneEntry[];
     }
   | {
+      kind: 'sketch';
+      pointer: number;
+      draft: SketchDraft;
+      lastCanvas: Point;
+      seed: number;
+    }
+  | {
       kind: 'marquee';
       pointer: number;
       startCanvas: Point;
@@ -159,6 +187,59 @@ type Drag =
     };
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const SKETCH_TOOLS: {
+  shape: SketchShape;
+  label: string;
+  icon: typeof SketchIcon;
+}[] = [
+  {shape: 'pen', label: 'Pen', icon: SketchIcon},
+  {shape: 'highlighter', label: 'Highlighter', icon: HighlighterIcon},
+  {shape: 'arrow', label: 'Arrow', icon: ArrowIcon},
+  {shape: 'line', label: 'Line', icon: StraightLineIcon},
+  {shape: 'ellipse', label: 'Circle', icon: CircleIcon},
+  {shape: 'rectangle', label: 'Box', icon: RectangleIcon},
+  {shape: 'scribble', label: 'Scribble', icon: ScribbleIcon},
+];
+
+const SKETCH_COLORS = ['#ffffff', '#facc15', '#ef4444', '#22c55e', '#3b82f6'];
+
+type SketchDraft = {shape: SketchShape; color: string; points: Point[]};
+
+function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
+  const [first] = draft.points;
+  const last = draft.points.at(-1) ?? first;
+  const base: ItemValues = {
+    ...SKETCH_DEFAULTS[draft.shape],
+    shape: draft.shape,
+    stroke: draft.color,
+    roughness: 1,
+    seed,
+  };
+  if (isBoxed(draft.shape)) {
+    const width = Math.round(Math.abs(last.x - first.x));
+    const height = Math.round(Math.abs(last.y - first.y));
+    if (width < 2 || height < 2) return null;
+    return {
+      ...base,
+      x: Math.round((first.x + last.x) / 2),
+      y: Math.round((first.y + last.y) / 2),
+      width,
+      height,
+      points: '',
+      ...(draft.shape === 'scribble'
+        ? {lineWidth: Math.max(8, Math.round(Math.min(width, height) / 4))}
+        : {}),
+    };
+  }
+  const raw =
+    draft.shape === 'line' || draft.shape === 'arrow'
+      ? [first, last]
+      : draft.points;
+  if (raw.length < 2) return null;
+  const {center, points} = centered(raw.map(point => [point.x, point.y]));
+  return {...base, x: center.x, y: center.y, points: formatPoints(points)};
+}
 
 /**
  * Shows the stage's canvas, scaled to fit the panel while keeping the
@@ -187,6 +268,7 @@ export function Viewport({
   onSelectMany,
   onChange,
   onDrawArrow,
+  onSketch,
   onResize,
   typeOf,
   currentValues,
@@ -211,6 +293,7 @@ export function Viewport({
   onChange: (changes: Change[]) => void;
   /** Adds an arrow. Without it, the arrow tool isn't offered. */
   onDrawArrow?: (values: ItemValues) => void;
+  onSketch?: (values: ItemValues) => void;
   /** Gives an item a new size, and the position that keeps a side in place. */
   onResize: (id: string, values: ItemValues) => void;
   typeOf: (item: EditorItem) => ItemType | undefined;
@@ -234,6 +317,20 @@ export function Viewport({
     ? items.find(item => item.id === textEdit.id)
     : undefined;
   const canDraw = onDrawArrow !== undefined;
+  const canSketch = onSketch !== undefined;
+  const [sketchShape, setSketchShape] = usePersistentState<SketchShape>(
+    'motion-canvas-editor:sketch-shape',
+    'pen',
+    stored => (isSketchShape(stored) ? stored : null),
+  );
+  const [sketchColor, setSketchColor] = usePersistentState<string>(
+    'motion-canvas-editor:sketch-color',
+    '#ffffff',
+    stored =>
+      typeof stored === 'string' && /^#[0-9a-f]{6}$/i.test(stored)
+        ? stored
+        : null,
+  );
 
   const entriesNow = useCallback(
     () => sceneEntries(items, itemTypes, sceneName, currentValues),
@@ -316,7 +413,9 @@ export function Viewport({
     ? 'crop'
     : canDraw && tool === 'arrow'
       ? 'arrow'
-      : 'select';
+      : canSketch && tool === 'sketch'
+        ? 'sketch'
+        : 'select';
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -532,6 +631,29 @@ export function Viewport({
         context.arc(end.x, end.y, 4 * ratio, 0, Math.PI * 2);
         context.fill();
       }
+    } else if (current?.kind === 'sketch') {
+      const values = sketchValues(current.draft, current.seed);
+      const origin = sceneItems.toCanvas(0, 0);
+      const unit = sceneItems.toCanvas(1, 0);
+      if (values && origin && unit) {
+        const scale = distance(origin, unit);
+        const x = Number(values.x);
+        const y = Number(values.y);
+        context.globalAlpha = Number(values.opacity ?? 1);
+        context.strokeStyle = String(values.stroke);
+        context.lineWidth = Number(values.lineWidth) * scale;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        for (const [index, [px, py]] of sketchPoints(values).entries()) {
+          const at = sceneItems.toCanvas(x + px, y + py);
+          if (!at) continue;
+          if (index === 0) context.moveTo(at.x, at.y);
+          else context.lineTo(at.x, at.y);
+        }
+        context.stroke();
+        context.globalAlpha = 1;
+      }
     } else if (current?.kind === 'move' && current.moved && current.guides) {
       context.strokeStyle = GUIDE;
       context.lineWidth = ratio;
@@ -638,6 +760,7 @@ export function Viewport({
       }
       const key = event.key.toLowerCase();
       if (key === 'a' && canDraw) setTool('arrow');
+      else if (key === 'p' && canSketch) setTool('sketch');
       else if (key === 'c' && cropTarget) startCrop(cropTarget.item.id);
       else if (key === 'v' || key === 'escape' || key === 'enter') {
         setTool('select');
@@ -645,7 +768,7 @@ export function Viewport({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canDraw, cropTarget]);
+  }, [canDraw, canSketch, cropTarget]);
 
   const canvasPoint = (event: React.MouseEvent) => {
     const rect = frame.current!.getBoundingClientRect();
@@ -770,6 +893,9 @@ export function Viewport({
         finishMarquee(current);
       } else if (current.kind === 'draw') {
         finishDraw(current);
+      } else if (current.kind === 'sketch') {
+        const values = sketchValues(current.draft, current.seed);
+        if (values) onSketch?.(values);
       }
     }
     drawOverlay();
@@ -818,6 +944,18 @@ export function Viewport({
       };
       capture();
       event.currentTarget.style.cursor = cursorFor(sizing.box, sizing.handle);
+      return;
+    }
+
+    if (activeTool === 'sketch') {
+      drag.current = {
+        kind: 'sketch',
+        pointer,
+        draft: {shape: sketchShape, color: sketchColor, points: [scene]},
+        lastCanvas: canvas,
+        seed: 1 + Math.floor(Math.random() * 9999),
+      };
+      capture();
       return;
     }
 
@@ -1015,6 +1153,16 @@ export function Viewport({
         : {x: snap(scene.x), y: snap(scene.y)};
       current.currentCanvas = canvas;
       drawOverlay();
+    } else if (current.kind === 'sketch') {
+      const {draft} = current;
+      if (draft.shape === 'pen' || draft.shape === 'highlighter') {
+        if (distance(current.lastCanvas, canvas) < 3 * pixelRatio()) return;
+        draft.points.push(scene);
+      } else {
+        draft.points = [draft.points[0], scene];
+      }
+      current.lastCanvas = canvas;
+      drawOverlay();
     } else if (current.kind === 'marquee') {
       current.current = canvas;
       drawOverlay();
@@ -1043,7 +1191,7 @@ export function Viewport({
       ref={container}
       style={background.style}
     >
-      {(canDraw || cropTarget) && sceneItems && (
+      {(canDraw || canSketch || cropTarget) && sceneItems && (
         <Toolbar
           aria-label="Canvas tools"
           // Important, as the toolbar's own `relative` isn't replaced.
@@ -1077,6 +1225,82 @@ export function Viewport({
               <ConnectorIcon />
             </ToolbarButton>
           )}
+          {canSketch && (
+            <ToolbarButton
+              aria-label="Sketch (P)"
+              render={
+                <Toggle
+                  onPressedChange={() => setTool('sketch')}
+                  pressed={activeTool === 'sketch'}
+                  size="sm"
+                />
+              }
+              title="Sketch (P): draw on the canvas to point at things"
+            >
+              <SketchIcon />
+            </ToolbarButton>
+          )}
+          {activeTool === 'sketch' && (
+            <>
+              <ToolbarSeparator orientation="vertical" />
+              {SKETCH_TOOLS.map(({shape, label, icon: ShapeIcon}) => (
+                <ToolbarButton
+                  aria-label={label}
+                  key={shape}
+                  render={
+                    <Toggle
+                      onPressedChange={() => setSketchShape(shape)}
+                      pressed={sketchShape === shape}
+                      size="sm"
+                    />
+                  }
+                  title={label}
+                >
+                  <ShapeIcon />
+                </ToolbarButton>
+              ))}
+              <ToolbarSeparator orientation="vertical" />
+              {SKETCH_COLORS.map(color => (
+                <ToolbarButton
+                  aria-label={`Color ${color}`}
+                  key={color}
+                  render={
+                    <Toggle
+                      onPressedChange={() => setSketchColor(color)}
+                      pressed={sketchColor === color}
+                      size="sm"
+                    />
+                  }
+                  title={color}
+                >
+                  <span
+                    className="size-3.5 rounded-full border border-black/20"
+                    style={{background: color}}
+                  />
+                </ToolbarButton>
+              ))}
+              <label
+                className="relative flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-accent"
+                title="Another color"
+              >
+                <span
+                  className="size-3.5 rounded-full border border-black/20"
+                  style={{
+                    background: SKETCH_COLORS.includes(sketchColor)
+                      ? 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)'
+                      : sketchColor,
+                  }}
+                />
+                <input
+                  aria-label="Another color"
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                  onChange={event => setSketchColor(event.currentTarget.value)}
+                  type="color"
+                  value={sketchColor}
+                />
+              </label>
+            </>
+          )}
           {cropTarget && (
             <ToolbarButton
               aria-label="Crop (C)"
@@ -1100,7 +1324,8 @@ export function Viewport({
         className={cn(
           'relative shrink-0 touch-none outline',
           background.edge,
-          activeTool === 'arrow' && 'cursor-crosshair',
+          (activeTool === 'arrow' || activeTool === 'sketch') &&
+            'cursor-crosshair',
         )}
         onPointerCancel={event => endDrag(event, false)}
         onDoubleClick={event => {

@@ -65,6 +65,22 @@ export {
   type ZoomRecordingArgs,
   zoomRecording,
 } from './recording';
+export {
+  type AddSketchArgs,
+  type DrawSketchArgs,
+  type FollowPathArgs,
+  type PointWithSketchArgs,
+  type ScribbleWipeArgs,
+  addSketch,
+  drawSketch,
+  followPath,
+  pointWithSketch,
+  pointerLooks,
+  scribbleWipe,
+  sketchDrawModes,
+  sketchPaces,
+  sketchShapes,
+} from './sketch';
 export {type ActionContext, type EditorAction, defineAction} from './types';
 export {findItem} from '../items/find';
 export {verticalLayouts} from '../items/vertical';

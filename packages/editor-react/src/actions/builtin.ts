@@ -8,6 +8,13 @@ import {setEffect} from './effects';
 import {removeBackground} from './background';
 import {addDiagram} from './diagram';
 import {
+  addSketch,
+  drawSketch,
+  followPath,
+  pointWithSketch,
+  scribbleWipe,
+} from './sketch';
+import {
   makeVertical,
   setZooms,
   styleRecording,
@@ -453,4 +460,9 @@ export const builtinActions = [
   zoomRecording,
   setZooms,
   makeVertical,
+  addSketch,
+  drawSketch,
+  followPath,
+  pointWithSketch,
+  scribbleWipe,
 ];

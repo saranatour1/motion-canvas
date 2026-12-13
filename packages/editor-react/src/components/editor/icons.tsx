@@ -450,3 +450,29 @@ export const CropIcon = (props: IconProps) => (
     <path d="M18 22V8a2 2 0 0 0-2-2H2" />
   </LineIcon>
 );
+
+export const SketchIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 17c3-6 5-9 7-7s-2 6 1 7 5-6 7-9" />
+    <path d="M15 4l5 5" />
+  </LineIcon>
+);
+
+export const HighlighterIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 20h7" />
+    <path d="M14 4l6 6-8 8-6-6z" />
+  </LineIcon>
+);
+
+export const ScribbleIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 6l18-2M3 11l18-3M3 16l18-3M3 21l18-3" />
+  </LineIcon>
+);
+
+export const StraightLineIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 19L19 5" />
+  </LineIcon>
+);
