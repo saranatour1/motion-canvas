@@ -15,7 +15,6 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
-import {Popover, PopoverPopup, PopoverTrigger} from '../ui/popover';
 import type {EditorSettings} from '../../settings';
 import {SidebarTrigger} from '../ui/sidebar';
 import {ExportButton} from './ExportButton';
@@ -70,7 +69,6 @@ export function TopBar({
   library,
   theme,
   onThemeChange,
-  settings,
   settingsOpen,
   onSettingsOpenChange,
   record,
@@ -81,8 +79,7 @@ export function TopBar({
   account?: Account;
   theme: EditorSettings['theme'];
   onThemeChange: (theme: EditorSettings['theme']) => void;
-  /** The editor's settings, shown from the gear button. */
-  settings: React.ReactNode;
+  /** Whether the settings show in place of the canvas and the timeline. */
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
   record?: React.ReactNode;
@@ -154,19 +151,17 @@ export function TopBar({
             theme={theme}
           />
         )}
-        <Popover onOpenChange={onSettingsOpenChange} open={settingsOpen}>
-          <PopoverTrigger
-            aria-label="Editor settings"
-            render={
-              <Button size="icon-sm" title="Editor settings" variant="ghost" />
-            }
-          >
-            <SettingsIcon />
-          </PopoverTrigger>
-          <PopoverPopup align="end" className="w-96 py-1">
-            {settings}
-          </PopoverPopup>
-        </Popover>
+        <Button
+          aria-label="Editor settings"
+          aria-pressed={settingsOpen}
+          onClick={() => onSettingsOpenChange(!settingsOpen)}
+          size="icon-sm"
+          title={`Editor settings (${MOD_KEY}+,)`}
+          data-pressed={settingsOpen ? '' : undefined}
+          variant="ghost"
+        >
+          <SettingsIcon />
+        </Button>
         {record}
         <ExportButton
           itemTypes={itemTypes}

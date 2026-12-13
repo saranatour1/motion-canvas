@@ -18,11 +18,10 @@ import {
   useClipboardShortcuts,
   useItemCommandShortcuts,
   usePlaybackShortcut,
-  useShortcutListKey,
+  useSettingsKeys,
 } from '../../hooks/useEditorShortcuts';
 import {withGroupMates} from '../../items/groups';
 import {type ItemCommands, ItemMenu} from './ItemMenu';
-import {ShortcutsDialog} from './ShortcutsDialog';
 import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
@@ -84,7 +83,7 @@ import {
   SHAPE_PRESETS,
 } from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
-import {SettingsPanel} from './SettingsPanel';
+import {type SettingsSection, SettingsView} from './SettingsView';
 import {
   PlaybackBar,
   PlaybackGroup,
@@ -297,7 +296,9 @@ export function Editor({
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>('inspect');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection | null>(null);
+  const closeSettings = useCallback(() => setSettingsSection(null), []);
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
@@ -710,8 +711,11 @@ export function Editor({
     scene: current?.name ?? null,
     selectMany,
   });
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
-  useShortcutListKey(() => setShortcutsOpen(true));
+  useSettingsKeys(shortcuts =>
+    setSettingsSection(open =>
+      shortcuts ? 'Shortcuts' : open ? null : 'Appearance',
+    ),
+  );
   const selectedItems = store.items.filter(item =>
     selectedHere.includes(item.id),
   );
@@ -914,20 +918,10 @@ export function Editor({
             >
               <TopBar
                 account={account}
-                onSettingsOpenChange={setSettingsOpen}
-                settings={
-                  <SettingsPanel
-                    agents={agents}
-                    onChange={changeSettings}
-                    onReset={resetAll}
-                    onShowShortcuts={() => {
-                      setSettingsOpen(false);
-                      setShortcutsOpen(true);
-                    }}
-                    settings={settings}
-                  />
+                onSettingsOpenChange={open =>
+                  setSettingsSection(open ? 'Appearance' : null)
                 }
-                settingsOpen={settingsOpen}
+                settingsOpen={settingsSection !== null}
                 record={
                   uploadMedia &&
                   player &&
@@ -951,11 +945,18 @@ export function Editor({
                 sceneName={current?.name}
                 store={undoable}
               />
-              <ShortcutsDialog
-                onOpenChange={setShortcutsOpen}
-                open={shortcutsOpen}
-              />
-              <div className="min-h-0 flex-1">
+              <div className="relative min-h-0 flex-1">
+                {settingsSection && (
+                  <SettingsView
+                    agents={agents}
+                    onChange={changeSettings}
+                    onClose={closeSettings}
+                    onReset={resetAll}
+                    onSectionChange={setSettingsSection}
+                    section={settingsSection}
+                    settings={settings}
+                  />
+                )}
                 {settings.showTimeline && timeline ? (
                   <WorkspaceLayout
                     bottom={timeline}

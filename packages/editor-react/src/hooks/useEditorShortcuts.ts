@@ -108,14 +108,16 @@ export function useClipboardShortcuts({
   }, []);
 }
 
-export function useShortcutListKey(open: () => void) {
+export function useSettingsKeys(open: (shortcuts: boolean) => void) {
   const latest = useRef(open);
   latest.current = open;
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
-      if (event.key !== '?' || isTyping(event.target)) return;
+      const settings =
+        event.key === ',' && (event.metaKey || event.ctrlKey) && !event.altKey;
+      if (!settings && (event.key !== '?' || isTyping(event.target))) return;
       event.preventDefault();
-      latest.current();
+      latest.current(!settings);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
