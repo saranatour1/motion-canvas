@@ -29,6 +29,10 @@ import {
   removeKeyframes,
   setKeyframes,
   removeItem,
+  groupItems,
+  ungroupItems,
+  arrangeItems,
+  arrangeTargets,
   setCaptions,
   setEffect,
   setClip,
@@ -130,6 +134,15 @@ export const served = {
     values: v.optional(vValues),
   }),
   removeItem: serve(removeItem, {id: v.string()}),
+  groupItems: serve(groupItems, {
+    items: v.array(v.string()),
+    name: v.optional(v.string()),
+  }),
+  ungroupItems: serve(ungroupItems, {items: v.array(v.string())}),
+  arrangeItems: serve(arrangeItems, {
+    items: v.array(v.string()),
+    to: literals(arrangeTargets),
+  }),
   setClip: serve(setClip, {
     id: v.string(),
     start: v.optional(v.number()),

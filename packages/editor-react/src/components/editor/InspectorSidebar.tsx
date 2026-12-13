@@ -72,6 +72,7 @@ import {Toggle} from '../ui/toggle';
 import {EffectsSection} from './EffectsSection';
 import {FramesSection} from './FramesSection';
 import {SketchSection} from './SketchSection';
+import type {ItemCommand} from './ItemMenu';
 import {
   FieldControl,
   FieldRow,
@@ -112,6 +113,7 @@ export function InspectorSidebar({
   itemType,
   store,
   onSelect,
+  onArrange,
   player,
   scene,
   selectedKeyframe,
@@ -129,6 +131,7 @@ export function InspectorSidebar({
   itemType: ItemType | null;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onArrange: (command: ItemCommand) => void;
   player: Player | null;
   /** The scene that is playing, whose frames keyframes count. */
   scene: Scene | null;
@@ -162,6 +165,7 @@ export function InspectorSidebar({
                 item={item}
                 itemType={itemType}
                 onConnect={onConnect}
+                onArrange={onArrange}
                 onSelect={onSelect}
                 onSceneGrow={onSceneGrow}
                 onVideoSizeChange={onVideoSizeChange}
@@ -272,6 +276,7 @@ function Inspector({
   itemType,
   store,
   onSelect,
+  onArrange,
   onConnect,
   onVideoSizeChange,
   onSceneGrow,
@@ -283,6 +288,7 @@ function Inspector({
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onArrange: (command: ItemCommand) => void;
   onConnect?: (from: string, to: string) => void;
   /** Changes the video size, such as to 9:16 when a video is made vertical. */
   onVideoSizeChange?: (size: VideoSize) => void;
@@ -490,7 +496,7 @@ function Inspector({
         {!note && (
           <>
             <Button
-              onClick={() => store.move(item.id, 1)}
+              onClick={() => onArrange('forward')}
               size="sm"
               title="Bring forward"
               variant="outline"
@@ -499,7 +505,7 @@ function Inspector({
               Bring forward
             </Button>
             <Button
-              onClick={() => store.move(item.id, -1)}
+              onClick={() => onArrange('backward')}
               size="sm"
               title="Send backward"
               variant="outline"

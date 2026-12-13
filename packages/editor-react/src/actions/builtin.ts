@@ -4,6 +4,7 @@ import {findItem} from '../items/find';
 import {freezeFrame, retimeRange} from '../items/retime';
 import type {EditorItem, ItemValues} from '../items/types';
 import {animate, removeKeyframes, setKeyframes} from './animation';
+import {arrangeItems, groupItems, ungroupItems} from './arrange';
 import {setEffect} from './effects';
 import {removeBackground} from './background';
 import {addDiagram} from './diagram';
@@ -441,6 +442,9 @@ export const builtinActions = [
   addItem,
   updateItem,
   removeItem,
+  groupItems,
+  ungroupItems,
+  arrangeItems,
   setClip,
   trimVideo,
   splitClipAction,

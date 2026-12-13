@@ -169,6 +169,11 @@ export interface EditorItem {
   /** Above or below what the scene's own code adds. */
   layer: 'front' | 'back';
   /**
+   * The name of the group the item is in. A group's items are next to each
+   * other in their scene's stack, and are picked and moved together.
+   */
+  group?: string;
+  /**
    * The values of the fields that don't move. A field that any keyframe sets
    * takes its value from the keyframes instead.
    */

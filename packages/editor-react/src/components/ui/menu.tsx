@@ -1,3 +1,4 @@
+import {ContextMenu as ContextMenuPrimitive} from '@base-ui/react/context-menu';
 import {Menu as MenuPrimitive} from '@base-ui/react/menu';
 import type React from 'react';
 import {cn} from '../../lib/utils';
@@ -9,6 +10,9 @@ export function MenuTrigger(
 ): React.ReactElement {
   return <MenuPrimitive.Trigger data-slot="menu-trigger" {...props} />;
 }
+
+const popupClassName =
+  'relative flex min-w-40 origin-(--transform-origin) flex-col rounded-lg border bg-popover not-dark:bg-clip-padding p-1 text-popover-foreground shadow-lg/5 outline-none transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0';
 
 export function MenuPopup({
   children,
@@ -31,10 +35,7 @@ export function MenuPopup({
         sideOffset={sideOffset}
       >
         <MenuPrimitive.Popup
-          className={cn(
-            'relative flex min-w-40 origin-(--transform-origin) flex-col rounded-lg border bg-popover not-dark:bg-clip-padding p-1 text-popover-foreground shadow-lg/5 outline-none transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0',
-            className,
-          )}
+          className={cn(popupClassName, className)}
           data-slot="menu-popup"
           {...props}
         >
@@ -129,3 +130,30 @@ export function MenuSeparator({
 }
 
 export {MenuPrimitive};
+
+export const ContextMenu = ContextMenuPrimitive.Root;
+
+export function ContextMenuTrigger(
+  props: ContextMenuPrimitive.Trigger.Props,
+): React.ReactElement {
+  return (
+    <ContextMenuPrimitive.Trigger data-slot="context-menu-trigger" {...props} />
+  );
+}
+
+export function ContextMenuPopup({
+  className,
+  ...props
+}: MenuPrimitive.Popup.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.Portal>
+      <ContextMenuPrimitive.Positioner className="z-50">
+        <MenuPrimitive.Popup
+          className={cn(popupClassName, className)}
+          data-slot="context-menu-popup"
+          {...props}
+        />
+      </ContextMenuPrimitive.Positioner>
+    </MenuPrimitive.Portal>
+  );
+}

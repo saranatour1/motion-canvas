@@ -1,5 +1,6 @@
 import {Dialog} from '@base-ui/react/dialog';
 import {MOD_KEY} from '../../lib/utils';
+import {ITEM_COMMANDS, commandKeys} from './ItemMenu';
 
 const GROUPS: [string, [string, string][]][] = [
   [
@@ -17,8 +18,13 @@ const GROUPS: [string, [string, string][]][] = [
       ['Delete', 'Delete'],
       ['Shift+Delete', 'Delete and close the gap'],
       ['Arrows', 'Nudge 1px, or 10px with Shift'],
+      ['Shift+click', 'Add to or take from the selection'],
       ['Esc', 'Clear the selection'],
     ],
+  ],
+  [
+    'Group and arrange',
+    ITEM_COMMANDS.map(command => [commandKeys(command), command.label]),
   ],
   [
     'Trimming',

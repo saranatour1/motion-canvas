@@ -1,5 +1,6 @@
 import type {Player} from '@saranatour1/core';
 import {useEffect, useRef} from 'react';
+import {ITEM_COMMANDS, type ItemCommands} from '../components/editor/ItemMenu';
 import type {EditorItem} from '../items/types';
 import type {ItemsStore} from '../items/useItems';
 import {isTyping} from '../lib/utils';
@@ -115,6 +116,25 @@ export function useShortcutListKey(open: () => void) {
       if (event.key !== '?' || isTyping(event.target)) return;
       event.preventDefault();
       latest.current();
+    };
+    window.addEventListener('keydown', handle);
+    return () => window.removeEventListener('keydown', handle);
+  }, []);
+}
+
+export function useItemCommandShortcuts(commands: ItemCommands) {
+  const latest = useRef(commands);
+  latest.current = commands;
+  useEffect(() => {
+    const handle = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      if (isTyping(event.target)) return;
+      const command = ITEM_COMMANDS.find(
+        ({code, shift}) => code === event.code && shift === event.shiftKey,
+      );
+      if (!command || !latest.current.available(command.id)) return;
+      event.preventDefault();
+      latest.current.run(command.id);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);

@@ -1,6 +1,6 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useState} from 'react';
+import {Fragment, useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
 import {
@@ -11,7 +11,9 @@ import {
   useTranscribe,
   useUploadMedia,
 } from '../../project/store';
-import type {ItemType} from '../../items/types';
+import {toggledSelection} from '../../items/groups';
+import type {EditorItem, ItemType} from '../../items/types';
+import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
@@ -34,10 +36,12 @@ import {
   useSidebarState,
 } from '../ui/sidebar';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
+import {type ItemCommands, ItemMenu} from './ItemMenu';
 import {
   EyeIcon,
   EyeOffIcon,
   CaptionsIcon,
+  GroupIcon,
   LayersIcon,
   MediaIcon,
   PlusIcon,
@@ -89,7 +93,10 @@ export function ProjectSidebar({
   itemTypes,
   store,
   selectedId,
+  selectedIds,
   onSelect,
+  onSelectMany,
+  itemCommands,
   onHover,
   onAdd,
   mediaFiles,
@@ -112,7 +119,10 @@ export function ProjectSidebar({
   itemTypes: ItemType[];
   store: ItemsStore;
   selectedId: string | null;
+  selectedIds: string[];
   onSelect: (id: string | null) => void;
+  onSelectMany: (ids: string[]) => void;
+  itemCommands: ItemCommands;
   /** Tells which layer the pointer is over, so the canvas can outline it. */
   onHover?: (id: string | null) => void;
   onAdd: (type: ItemType) => void;
@@ -237,6 +247,85 @@ export function ProjectSidebar({
     </SidebarGroup>
   );
 
+  const pick = (event: React.MouseEvent, id: string) =>
+    event.shiftKey || event.metaKey || event.ctrlKey
+      ? onSelectMany(toggledSelection(store.items, selectedIds, id))
+      : onSelect(id);
+  const pickForMenu = (id: string) => {
+    if (!selectedIds.includes(id)) onSelect(id);
+  };
+  const stacks = layers.reduce<EditorItem[][]>((runs, item) => {
+    const last = runs.at(-1);
+    if (item.group && last?.[0].group === item.group) last.push(item);
+    else runs.push([item]);
+    return runs;
+  }, []);
+
+  const layerRow = (item: EditorItem, nested: boolean) => {
+    const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
+    return (
+      <SidebarMenuItem
+        key={item.id}
+        onPointerEnter={() => onHover?.(item.id)}
+        onPointerLeave={() => onHover?.(null)}
+      >
+        {renaming === item.id ? (
+          <Input
+            aria-label={`Rename ${item.name}`}
+            autoFocus
+            className="pr-14"
+            defaultValue={item.name}
+            onBlur={event => rename(item.id, event.currentTarget.value)}
+            onFocus={event => event.currentTarget.select()}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                rename(item.id, event.currentTarget.value);
+              } else if (event.key === 'Escape') {
+                setRenaming(null);
+              }
+            }}
+            size="sm"
+          />
+        ) : (
+          <SidebarMenuButton
+            className={cn('pr-14', nested && 'ps-7')}
+            isActive={selectedIds.includes(item.id)}
+            onClick={event => pick(event, item.id)}
+            onContextMenu={() => pickForMenu(item.id)}
+            onDoubleClick={() => setRenaming(item.id)}
+            onKeyDown={event => {
+              if (event.key === 'F2') setRenaming(item.id);
+            }}
+            tooltip={item.name}
+          >
+            <Icon className={item.hidden ? 'opacity-40' : ''} />
+            <span className={item.hidden ? 'opacity-60' : ''}>{item.name}</span>
+          </SidebarMenuButton>
+        )}
+        <SidebarMenuAction
+          aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
+          className="right-7"
+          onClick={() => store.update(item.id, {hidden: !item.hidden})}
+          showOnHover={!item.hidden}
+          title={item.hidden ? 'Show' : 'Hide'}
+        >
+          {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
+        </SidebarMenuAction>
+        <SidebarMenuAction
+          aria-label={`Delete ${item.name}`}
+          onClick={() => {
+            store.remove(item.id);
+            if (item.id === selectedId) onSelect(null);
+          }}
+          showOnHover
+          title="Delete"
+        >
+          <TrashIcon />
+        </SidebarMenuAction>
+      </SidebarMenuItem>
+    );
+  };
+
   const layersGroup = (
     <SidebarGroup>
       <SidebarGroupLabel>
@@ -249,77 +338,32 @@ export function ProjectSidebar({
             Items you add to this scene are listed here.
           </p>
         ) : (
-          <SidebarMenu>
-            {layers.map(item => {
-              const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
-              return (
-                <SidebarMenuItem
-                  key={item.id}
-                  onPointerEnter={() => onHover?.(item.id)}
-                  onPointerLeave={() => onHover?.(null)}
-                >
-                  {renaming === item.id ? (
-                    <Input
-                      aria-label={`Rename ${item.name}`}
-                      autoFocus
-                      className="pr-14"
-                      defaultValue={item.name}
-                      onBlur={event =>
-                        rename(item.id, event.currentTarget.value)
-                      }
-                      onFocus={event => event.currentTarget.select()}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') {
-                          rename(item.id, event.currentTarget.value);
-                        } else if (event.key === 'Escape') {
-                          setRenaming(null);
-                        }
-                      }}
-                      size="sm"
-                    />
-                  ) : (
-                    <SidebarMenuButton
-                      className="pr-14"
-                      isActive={item.id === selectedId}
-                      onClick={() => onSelect(item.id)}
-                      onDoubleClick={() => setRenaming(item.id)}
-                      onKeyDown={event => {
-                        if (event.key === 'F2') setRenaming(item.id);
-                      }}
-                      tooltip={item.name}
-                    >
-                      <Icon className={item.hidden ? 'opacity-40' : ''} />
-                      <span className={item.hidden ? 'opacity-60' : ''}>
-                        {item.name}
-                      </span>
-                    </SidebarMenuButton>
-                  )}
-                  <SidebarMenuAction
-                    aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
-                    className="right-7"
-                    onClick={() =>
-                      store.update(item.id, {hidden: !item.hidden})
-                    }
-                    showOnHover={!item.hidden}
-                    title={item.hidden ? 'Show' : 'Hide'}
-                  >
-                    {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                  </SidebarMenuAction>
-                  <SidebarMenuAction
-                    aria-label={`Delete ${item.name}`}
-                    onClick={() => {
-                      store.remove(item.id);
-                      if (item.id === selectedId) onSelect(null);
-                    }}
-                    showOnHover
-                    title="Delete"
-                  >
-                    <TrashIcon />
-                  </SidebarMenuAction>
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
+          <ItemMenu commands={itemCommands}>
+            <SidebarMenu>
+              {stacks.map(stack =>
+                stack[0].group ? (
+                  <Fragment key={`group:${stack[0].group}`}>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        isActive={stack.every(item =>
+                          selectedIds.includes(item.id),
+                        )}
+                        onClick={event => pick(event, stack[0].id)}
+                        onContextMenu={() => pickForMenu(stack[0].id)}
+                        tooltip={stack[0].group}
+                      >
+                        <GroupIcon />
+                        <span>{stack[0].group}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    {stack.map(item => layerRow(item, true))}
+                  </Fragment>
+                ) : (
+                  layerRow(stack[0], false)
+                ),
+              )}
+            </SidebarMenu>
+          </ItemMenu>
         )}
       </SidebarGroupContent>
     </SidebarGroup>

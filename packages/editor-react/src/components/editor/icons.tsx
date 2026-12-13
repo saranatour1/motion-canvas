@@ -267,6 +267,14 @@ export const CopyIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const GroupIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="18" rx="2" strokeDasharray="3 2" width="18" x="3" y="3" />
+    <rect height="6" rx="1" width="6" x="7" y="7" />
+    <rect height="6" rx="1" width="6" x="11" y="11" />
+  </LineIcon>
+);
+
 export const ScenesIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <rect height="14" rx="2" width="18" x="3" y="5" />
