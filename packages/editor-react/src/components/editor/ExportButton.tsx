@@ -3,6 +3,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {canRenderVideo, renderVideo} from '../../export/renderVideo';
 import type {RenderedVideo} from '../../export/renderVideo';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {reportError} from '../../report';
 import type {EditorItem, ItemType, NodeLibrary} from '../../items/types';
 import {Button} from '../ui/button';
 import {Menu, MenuPopup, MenuTrigger} from '../ui/menu';
@@ -85,6 +86,7 @@ export function ExportButton({
       if (controller.signal.aborted) {
         setState({kind: 'idle'});
       } else {
+        reportError('export', error);
         setState({
           kind: 'failed',
           message: error instanceof Error ? error.message : String(error),

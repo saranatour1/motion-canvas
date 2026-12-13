@@ -102,6 +102,7 @@ the `…Api` object of the `model/` file with the same name.
 | `lib/projects.ts`    | The stored project document, and applying the editor's item operations to it.                                                                                                                  |
 | `lib/moves.ts`       | Moving large fields saved on old rows into their own tables, a page at a time.                                                                                                                 |
 | `lib/usernames.ts`   | The temporary usernames new passkey accounts start with, until their owner picks one.                                                                                                          |
+| `lib/log.ts`         | `logFailure`: one JSON line in the Convex logs, found by its `event`, for an error that is caught and not thrown on. Refusals are warnings.                                                    |
 
 ### Environment variables
 

@@ -6,6 +6,7 @@ import {planActions, runActions, staleMessage, stepsOf} from '../lib/actions';
 import {vVia} from '../lib/changes';
 import {documentOf, findProject} from '../lib/projects';
 import {MAX_BATCH_ACTIONS} from '../lib/limits';
+import {logFailure} from '../lib/log';
 import {openShard} from '../lib/shards';
 
 // Batches of edits from agents. Each batch is a `jobs` row that waits in
@@ -129,6 +130,7 @@ export const apply = internalMutation({
           updatedAt: Date.now(),
         });
       } catch (error) {
+        logFailure('batch.failed', {job: id, project: job.project}, error);
         await ctx.db.patch('jobs', id, {
           status: 'failed',
           error:

@@ -4,8 +4,9 @@ import {
   Scripts,
   createRootRoute,
 } from '@tanstack/react-router';
-import type {ReactNode} from 'react';
+import {type ReactNode, useEffect} from 'react';
 import styles from '@motion-canvas/editor-react/styles.css?url';
+import {reportErrors} from '../lib/reportErrors';
 import {SITE_DESCRIPTION, SITE_NAME} from '../seo/site';
 
 export const Route = createRootRoute({
@@ -33,6 +34,7 @@ export const Route = createRootRoute({
 });
 
 function RootComponent() {
+  useEffect(reportErrors, []);
   return (
     <RootDocument>
       <Outlet />

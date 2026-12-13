@@ -1,6 +1,7 @@
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
+import {reportError} from '../../report';
 import {UploadIcon} from './icons';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
@@ -106,7 +107,7 @@ export function useQuickMedia({
           );
         }
       } catch (error) {
-        console.error(error);
+        reportError('upload', error);
         const message =
           error instanceof Error ? error.message : 'The upload failed.';
         setPending(list =>
