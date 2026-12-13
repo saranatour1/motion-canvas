@@ -1,6 +1,6 @@
 import {describe, expect, test, vi} from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
-import {setup, signIn} from './test.setup';
+import {projectList, setup, signIn} from './test.setup';
 
 const item = (id: string, name = id) => ({
   id,
@@ -25,14 +25,12 @@ describe('projects', () => {
     });
     // Both, newest change first; created in the same moment, either order.
     expect(
-      (await alice.as.query(api.api.projects.list, {}))
-        .map(project => project.name)
-        .sort(),
+      (await projectList(alice)).map(project => project.name).sort(),
     ).toEqual(['Promo', 'Teaser']);
     expect(
       await alice.as.query(api.api.projects.load, {name: 'Promo'}),
     ).toEqual({document: {schemaVersion: 1, items: []}, rev: 0});
-    expect(await bob.as.query(api.api.projects.list, {})).toEqual([]);
+    expect(await projectList(bob)).toEqual([]);
 
     for (const name of ['Promo', ' ', 'a~b', 'x'.repeat(81)]) {
       await expect(
@@ -87,7 +85,10 @@ describe('projects', () => {
       {op: 'put', item: item('c'), index: 0},
     ]);
     // Removing an item twice changes nothing.
-    expect(await apply([{op: 'remove', id: 'b'}])).toEqual({rev: 4});
+    expect(await apply([{op: 'remove', id: 'b'}])).toEqual({rev: 3});
+    expect(await t.run(ctx => ctx.db.query('changes').collect())).toHaveLength(
+      3,
+    );
     const project = await alice.as.query(api.api.projects.load, {
       name: 'demo',
     });
@@ -219,7 +220,7 @@ describe('projects', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const names = async () =>
-      (await alice.as.query(api.api.projects.list, {})).map(
+      [...(await projectList(alice)), ...(await projectList(alice, true))].map(
         ({name, deletedAt}) => `${name}${deletedAt ? ' (deleted)' : ''}`,
       );
     await alice.as.mutation(api.api.projects.apply, {
@@ -283,6 +284,46 @@ describe('projects', () => {
     vi.useRealTimers();
   });
 
+  test('lists projects a page at a time, without drafts or clips', async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    for (const name of ['One', 'Two', 'Three', 'Gone']) {
+      vi.advanceTimersByTime(1000);
+      await alice.as.mutation(api.api.projects.create, {name});
+    }
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Gone',
+      deleted: true,
+    });
+    await t.run(async ctx => {
+      const parent = await ctx.db
+        .query('projects')
+        .withIndex('by_owner_name', q =>
+          q.eq('owner', alice.userId).eq('name', 'One'),
+        )
+        .unique();
+      await ctx.db.insert('projects', {
+        owner: alice.userId,
+        name: 'One draft',
+        updatedAt: Date.now() + 1000,
+        draftOf: parent!._id,
+      });
+    });
+    const first = await alice.as.query(api.api.projects.list, {
+      paginationOpts: {numItems: 2, cursor: null},
+    });
+    expect(first.page.map(({name}) => name)).toEqual(['Three', 'Two']);
+    const second = await alice.as.query(api.api.projects.list, {
+      paginationOpts: {numItems: 2, cursor: first.continueCursor},
+    });
+    expect(second.page.map(({name}) => name)).toEqual(['One']);
+    expect((await projectList(alice, true)).map(({name}) => name)).toEqual([
+      'Gone',
+    ]);
+    vi.useRealTimers();
+  });
+
   test('purges a long history in batches', async () => {
     vi.useFakeTimers();
     const t = setup();
@@ -325,9 +366,9 @@ describe('projects', () => {
     });
     vi.advanceTimersByTime(11 * 24 * 60 * 60 * 1000);
     await t.mutation(internal.model.projects.sweepDeleted, {});
-    expect(
-      (await alice.as.query(api.api.projects.list, {})).map(({name}) => name),
-    ).toEqual(['New']);
+    expect((await projectList(alice, true)).map(({name}) => name)).toEqual([
+      'New',
+    ]);
     vi.useRealTimers();
   });
 
