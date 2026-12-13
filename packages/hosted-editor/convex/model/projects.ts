@@ -9,7 +9,11 @@ import {
   type QueryCtx,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
-import {DELETED_RETENTION, DELETED_SWEEP_SIZE} from '../lib/limits';
+import {
+  DELETED_RETENTION,
+  DELETED_SWEEP_SIZE,
+  PROJECT_LIST_LIMIT,
+} from '../lib/limits';
 import {movePage} from '../lib/moves';
 import {
   applyToProject,
@@ -56,14 +60,9 @@ const apply = mutation({
 const list = query({
   args: {},
   handler: async ctx => {
-    const owner = await requireUser(ctx);
-    const projects = await ctx.db
-      .query('projects')
-      .withIndex('by_owner_name', q => q.eq('owner', owner))
-      .collect();
+    const projects = await newestProjects(ctx, await requireUser(ctx));
     return projects
       .filter(project => !project.draftOf && !project.clipOf)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(({name, updatedAt, deletedAt}) => ({
         name,
         updatedAt,
@@ -71,6 +70,15 @@ const list = query({
       }));
   },
 });
+
+/** A user's projects, newest change first, up to a limit. */
+function newestProjects(ctx: QueryCtx, owner: Id<'users'>) {
+  return ctx.db
+    .query('projects')
+    .withIndex('by_owner_updated', q => q.eq('owner', owner))
+    .order('desc')
+    .take(PROJECT_LIST_LIMIT);
+}
 
 /** One of the signed-in person's own projects, not a draft or a clip. */
 async function requireOwnProject(
@@ -236,13 +244,9 @@ export const loadForUser = internalQuery({
 export const listForUser = internalQuery({
   args: {userId: v.id('users')},
   handler: async (ctx, {userId}) => {
-    const projects = await ctx.db
-      .query('projects')
-      .withIndex('by_owner_name', q => q.eq('owner', userId))
-      .collect();
+    const projects = await newestProjects(ctx, userId);
     return projects
       .filter(project => project.deletedAt === undefined)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
       .map(project => ({name: project.name, updatedAt: project.updatedAt}));
   },
 });
