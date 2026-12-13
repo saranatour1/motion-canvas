@@ -786,6 +786,7 @@ export function Editor({
       onSceneGrow={growScene}
       onTabChange={setTab}
       player={player}
+      project={project}
       scene={current}
       selectedKeyframe={selectedKeyframe}
       side={side}
@@ -902,8 +903,6 @@ export function Editor({
                       setSettingsOpen(false);
                       setShortcutsOpen(true);
                     }}
-                    onVideoSizeChange={setVideoSize}
-                    project={project}
                     settings={settings}
                   />
                 }
@@ -925,7 +924,6 @@ export function Editor({
                 theme={settings.theme}
                 itemTypes={itemTypes}
                 library={library}
-                player={player}
                 project={project}
                 projectName={name}
                 projects={projects}
