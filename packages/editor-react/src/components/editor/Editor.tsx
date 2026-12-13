@@ -539,8 +539,8 @@ export function Editor({
 
   /**
    * Adds a recorded voiceover as an audio item, from the frame its recording
-   * started at, and transcribes it into captions when asked. Resolves once
-   * the captions are written.
+   * started at, growing the scene to fit it, and transcribes it into captions
+   * when asked. Resolves once the captions are written.
    */
   const addVoiceover = async (voiceover: Voiceover) => {
     const type = itemTypes.find(other => other.type === 'audio');
@@ -550,10 +550,10 @@ export function Editor({
     });
     const length = Math.max(current.lastFrame - current.firstFrame, 1);
     const start = Math.min(voiceover.frame, length - 1);
-    const end = Math.min(
-      start + Math.max(1, player.status.secondsToFrames(voiceover.seconds)),
-      length,
-    );
+    const recorded =
+      start + Math.max(1, player.status.secondsToFrames(voiceover.seconds));
+    const end = sceneLengthVariable ? recorded : Math.min(recorded, length);
+    growScene(end);
     store.update(id, {
       name: voiceover.name.replace(/\.\w+$/, ''),
       clip: {start, end},
