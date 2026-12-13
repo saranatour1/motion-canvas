@@ -53,6 +53,13 @@ export default defineSchema({
   })
     .index('by_owner_name', ['owner', 'name'])
     .index('by_owner_updated', ['owner', 'updatedAt'])
+    .index('by_owner_listed', [
+      'owner',
+      'deletedAt',
+      'clipOf',
+      'draftOf',
+      'updatedAt',
+    ])
     .index('by_clip_of', ['clipOf'])
     .index('by_deleted', ['deletedAt']),
 

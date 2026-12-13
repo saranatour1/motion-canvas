@@ -40,20 +40,6 @@ export const mediaCollection = client
     )
   : null;
 
-export const projectsCollection = client
-  ? createCollection(
-      convexCollectionOptions({
-        id: 'projects',
-        client,
-        query: api.projects.list,
-        queryArgs: {},
-        select: projects =>
-          projects.map((project, rank) => ({...project, rank})),
-        getKey: project => project.name,
-      }),
-    )
-  : null;
-
 export const connectionsCollection = client
   ? createCollection(
       convexCollectionOptions({
@@ -114,7 +100,6 @@ export const activityFor = perProject((client, project) =>
 export function forgetCollections() {
   const all = [
     mediaCollection,
-    projectsCollection,
     connectionsCollection,
     ...clipsFor.made.values(),
     ...activityFor.made.values(),

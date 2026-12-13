@@ -1,6 +1,6 @@
 import {describe, expect, test} from 'vite-plus/test';
 import {api, internal} from '../_generated/api';
-import {setup, signIn, type Test} from './test.setup';
+import {projectList, setup, signIn, type Test} from './test.setup';
 
 async function keyFor(t: Test, userId: string) {
   const {apiKey} = await t.action(internal.model.mcp.createApiKeyForUser, {
@@ -117,9 +117,7 @@ describe('clips', () => {
     );
 
     // The person sees both under the project, not in the project menu.
-    expect(
-      (await alice.as.query(api.api.projects.list, {})).map(({name}) => name),
-    ).toEqual(['Talk']);
+    expect((await projectList(alice)).map(({name}) => name)).toEqual(['Talk']);
     const shown = await alice.as.query(api.api.clips.forProject, {
       project: 'Talk',
     });
