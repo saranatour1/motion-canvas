@@ -20,7 +20,9 @@ function open(store?: Parameters<typeof createItemsSource>[1]) {
 }
 
 const saved = (name = project) =>
-  JSON.parse(localStorage.getItem(`motion-canvas-editor:items:${name}`)!);
+  JSON.parse(
+    localStorage.getItem(`motion-canvas-editor:items:${name}`) ?? '[]',
+  );
 const unsent = (name = project) =>
   JSON.parse(
     localStorage.getItem(`motion-canvas-editor:unsaved:${name}`) ?? 'null',
@@ -39,7 +41,7 @@ afterEach(() => {
 });
 
 describe('without a store', () => {
-  it('keeps items in the browser', () => {
+  it('keeps items in the browser', async () => {
     const source = open();
     const listener = vi.fn();
     source.subscribe(listener);
@@ -47,7 +49,7 @@ describe('without a store', () => {
     source.write([item('a'), item('b')]);
     expect(ids(source.items())).toEqual(['a', 'b']);
     expect(listener).toHaveBeenCalled();
-    expect(ids(saved())).toEqual(['a', 'b']);
+    await expect.poll(() => ids(saved())).toEqual(['a', 'b']);
   });
 
   it('opens with what the browser kept', () => {
@@ -72,7 +74,7 @@ describe('with a store', () => {
     expect(ids(source.items())).toEqual(['cached']);
     await settled(source);
     expect(ids(source.items())).toEqual(['a', 'b']);
-    expect(ids(saved())).toEqual(['a', 'b']);
+    await expect.poll(() => ids(saved())).toEqual(['a', 'b']);
   });
 
   it('sends quick edits as one batch of operations', async () => {
@@ -82,7 +84,7 @@ describe('with a store', () => {
     source.write([item('a', { x: 1 }), item('b'), item('c')]);
     source.write([item('a', { x: 2 }), item('c')]);
     expect(source.status()).toBe('saving');
-    expect(Object.keys(unsent())).toEqual(['a', 'b']);
+    await expect.poll(() => Object.keys(unsent() ?? {})).toEqual(['a', 'b']);
     await settled(source);
     expect(remote.applied).toEqual([
       [
@@ -91,7 +93,7 @@ describe('with a store', () => {
       ],
     ]);
     expect(remote.items()).toEqual([item('a', { x: 2 }), item('c')]);
-    expect(unsent()).toBeNull();
+    await expect.poll(() => unsent()).toBeNull();
   });
 
   it('saves new and moved items at their place', async () => {
@@ -154,12 +156,12 @@ describe('with a store', () => {
     source.write([item('a', { x: 1 })]);
     await expect.poll(() => source.status(), { timeout: 3000 }).toBe('error');
     expect(source.items()).toEqual([item('a', { x: 1 })]);
-    expect(Object.keys(unsent())).toEqual(['b', 'a']);
+    await expect.poll(() => Object.keys(unsent() ?? {})).toEqual(['b', 'a']);
     remote.control.failApply = false;
     await settled(source);
     expect(remote.items()).toEqual([item('a', { x: 1 })]);
     expect(source.items()).toEqual([item('a', { x: 1 })]);
-    expect(unsent()).toBeNull();
+    await expect.poll(() => unsent()).toBeNull();
     expect(errors).toHaveBeenCalled();
   });
 
@@ -181,7 +183,7 @@ describe('with a store', () => {
       .toEqual([item('a', { x: 1 }), item('c')]);
     await settled(second);
     expect(second.items()).toEqual([item('a', { x: 1 }), item('c')]);
-    expect(unsent()).toBeNull();
+    await expect.poll(() => unsent()).toBeNull();
   });
 
   it('reports a saved copy it cannot read and never saves over it', async () => {
