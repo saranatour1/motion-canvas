@@ -106,6 +106,12 @@ export interface ActivityEntry {
   checkpoint?: string;
 }
 
+export function activityKey(entry: ActivityEntry) {
+  return entry.checkpoint === undefined
+    ? String(entry.rev)
+    : `${entry.rev}:${entry.checkpoint}`;
+}
+
 /** What one saved change did to each item it touched. */
 export interface ActivityDiff {
   /** False when the change was too large to keep, so its items are unknown. */

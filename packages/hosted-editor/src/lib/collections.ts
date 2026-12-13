@@ -1,6 +1,6 @@
 import {convexCollectionOptions} from '@tanstack/convex-db-collection';
 import {type Collection, createCollection} from '@tanstack/react-db';
-import type {ClipStatus} from '@motion-canvas/editor-react';
+import {type ClipStatus, activityKey} from '@motion-canvas/editor-react';
 import type {ConvexReactClient} from 'convex/react';
 import {api} from './api';
 import {convex} from './convex';
@@ -105,7 +105,7 @@ export const activityFor = perProject((client, project) =>
       client,
       query: api.history.activity,
       queryArgs: {project},
-      getKey: entry => entry.rev,
+      getKey: activityKey,
     }),
   ),
 );
