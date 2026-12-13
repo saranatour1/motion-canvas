@@ -61,6 +61,7 @@ const DRAG_THRESHOLD = 3;
 /** The most bars a waveform is drawn with, when the timeline isn't zoomed. */
 const WAVEFORM_COLUMNS = 1200;
 
+const ZOOM_STEP = 1.5;
 /** How far the timeline zooms in, as a multiple of the whole animation. */
 const MAX_ZOOM = 64;
 
@@ -365,6 +366,12 @@ export function Timeline({
     setViewStart(
       Math.min(Math.max(at - ratio * nextSpan, 0), duration - nextSpan),
     );
+  };
+  const zoomStep = (factor: number) => {
+    const playhead = player.onFrameChanged.current;
+    const {view} = viewRef.current;
+    const shown = playhead >= view.start && playhead <= view.start + view.span;
+    zoomTo(zoom * factor, shown ? playhead : undefined);
   };
   const zoomRef = useRef(zoomTo);
   zoomRef.current = zoomTo;
@@ -1016,7 +1023,7 @@ export function Timeline({
         >
           <Button
             aria-label="Zoom out"
-            onClick={() => zoomTo(zoom / 2)}
+            onClick={() => zoomStep(1 / ZOOM_STEP)}
             size="icon-xs"
             variant="ghost"
           >
@@ -1030,17 +1037,20 @@ export function Timeline({
           </span>
           <Button
             aria-label="Zoom in"
-            onClick={() => zoomTo(zoom * 2)}
+            onClick={() => zoomStep(ZOOM_STEP)}
             size="icon-xs"
             variant="ghost"
           >
             <PlusIcon />
           </Button>
-          {zoom > 1 && (
-            <Button onClick={() => zoomTo(1)} size="xs" variant="ghost">
-              Fit
-            </Button>
-          )}
+          <Button
+            className={zoom > 1 ? undefined : 'invisible'}
+            onClick={() => zoomTo(1)}
+            size="xs"
+            variant="ghost"
+          >
+            Fit
+          </Button>
         </div>
         {commentType && scene && (
           <Button
@@ -1607,8 +1617,8 @@ function Ruler({
           )}
           key={other.name}
           style={{
-            left: percent(other.firstFrame),
-            width: `calc(${percent(other.lastFrame)} - ${percent(other.firstFrame)})`,
+            left: percent(Math.max(other.firstFrame, view.start)),
+            width: `calc(${percent(other.lastFrame)} - ${percent(Math.max(other.firstFrame, view.start))})`,
           }}
         >
           {!compact && (

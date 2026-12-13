@@ -14,6 +14,7 @@ import {
 import {requireUser} from '../lib/access';
 import {runAction} from '../lib/actions';
 import {JOB_TIMEOUT, MAX_RUNNING_JOBS} from '../lib/limits';
+import {logFailure} from '../lib/log';
 import {documentOf, findProject} from '../lib/projects';
 import {
   DEFAULT_FPS,
@@ -205,6 +206,7 @@ export const run = internalAction({
         cost: result.cost,
       });
     } catch (error) {
+      logFailure('captions.transcribe', {job}, error);
       await ctx.runMutation(internal.model.captions.fail, {
         job,
         error: error instanceof Error ? error.message : String(error),
@@ -234,6 +236,7 @@ export const finish = internalMutation({
         cues,
       });
     } catch (error) {
+      logFailure('captions.write', {job: id, project: job.project}, error);
       await ctx.db.patch('jobs', id, {
         status: 'failed',
         error:

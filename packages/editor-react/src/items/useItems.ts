@@ -70,6 +70,18 @@ const emptyHistory = (): History => ({
   lastAt: 0,
 });
 
+function copyOf(original: EditorItem): EditorItem {
+  const shifted = withOffset(original, 40, 40);
+  return {
+    ...shifted,
+    id: newId(),
+    name: original.name.endsWith(' copy')
+      ? original.name
+      : `${original.name} copy`,
+    keyframes: shifted.keyframes?.map(keyframe => ({...keyframe, id: newId()})),
+  };
+}
+
 function newId() {
   return typeof crypto.randomUUID === 'function'
     ? crypto.randomUUID()
@@ -111,6 +123,16 @@ export function useItems(projectName: string, store?: ProjectStore) {
       countSteps();
     },
     [source, countSteps],
+  );
+
+  const showChanged = useCallback(
+    (operations: Operations) => {
+      const previous = source.items();
+      const next = applyAnchored(previous, operations);
+      show(next);
+      return next.filter(item => !previous.includes(item)).map(item => item.id);
+    },
+    [source, show],
   );
 
   /**
@@ -156,21 +178,21 @@ export function useItems(projectName: string, store?: ProjectStore) {
   const undo = useCallback(() => {
     const record = history.current;
     const step = record.past.pop();
-    if (!step) return;
+    if (!step) return [];
     record.future.push(step);
     record.lastKind = null;
-    show(applyAnchored(source.items(), step.undo));
-  }, [source, show]);
+    return showChanged(step.undo);
+  }, [showChanged]);
 
   /** Makes the last change that was undone again. */
   const redo = useCallback(() => {
     const record = history.current;
     const step = record.future.pop();
-    if (!step) return;
+    if (!step) return [];
     record.past.push(step);
     record.lastKind = null;
-    show(applyAnchored(source.items(), step.redo));
-  }, [source, show]);
+    return showChanged(step.redo);
+  }, [showChanged]);
 
   /** Applies a change to one item. */
   const change = useCallback(
@@ -373,30 +395,32 @@ export function useItems(projectName: string, store?: ProjectStore) {
     [commit],
   );
 
+  const duplicateMany = useCallback(
+    (ids: string[]) => {
+      const copies: string[] = [];
+      commit(previous =>
+        previous.flatMap(item => {
+          if (!ids.includes(item.id)) return [item];
+          const copy = copyOf(item);
+          copies.push(copy.id);
+          return [item, copy];
+        }),
+      );
+      return copies;
+    },
+    [commit],
+  );
+
   const duplicate = useCallback(
-    (id: string) => {
-      const copyId = newId();
-      commit(previous => {
-        const index = previous.findIndex(item => item.id === id);
-        if (index < 0) return previous;
-        const original = previous[index];
-        const shifted = withOffset(original, 40, 40);
-        const copy: EditorItem = {
-          ...shifted,
-          id: copyId,
-          name: `${original.name} copy`,
-          keyframes: shifted.keyframes?.map(keyframe => ({
-            ...keyframe,
-            id: newId(),
-          })),
-        };
-        return [
-          ...previous.slice(0, index + 1),
-          copy,
-          ...previous.slice(index + 1),
-        ];
-      });
-      return copyId;
+    (id: string) => duplicateMany([id])[0] ?? null,
+    [duplicateMany],
+  );
+
+  const paste = useCallback(
+    (pasted: EditorItem[], scene: string) => {
+      const copies = pasted.map(item => copyOf({...item, scene}));
+      if (copies.length > 0) commit(previous => [...previous, ...copies]);
+      return copies.map(copy => copy.id);
     },
     [commit],
   );
@@ -453,6 +477,8 @@ export function useItems(projectName: string, store?: ProjectStore) {
       remove,
       removeMany,
       duplicate,
+      duplicateMany,
+      paste,
       move,
       undo,
       redo,
@@ -478,6 +504,8 @@ export function useItems(projectName: string, store?: ProjectStore) {
       remove,
       removeMany,
       duplicate,
+      duplicateMany,
+      paste,
       move,
       undo,
       redo,

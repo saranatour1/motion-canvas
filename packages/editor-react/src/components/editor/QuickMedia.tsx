@@ -1,6 +1,8 @@
 import type React from 'react';
 import {useCallback, useEffect, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
+import {isTyping} from '../../lib/utils';
+import {reportError} from '../../report';
 import {UploadIcon} from './icons';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
@@ -23,9 +25,6 @@ export function uploadLabel(progress: UploadProgress | undefined) {
   const verb = progress.stage === 'preparing' ? 'Preparing' : 'Uploading';
   return `${verb} ${percent.format(Math.floor(progress.done * 100) / 100)}`;
 }
-
-/** Fields where pasting puts text, not files, so a paste there is theirs. */
-const TEXT_FIELDS = 'input, textarea, select, [contenteditable="true"]';
 
 const pastedTime = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -106,7 +105,7 @@ export function useQuickMedia({
           );
         }
       } catch (error) {
-        console.error(error);
+        reportError('upload', error);
         const message =
           error instanceof Error ? error.message : 'The upload failed.';
         setPending(list =>
@@ -129,8 +128,7 @@ export function useQuickMedia({
   useEffect(() => {
     if (!upload) return;
     const handlePaste = (event: ClipboardEvent) => {
-      const target = event.target as HTMLElement | null;
-      if (target?.closest(TEXT_FIELDS)) return;
+      if (isTyping(event.target)) return;
       const files = Array.from(event.clipboardData?.files ?? []).filter(file =>
         isPlaceable(file.type),
       );

@@ -59,8 +59,16 @@ async function forward(request: Request, key: string) {
     if (value) headers.set(name, value);
   }
   const url = await signedLink(key);
-  if (!url) return new Response('Not found', {status: 404});
+  if (!url) {
+    console.warn(JSON.stringify({event: 'media.missing', key}));
+    return new Response('Not found', {status: 404});
+  }
   const upstream = await fetch(url, {method: request.method, headers});
+  if (upstream.status >= 500) {
+    console.error(
+      JSON.stringify({event: 'media.upstream', key, status: upstream.status}),
+    );
+  }
   const answer = new Headers();
   for (const name of RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);

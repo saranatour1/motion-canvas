@@ -4,6 +4,7 @@ import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
 import {vBefore, vVia} from './lib/changes';
 import {vSuggestion} from './lib/clips';
+import {vLog} from './lib/log';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -196,4 +197,7 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
+  logs: defineTable(vLog)
+    .index('by_at', ['at'])
+    .index('by_user_at', ['user', 'at']),
 });

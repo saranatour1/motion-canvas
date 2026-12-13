@@ -74,6 +74,14 @@ const HANDLE = 6;
 /** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
 const DRAG_START = 3;
 const ACCENT = '#3b82f6';
+const GUIDE = '#ec4899';
+const ALIGN_REACH = 6;
+
+function sceneScale(sceneItems: SceneItems) {
+  const origin = sceneItems.toCanvas(0, 0);
+  const unit = sceneItems.toCanvas(1, 0);
+  return origin && unit ? Math.hypot(unit.x - origin.x, unit.y - origin.y) : 1;
+}
 /** The size of a resize handle, in CSS pixels. */
 const RESIZE_SIZE = 8;
 /** How close to a resize handle, in CSS pixels, the pointer grabs it. */
@@ -93,6 +101,26 @@ function cursorFor(box: ItemBox, handle: ResizeHandle) {
 }
 
 type Tool = 'select' | 'arrow' | 'crop' | 'sketch';
+
+interface TextEdit {
+  id: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  fontSize: number;
+}
+
+const PLACEHOLDERS: Record<string, string> = {
+  Img: 'Pick an image in the inspector',
+  Video: 'Pick a video in the inspector',
+};
+
+const awaitsMedia = ({type, values}: SceneEntry) =>
+  type.node in PLACEHOLDERS && !values.src && type.bounds !== undefined;
+
+const editsText = (type: ItemType | undefined) =>
+  type?.fields.some(field => field.key === 'text') ?? false;
 
 type Change = {id: string; values: ItemValues};
 
@@ -115,6 +143,7 @@ type Drag =
       startCanvas: Point;
       /** The grabbed item's position, which snaps; the others keep their offset. */
       anchor: Point | null;
+      guides?: {x: number | null; y: number | null};
       grabbed: string;
       ids: string[];
       entries: SceneEntry[];
@@ -283,6 +312,10 @@ export function Viewport({
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [cropFor, setCropFor] = useState<string | null>(null);
+  const [textEdit, setTextEdit] = useState<TextEdit | null>(null);
+  const editedItem = textEdit
+    ? items.find(item => item.id === textEdit.id)
+    : undefined;
   const canDraw = onDrawArrow !== undefined;
   const canSketch = onSketch !== undefined;
   const [sketchShape, setSketchShape] = usePersistentState<SketchShape>(
@@ -331,6 +364,49 @@ export function Viewport({
   const startCrop = (id: string) => {
     setCropFor(id);
     setTool('crop');
+  };
+  const itemAt = (canvas: Point): string | null => {
+    if (!sceneItems) return null;
+    const found = sceneItems.itemAt(canvas.x, canvas.y);
+    if (found) return found;
+    const hit = entriesNow()
+      .filter(awaitsMedia)
+      .reverse()
+      .find(({item, type, values}) => {
+        const box = sceneItems.placeholderBox(
+          item.id,
+          values,
+          type.bounds!(values),
+        );
+        if (!box) return false;
+        const dx = canvas.x - box.center.x;
+        const dy = canvas.y - box.center.y;
+        const cos = Math.cos(-box.angle);
+        const sin = Math.sin(-box.angle);
+        return (
+          Math.abs(dx * cos - dy * sin) <= box.width / 2 &&
+          Math.abs(dx * sin + dy * cos) <= box.height / 2
+        );
+      });
+    return hit?.item.id ?? null;
+  };
+  const startTextEdit = (item: EditorItem) => {
+    const box = sceneItems?.itemBox(item.id);
+    const corners = sceneItems?.corners(item.id);
+    if (!box || !corners) return;
+    const ratio = pixelRatio();
+    const xs = corners.map(point => point.x / ratio);
+    const ys = corners.map(point => point.y / ratio);
+    const scale = Math.hypot(box.toCanvas.a, box.toCanvas.b) / ratio;
+    const fontSize = Number(currentValues(item).fontSize ?? 48) * scale;
+    setTextEdit({
+      id: item.id,
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      width: Math.max(Math.max(...xs) - Math.min(...xs), 160),
+      height: Math.max(Math.max(...ys) - Math.min(...ys), fontSize * 1.6),
+      fontSize: Math.min(Math.max(fontSize, 12), 64),
+    });
   };
   const cropping = tool === 'crop' && cropTarget?.item.id === cropFor;
   const activeTool: Tool = cropping
@@ -398,10 +474,12 @@ export function Viewport({
       sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
     const hovered =
       hoveredId && !selectedIds.includes(hoveredId) ? hoveredId : null;
+    const placeholders = sceneItems ? entriesNow().filter(awaitsMedia) : [];
     const empty =
       !sceneItems ||
-      ((!settings.showSelection ||
-        (selectedIds.length === 0 && hovered === null)) &&
+      (placeholders.length === 0 &&
+        (!settings.showSelection ||
+          (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
         ends.length === 0 &&
         !drag.current);
@@ -410,6 +488,19 @@ export function Viewport({
     overlayDrawn.current = !empty;
     if (!sceneItems || empty) return;
     const ratio = pixelRatio();
+
+    for (const {item, type, values} of placeholders) {
+      sceneItems.drawPlaceholder(
+        context,
+        item.id,
+        values,
+        type.bounds!(values),
+        {
+          ratio,
+          label: PLACEHOLDERS[type.node],
+        },
+      );
+    }
 
     if (settings.showSelection) {
       const nameOf = (id: string) =>
@@ -563,6 +654,22 @@ export function Viewport({
         context.stroke();
         context.globalAlpha = 1;
       }
+    } else if (current?.kind === 'move' && current.moved && current.guides) {
+      context.strokeStyle = GUIDE;
+      context.lineWidth = ratio;
+      const {x, y} = current.guides;
+      const across = x === null ? null : sceneItems.toCanvas(x, 0);
+      const down = y === null ? null : sceneItems.toCanvas(0, y);
+      context.beginPath();
+      if (across) {
+        context.moveTo(across.x, 0);
+        context.lineTo(across.x, height);
+      }
+      if (down) {
+        context.moveTo(0, down.y);
+        context.lineTo(width, down.y);
+      }
+      context.stroke();
     } else if (current?.kind === 'end' && current.target) {
       sceneItems.drawSelection(context, current.target, {ratio});
     } else if (current?.kind === 'marquee') {
@@ -698,7 +805,7 @@ export function Viewport({
     canvas: Point,
     skip?: (entry: SceneEntry) => boolean,
   ) => {
-    const id = sceneItems?.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const hit = entries.find(entry => entry.item.id === id);
     if (hit && !joinsItems(hit.type) && !skip?.(hit)) return hit;
     return itemUnder(entries, scene, skip);
@@ -872,7 +979,7 @@ export function Viewport({
       return;
     }
 
-    const id = sceneItems.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const grabbed = entries.find(entry => entry.item.id === id);
     if (!id || !grabbed) {
       drag.current = {
@@ -962,12 +1069,33 @@ export function Viewport({
     if (current.kind === 'move') {
       const rawX = scene.x - current.start.x;
       const rawY = scene.y - current.start.y;
-      const dx = current.anchor
+      let dx = current.anchor
         ? snap(current.anchor.x + rawX) - current.anchor.x
         : snap(rawX);
-      const dy = current.anchor
+      let dy = current.anchor
         ? snap(current.anchor.y + rawY) - current.anchor.y
         : snap(rawY);
+      current.guides = undefined;
+      if (current.anchor && !event.altKey) {
+        const others = current.entries.filter(
+          entry =>
+            !current.ids.includes(entry.item.id) && !joinsItems(entry.type),
+        );
+        const reach = (ALIGN_REACH * pixelRatio()) / sceneScale(sceneItems);
+        const align = (at: number, lines: number[]) =>
+          lines.find(line => Math.abs(line - at) <= reach) ?? null;
+        const guideX = align(current.anchor.x + dx, [
+          0,
+          ...others.map(entry => Number(entry.values.x ?? 0)),
+        ]);
+        const guideY = align(current.anchor.y + dy, [
+          0,
+          ...others.map(entry => Number(entry.values.y ?? 0)),
+        ]);
+        if (guideX !== null) dx = guideX - current.anchor.x;
+        if (guideY !== null) dy = guideY - current.anchor.y;
+        current.guides = {x: guideX, y: guideY};
+      }
       if (!current.moved) {
         if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
           return;
@@ -1203,11 +1331,14 @@ export function Viewport({
         onDoubleClick={event => {
           if (!sceneItems) return;
           const canvas = canvasPoint(event);
-          const id = sceneItems.itemAt(canvas.x, canvas.y);
+          const id = itemAt(canvas);
           const item = items.find(other => other.id === id);
           if (item && canCrop(currentValues(item))) {
             onSelect(item.id);
             startCrop(item.id);
+          } else if (item && editsText(typeOf(item))) {
+            onSelect(item.id);
+            startTextEdit(item);
           }
         }}
         onPointerDown={pointerDown}
@@ -1219,6 +1350,32 @@ export function Viewport({
           className="pointer-events-none absolute inset-0 size-full"
           ref={overlay}
         />
+        {textEdit && editedItem && (
+          <textarea
+            aria-label="Text"
+            autoFocus
+            className="absolute resize-none rounded-sm bg-black/70 p-1 text-white leading-tight outline-2 outline-primary"
+            onBlur={() => setTextEdit(null)}
+            onChange={event =>
+              onChange([
+                {id: textEdit.id, values: {text: event.currentTarget.value}},
+              ])
+            }
+            onFocus={event => event.currentTarget.select()}
+            onKeyDown={event => {
+              if (event.key === 'Escape') event.currentTarget.blur();
+            }}
+            onPointerDown={event => event.stopPropagation()}
+            style={{
+              left: textEdit.left,
+              top: textEdit.top,
+              width: textEdit.width,
+              height: textEdit.height,
+              fontSize: textEdit.fontSize,
+            }}
+            value={String(currentValues(editedItem).text ?? '')}
+          />
+        )}
       </div>
     </div>
   );

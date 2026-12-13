@@ -10,7 +10,7 @@ import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Switch} from '../ui/switch';
 import {FontsSettings} from './FontsSettings';
-import {FieldRow, NumberInput, Section, Select} from './fields';
+import {FieldRow, NumberInput, SCENE_LAYERS, Section, Select} from './fields';
 
 /** The editor's and the project's settings. */
 export function SettingsPanel({
@@ -18,9 +18,11 @@ export function SettingsPanel({
   onChange,
   onVideoSizeChange,
   onReset,
+  onShowShortcuts,
   project,
   agents,
 }: {
+  onShowShortcuts: () => void;
   /** The way to connect AI agents, from the host. */
   agents?: React.ReactNode;
   settings: EditorSettings;
@@ -30,7 +32,6 @@ export function SettingsPanel({
   project: Project;
 }) {
   const preview = project.meta.getFullPreviewSettings();
-  const rendering = project.meta.getFullRenderingSettings();
   const widthId = useId();
   const heightId = useId();
 
@@ -83,10 +84,9 @@ export function SettingsPanel({
           label="Swap sides"
           onChange={swapSidebars => onChange({swapSidebars})}
         />
-        <p className="text-muted-foreground text-xs">
-          Ctrl+B opens and closes the left sidebar, and Alt+Ctrl+B the right
-          one. Drag the edges to resize them.
-        </p>
+        <Button onClick={onShowShortcuts} size="sm" variant="outline">
+          Keyboard shortcuts
+        </Button>
       </Section>
       <Section title="Fonts">
         <FontsSettings />
@@ -95,10 +95,7 @@ export function SettingsPanel({
         <FieldRow label="New items go">
           <Select
             onChange={newItemLayer => onChange({newItemLayer})}
-            options={[
-              {value: 'front', label: 'In front'},
-              {value: 'back', label: 'Behind'},
-            ]}
+            options={SCENE_LAYERS}
             value={settings.newItemLayer}
           />
         </FieldRow>
@@ -153,17 +150,7 @@ export function SettingsPanel({
               : ([
                   ['Size', `${preview.size.width} × ${preview.size.height}`],
                 ] as [string, string][])),
-            ['Preview fps', String(preview.fps)],
-            ['Preview scale', String(preview.resolutionScale)],
-          ]}
-        />
-      </Section>
-      <Section title="Rendering">
-        <ReadOnlyRows
-          rows={[
-            ['Rendering fps', String(rendering.fps)],
-            ['Rendering scale', String(rendering.resolutionScale)],
-            ['Exporter', rendering.exporter.name],
+            ['Frame rate', `${preview.fps} fps`],
           ]}
         />
       </Section>
