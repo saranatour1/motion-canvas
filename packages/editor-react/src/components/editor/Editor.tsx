@@ -1,6 +1,6 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Group,
   Panel,
@@ -13,6 +13,12 @@ import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
+import {
+  useClipboardShortcuts,
+  usePlaybackShortcut,
+  useShortcutListKey,
+} from '../../hooks/useEditorShortcuts';
+import {ShortcutsDialog} from './ShortcutsDialog';
 import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
@@ -219,9 +225,11 @@ export function Editor({
   const store = useItems(name, projectStore);
   const runItems = store.run;
 
+  const fittedProject = useRef<string | null>(null);
   useEffect(() => {
     if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
-    if (store.sync === 'loading') return;
+    if (store.sync === 'loading' || fittedProject.current === name) return;
+    fittedProject.current = name;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
     const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
@@ -230,6 +238,7 @@ export function Editor({
     player,
     sceneLengthVariable,
     sceneSeconds,
+    name,
     store.sync,
     store.items,
     setSceneSeconds,
@@ -311,6 +320,14 @@ export function Editor({
 
   const select = useCallback(
     (id: string | null) => selectMany(id ? [id] : []),
+    [selectMany],
+  );
+
+  const restoreSelection = useCallback(
+    (ids: string[]) => {
+      if (ids.length > 0) selectMany(ids);
+      return ids;
+    },
     [selectMany],
   );
 
@@ -599,7 +616,24 @@ export function Editor({
     sceneFrame,
     trim: trimContext,
   });
-  useHistoryShortcuts(store);
+  const undoable = useMemo(
+    () => ({
+      ...store,
+      undo: () => restoreSelection(store.undo()),
+      redo: () => restoreSelection(store.redo()),
+    }),
+    [store, restoreSelection],
+  );
+  useHistoryShortcuts(undoable);
+  usePlaybackShortcut(player);
+  useClipboardShortcuts({
+    store,
+    selectedIds: selectedHere,
+    scene: current?.name ?? null,
+    selectMany,
+  });
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useShortcutListKey(() => setShortcutsOpen(true));
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -765,6 +799,10 @@ export function Editor({
                     agents={agents}
                     onChange={changeSettings}
                     onReset={resetAll}
+                    onShowShortcuts={() => {
+                      setSettingsOpen(false);
+                      setShortcutsOpen(true);
+                    }}
                     onVideoSizeChange={setVideoSize}
                     project={project}
                     settings={settings}
@@ -780,7 +818,11 @@ export function Editor({
                 projectName={name}
                 projects={projects}
                 sceneName={current?.name}
-                store={store}
+                store={undoable}
+              />
+              <ShortcutsDialog
+                onOpenChange={setShortcutsOpen}
+                open={shortcutsOpen}
               />
               <div className="min-h-0 flex-1">
                 {settings.showTimeline && timeline ? (
