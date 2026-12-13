@@ -4,10 +4,12 @@ import {
   type ActivityDiff,
   type ActivityEntry,
   type ActivityHistory,
+  type AgentCheckpoints,
   activityKey,
 } from '../../project/store';
-import {Button} from '../ui/button';
 import {cn} from '../../lib/utils';
+import {AgentJobs} from './AgentJobs';
+import {DetailsBox, GoBack, laterThan} from './GoBack';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
 
 /** The filter that shows every change. */
@@ -27,7 +29,7 @@ const when = new Intl.DateTimeFormat(undefined, {
  * made it and, for agents, the AI app and tool they used. It can be
  * filtered by app. A click on a change selects the item it touched and,
  * with `history`, shows what the change did and can take the project back
- * to right after it.
+ * to right after it. Jobs agents split into checkpoints show above it.
  */
 export function ActivityPanel({
   entries,
@@ -35,6 +37,7 @@ export function ActivityPanel({
   selectedId,
   onSelect,
   history,
+  checkpoints,
 }: {
   /** The changes, newest first, or `undefined` while they load. */
   entries: ActivityEntry[] | undefined;
@@ -42,6 +45,7 @@ export function ActivityPanel({
   selectedId: string | null;
   onSelect: (id: string | null) => void;
   history?: ActivityHistory;
+  checkpoints?: AgentCheckpoints;
 }) {
   const [app, setApp] = useState(ALL);
   const [open, setOpen] = useState<string | null>(null);
@@ -60,7 +64,10 @@ export function ActivityPanel({
   if (entries === undefined) {
     return <p className="p-3 text-muted-foreground text-sm">Loading…</p>;
   }
-  if (entries.length === 0) {
+  const jobs = checkpoints && (
+    <AgentJobs checkpoints={checkpoints} entries={entries} history={history} />
+  );
+  if (entries.length === 0 && !checkpoints?.list?.length) {
     return (
       <p className="p-3 text-muted-foreground text-sm">
         No changes saved yet. Changes you and your agents make show up here.
@@ -70,6 +77,7 @@ export function ActivityPanel({
 
   return (
     <div className="flex flex-col gap-2 p-2">
+      {jobs}
       {apps.length > 1 && (
         <SegmentedControl
           aria-label="Show changes from"
@@ -143,11 +151,7 @@ export function ActivityPanel({
                 <ChangeDetails
                   entry={entry}
                   history={history}
-                  later={
-                    entries.filter(
-                      e => e.rev > entry.rev && e.checkpoint === undefined,
-                    ).length
-                  }
+                  later={laterThan(entries, entry.rev)}
                 />
               )}
             </li>
@@ -175,10 +179,6 @@ function ChangeDetails({
   later: number;
 }) {
   const [diff, setDiff] = useState<ActivityDiff | null | undefined>();
-  const [confirming, setConfirming] = useState(false);
-  const [state, setState] = useState<'idle' | 'working' | 'done' | string>(
-    'idle',
-  );
   useEffect(() => {
     if (entry.checkpoint !== undefined) return;
     let live = true;
@@ -191,20 +191,8 @@ function ChangeDetails({
     };
   }, [history, entry.rev, entry.checkpoint]);
 
-  const restore = async () => {
-    if (state === 'working') return;
-    setState('working');
-    try {
-      await history.restore(entry.rev);
-      setState('done');
-      setConfirming(false);
-    } catch (error) {
-      setState(error instanceof Error ? error.message : String(error));
-    }
-  };
-
   return (
-    <div className="mx-2 mb-2 flex flex-col gap-2 rounded-md border bg-background p-2 text-xs">
+    <DetailsBox>
       {entry.checkpoint === undefined &&
         (diff === undefined ? (
           <p className="text-muted-foreground">Loading the change…</p>
@@ -230,41 +218,7 @@ function ChangeDetails({
             ))}
           </ul>
         ))}
-      {later > 0 &&
-        state !== 'done' &&
-        (confirming ? (
-          <div className="flex flex-col gap-1.5">
-            <p>
-              This undoes the {later} change{later === 1 ? '' : 's'} after it,
-              yours and your agents'. You can undo going back the same way.
-            </p>
-            <div className="flex gap-1.5">
-              <Button onClick={restore} size="xs" variant="destructive">
-                {state === 'working' ? 'Going back…' : 'Go back'}
-              </Button>
-              <Button
-                onClick={() => setConfirming(false)}
-                size="xs"
-                variant="outline"
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        ) : (
-          <Button
-            className="self-start"
-            onClick={() => setConfirming(true)}
-            size="xs"
-            variant="outline"
-          >
-            Go back to here
-          </Button>
-        ))}
-      {state === 'done' && <p>Done. The project is back to this point.</p>}
-      {state !== 'idle' && state !== 'working' && state !== 'done' && (
-        <p className="text-destructive-foreground">{state}</p>
-      )}
-    </div>
+      <GoBack history={history} later={later} rev={entry.rev} />
+    </DetailsBox>
   );
 }

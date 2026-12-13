@@ -6,6 +6,7 @@ import type {ItemsStore} from '../../items/useItems';
 import {
   type ActivityEntry,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
   useTranscribe,
@@ -106,6 +107,7 @@ export function ProjectSidebar({
   onScribbleWipe,
   activity,
   history,
+  checkpoints,
   clips,
 }: {
   side: SidebarSide;
@@ -140,6 +142,8 @@ export function ProjectSidebar({
    */
   activity?: ActivityEntry[] | null;
   history?: ActivityHistory;
+  /** Agents' jobs split into checkpoints, shown above the activity log. */
+  checkpoints?: AgentCheckpoints;
   /** The clips agents suggested; without it, the Clips tab is hidden. */
   clips?: ProjectClips;
 }) {
@@ -405,6 +409,7 @@ export function ProjectSidebar({
   const activityPanel =
     activity === undefined ? null : (
       <ActivityPanel
+        checkpoints={checkpoints}
         entries={activity ?? undefined}
         history={history}
         items={store.items}

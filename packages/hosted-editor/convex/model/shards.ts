@@ -4,8 +4,12 @@ import {
   type QueryCtx,
   internalMutation,
   internalQuery,
+  mutation,
+  query,
 } from '../_generated/server';
+import {requireUser} from '../lib/access';
 import {MAX_SHARDS, SHARD_CLAIM_TIMEOUT} from '../lib/limits';
+import {findProject} from '../lib/projects';
 
 // Splitting a job among agents. A coordinating agent cuts the work into
 // shards (by scene, items or time) in a named group; each worker agent claims
@@ -33,6 +37,7 @@ const view = (job: Doc<'jobs'>) => {
           : ('claimed' as const)
         : job.status,
     ...shard,
+    ...(job.rev === undefined ? {} : {rev: job.rev}),
   };
 };
 
@@ -138,9 +143,11 @@ export const finishForUser = internalMutation({
     if (job.status !== 'running') {
       throw new ConvexError(`Shard ${job.shard.name} is already finished.`);
     }
+    const project = await findProject(ctx, userId, job.project);
     await ctx.db.patch('jobs', id, {
       status: failed ? 'failed' : 'done',
       shard: {...job.shard, result},
+      rev: project?.rev ?? 0,
       updatedAt: Date.now(),
     });
     return null;
@@ -157,3 +164,40 @@ export const listForUser = internalQuery({
   handler: async (ctx, {userId, project, group}) =>
     (await shardsOf(ctx, userId, project, group)).map(view),
 });
+
+/** A project's shards, as the editor shows them, oldest first. */
+const forProject = query({
+  args: {project: v.string()},
+  handler: async (ctx, {project}) =>
+    (await shardsOf(ctx, await requireUser(ctx), project)).map(view),
+});
+
+/** Opens a failed shard again, for the next agent to claim. */
+const retry = mutation({
+  args: {id: v.id('jobs')},
+  handler: async (ctx, {id}) => {
+    const owner = await requireUser(ctx);
+    const job = await ctx.db.get('jobs', id);
+    if (!job || job.owner !== owner || !job.shard) {
+      throw new ConvexError('This checkpoint is gone.');
+    }
+    if (job.status !== 'failed') {
+      throw new ConvexError(`${job.shard.name} didn't fail.`);
+    }
+    const {
+      claimedBy: _by,
+      claimedAt: _at,
+      result: _result,
+      ...shard
+    } = job.shard;
+    await ctx.db.patch('jobs', id, {
+      status: 'running',
+      shard,
+      rev: undefined,
+      updatedAt: Date.now(),
+    });
+    return null;
+  },
+});
+
+export const shardsApi = {forProject, retry};
