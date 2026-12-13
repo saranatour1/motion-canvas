@@ -1,6 +1,6 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {videoElement} from '@saranatour1/core';
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent, useRef} from 'react';
 import {clipOf, clipStart, showsAt} from '../items/clips';
 import {valuesAt} from '../items/keyframes';
 import {mediaKey} from '../items/sceneItems';
@@ -47,8 +47,7 @@ export function useVideoSound(
   const elements = useRef(new Map<string, HTMLAudioElement>());
   // Read on every frame, so the latest items are used without subscribing
   // again each time they change.
-  const latest = useRef({scene, items, itemTypes});
-  latest.current = {scene, items, itemTypes};
+  const latest = useEffectEvent(() => ({scene, items, itemTypes}));
   const refresh = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -59,7 +58,7 @@ export function useVideoSound(
     const watched = new Set<HTMLVideoElement>();
 
     const update = () => {
-      const {scene, items, itemTypes} = latest.current;
+      const {scene, items, itemTypes} = latest();
       const state = player.onStateChanged.current;
       const frame = sceneFrameOf(player, scene);
       const fps = player.status.fps;

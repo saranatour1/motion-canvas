@@ -4,7 +4,7 @@ import {
   type EditorLog,
   describeError,
 } from '@motion-canvas/editor-react';
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent} from 'react';
 import {logUrl} from '../lib/convex';
 
 const BATCH_SIZE = 20;
@@ -13,8 +13,7 @@ const MAX_PER_PAGE = 200;
 
 export function Logger() {
   const token = useAuthToken();
-  const latest = useRef(token);
-  latest.current = token;
+  const latest = useEffectEvent(() => token);
 
   useEffect(() => {
     const url = logUrl;
@@ -26,7 +25,7 @@ export function Logger() {
     const flush = () => {
       while (queue.length > 0) {
         const body = JSON.stringify(queue.splice(0, BATCH_SIZE));
-        const auth = latest.current;
+        const auth = latest();
         fetch(url, {
           method: 'POST',
           keepalive: true,

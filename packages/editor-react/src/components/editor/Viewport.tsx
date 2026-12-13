@@ -256,6 +256,14 @@ function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
  * With the arrow tool, dragging draws an arrow, attaching each end to the item
  * it starts or ends on.
  */
+const CONNECTOR_ENDS = ['start', 'end'] as const;
+
+function showCanvas(parent: HTMLElement, canvas: HTMLCanvasElement) {
+  canvas.className = 'absolute inset-0 block size-full shadow-lg';
+  parent.prepend(canvas);
+  return () => canvas.remove();
+}
+
 export function Viewport({
   stage,
   player,
@@ -447,7 +455,7 @@ export function Viewport({
           continue;
         }
         const ends = connectorEnds(entry, context);
-        for (const name of ['start', 'end'] as const) {
+        for (const name of CONNECTOR_ENDS) {
           const at = sceneItems.toCanvas(ends[name].x, ends[name].y);
           if (at) found.push({id: entry.item.id, name, at});
         }
@@ -554,10 +562,11 @@ export function Viewport({
 
       const length = RESIZE_SIZE * 2.2 * ratio;
       context.lineCap = 'square';
-      for (const stroke of [
+      const strokes = [
         {color: 'rgb(0 0 0 / 60%)', width: 6 * ratio},
         {color: '#ffffff', width: 3.5 * ratio},
-      ]) {
+      ];
+      for (const stroke of strokes) {
         context.strokeStyle = stroke.color;
         context.lineWidth = stroke.width;
         for (const handle of RESIZE_HANDLES) {
@@ -646,12 +655,12 @@ export function Viewport({
         context.lineCap = 'round';
         context.lineJoin = 'round';
         context.beginPath();
-        for (const [index, [px, py]] of sketchPoints(values).entries()) {
+        sketchPoints(values).forEach(([px, py], index) => {
           const at = sceneItems.toCanvas(x + px, y + py);
-          if (!at) continue;
+          if (!at) return;
           if (index === 0) context.moveTo(at.x, at.y);
           else context.lineTo(at.x, at.y);
-        }
+        });
         context.stroke();
         context.globalAlpha = 1;
       }
@@ -704,10 +713,7 @@ export function Viewport({
   useEffect(() => {
     const inner = frame.current;
     if (!inner) return;
-    const canvas = stage.finalBuffer;
-    canvas.className = 'absolute inset-0 block size-full shadow-lg';
-    inner.prepend(canvas);
-    return () => canvas.remove();
+    return showCanvas(inner, stage.finalBuffer);
   }, [stage]);
 
   useEffect(() => {
