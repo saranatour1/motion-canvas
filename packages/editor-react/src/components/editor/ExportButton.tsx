@@ -30,11 +30,13 @@ export function ExportButton({
   items,
   itemTypes,
   library,
+  name,
 }: {
   project: Project;
   items: EditorItem[];
   itemTypes: ItemType[];
   library?: NodeLibrary;
+  name?: string;
 }) {
   const [state, setState] = useState<ExportState>({kind: 'idle'});
   const [scale, setScale] = useState<string>('1');
@@ -77,6 +79,7 @@ export function ExportButton({
         itemTypes,
         library,
         scale: Number(scale),
+        name,
         signal: controller.signal,
         onProgress: done => setState({kind: 'rendering', done}),
       });

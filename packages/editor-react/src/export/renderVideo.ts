@@ -39,6 +39,7 @@ export interface RenderVideoOptions {
    * rendering resolution scale.
    */
   scale?: number;
+  name?: string;
   /** Called as frames are rendered, with how much is done, from 0 to 1. */
   onProgress?: (done: number) => void;
   signal?: AbortSignal;
@@ -80,6 +81,7 @@ export async function renderVideo({
   itemTypes,
   library,
   scale,
+  name,
   onProgress,
   signal,
 }: RenderVideoOptions): Promise<RenderedVideo> {
@@ -92,7 +94,7 @@ export async function renderVideo({
     // Items count their clips and keyframes in the frames the editor plays
     // at, so the video has the same frame rate.
     fps: project.meta.getFullPreviewSettings().fps,
-    name: project.name,
+    name: name ?? project.name,
     resolutionScale: scale ?? base.resolutionScale,
   };
   const types = new Map(itemTypes.map(type => [type.type, type]));
@@ -223,7 +225,7 @@ class Mp4Exporter implements Exporter {
       if (!buffer) throw new Error('The video file came out empty.');
       this.video = {
         blob: new Blob([buffer], {type: this.output.format.mimeType}),
-        name: `${fileName(this.project.name)}.mp4`,
+        name: `${fileName(this.settings.name)}.mp4`,
         width: even(this.width),
         height: even(this.height),
         duration: this.written / this.settings.fps,
