@@ -23,6 +23,7 @@ import {
   resizeTo,
 } from '../../items/resize';
 import {canCrop, cropTo, uncroppedBox} from '../../items/crop';
+import {toggledSelection, withGroupMates} from '../../items/groups';
 import {
   SKETCH_DEFAULTS,
   type SketchShape,
@@ -995,15 +996,13 @@ export function Viewport({
     }
 
     if (event.shiftKey) {
-      onSelectMany(
-        selectedIds.includes(id)
-          ? selectedIds.filter(other => other !== id)
-          : [...selectedIds, id],
-      );
+      onSelectMany(toggledSelection(items, selectedIds, id));
       return;
     }
 
-    const ids = selectedIds.includes(id) ? selectedIds : [id];
+    const ids = selectedIds.includes(id)
+      ? selectedIds
+      : withGroupMates(items, [id]);
     if (!selectedIds.includes(id)) onSelect(id);
     const anchor =
       !joinsItems(grabbed.type) && grabbed.values.x !== undefined
@@ -1339,6 +1338,14 @@ export function Viewport({
           } else if (item && editsText(typeOf(item))) {
             onSelect(item.id);
             startTextEdit(item);
+          }
+        }}
+        onContextMenu={event => {
+          const id = sceneItems && itemAt(canvasPoint(event));
+          if (id) {
+            if (!selectedIds.includes(id)) onSelect(id);
+          } else if (selectedIds.length === 0) {
+            event.stopPropagation();
           }
         }}
         onPointerDown={pointerDown}

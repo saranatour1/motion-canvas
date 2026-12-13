@@ -222,6 +222,45 @@ describe('mcp', () => {
     expect(backwards.isError).toBe(true);
   });
 
+  test('an agent groups items and brings them to the front', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const name of ['Logo', 'Title', 'Card']) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'rect',
+        scene: 'example',
+        name,
+      });
+    }
+    const grouped = await tool(t, key, 'group_items', {
+      project: 'demo',
+      items: ['Logo', 'Title'],
+      name: 'Brand',
+    });
+    expect(grouped.structuredContent.items).toMatchObject([
+      {name: 'Logo', group: 'Brand'},
+      {name: 'Title', group: 'Brand'},
+    ]);
+    await tool(t, key, 'arrange_items', {
+      project: 'demo',
+      items: ['Brand'],
+      to: 'front',
+    });
+    await tool(t, key, 'ungroup_items', {project: 'demo', items: ['Logo']});
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items.map((item: {name: string}) => item.name)).toEqual([
+      'Card',
+      'Logo',
+      'Title',
+    ]);
+    expect(project.items.some((item: {group?: string}) => item.group)).toBe(
+      false,
+    );
+  });
+
   test('an agent cuts a section out of a video by splitting it twice', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

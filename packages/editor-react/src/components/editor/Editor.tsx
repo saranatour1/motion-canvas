@@ -15,9 +15,12 @@ import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
 import {
   useClipboardShortcuts,
+  useItemCommandShortcuts,
   usePlaybackShortcut,
   useShortcutListKey,
 } from '../../hooks/useEditorShortcuts';
+import {withGroupMates} from '../../items/groups';
+import {type ItemCommands, ItemMenu} from './ItemMenu';
 import {ShortcutsDialog} from './ShortcutsDialog';
 import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
@@ -306,7 +309,7 @@ export function Editor({
 
   // Items belong to a scene, so only an item of the current scene can stay
   // selected.
-  const selectedHere = selectedIds.filter(id =>
+  const selectedHere = withGroupMates(store.items, selectedIds).filter(id =>
     store.items.some(item => item.id === id && item.scene === current?.name),
   );
   const selectedId = selectedHere.at(-1) ?? null;
@@ -694,6 +697,25 @@ export function Editor({
   });
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   useShortcutListKey(() => setShortcutsOpen(true));
+  const selectedItems = store.items.filter(item =>
+    selectedHere.includes(item.id),
+  );
+  const itemCommands: ItemCommands = {
+    available: command => {
+      if (command === 'group') {
+        return (
+          new Set(selectedItems.map(item => item.group ?? item.id)).size > 1
+        );
+      }
+      if (command === 'ungroup') return selectedItems.some(item => item.group);
+      return selectedItems.length > 0;
+    },
+    run: command =>
+      command === 'group' || command === 'ungroup'
+        ? editorActions.run(`item.${command}`, {items: selectedHere})
+        : editorActions.run('item.arrange', {items: selectedHere, to: command}),
+  };
+  useItemCommandShortcuts(itemCommands);
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -727,11 +749,14 @@ export function Editor({
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onScribbleWipe={sketchType ? addScribbleWipe : undefined}
       onHover={setHoveredId}
+      itemCommands={itemCommands}
       onSelect={select}
+      onSelectMany={selectMany}
       player={player}
       project={project}
       scenes={scenes}
       selectedId={selected?.id ?? null}
+      selectedIds={selectedHere}
       side={side}
       store={store}
     />
@@ -741,6 +766,7 @@ export function Editor({
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
+      onArrange={itemCommands.run}
       onConnect={connectorType ? connect : undefined}
       targets={sceneItemsHere
         .filter(item => !joinsItems(item.type))
@@ -814,7 +840,9 @@ export function Editor({
     <MainLayout
       center={
         <SidebarInset>
-          <div className="min-h-0 flex-1">{viewport}</div>
+          <div className="min-h-0 flex-1">
+            <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+          </div>
           {handle && (
             <PlaybackBar
               onSizeChange={setVideoSize}

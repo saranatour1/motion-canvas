@@ -2,6 +2,7 @@ import {act} from 'react';
 import {createRoot} from 'react-dom/client';
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
 import type {ProjectStore} from '../project/store';
+import {arrangeItems} from '../actions/arrange';
 import {ids, item, memoryStore} from '../testing/fixtures';
 import {type ItemsStore, useItems} from './useItems';
 
@@ -79,7 +80,9 @@ describe('undo and redo', () => {
 
   it('takes back a move and a split', () => {
     const hook = setup();
-    step(hook, s => s.move('a', 1));
+    step(hook, s =>
+      s.run(arrangeItems, {items: ['a'], to: 'forward'}, {fps: 60}),
+    );
     expect(ids(hook.current.items)).toEqual(['b', 'a', 'c']);
     step(hook, s => s.undo());
     expect(ids(hook.current.items)).toEqual(['a', 'b', 'c']);
@@ -87,6 +90,29 @@ describe('undo and redo', () => {
     expect(hook.current.items).toHaveLength(4);
     step(hook, s => s.undo());
     expect(ids(hook.current.items)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('duplicates a group as a new group next to it', () => {
+    const hook = setup([
+      item('a'),
+      {...item('b'), group: 'Group 1'},
+      {...item('c'), group: 'Group 1'},
+      item('d'),
+    ]);
+    let copies: string[] = [];
+    step(hook, s => {
+      copies = s.duplicateMany(['b', 'c']);
+    });
+    const items = hook.current.items;
+    expect(ids(items)).toEqual(['a', 'b', 'c', ...copies, 'd']);
+    expect(items.map(each => each.group)).toEqual([
+      undefined,
+      'Group 1',
+      'Group 1',
+      'Group 2',
+      'Group 2',
+      undefined,
+    ]);
   });
 
   it('makes nothing to undo when nothing changed', () => {

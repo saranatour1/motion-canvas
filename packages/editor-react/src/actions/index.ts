@@ -40,6 +40,15 @@ export {
   type SetKeyframesArgs,
   setKeyframes,
 } from './animation';
+export {
+  type ArrangeItemsArgs,
+  type GroupItemsArgs,
+  type UngroupItemsArgs,
+  arrangeItems,
+  groupItems,
+  ungroupItems,
+} from './arrange';
+export {arrangeTargets} from '../items/groups';
 export {type SetEffectArgs, effectCatalog, setEffect} from './effects';
 export {
   ORIGINAL_SRC_KEY,

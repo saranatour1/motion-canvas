@@ -17,6 +17,7 @@ import type {ProjectStore} from '../project/store';
 import {addItem, removeItem} from '../actions/builtin';
 import type {ActionContext, EditorAction} from '../actions/types';
 import {splitClip, unusedName, withSpeedFitted} from './clips';
+import {inNewGroups, withGroup} from './groups';
 import {
   withKeyToggled,
   withKeyframe,
@@ -398,14 +399,26 @@ export function useItems(projectName: string, store?: ProjectStore) {
   const duplicateMany = useCallback(
     (ids: string[]) => {
       const copies: string[] = [];
-      commit(previous =>
-        previous.flatMap(item => {
-          if (!ids.includes(item.id)) return [item];
-          const copy = copyOf(item);
-          copies.push(copy.id);
-          return [item, copy];
-        }),
-      );
+      commit(previous => {
+        const copied = inNewGroups(
+          previous,
+          previous.filter(item => ids.includes(item.id)).map(copyOf),
+        );
+        copies.push(...copied.map(copy => copy.id));
+        let at = 0;
+        const next = previous.flatMap(item =>
+          ids.includes(item.id) ? [item, copied[at++]] : [item],
+        );
+        return [...new Set(copied.flatMap(copy => copy.group ?? []))].reduce(
+          (result, group) =>
+            withGroup(
+              result,
+              copied.filter(copy => copy.group === group).map(copy => copy.id),
+              group,
+            ),
+          next,
+        );
+      });
       return copies;
     },
     [commit],
@@ -418,35 +431,14 @@ export function useItems(projectName: string, store?: ProjectStore) {
 
   const paste = useCallback(
     (pasted: EditorItem[], scene: string) => {
-      const copies = pasted.map(item => copyOf({...item, scene}));
+      const copies = inNewGroups(
+        source.items(),
+        pasted.map(item => copyOf({...item, scene})),
+      );
       if (copies.length > 0) commit(previous => [...previous, ...copies]);
       return copies.map(copy => copy.id);
     },
-    [commit],
-  );
-
-  /** Moves an item one step up (towards the front) or down its scene's list. */
-  const move = useCallback(
-    (id: string, direction: 1 | -1) => {
-      commit(previous => {
-        const index = previous.findIndex(item => item.id === id);
-        if (index < 0) return previous;
-        const scene = previous[index].scene;
-        let target = index + direction;
-        while (
-          target >= 0 &&
-          target < previous.length &&
-          previous[target].scene !== scene
-        ) {
-          target += direction;
-        }
-        if (target < 0 || target >= previous.length) return previous;
-        const next = [...previous];
-        [next[index], next[target]] = [next[target], next[index]];
-        return next;
-      });
-    },
-    [commit],
+    [commit, source],
   );
 
   /** Runs an action on the items, as one undo step. */
@@ -479,7 +471,6 @@ export function useItems(projectName: string, store?: ProjectStore) {
       duplicate,
       duplicateMany,
       paste,
-      move,
       undo,
       redo,
       run,
@@ -506,7 +497,6 @@ export function useItems(projectName: string, store?: ProjectStore) {
       duplicate,
       duplicateMany,
       paste,
-      move,
       undo,
       redo,
       run,
