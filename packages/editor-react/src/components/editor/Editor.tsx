@@ -430,7 +430,12 @@ export function Editor({
       values.x = spot.x;
       values.y = spot.y;
     }
-    const id = store.add(type, current.name, settings.newItemLayer, values);
+    const id = store.add(
+      type,
+      current.name,
+      type.background ? 'back' : settings.newItemLayer,
+      values,
+    );
     select(id);
     return id;
   };
