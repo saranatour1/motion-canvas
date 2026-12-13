@@ -17,6 +17,7 @@ const path = (relative: string) =>
 // the 2D library: the editor adds items to scenes with its classes.
 export default defineConfig({
   root: path('./project'),
+  base: '/project/',
   publicDir: false,
   build: {
     outDir: path('./public/project'),
