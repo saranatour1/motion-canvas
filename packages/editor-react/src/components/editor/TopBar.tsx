@@ -76,6 +76,7 @@ export function TopBar({
   settings,
   settingsOpen,
   onSettingsOpenChange,
+  record,
 }: {
   project: Project;
   player: Player | null;
@@ -88,6 +89,7 @@ export function TopBar({
   settings: React.ReactNode;
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  record?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
   projects?: ProjectsMenu;
@@ -121,6 +123,7 @@ export function TopBar({
         >
           <RedoIcon />
         </Button>
+        <SyncLabel status={store.sync} />
       </div>
 
       <div className="flex min-w-0 flex-col items-center leading-tight">
@@ -148,7 +151,6 @@ export function TopBar({
       </div>
 
       <div className="flex min-w-0 items-center justify-end gap-2">
-        <SyncLabel status={store.sync} />
         {account && (
           <AccountMenu
             account={account}
@@ -170,6 +172,7 @@ export function TopBar({
             {settings}
           </PopoverPopup>
         </Popover>
+        {record}
         <ExportButton
           itemTypes={itemTypes}
           items={store.items}
@@ -424,7 +427,7 @@ function SyncLabel({status}: {status: SyncStatus}) {
     <span
       aria-live="polite"
       className={cn(
-        'hidden shrink-0 text-xs sm:inline',
+        'ms-1 hidden shrink-0 items-center gap-1 text-xs sm:inline-flex',
         status === 'error'
           ? 'text-destructive-foreground'
           : 'text-muted-foreground',
@@ -435,6 +438,7 @@ function SyncLabel({status}: {status: SyncStatus}) {
           : undefined
       }
     >
+      {status === 'saved' && <CheckIcon className="size-3.5" />}
       {label}
     </span>
   );
