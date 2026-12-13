@@ -22,6 +22,14 @@ function targeted(item: EditorItem, {scene, ids}: RetimeTarget) {
   return ids ? ids.includes(item.id) : item.scene === scene && !!item.clip;
 }
 
+function clipped(item: EditorItem, target: RetimeTarget): EditorItem {
+  return item.clip ||
+    !targeted(item, target) ||
+    target.sceneLength >= Number.MAX_SAFE_INTEGER
+    ? item
+    : {...item, clip: clipOf(item, target.sceneLength)};
+}
+
 function cutAt(
   item: EditorItem,
   frames: number[],
@@ -99,11 +107,9 @@ export function retimeRange(
 
   const result: EditorItem[] = [];
   for (const each of items) {
-    const item = withCuesMoved(
-      each,
-      target.scene,
-      target.framesToSeconds,
-      frames,
+    const item = clipped(
+      withCuesMoved(each, target.scene, target.framesToSeconds, frames),
+      target,
     );
     if (!targeted(item, target) || !item.clip) {
       result.push(item);
@@ -151,11 +157,9 @@ export function freezeFrame(
 
   const result: EditorItem[] = [];
   for (const each of items) {
-    const item = withCuesMoved(
-      each,
-      target.scene,
-      target.framesToSeconds,
-      frames,
+    const item = clipped(
+      withCuesMoved(each, target.scene, target.framesToSeconds, frames),
+      target,
     );
     const clip = item.clip;
     if (!targeted(item, target) || !clip) {

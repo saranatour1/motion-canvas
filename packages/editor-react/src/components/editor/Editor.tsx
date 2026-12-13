@@ -261,6 +261,12 @@ export function Editor({
           label: type => itemTypes.find(item => item.type === type)?.label,
           itemType: type => itemTypes.find(item => item.type === type),
           fps: player?.status.fps ?? 60,
+          sceneLength: name => {
+            const scene = player?.playback.onScenesRecalculated.current.find(
+              each => each.name === name,
+            );
+            return scene && scene.lastFrame - scene.firstFrame;
+          },
         });
       },
     };
