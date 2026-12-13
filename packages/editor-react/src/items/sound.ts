@@ -2,7 +2,7 @@
 // how loud it is at a moment of its clip. Pure, so the preview and the export
 // work it out the same way.
 
-import type {ItemField, ItemType, ItemValues} from './types';
+import type { ItemField, ItemType, ItemValues } from './types';
 
 /** The fields that set how an item's sound plays. */
 export const soundFields: ItemField[] = [
@@ -15,7 +15,7 @@ export const soundFields: ItemField[] = [
     step: 0.05,
     group: 'Sound',
   },
-  {key: 'muted', label: 'Mute', type: 'boolean', group: 'Sound'},
+  { key: 'muted', label: 'Mute', type: 'boolean', group: 'Sound' },
   {
     key: 'fadeIn',
     label: 'Fade in (s)',

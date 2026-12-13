@@ -1,11 +1,11 @@
-import {useAuthToken} from '@convex-dev/auth/react';
+import { useAuthToken } from '@convex-dev/auth/react';
 import {
   EDITOR_LOG,
   type EditorLog,
   describeError,
 } from '@motion-canvas/editor-react';
-import {useEffect, useRef} from 'react';
-import {logUrl} from '../lib/convex';
+import { useEffect, useRef } from 'react';
+import { logUrl } from '../lib/convex';
 
 const BATCH_SIZE = 20;
 const FLUSH_EVERY = 10_000;
@@ -32,14 +32,14 @@ export function Logger() {
           keepalive: true,
           headers: {
             'content-type': 'application/json',
-            ...(auth ? {authorization: `Bearer ${auth}`} : {}),
+            ...(auth ? { authorization: `Bearer ${auth}` } : {}),
           },
           body,
         }).catch(() => {});
       }
     };
 
-    const add = ({data, ...log}: EditorLog) => {
+    const add = ({ data, ...log }: EditorLog) => {
       if (count >= MAX_PER_PAGE) return;
       if (log.level !== 'info') {
         const key = `${log.event}:${log.message}`;

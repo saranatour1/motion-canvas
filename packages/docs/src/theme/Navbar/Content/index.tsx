@@ -1,4 +1,4 @@
-import {useThemeConfig} from '@docusaurus/theme-common';
+import { useThemeConfig } from '@docusaurus/theme-common';
 import {
   splitNavbarItems,
   useNavbarMobileSidebar,
@@ -8,12 +8,12 @@ import GitHubLink from '@site/src/components/NavbarLink/GitHub';
 import NavbarColorModeToggle from '@theme/Navbar/ColorModeToggle';
 import NavbarLogo from '@theme/Navbar/Logo';
 import NavbarMobileSidebarToggle from '@theme/Navbar/MobileSidebar/Toggle';
-import NavbarItem, {type LinkLikeNavbarItemProps} from '@theme/NavbarItem';
+import NavbarItem, { type LinkLikeNavbarItemProps } from '@theme/NavbarItem';
 import SearchBar from '@theme/SearchBar';
-import React, {ReactNode} from 'react';
+import React, { ReactNode } from 'react';
 import styles from './styles.module.css';
 
-function NavbarItems({items}: {items: LinkLikeNavbarItemProps[]}) {
+function NavbarItems({ items }: { items: LinkLikeNavbarItemProps[] }) {
   return (
     <>
       {items.map((item, i) => (

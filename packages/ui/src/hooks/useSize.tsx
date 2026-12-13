@@ -1,5 +1,5 @@
-import type {RefObject} from 'preact';
-import {useEffect, useMemo, useState} from 'preact/hooks';
+import type { RefObject } from 'preact';
+import { useEffect, useMemo, useState } from 'preact/hooks';
 
 export function useSize<T extends Element>(ref: RefObject<T>): DOMRectReadOnly {
   const [rect, setRect] = useState<DOMRect>(new DOMRect());
@@ -9,7 +9,7 @@ export function useSize<T extends Element>(ref: RefObject<T>): DOMRectReadOnly {
     [],
   );
   useEffect(() => {
-    const {current} = ref;
+    const { current } = ref;
     observer.observe(current);
     return () => observer.unobserve(current);
   }, [ref.current]);

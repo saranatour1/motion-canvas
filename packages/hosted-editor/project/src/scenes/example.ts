@@ -1,5 +1,5 @@
-import {makeScene2D} from '@saranatour1/2d';
-import {useScene, waitFor} from '@saranatour1/core';
+import { makeScene2D } from '@saranatour1/2d';
+import { useScene, waitFor } from '@saranatour1/core';
 
 // An empty scene. It keeps the name of the template scene the editor used to
 // open, so items saved for that scene still show here. Its length comes from

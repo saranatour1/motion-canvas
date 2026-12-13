@@ -177,13 +177,13 @@ export class FFmpegExporterClient implements Exporter {
         FFmpegExporterClient.response.subscribe(handle);
         switch (strategy) {
           case 'ws':
-            import.meta.hot!.send('motion-canvas/ffmpeg', {method, data});
+            import.meta.hot!.send('motion-canvas/ffmpeg', { method, data });
             break;
           case 'octet-stream':
             fetch(`/ffmpeg/${method}`, {
               method: 'POST',
               body: data as ArrayBuffer,
-              headers: {'Content-Type': 'application/octet-stream'},
+              headers: { 'Content-Type': 'application/octet-stream' },
             }).catch(reject);
             break;
         }

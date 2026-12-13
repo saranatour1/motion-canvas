@@ -1,18 +1,18 @@
-import {FunctionComponent} from 'preact';
-import {CircleIcon} from './CircleIcon';
-import {CodeBlockIcon} from './CodeBlockIcon';
-import {CurveIcon} from './CurveIcon';
-import {GridIcon} from './GridIcon';
-import {ImgIcon} from './ImgIcon';
-import {LayoutIcon} from './LayoutIcon';
-import {LineIcon} from './LineIcon';
-import {NodeIcon} from './NodeIcon';
-import {RayIcon} from './RayIcon';
-import {RectIcon} from './RectIcon';
-import {ShapeIcon} from './ShapeIcon';
-import {TxtIcon} from './TxtIcon';
-import {VideoIcon} from './VideoIcon';
-import {View2DIcon} from './View2DIcon';
+import { FunctionComponent } from 'preact';
+import { CircleIcon } from './CircleIcon';
+import { CodeBlockIcon } from './CodeBlockIcon';
+import { CurveIcon } from './CurveIcon';
+import { GridIcon } from './GridIcon';
+import { ImgIcon } from './ImgIcon';
+import { LayoutIcon } from './LayoutIcon';
+import { LineIcon } from './LineIcon';
+import { NodeIcon } from './NodeIcon';
+import { RayIcon } from './RayIcon';
+import { RectIcon } from './RectIcon';
+import { ShapeIcon } from './ShapeIcon';
+import { TxtIcon } from './TxtIcon';
+import { VideoIcon } from './VideoIcon';
+import { View2DIcon } from './View2DIcon';
 
 export const IconMap: Record<string, FunctionComponent> = {
   Circle: CircleIcon,

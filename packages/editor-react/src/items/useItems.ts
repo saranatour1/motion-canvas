@@ -6,18 +6,18 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import {createItemsSource} from '../project/itemsSource';
+import { createItemsSource } from '../project/itemsSource';
 import {
   type AnchoredOperation,
   anchorOperations,
   applyAnchored,
   diffItems,
 } from '../project/operations';
-import type {ProjectStore} from '../project/store';
-import {addItem, removeItem} from '../actions/builtin';
-import type {ActionContext, EditorAction} from '../actions/types';
-import {splitClip, unusedName, withSpeedFitted} from './clips';
-import {inNewGroups, withGroup} from './groups';
+import type { ProjectStore } from '../project/store';
+import { addItem, removeItem } from '../actions/builtin';
+import type { ActionContext, EditorAction } from '../actions/types';
+import { splitClip, unusedName, withSpeedFitted } from './clips';
+import { inNewGroups, withGroup } from './groups';
 import {
   withKeyToggled,
   withKeyframe,
@@ -79,7 +79,10 @@ function copyOf(original: EditorItem): EditorItem {
     name: original.name.endsWith(' copy')
       ? original.name
       : `${original.name} copy`,
-    keyframes: shifted.keyframes?.map(keyframe => ({...keyframe, id: newId()})),
+    keyframes: shifted.keyframes?.map(keyframe => ({
+      ...keyframe,
+      id: newId(),
+    })),
   };
 }
 
@@ -95,7 +98,7 @@ function typingKind(id: string, values: object): string | undefined {
   return keys === 'name' || keys === 'code' ? `${keys}:${id}` : undefined;
 }
 
-export type {SyncStatus} from '../project/itemsSource';
+export type { SyncStatus } from '../project/itemsSource';
 
 export function useItems(projectName: string, store?: ProjectStore) {
   const source = useMemo(
@@ -107,10 +110,10 @@ export function useItems(projectName: string, store?: ProjectStore) {
   const sync = useSyncExternalStore(source.subscribe, source.status);
 
   const history = useRef<History>(emptyHistory());
-  const [steps, setSteps] = useState({undo: 0, redo: 0});
+  const [steps, setSteps] = useState({ undo: 0, redo: 0 });
   const countSteps = useCallback(() => {
-    const {past, future} = history.current;
-    setSteps({undo: past.length, redo: future.length});
+    const { past, future } = history.current;
+    setSteps({ undo: past.length, redo: future.length });
   }, []);
 
   useEffect(() => {
@@ -164,7 +167,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
         last.redo = [...last.redo, ...redo];
         last.undo = [...undo, ...last.undo];
       } else {
-        record.past.push({undo, redo});
+        record.past.push({ undo, redo });
         if (record.past.length > HISTORY_LIMIT) record.past.shift();
       }
       record.future = [];
@@ -222,9 +225,9 @@ export function useItems(projectName: string, store?: ProjectStore) {
             scene,
             layer,
             id,
-            values: {...type.defaults, ...values},
+            values: { ...type.defaults, ...values },
           },
-          {newId, label: () => type.label, fps: 60},
+          { newId, label: () => type.label, fps: 60 },
         ),
       );
       return id;
@@ -239,7 +242,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     ) =>
       change(
         id,
-        item => ({...item, ...values}),
+        item => ({ ...item, ...values }),
         // Typing a name or code is one step; a toggle is a step of its own.
         typingKind(id, values),
       ),
@@ -265,7 +268,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
    * group of items is dragged together.
    */
   const setMany = useCallback(
-    (changes: {id: string; values: ItemValues}[], frame: number) => {
+    (changes: { id: string; values: ItemValues }[], frame: number) => {
       if (changes.length === 0) return;
       const byId = new Map(changes.map(entry => [entry.id, entry.values]));
       const kind = `many:${frame}:${changes
@@ -364,7 +367,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
           ...previous.slice(0, index),
           first,
           // Its own name, so it can be told apart in the layers and by agents.
-          {...rest, name: unusedName(previous, rest.name)},
+          { ...rest, name: unusedName(previous, rest.name) },
           ...previous.slice(index + 1),
         ];
       });
@@ -377,7 +380,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     (id: string) => {
       commit(previous =>
         previous.some(item => item.id === id)
-          ? removeItem.apply(previous, {id}, {newId, fps: 60})
+          ? removeItem.apply(previous, { id }, { newId, fps: 60 })
           : previous,
       );
     },
@@ -433,7 +436,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     (pasted: EditorItem[], scene: string) => {
       const copies = inNewGroups(
         source.items(),
-        pasted.map(item => copyOf({...item, scene})),
+        pasted.map(item => copyOf({ ...item, scene })),
       );
       if (copies.length > 0) commit(previous => [...previous, ...copies]);
       return copies.map(copy => copy.id);
@@ -447,7 +450,8 @@ export function useItems(projectName: string, store?: ProjectStore) {
       action: EditorAction,
       args: Args,
       context: Omit<ActionContext, 'newId'>,
-    ) => commit(previous => action.apply(previous, args, {newId, ...context})),
+    ) =>
+      commit(previous => action.apply(previous, args, { newId, ...context })),
     [commit],
   );
 

@@ -2,12 +2,12 @@ import {
   CompoundSignal,
   CompoundSignalContext,
 } from '../signals/CompoundSignalContext.js';
-import {SignalValue} from '../signals/types.js';
+import { SignalValue } from '../signals/types.js';
 import {
   InterpolationFunction,
   map,
 } from '../tweening/interpolationFunctions.js';
-import {Type, WebGLConvertible} from './Type.js';
+import { Type, WebGLConvertible } from './Type.js';
 
 export type SerializedSpacing = {
   top: number;

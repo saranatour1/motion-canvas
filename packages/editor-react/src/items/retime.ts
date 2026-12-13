@@ -1,7 +1,7 @@
-import {type FrameMap, withCuesMoved} from './captions';
-import {clipOf, splitClip, unusedName} from './clips';
-import {speedOf} from './sound';
-import type {EditorItem, ItemType} from './types';
+import { type FrameMap, withCuesMoved } from './captions';
+import { clipOf, splitClip, unusedName } from './clips';
+import { speedOf } from './sound';
+import type { EditorItem, ItemType } from './types';
 
 interface RetimeTarget {
   scene: string;
@@ -18,7 +18,7 @@ interface ItemFrameMap extends FrameMap {
 
 const playsFile = (type: ItemType | undefined) => !!type?.trimStart;
 
-function targeted(item: EditorItem, {scene, ids}: RetimeTarget) {
+function targeted(item: EditorItem, { scene, ids }: RetimeTarget) {
   return ids ? ids.includes(item.id) : item.scene === scene && !!item.clip;
 }
 
@@ -27,13 +27,13 @@ function clipped(item: EditorItem, target: RetimeTarget): EditorItem {
     !targeted(item, target) ||
     target.sceneLength >= Number.MAX_SAFE_INTEGER
     ? item
-    : {...item, clip: clipOf(item, target.sceneLength)};
+    : { ...item, clip: clipOf(item, target.sceneLength) };
 }
 
 function cutAt(
   item: EditorItem,
   frames: number[],
-  {sceneLength, typeOf, framesToSeconds, newId}: RetimeTarget,
+  { sceneLength, typeOf, framesToSeconds, newId }: RetimeTarget,
 ): EditorItem[] {
   const parts = [item];
   for (const frame of frames) {
@@ -57,7 +57,7 @@ function remapped(item: EditorItem, map: ItemFrameMap): EditorItem {
   const start = Math.round(map.start(clip.start));
   return {
     ...item,
-    clip: {start, end: Math.max(Math.round(map.end(clip.end)), start + 1)},
+    clip: { start, end: Math.max(Math.round(map.end(clip.end)), start + 1) },
     keyframes: item.keyframes?.map(keyframe => ({
       ...keyframe,
       frame: Math.round(map.key(keyframe.frame)),
@@ -74,7 +74,7 @@ function named(
     result.push(
       index === 0
         ? part
-        : {...part, name: unusedName([...taken, ...result], part.name)},
+        : { ...part, name: unusedName([...taken, ...result], part.name) },
     );
   }
   return result;
@@ -87,7 +87,7 @@ export function retimeRange(
     to: rawTo,
     factor,
     ...target
-  }: RetimeTarget & {from: number; to: number; factor: number},
+  }: RetimeTarget & { from: number; to: number; factor: number },
 ): EditorItem[] {
   const from = Math.max(0, Math.round(rawFrom));
   const to = Math.round(rawTo);
@@ -103,7 +103,7 @@ export function retimeRange(
       : frame >= to
         ? frame + next - length
         : from + ((frame - from) * next) / length;
-  const frames = {start: map, end: map, key: map};
+  const frames = { start: map, end: map, key: map };
 
   const result: EditorItem[] = [];
   for (const each of items) {
@@ -126,7 +126,7 @@ export function retimeRange(
         inside
           ? {
               ...part,
-              values: {...part.values, speed: speedOf(part.values) * factor},
+              values: { ...part.values, speed: speedOf(part.values) * factor },
             }
           : part,
         frames,
@@ -143,7 +143,7 @@ export function freezeFrame(
     frame: rawFrame,
     length: rawLength,
     ...target
-  }: RetimeTarget & {frame: number; length: number},
+  }: RetimeTarget & { frame: number; length: number },
 ): EditorItem[] {
   const at = Math.max(0, Math.round(rawFrame));
   const length = Math.round(rawLength);
@@ -175,18 +175,18 @@ export function freezeFrame(
     const still: EditorItem = {
       ...rest,
       id: target.newId(),
-      values: {...rest.values, speed: 0},
+      values: { ...rest.values, speed: 0 },
       keyframes: rest.keyframes?.map(keyframe => ({
         ...keyframe,
         id: target.newId(),
       })),
-      clip: {start: at, end: at + length},
+      clip: { start: at, end: at + length },
     };
     result.push(
       ...named(
         [
           ...parts.map(part => remapped(part, frames)),
-          {...remapped(still, frames), clip: still.clip},
+          { ...remapped(still, frames), clip: still.clip },
           remapped(rest, frames),
         ],
         [...items, ...result],

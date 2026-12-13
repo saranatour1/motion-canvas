@@ -1,7 +1,7 @@
 import * as path from 'path';
-import {BrowserType, Page, chromium, firefox, webkit} from 'playwright';
-import {fileURLToPath} from 'url';
-import {createServer} from 'vite';
+import { BrowserType, Page, chromium, firefox, webkit } from 'playwright';
+import { fileURLToPath } from 'url';
+import { createServer } from 'vite';
 
 const Root = fileURLToPath(new URL('.', import.meta.url));
 

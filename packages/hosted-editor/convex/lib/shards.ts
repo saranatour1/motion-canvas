@@ -1,6 +1,6 @@
-import {ConvexError} from 'convex/values';
-import type {Doc, Id} from '../_generated/dataModel';
-import type {QueryCtx} from '../_generated/server';
+import { ConvexError } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
+import type { QueryCtx } from '../_generated/server';
 
 // What a shard lets an agent change. A coordinating agent splits a job into
 // shards by scene or by items; an agent that claims one may only change
@@ -10,7 +10,7 @@ import type {QueryCtx} from '../_generated/server';
 
 export type Shard = NonNullable<Doc<'jobs'>['shard']>;
 
-type Item = {id: string; scene?: unknown};
+type Item = { id: string; scene?: unknown };
 
 /**
  * Why changing `before` into `after` goes outside the shard, or `null` when

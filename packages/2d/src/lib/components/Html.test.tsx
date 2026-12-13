@@ -1,7 +1,7 @@
-import {DependencyContext} from '@saranatour1/core';
-import {describe, expect, it} from 'vite-plus/test';
-import {Html} from './Html.js';
-import {mockScene2D} from './__tests__/mockScene2D.js';
+import { DependencyContext } from '@saranatour1/core';
+import { describe, expect, it } from 'vite-plus/test';
+import { Html } from './Html.js';
+import { mockScene2D } from './__tests__/mockScene2D.js';
 
 const stages = () =>
   document.querySelectorAll('canvas[content="drawable"]').length;

@@ -1,4 +1,4 @@
-import {ConvexReactClient} from 'convex/react';
+import { ConvexReactClient } from 'convex/react';
 
 /**
  * The Convex deployment, when the app is built with its URL. `convex dev`
@@ -8,7 +8,7 @@ import {ConvexReactClient} from 'convex/react';
 const convexUrl = import.meta.env.VITE_CONVEX_URL;
 
 export const convex = convexUrl
-  ? new ConvexReactClient(convexUrl, {initialAuthTokenReuse: true})
+  ? new ConvexReactClient(convexUrl, { initialAuthTokenReuse: true })
   : null;
 
 const siteUrl = convexUrl?.replace(/\.convex\.cloud\/?$/, '.convex.site');

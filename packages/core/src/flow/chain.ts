@@ -1,5 +1,5 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
 import {
   ThreadGenerator,
   isThreadGenerator,

@@ -1,6 +1,6 @@
-import {clamp} from '../tweening/interpolationFunctions.js';
-import {EPSILON} from '../types/Type.js';
-import {MetaField} from './MetaField.js';
+import { clamp } from '../tweening/interpolationFunctions.js';
+import { EPSILON } from '../types/Type.js';
+import { MetaField } from './MetaField.js';
 
 /**
  * Represents a range stored in a meta file.

@@ -12,12 +12,12 @@ import {
   CanvasStyleSignal,
   canvasStyleSignal,
 } from '../decorators/canvasStyleSignal.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {PossibleCanvasStyle} from '../partials/types.js';
-import {resolveCanvasStyle} from '../utils/CanvasUtils.js';
-import {Layout, LayoutProps} from './Layout.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { PossibleCanvasStyle } from '../partials/types.js';
+import { resolveCanvasStyle } from '../utils/CanvasUtils.js';
+import { Layout, LayoutProps } from './Layout.js';
 
 export interface ShapeProps extends LayoutProps {
   fill?: SignalValue<PossibleCanvasStyle>;

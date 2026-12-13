@@ -8,14 +8,14 @@ import {
   unwrap,
   useLogger,
 } from '@saranatour1/core';
-import {CubicBezierSegment} from '../curves/CubicBezierSegment.js';
-import {CurveProfile} from '../curves/CurveProfile.js';
-import {KnotInfo} from '../curves/KnotInfo.js';
-import {PolynomialSegment} from '../curves/PolynomialSegment.js';
-import {getBezierSplineProfile} from '../curves/getBezierSplineProfile.js';
-import {computed} from '../decorators/computed.js';
-import {initial, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
+import { CubicBezierSegment } from '../curves/CubicBezierSegment.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
+import { KnotInfo } from '../curves/KnotInfo.js';
+import { PolynomialSegment } from '../curves/PolynomialSegment.js';
+import { getBezierSplineProfile } from '../curves/getBezierSplineProfile.js';
+import { computed } from '../decorators/computed.js';
+import { initial, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
 import {
   arc,
   bezierCurveTo,
@@ -25,9 +25,9 @@ import {
   moveTo,
   quadraticCurveTo,
 } from '../utils/CanvasUtils.js';
-import {Curve, CurveProps} from './Curve.js';
-import {Knot} from './Knot.js';
-import {Node} from './Node.js';
+import { Curve, CurveProps } from './Curve.js';
+import { Knot } from './Knot.js';
+import { Node } from './Node.js';
 import splineWithInsufficientKnots from './__logs__/spline-with-insufficient-knots.md';
 
 export interface SplineProps extends CurveProps {
@@ -153,7 +153,7 @@ export class Spline extends Curve {
           position: point,
           startHandle: point,
           endHandle: point,
-          auto: {start: 1, end: 1},
+          auto: { start: 1, end: 1 },
         };
       });
     }
@@ -180,7 +180,7 @@ export class Spline extends Curve {
       return coefficient;
     }
 
-    const {minSin} = this.profile();
+    const { minSin } = this.profile();
     if (minSin > 0) {
       coefficient = Math.max(coefficient, 0.5 / minSin);
     }

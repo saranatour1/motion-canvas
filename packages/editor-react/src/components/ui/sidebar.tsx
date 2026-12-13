@@ -1,9 +1,9 @@
-import {mergeProps} from '@base-ui/react/merge-props';
-import {useRender} from '@base-ui/react/use-render';
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import * as React from 'react';
-import {cn, cva, type VariantProps} from '../../lib/utils';
-import {Button} from './button';
-import {Separator} from './separator';
+import { cn, cva, type VariantProps } from '../../lib/utils';
+import { Button } from './button';
+import { Separator } from './separator';
 
 /*
  * A sidebar in the style of shadcn/ui's Sidebar (MIT License, Copyright (c)
@@ -58,7 +58,7 @@ export function SidebarProvider({
   const value = React.useMemo<SidebarContextValue>(() => {
     const setOpen = (side: SidebarSide, next: boolean) => {
       if (openRef.current[side] === next) return;
-      onOpenChangeRef.current({...openRef.current, [side]: next});
+      onOpenChangeRef.current({ ...openRef.current, [side]: next });
     };
     return {
       open,
@@ -86,7 +86,7 @@ export function SidebarProvider({
 const SidebarStateContext = React.createContext<{
   side: SidebarSide;
   collapsed: boolean;
-}>({side: 'left', collapsed: false});
+}>({ side: 'left', collapsed: false });
 
 /** Whether the sidebar around this component is collapsed to its icons. */
 export function useSidebarState() {
@@ -103,9 +103,9 @@ export function Sidebar({
   side?: SidebarSide;
   collapsible?: SidebarCollapsible;
 }): React.ReactElement {
-  const {open} = useSidebar();
+  const { open } = useSidebar();
   const collapsed = collapsible !== 'none' && !open[side];
-  const state = React.useMemo(() => ({side, collapsed}), [side, collapsed]);
+  const state = React.useMemo(() => ({ side, collapsed }), [side, collapsed]);
 
   return (
     <SidebarStateContext.Provider value={state}>
@@ -136,7 +136,7 @@ export function SidebarTrigger({
 }: React.ComponentProps<typeof Button> & {
   side: SidebarSide;
 }): React.ReactElement {
-  const {open, toggle} = useSidebar();
+  const { open, toggle } = useSidebar();
 
   return (
     <Button
@@ -386,13 +386,13 @@ export function SidebarMenuButton({
   render,
   ...props
 }: SidebarMenuButtonProps): React.ReactElement {
-  const {collapsed} = useSidebarState();
+  const { collapsed } = useSidebarState();
 
   return useRender({
     defaultTagName: 'button',
     props: mergeProps<'button'>(
       {
-        className: sidebarMenuButtonVariants({className, size, variant}),
+        className: sidebarMenuButtonVariants({ className, size, variant }),
         'data-active': isActive,
         'data-sidebar': 'menu-button',
         'data-size': size ?? 'default',

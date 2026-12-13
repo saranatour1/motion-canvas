@@ -1,14 +1,14 @@
-import type {Scene} from '@saranatour1/core';
+import type { Scene } from '@saranatour1/core';
 import {
   SceneRenderEvent,
   findVideoElement,
   videoElement,
 } from '@saranatour1/core';
-import {subscribeFonts} from '../fonts/fontStore';
-import {clipStart, showsAt} from './clips';
-import {mediaOwners} from './takes';
-import {setCodeLoaders} from './codeHighlight';
-import {codeLoaders} from './codeLoaders';
+import { subscribeFonts } from '../fonts/fontStore';
+import { clipStart, showsAt } from './clips';
+import { mediaOwners } from './takes';
+import { setCodeLoaders } from './codeHighlight';
+import { codeLoaders } from './codeLoaders';
 import {
   compileItemCode,
   errorMessage,
@@ -16,9 +16,9 @@ import {
   keepCodeErrors,
   setCodeError,
 } from './itemCode';
-import {effectProps, effectsMove, hasEffects} from './effects';
-import {hasKeyframes, valuesAt} from './keyframes';
-import type {ItemBox} from './resize';
+import { effectProps, effectsMove, hasEffects } from './effects';
+import { hasKeyframes, valuesAt } from './keyframes';
+import type { ItemBox } from './resize';
 import type {
   EditorItem,
   ItemContext,
@@ -54,7 +54,7 @@ interface SceneHost {
     };
     readonly currentScene: Scene | null;
   };
-  readonly status: {framesToSeconds(frames: number): number};
+  readonly status: { framesToSeconds(frames: number): number };
   requestRender(): void;
 }
 
@@ -65,17 +65,17 @@ interface SceneHost {
 interface EditableScene {
   readonly name: string;
   readonly firstFrame: number;
-  readonly playback: {readonly frame: number};
-  readonly onReset: {subscribe(handler: () => void): () => void};
+  readonly playback: { readonly frame: number };
+  readonly onReset: { subscribe(handler: () => void): () => void };
   readonly onRenderLifecycle: {
     subscribe(
       handler: (event: [SceneRenderEvent, CanvasRenderingContext2D]) => void,
     ): () => void;
   };
-  getView(): {add(node: SceneNode): unknown; localToParent?(): DOMMatrix};
+  getView(): { add(node: SceneNode): unknown; localToParent?(): DOMMatrix };
   /** The scene's size, and its size in pixels of the canvas. */
-  getSize?(): {x: number};
-  getRealSize?(): {x: number};
+  getSize?(): { x: number };
+  getRealSize?(): { x: number };
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
   drawOverlay(
@@ -83,7 +83,7 @@ interface EditableScene {
     matrix: DOMMatrix,
     context: CanvasRenderingContext2D,
   ): void;
-  transformMousePosition(x: number, y: number): {x: number; y: number} | null;
+  transformMousePosition(x: number, y: number): { x: number; y: number } | null;
   /** Runs the callback with this scene as the current one. */
   execute<T>(callback: () => T): T;
 }
@@ -111,7 +111,7 @@ function sceneFrame(scene: EditableScene) {
 /** The parts of a node that tell where it draws, for its outline. */
 interface OutlinedNode {
   cacheBBox(): {
-    transformCorners(matrix: DOMMatrix): {x: number; y: number}[];
+    transformCorners(matrix: DOMMatrix): { x: number; y: number }[];
   };
   localToWorld(): DOMMatrix;
 }
@@ -279,12 +279,12 @@ export class SceneItems {
   }
 
   /** Converts a point on the canvas, in its pixels, to scene coordinates. */
-  public toScene(x: number, y: number): {x: number; y: number} | null {
+  public toScene(x: number, y: number): { x: number; y: number } | null {
     return this.currentScene()?.transformMousePosition(x, y) ?? null;
   }
 
   /** Converts a point in scene coordinates to the canvas, in its pixels. */
-  public toCanvas(x: number, y: number): {x: number; y: number} | null {
+  public toCanvas(x: number, y: number): { x: number; y: number } | null {
     const view = this.currentScene()?.getView();
     const matrix = view?.localToParent?.();
     if (!matrix) return null;
@@ -302,7 +302,7 @@ export class SceneItems {
    * @param label - A name to show above the outline.
    * @param faint - Draws a lighter outline, as for an item under the pointer.
    */
-  public corners(id: string): {x: number; y: number}[] | null {
+  public corners(id: string): { x: number; y: number }[] | null {
     const scene = this.currentScene();
     const node = scene?.getNode(itemKey(id));
     if (!scene || !isOutlined(node) || !this.showsNow(scene, id)) return null;
@@ -324,7 +324,7 @@ export class SceneItems {
       color = '#3b82f6',
       label,
       faint = false,
-    }: {ratio?: number; color?: string; label?: string; faint?: boolean} = {},
+    }: { ratio?: number; color?: string; label?: string; faint?: boolean } = {},
   ) {
     const corners = this.corners(id);
     if (!corners) return;
@@ -395,7 +395,7 @@ export class SceneItems {
   public placeholderBox(
     id: string,
     values: ItemValues,
-    size: {width: number; height: number},
+    size: { width: number; height: number },
   ) {
     const scene = this.currentScene();
     if (!scene || !this.showsNow(scene, id)) return null;
@@ -419,12 +419,12 @@ export class SceneItems {
     context: CanvasRenderingContext2D,
     id: string,
     values: ItemValues,
-    size: {width: number; height: number},
-    {ratio = 1, label}: {ratio?: number; label: string},
+    size: { width: number; height: number },
+    { ratio = 1, label }: { ratio?: number; label: string },
   ) {
     const box = this.placeholderBox(id, values, size);
     if (!box) return;
-    const {center, width, height, angle} = box;
+    const { center, width, height, angle } = box;
     context.save();
     context.translate(center.x, center.y);
     context.rotate(angle);
@@ -501,7 +501,7 @@ export class SceneItems {
    * Resolves once nothing is loading any more, or after `timeout` ms.
    */
   public async preload(timeout = 60_000) {
-    const noOthers: ItemContext = {item: () => null};
+    const noOthers: ItemContext = { item: () => null };
     for (const item of this.items) {
       const type = this.types.get(item.type);
       if (item.hidden || !type || type.annotation) continue;
@@ -650,7 +650,7 @@ export class SceneItems {
       return false;
     }
     entry.item = item;
-    scene.execute(() => this.setProps(entry, {...props, zIndex}, false));
+    scene.execute(() => this.setProps(entry, { ...props, zIndex }, false));
     return true;
   }
 
@@ -666,7 +666,7 @@ export class SceneItems {
     const context = this.context(scene, frame);
     const resolution = resolutionScale(scene);
     for (const entry of placed) {
-      const {item} = entry;
+      const { item } = entry;
       const code = hasCode(item.code) ? item.code : null;
       if (
         !code &&
@@ -679,7 +679,7 @@ export class SceneItems {
       }
       // Outside its clip, the item is there but can't be seen.
       if (!showsAt(item, frame)) {
-        this.setProps(entry, {opacity: 0}, false);
+        this.setProps(entry, { opacity: 0 }, false);
         continue;
       }
       const values = valuesAt(item, entry.type, frame);
@@ -707,7 +707,7 @@ export class SceneItems {
     for (const [name, value] of Object.entries(props)) {
       const serialized = JSON.stringify(value);
       if (!always && entry.applied.get(name) === serialized) continue;
-      const {owner, setter} = propSetter(entry.node, name);
+      const { owner, setter } = propSetter(entry.node, name);
       if (!setter) continue;
       try {
         setter.call(owner, value);
@@ -728,14 +728,14 @@ export class SceneItems {
     frame: number,
     values: ItemValues,
   ) {
-    const {run, error} = compileItemCode(entry.item.id, code);
+    const { run, error } = compileItemCode(entry.item.id, code);
     if (!run) {
       setCodeError(entry.item.id, error);
       return;
     }
     const time = this.player.status.framesToSeconds(frame);
     try {
-      run(entry.node, frame, time, {...values});
+      run(entry.node, frame, time, { ...values });
       setCodeError(entry.item.id, null);
     } catch (thrown) {
       setCodeError(entry.item.id, errorMessage(thrown));
@@ -789,7 +789,7 @@ export class SceneItems {
       scale: Number(values.scale ?? 1),
       opacity: Number(values.opacity ?? 1),
       ...props,
-      ...(media ? {media} : {}),
+      ...(media ? { media } : {}),
     };
     // Effects size themselves in the item's pixels, which the canvas draws
     // bigger at a higher resolution or scale. An item whose effects were
@@ -953,8 +953,8 @@ export class SceneItems {
         failed();
         return false;
       }
-      element.addEventListener('canplay', loaded, {once: true});
-      element.addEventListener('error', failed, {once: true});
+      element.addEventListener('canplay', loaded, { once: true });
+      element.addEventListener('error', failed, { once: true });
     } else {
       const image = new Image();
       image.crossOrigin = 'anonymous';
@@ -997,7 +997,7 @@ export class SceneItems {
   }
 
   private removeNodes(placed: PlacedItem[]) {
-    for (const {node} of placed) {
+    for (const { node } of placed) {
       try {
         node.remove();
         node.dispose();
@@ -1029,9 +1029,9 @@ function propSetter(node: SceneNode, name: string) {
   for (const part of name.split('.')) {
     owner = setter;
     setter = (setter as Record<string, unknown> | null)?.[part];
-    if (typeof setter !== 'function') return {owner, setter: null};
+    if (typeof setter !== 'function') return { owner, setter: null };
   }
-  return {owner, setter: setter as (value: unknown) => unknown};
+  return { owner, setter: setter as (value: unknown) => unknown };
 }
 
 /** Whether the scene can hold items: it has to be a 2D scene. */

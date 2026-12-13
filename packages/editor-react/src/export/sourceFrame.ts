@@ -1,7 +1,7 @@
-import {findItem} from '../items/find';
-import {fileTime} from '../items/sound';
-import type {EditorItem} from '../items/types';
-import {canvasBlob} from './renderVideo';
+import { findItem } from '../items/find';
+import { fileTime } from '../items/sound';
+import type { EditorItem } from '../items/types';
+import { canvasBlob } from './renderVideo';
 
 export interface SourceFrameOptions {
   items: EditorItem[];
@@ -156,5 +156,5 @@ export async function renderSourceFrame({
     (cropped
       ? `The yellow box is its crop now (left ${left}%, top ${top}%, right ${right}%, bottom ${bottom}%).`
       : 'It is not cropped.');
-  return {image, note};
+  return { image, note };
 }

@@ -1,5 +1,5 @@
-import {Circle, Grid, Line, Node, makeScene2D} from '@saranatour1/2d';
-import {Vector2, all, createRef, createSignal} from '@saranatour1/core';
+import { Circle, Grid, Line, Node, makeScene2D } from '@saranatour1/2d';
+import { Vector2, all, createRef, createSignal } from '@saranatour1/core';
 
 const RED = '#ff6470';
 const GREEN = '#99C47A';

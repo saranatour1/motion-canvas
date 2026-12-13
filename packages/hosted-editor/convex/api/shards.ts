@@ -1,3 +1,3 @@
-import {shardsApi} from '../model/shards';
+import { shardsApi } from '../model/shards';
 
-export const {forProject, retry} = shardsApi;
+export const { forProject, retry } = shardsApi;

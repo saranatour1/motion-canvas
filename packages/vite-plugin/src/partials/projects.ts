@@ -1,8 +1,8 @@
 import path from 'path';
-import type {Plugin, ResolvedConfig} from 'vite';
-import {PluginOptions, ProjectData} from '../plugins.js';
-import {createMeta} from '../utils.js';
-import {getVersions} from '../versions.js';
+import type { Plugin, ResolvedConfig } from 'vite';
+import { PluginOptions, ProjectData } from '../plugins.js';
+import { createMeta } from '../utils.js';
+import { getVersions } from '../versions.js';
 
 const PROJECT_QUERY_REGEX = /[?&]project\b/;
 
@@ -32,7 +32,7 @@ export function projectsPlugin({
       }
 
       const [base] = id.split('?');
-      const {name, dir} = path.posix.parse(base);
+      const { name, dir } = path.posix.parse(base);
 
       const runsInEditor = buildForEditor || config.command === 'serve';
       const metaFile = `${name}.meta`;
@@ -102,15 +102,19 @@ import {MetaFile} from '@saranatour1/core';
             : ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
           assetsDir: './',
           ...(usesRolldown
-            ? {rolldownOptions: bundlerOptions}
-            : {rollupOptions: bundlerOptions}),
+            ? { rolldownOptions: bundlerOptions }
+            : { rollupOptions: bundlerOptions }),
         },
         server: {
           port: config?.server?.port ?? 9000,
         },
         ...(usesRolldown
-          ? {oxc: {jsx: {runtime: 'automatic', importSource: jsxImportSource}}}
-          : {esbuild: {jsx: 'automatic', jsxImportSource}}),
+          ? {
+              oxc: {
+                jsx: { runtime: 'automatic', importSource: jsxImportSource },
+              },
+            }
+          : { esbuild: { jsx: 'automatic', jsxImportSource } }),
         optimizeDeps: {
           entries: projects.map(project => project.filePath),
           exclude: ['preact', 'preact/*', '@preact/signals'],

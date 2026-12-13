@@ -1,4 +1,4 @@
-import {Reference} from './createRef.js';
+import { Reference } from './createRef.js';
 
 type ProxyTarget<T> = {
   (): void;

@@ -1,5 +1,5 @@
-import {toFontFamily} from '../fonts/fontFamily';
-import type {ItemValues} from './types';
+import { toFontFamily } from '../fonts/fontFamily';
+import type { ItemValues } from './types';
 
 /**
  * The variables of an HTML item, one `name: value` per line. A line without a
@@ -21,7 +21,7 @@ const escapeHtml = (text: string) =>
   text.replace(
     /[&<>"']/g,
     char =>
-      ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[
         char
       ]!,
   );

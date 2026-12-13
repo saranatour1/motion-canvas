@@ -1,6 +1,6 @@
-import {Plugin} from '@saranatour1/core';
-import {FunctionComponent} from 'preact';
-import {ShortcutConfig} from '../contexts';
+import { Plugin } from '@saranatour1/core';
+import { FunctionComponent } from 'preact';
+import { ShortcutConfig } from '../contexts';
 
 /**
  * Properties passed to the {@link PluginTabConfig.tabComponent} and

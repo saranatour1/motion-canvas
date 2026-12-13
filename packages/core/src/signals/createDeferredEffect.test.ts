@@ -1,10 +1,17 @@
-import {afterAll, beforeAll, describe, expect, test, vi} from 'vite-plus/test';
-import {PlaybackManager, PlaybackStatus} from '../app/index.js';
-import {run} from '../flow/index.js';
-import {threads} from '../threading/index.js';
-import {endPlayback, startPlayback} from '../utils/index.js';
-import {createDeferredEffect} from './createDeferredEffect.js';
-import {createSignal} from './createSignal.js';
+import {
+  afterAll,
+  beforeAll,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vite-plus/test';
+import { PlaybackManager, PlaybackStatus } from '../app/index.js';
+import { run } from '../flow/index.js';
+import { threads } from '../threading/index.js';
+import { endPlayback, startPlayback } from '../utils/index.js';
+import { createDeferredEffect } from './createDeferredEffect.js';
+import { createSignal } from './createSignal.js';
 
 describe('createDeferredEffect()', () => {
   const status = new PlaybackStatus(new PlaybackManager());

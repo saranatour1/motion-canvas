@@ -1,5 +1,5 @@
-import {findVideoElement, videoElement} from '@saranatour1/core';
-import {useEffect, useRef} from 'react';
+import { findVideoElement, videoElement } from '@saranatour1/core';
+import { useEffect, useRef } from 'react';
 
 const REDRAWN_ON = ['loadeddata', 'seeked', 'timeupdate'] as const;
 
@@ -29,7 +29,7 @@ export function VideoFrame({
     const video = sharedVideo(media, src, time);
     const draw = () => {
       const target = canvas.current;
-      const {videoWidth: width, videoHeight: height} = video;
+      const { videoWidth: width, videoHeight: height } = video;
       if (!target || !width || !height) return;
       if (video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA) return;
       if (target.width !== width) target.width = width;

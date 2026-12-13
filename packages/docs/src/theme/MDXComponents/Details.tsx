@@ -1,6 +1,6 @@
-import {Details} from '@docusaurus/theme-common/Details';
-import type {Props} from '@theme/MDXComponents/Details';
-import React, {ComponentProps, ReactElement} from 'react';
+import { Details } from '@docusaurus/theme-common/Details';
+import type { Props } from '@theme/MDXComponents/Details';
+import React, { ComponentProps, ReactElement } from 'react';
 import styles from './Details.module.css';
 
 export default function MDXDetails(props: Props) {

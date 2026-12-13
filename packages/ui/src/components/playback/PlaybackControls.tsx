@@ -1,9 +1,12 @@
 import styles from './Playback.module.scss';
 
-import {useApplication} from '../../contexts';
-import {GLOBAL_EDITOR_SHORTCUTS, useShortcuts} from '../../contexts/shortcuts';
-import {usePlayerState} from '../../hooks';
-import {IconButton, IconCheckbox, Input, Select, Slider} from '../controls';
+import { useApplication } from '../../contexts';
+import {
+  GLOBAL_EDITOR_SHORTCUTS,
+  useShortcuts,
+} from '../../contexts/shortcuts';
+import { usePlayerState } from '../../hooks';
+import { IconButton, IconCheckbox, Input, Select, Slider } from '../controls';
 import {
   FastForward,
   FastRewind,
@@ -16,10 +19,10 @@ import {
   VolumeOff,
   VolumeOn,
 } from '../icons';
-import {Framerate} from './Framerate';
+import { Framerate } from './Framerate';
 
 export function PlaybackControls() {
-  const {player, renderer, meta, project} = useApplication();
+  const { player, renderer, meta, project } = useApplication();
   const state = usePlayerState();
 
   useShortcuts(GLOBAL_EDITOR_SHORTCUTS, {
@@ -39,11 +42,11 @@ export function PlaybackControls() {
       <Select
         title="Playback speed"
         options={[
-          {value: 0.25, text: 'x0.25'},
-          {value: 0.5, text: 'x0.5'},
-          {value: 1, text: 'x1'},
-          {value: 1.5, text: 'x1.5'},
-          {value: 2, text: 'x2'},
+          { value: 0.25, text: 'x0.25' },
+          { value: 0.5, text: 'x0.5' },
+          { value: 1, text: 'x1' },
+          { value: 1.5, text: 'x1.5' },
+          { value: 2, text: 'x2' },
         ]}
         value={state.speed}
         onChange={speed => player.setSpeed(speed)}

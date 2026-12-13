@@ -6,8 +6,8 @@ import username from '@convex-dev/auth/components/username/test';
 import batchWorker from '@convex-dev/batch-worker/test';
 import mcpTest from '@convex-dev/mcp/test';
 import workflowTest from '@convex-dev/workflow/test';
-import {convexTest} from 'convex-test';
-import {components} from '../_generated/api';
+import { convexTest } from 'convex-test';
+import { components } from '../_generated/api';
 import schema from '../schema';
 
 export const modules = import.meta.glob([
@@ -36,10 +36,10 @@ export type Test = ReturnType<typeof setup>;
  * way a signed-in browser would.
  */
 export async function signIn(t: Test, name: string) {
-  const userId = await t.run(ctx => ctx.db.insert('users', {name}));
+  const userId = await t.run(ctx => ctx.db.insert('users', { name }));
   const tokens = await t.run(ctx =>
     ctx.runMutation(components.auth.public._internal_dangerous_signIn, {
-      claims: {method: 'test', profile: {}},
+      claims: { method: 'test', profile: {} },
       componentPath: 'authGithub',
       userId,
       accessTokenTtlSeconds: 60,
@@ -47,5 +47,5 @@ export async function signIn(t: Test, name: string) {
       sessionMaxLifetimeSeconds: 3600,
     }),
   );
-  return {userId, as: t.withIdentity(core.sessionIdentity(tokens))};
+  return { userId, as: t.withIdentity(core.sessionIdentity(tokens)) };
 }

@@ -1,5 +1,5 @@
 import fs from 'fs';
-import {createRequire} from 'module';
+import { createRequire } from 'module';
 import path from 'path';
 
 export function getVersions() {

@@ -1,20 +1,20 @@
 import styles from './Timeline.module.scss';
 
-import type {Scene} from '@saranatour1/core';
-import type {TimeEvent} from '@saranatour1/core/lib/scenes/timeEvents';
-import {useLayoutEffect, useState} from 'preact/hooks';
-import {useApplication, useTimelineContext} from '../../contexts';
-import {labelClipDraggingLeftSignal} from '../../signals';
-import {findAndOpenFirstUserFile} from '../../utils';
+import type { Scene } from '@saranatour1/core';
+import type { TimeEvent } from '@saranatour1/core/lib/scenes/timeEvents';
+import { useLayoutEffect, useState } from 'preact/hooks';
+import { useApplication, useTimelineContext } from '../../contexts';
+import { labelClipDraggingLeftSignal } from '../../signals';
+import { findAndOpenFirstUserFile } from '../../utils';
 
 interface LabelProps {
   event: TimeEvent;
   scene: Scene;
 }
 
-export function Label({event, scene}: LabelProps) {
-  const {framesToPercents, pixelsToFrames} = useTimelineContext();
-  const {player} = useApplication();
+export function Label({ event, scene }: LabelProps) {
+  const { framesToPercents, pixelsToFrames } = useTimelineContext();
+  const { player } = useApplication();
   const [eventTime, setEventTime] = useState(event.offset);
 
   useLayoutEffect(() => {

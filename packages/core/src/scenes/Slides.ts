@@ -1,6 +1,6 @@
-import {PlaybackState} from '../app/PlaybackManager.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import type {Scene} from './Scene.js';
+import { PlaybackState } from '../app/PlaybackManager.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import type { Scene } from './Scene.js';
 
 export interface Slide {
   id: string;

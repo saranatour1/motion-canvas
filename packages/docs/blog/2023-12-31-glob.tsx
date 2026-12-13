@@ -1,5 +1,5 @@
 import motionCanvas from '@saranatour1/vite-plugin';
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 
 export default defineConfig({
   plugins: [

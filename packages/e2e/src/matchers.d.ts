@@ -1,4 +1,4 @@
-import type {MatchImageSnapshotOptions} from 'jest-image-snapshot';
+import type { MatchImageSnapshotOptions } from 'jest-image-snapshot';
 import 'vite-plus/test';
 
 // Adds the matcher that the tests register with `expect.extend()` to the type

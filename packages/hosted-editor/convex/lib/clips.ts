@@ -1,5 +1,5 @@
-import {type Infer, v} from 'convex/values';
-import {vVia} from './changes';
+import { type Infer, v } from 'convex/values';
+import { vVia } from './changes';
 
 // Clips: shorter cuts of a project that agents suggest, each a project of
 // its own under the one it was cut from (`projects.clipOf`), with what the
@@ -15,13 +15,13 @@ export type ClipStatus = Infer<typeof vClipStatus>;
 
 /** The canvas shapes the editor offers, which a clip can ask for. */
 export const CLIP_SIZES = [
-  {width: 1920, height: 1080},
-  {width: 1080, height: 1080},
-  {width: 1080, height: 1350},
-  {width: 1080, height: 1920},
+  { width: 1920, height: 1080 },
+  { width: 1080, height: 1080 },
+  { width: 1080, height: 1350 },
+  { width: 1080, height: 1920 },
 ] as const;
 
-export const vClipSize = v.object({width: v.number(), height: v.number()});
+export const vClipSize = v.object({ width: v.number(), height: v.number() });
 
 /** What an agent pitched for a clip, and what the person decided. */
 export const vSuggestion = v.object({

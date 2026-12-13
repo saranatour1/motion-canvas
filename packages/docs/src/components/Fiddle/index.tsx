@@ -1,16 +1,16 @@
-import {indentWithTab} from '@codemirror/commands';
-import {javascript} from '@codemirror/lang-javascript';
-import {syntaxHighlighting} from '@codemirror/language';
-import {EditorState, Text} from '@codemirror/state';
-import {EditorView, keymap} from '@codemirror/view';
+import { indentWithTab } from '@codemirror/commands';
+import { javascript } from '@codemirror/lang-javascript';
+import { syntaxHighlighting } from '@codemirror/language';
+import { EditorState, Text } from '@codemirror/state';
+import { EditorView, keymap } from '@codemirror/view';
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
-import {useLocation} from '@docusaurus/router';
-import type {Player} from '@saranatour1/core';
+import { useLocation } from '@docusaurus/router';
+import type { Player } from '@saranatour1/core';
 import IconImage from '@site/src/Icon/Image';
-import {Pause} from '@site/src/Icon/Pause';
-import {PlayArrow} from '@site/src/Icon/PlayArrow';
-import {SkipNext} from '@site/src/Icon/SkipNext';
-import {SkipPrevious} from '@site/src/Icon/SkipPrevious';
+import { Pause } from '@site/src/Icon/Pause';
+import { PlayArrow } from '@site/src/Icon/PlayArrow';
+import { SkipNext } from '@site/src/Icon/SkipNext';
+import { SkipPrevious } from '@site/src/Icon/SkipPrevious';
 import IconSplit from '@site/src/Icon/Split';
 import IconText from '@site/src/Icon/Text';
 import Dropdown from '@site/src/components/Dropdown';
@@ -20,7 +20,7 @@ import {
   tryBorrowPlayer,
   updatePlayer,
 } from '@site/src/components/Fiddle/SharedPlayer';
-import {autocomplete} from '@site/src/components/Fiddle/autocomplete';
+import { autocomplete } from '@site/src/components/Fiddle/autocomplete';
 import {
   clearErrors,
   errorExtension,
@@ -32,7 +32,7 @@ import {
   foldImports,
   folding,
 } from '@site/src/components/Fiddle/folding';
-import {parseFiddle} from '@site/src/components/Fiddle/parseFiddle';
+import { parseFiddle } from '@site/src/components/Fiddle/parseFiddle';
 import {
   EditorTheme,
   SyntaxHighlightStyle,
@@ -42,11 +42,11 @@ import {
   compileScene,
   transform,
 } from '@site/src/components/Fiddle/transformer';
-import {useSubscribableValue} from '@site/src/utils/useSubscribable';
+import { useSubscribableValue } from '@site/src/utils/useSubscribable';
 import CodeBlock from '@theme/CodeBlock';
 import clsx from 'clsx';
-import {basicSetup} from 'codemirror';
-import React, {useEffect, useMemo, useRef, useState} from 'react';
+import { basicSetup } from 'codemirror';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './styles.module.css';
 
 export interface FiddleProps {
@@ -66,7 +66,7 @@ function highlight(sizePixels = 4) {
       boxShadow: `0 0 0px ${sizePixels}px #ccc inset`,
       easing: 'cubic-bezier(0.32, 0, 0.67, 0)',
     },
-    {boxShadow: '0 0 0px 0 #ccc inset'},
+    { boxShadow: '0 0 0px 0 #ccc inset' },
   ];
 }
 
@@ -81,7 +81,7 @@ export default function Fiddle({
   const editorRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState(initialMode);
-  const {pathname} = useLocation();
+  const { pathname } = useLocation();
 
   const [error, setError] = useState<string | null>(null);
   const duration = useSubscribableValue(player?.onDurationChanged);
@@ -110,7 +110,7 @@ export default function Fiddle({
       updatePlayer(scene);
       setLastDoc(newDoc);
       if (animate && !lastDoc?.eq(newDoc)) {
-        previewRef.current!.animate(highlight(), {duration: 300});
+        previewRef.current!.animate(highlight(), { duration: 300 });
       }
       return true;
     } catch (e) {
@@ -259,7 +259,7 @@ export default function Fiddle({
       </div>
       <div
         className={styles.preview}
-        style={{aspectRatio: ratio}}
+        style={{ aspectRatio: ratio }}
         ref={previewRef}
       >
         {!player && <div>Press play to preview the animation</div>}
@@ -267,7 +267,7 @@ export default function Fiddle({
       {duration !== undefined && duration > 0 && (
         <div
           className={styles.progress}
-          style={{width: player ? `${(frame! / duration) * 100}%` : 0}}
+          style={{ width: player ? `${(frame! / duration) * 100}%` : 0 }}
         />
       )}
       <div className={styles.controls}>
@@ -345,7 +345,7 @@ export default function Fiddle({
                   value: index,
                   name: snippet.name,
                 }))
-                .concat(hasChanged ? {value: -1, name: 'Custom'} : [])}
+                .concat(hasChanged ? { value: -1, name: 'Custom' } : [])}
             />
           )}
         </div>

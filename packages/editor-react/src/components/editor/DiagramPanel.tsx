@@ -1,7 +1,10 @@
-import {usePersistentState} from '../../hooks/usePersistentState';
-import type {ItemValues} from '../../items/types';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
-import {SidebarMenu, SidebarMenuButton, SidebarMenuItem} from '../ui/sidebar';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import type { ItemValues } from '../../items/types';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
+import { SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '../ui/sidebar';
 import {
   DiagramBoxIcon,
   DiagramDecisionIcon,
@@ -18,8 +21,8 @@ export type NextStep = 'down' | 'right';
 
 /** The values each diagram shape starts with, over the labeled shape's. */
 export const SHAPE_PRESETS: Record<DiagramShapeKind, ItemValues> = {
-  box: {figure: 'rectangle', label: 'Step', radius: 8},
-  step: {figure: 'rectangle', label: 'Step', radius: 70},
+  box: { figure: 'rectangle', label: 'Step', radius: 8 },
+  step: { figure: 'rectangle', label: 'Step', radius: 70 },
   decision: {
     figure: 'diamond',
     label: 'Question?',
@@ -41,10 +44,10 @@ const SHAPES: {
   label: string;
   icon: typeof DiagramBoxIcon;
 }[] = [
-  {kind: 'box', label: 'Box', icon: DiagramBoxIcon},
-  {kind: 'step', label: 'Rounded', icon: DiagramStepIcon},
-  {kind: 'decision', label: 'Decision', icon: DiagramDecisionIcon},
-  {kind: 'start', label: 'Start / end', icon: DiagramStartIcon},
+  { kind: 'box', label: 'Box', icon: DiagramBoxIcon },
+  { kind: 'step', label: 'Rounded', icon: DiagramStepIcon },
+  { kind: 'decision', label: 'Decision', icon: DiagramDecisionIcon },
+  { kind: 'start', label: 'Start / end', icon: DiagramStartIcon },
 ];
 
 const isNextStep = (value: unknown): value is NextStep =>

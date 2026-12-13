@@ -1,22 +1,22 @@
-import {RendererState} from '@saranatour1/core';
+import { RendererState } from '@saranatour1/core';
 import clsx from 'clsx';
-import {useEffect, useState} from 'preact/hooks';
-import {useApplication} from '../../contexts';
+import { useEffect, useState } from 'preact/hooks';
+import { useApplication } from '../../contexts';
 import {
   VIEWPORT_SHORTCUTS,
   useSurfaceShortcuts,
 } from '../../contexts/shortcuts';
-import {useDuration, useRendererState} from '../../hooks';
-import {formatDuration} from '../../utils';
+import { useDuration, useRendererState } from '../../hooks';
+import { formatDuration } from '../../utils';
 import {
   PlaybackControls,
   PlaybackProgress,
   RenderingProgress,
 } from '../playback';
-import {CurrentTime} from '../playback/CurrentTime';
-import {EditorPreview} from './EditorPreview';
-import {StageView} from './StageView';
-import {Timestamp} from './Timestamp';
+import { CurrentTime } from '../playback/CurrentTime';
+import { EditorPreview } from './EditorPreview';
+import { StageView } from './StageView';
+import { Timestamp } from './Timestamp';
 import styles from './Viewport.module.scss';
 
 export function Viewport() {
@@ -61,7 +61,7 @@ function EditorViewport() {
 }
 
 function RenderingViewport() {
-  const {renderer} = useApplication();
+  const { renderer } = useApplication();
   const [estimate, setEstimate] = useState(renderer.estimator.estimate());
 
   useEffect(() => {

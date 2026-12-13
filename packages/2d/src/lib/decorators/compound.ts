@@ -6,9 +6,9 @@ import {
   modify,
   useLogger,
 } from '@saranatour1/core';
-import {makeSignalExtensions} from '../utils/makeSignalExtensions.js';
-import {addInitializer} from './initializers.js';
-import {getPropertyMetaOrCreate} from './signal.js';
+import { makeSignalExtensions } from '../utils/makeSignalExtensions.js';
+import { addInitializer } from './initializers.js';
+import { getPropertyMetaOrCreate } from './signal.js';
 
 /**
  * Create a compound property decorator.

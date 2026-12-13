@@ -1,5 +1,5 @@
-import type {LogPayload} from '../app/Logger.js';
-import {DetailedError} from './DetailedError.js';
+import type { LogPayload } from '../app/Logger.js';
+import { DetailedError } from './DetailedError.js';
 import experimentalFeatures from './__logs__/experimental-features.md';
 
 type ExperimentalErrorProps = Pick<

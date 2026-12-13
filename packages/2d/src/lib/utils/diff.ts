@@ -106,7 +106,7 @@ export function applyTransformDiff<T extends Idable>(
   function insert(item: TransformDiffItem<T>) {
     let idIndex = -1;
     const index = item.before
-      ? current.findIndex(({id}) => {
+      ? current.findIndex(({ id }) => {
           if (id === item.before?.id) {
             idIndex++;
             if (idIndex === item.beforeIdIndex) return true;

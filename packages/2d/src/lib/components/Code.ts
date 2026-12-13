@@ -14,27 +14,31 @@ import {
   useLogger,
   useScene,
 } from '@saranatour1/core';
-import {CodeCursor, CodeFragmentDrawingInfo} from '../code/CodeCursor.js';
-import {CodeHighlighter} from '../code/CodeHighlighter.js';
+import { CodeCursor, CodeFragmentDrawingInfo } from '../code/CodeCursor.js';
+import { CodeHighlighter } from '../code/CodeHighlighter.js';
 import {
   CodePoint,
   CodeRange,
   findAllCodeRanges,
   lines,
 } from '../code/CodeRange.js';
-import {PossibleCodeScope, resolveScope} from '../code/CodeScope.js';
+import { PossibleCodeScope, resolveScope } from '../code/CodeScope.js';
 import {
   CodeSelection,
   PossibleCodeSelection,
   isPointInCodeSelection,
   parseCodeSelection,
 } from '../code/CodeSelection.js';
-import {CodeSignal, CodeSignalContext, codeSignal} from '../code/CodeSignal.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, parser, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {Shape, ShapeProps} from './Shape.js';
+import {
+  CodeSignal,
+  CodeSignalContext,
+  codeSignal,
+} from '../code/CodeSignal.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, parser, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { Shape, ShapeProps } from './Shape.js';
 
 /**
  * @experimental

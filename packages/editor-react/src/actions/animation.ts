@@ -4,9 +4,9 @@ import type {
   ItemValues,
   Keyframe,
 } from '../items/types';
-import type {ActionValue} from './builtin';
-import {findItem} from '../items/find';
-import {defineAction} from './types';
+import type { ActionValue } from './builtin';
+import { findItem } from '../items/find';
+import { defineAction } from './types';
 
 // Actions that animate items with keyframes. They only build keyframes, so
 // they import no easing code and run on the server as they do in the browser.
@@ -62,7 +62,7 @@ function keyed(
         keyframe === existing
           ? {
               ...keyframe,
-              values: {...keyframe.values, ...values},
+              values: { ...keyframe.values, ...values },
               easing: easing ?? keyframe.easing,
             }
           : keyframe,
@@ -72,7 +72,7 @@ function keyed(
   const added: Keyframe = {
     id: newId(),
     frame,
-    values: {...values},
+    values: { ...values },
     easing: easing ?? DEFAULT_EASING,
   };
   return {
@@ -101,11 +101,11 @@ export const setKeyframes = defineAction<SetKeyframesArgs>({
   name: 'keyframes.set',
   title: 'Set keyframes',
   description: `Animates an item: each keyframe sets some of its fields (such as x, y, scale, rotation, opacity or fill) at a time, in seconds into its scene. Between two keyframes that set a field, it moves from one value to the other with the later keyframe's easing: ${easingNames.join(', ')}. Numbers and hex colors move smoothly; other values switch. A keyframe at a time that already has one adds its values to it. Before its first keyframe a field holds the first value, after its last the last value. Pass \`fps\`, the project's frame rate, when it isn't 60.`,
-  apply(items, {id, keyframes, fps: givenFps}, context) {
+  apply(items, { id, keyframes, fps: givenFps }, context) {
     const fps = givenFps ?? context.fps;
     const index = findItem(items, id);
     let item = items[index];
-    for (const {time, values, easing} of keyframes) {
+    for (const { time, values, easing } of keyframes) {
       if (Object.keys(values).length === 0) {
         throw new Error('Each keyframe needs at least one value.');
       }
@@ -130,7 +130,7 @@ export const removeKeyframes = defineAction<RemoveKeyframesArgs>({
   title: 'Remove keyframes',
   description:
     "Removes an item's keyframes: the ones listed in `keyframes` by id, or all of them. With `fields`, only those fields stop being animated. A field that no keyframe sets any more keeps the value it had in the last removed keyframe that set it.",
-  apply(items, {id, keyframes: ids, fields}) {
+  apply(items, { id, keyframes: ids, fields }) {
     const index = findItem(items, id);
     const item = items[index];
     const all = [...(item.keyframes ?? [])].sort((a, b) => a.frame - b.frame);
@@ -139,7 +139,7 @@ export const removeKeyframes = defineAction<RemoveKeyframesArgs>({
     const removes = (key: string) =>
       fields === undefined || fields.includes(key);
 
-    const values = {...item.values};
+    const values = { ...item.values };
     const kept: Keyframe[] = [];
     for (const keyframe of all) {
       if (!targeted(keyframe)) {
@@ -152,13 +152,15 @@ export const removeKeyframes = defineAction<RemoveKeyframesArgs>({
         else remaining[key] = value;
       }
       if (Object.keys(remaining).length > 0) {
-        kept.push({...keyframe, values: remaining});
+        kept.push({ ...keyframe, values: remaining });
       }
     }
     const next = [...items];
-    const {keyframes: _, ...rest} = item;
+    const { keyframes: _, ...rest } = item;
     next[index] =
-      kept.length > 0 ? {...rest, values, keyframes: kept} : {...rest, values};
+      kept.length > 0
+        ? { ...rest, values, keyframes: kept }
+        : { ...rest, values };
     return next;
   },
 });
@@ -179,7 +181,7 @@ interface PresetShape {
   field: string;
   amount: number;
   /** The beat's keys, `at` from 0 to 1, `by` times the amount. */
-  keys: {at: number; by: number; easing: EasingName}[];
+  keys: { at: number; by: number; easing: EasingName }[];
   /** Whether each beat adds to the last, as spins do. */
   adds?: boolean;
   /** Whether the amount multiplies the base value instead of adding to it. */
@@ -192,8 +194,8 @@ const PRESETS: Record<Preset, PresetShape> = {
     field: 'y',
     amount: 40,
     keys: [
-      {at: 0.5, by: -1, easing: 'easeOutCubic'},
-      {at: 1, by: 0, easing: 'easeInCubic'},
+      { at: 0.5, by: -1, easing: 'easeOutCubic' },
+      { at: 1, by: 0, easing: 'easeInCubic' },
     ],
   },
   pulse: {
@@ -201,34 +203,34 @@ const PRESETS: Record<Preset, PresetShape> = {
     amount: 0.2,
     scales: true,
     keys: [
-      {at: 0.4, by: 1, easing: 'easeOutCubic'},
-      {at: 1, by: 0, easing: 'easeInOutSine'},
+      { at: 0.4, by: 1, easing: 'easeOutCubic' },
+      { at: 1, by: 0, easing: 'easeInOutSine' },
     ],
   },
   shake: {
     field: 'x',
     amount: 10,
     keys: [
-      {at: 0.25, by: 1, easing: 'linear'},
-      {at: 0.5, by: -1, easing: 'linear'},
-      {at: 0.75, by: 1, easing: 'linear'},
-      {at: 1, by: 0, easing: 'linear'},
+      { at: 0.25, by: 1, easing: 'linear' },
+      { at: 0.5, by: -1, easing: 'linear' },
+      { at: 0.75, by: 1, easing: 'linear' },
+      { at: 1, by: 0, easing: 'linear' },
     ],
   },
   sway: {
     field: 'rotation',
     amount: 15,
     keys: [
-      {at: 0.25, by: 1, easing: 'easeOutCubic'},
-      {at: 0.75, by: -1, easing: 'easeInOutSine'},
-      {at: 1, by: 0, easing: 'easeInCubic'},
+      { at: 0.25, by: 1, easing: 'easeOutCubic' },
+      { at: 0.75, by: -1, easing: 'easeInOutSine' },
+      { at: 1, by: 0, easing: 'easeInCubic' },
     ],
   },
   spin: {
     field: 'rotation',
     amount: 360,
     adds: true,
-    keys: [{at: 1, by: 1, easing: 'easeInOutCubic'}],
+    keys: [{ at: 1, by: 1, easing: 'easeInOutCubic' }],
   },
 };
 
@@ -275,7 +277,7 @@ export const animate = defineAction<AnimateArgs>({
     const times =
       args.times ??
       Array.from(
-        {length: Math.max(1, Math.round(args.beats ?? 1))},
+        { length: Math.max(1, Math.round(args.beats ?? 1)) },
         (_, index) => (args.start ?? 0) + index * beat,
       );
     const duration = args.duration ?? beat;
@@ -306,7 +308,7 @@ export const animate = defineAction<AnimateArgs>({
         item = keyed(
           item,
           frameOf(begin, fps),
-          {[shape.field]: valueAt(0)},
+          { [shape.field]: valueAt(0) },
           undefined,
           context.newId,
         );
@@ -314,7 +316,7 @@ export const animate = defineAction<AnimateArgs>({
           item = keyed(
             item,
             frameOf(begin + key.at * duration, fps),
-            {[shape.field]: valueAt(key.by)},
+            { [shape.field]: valueAt(key.by) },
             key.easing,
             context.newId,
           );

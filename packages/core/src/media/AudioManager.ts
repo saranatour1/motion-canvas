@@ -1,7 +1,7 @@
-import {useEditorTransport} from '../app/EditorTransport.js';
-import {Logger} from '../app/Logger.js';
-import {Sound} from '../scenes/Sounds.js';
-import {useLogger} from '../utils/useScene.js';
+import { useEditorTransport } from '../app/EditorTransport.js';
+import { Logger } from '../app/Logger.js';
+import { Sound } from '../scenes/Sounds.js';
+import { useLogger } from '../utils/useScene.js';
 
 export class AudioManager {
   private readonly audioElement: HTMLAudioElement = new Audio();

@@ -1,6 +1,6 @@
-import {Signal, useSignal, useSignalEffect} from '@preact/signals';
-import {getItem, setItem} from '../utils';
-import {projectNameSignal} from './projectName';
+import { Signal, useSignal, useSignalEffect } from '@preact/signals';
+import { getItem, setItem } from '../utils';
+import { projectNameSignal } from './projectName';
 
 export function storedSignal<T>(
   value: T,

@@ -1,6 +1,6 @@
-import {Tabs as TabsPrimitive} from '@base-ui/react/tabs';
+import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import * as React from 'react';
-import {cn} from '../../lib/utils';
+import { cn } from '../../lib/utils';
 import {
   type SegmentedControlSize,
   segmentedControlIndicatorSurfaceClassName,
@@ -104,7 +104,7 @@ function TabsScroller({
     let hide: ReturnType<typeof setTimeout> | undefined;
 
     const measure = () => {
-      const {scrollLeft, scrollWidth, clientWidth} = list;
+      const { scrollLeft, scrollWidth, clientWidth } = list;
       const overflow = scrollWidth - clientWidth;
       wrapper.toggleAttribute('data-start-hidden', scrollLeft > 1);
       wrapper.toggleAttribute('data-end-hidden', scrollLeft < overflow - 1);
@@ -139,13 +139,13 @@ function TabsScroller({
     // The tab that was open last time can be past the end of the strip.
     list
       .querySelector<HTMLElement>('[data-slot=tabs-tab][data-active]')
-      ?.scrollIntoView({block: 'nearest', inline: 'nearest'});
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(list);
     for (const child of list.children) observer.observe(child);
-    list.addEventListener('scroll', onScroll, {passive: true});
-    list.addEventListener('wheel', onWheel, {passive: false});
+    list.addEventListener('scroll', onScroll, { passive: true });
+    list.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       clearTimeout(hide);
       observer.disconnect();

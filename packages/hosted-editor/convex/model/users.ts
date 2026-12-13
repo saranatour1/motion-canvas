@@ -1,10 +1,10 @@
-import {vGithubProfile} from '@convex-dev/auth/methods/github/server';
-import {v} from 'convex/values';
-import {getAuthUserId} from '@convex-dev/auth/server';
-import {components} from '../_generated/api';
-import {internalMutation, mutation, query} from '../_generated/server';
-import {requireUser} from '../lib/access';
-import {isTemporaryUsername} from '../lib/usernames';
+import { vGithubProfile } from '@convex-dev/auth/methods/github/server';
+import { v } from 'convex/values';
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { components } from '../_generated/api';
+import { internalMutation, mutation, query } from '../_generated/server';
+import { requireUser } from '../lib/access';
+import { isTemporaryUsername } from '../lib/usernames';
 
 /**
  * The signed-in person, or `null`. A passkey account is named by its
@@ -17,10 +17,10 @@ const me = query({
     if (userId === null) return null;
     const user = await ctx.db.get('users', userId);
     if (!user) return null;
-    if (user.githubLogin) return {...user, needsUsername: false};
+    if (user.githubLogin) return { ...user, needsUsername: false };
     const username = await ctx.runQuery(
       components.authUsername.public.getUsername,
-      {userId},
+      { userId },
     );
     const needsUsername = username === null || isTemporaryUsername(username);
     return {
@@ -36,30 +36,36 @@ const me = query({
  * in with. Fails with a `userError` when it is taken or not allowed.
  */
 const setUsername = mutation({
-  args: {username: v.string()},
-  handler: async (ctx, {username}) => {
+  args: { username: v.string() },
+  handler: async (ctx, { username }) => {
     const userId = await requireUser(ctx);
     if (isTemporaryUsername(username)) {
-      return {success: false as const, userError: {error: 'USERNAME_RESERVED'}};
+      return {
+        success: false as const,
+        userError: { error: 'USERNAME_RESERVED' },
+      };
     }
     const result = await ctx.runMutation(
       components.authUsername.public.setUsername,
-      {userId, username},
+      { userId, username },
     );
     return result.success
-      ? {success: true as const}
-      : {success: false as const, userError: {error: result.userError.error}};
+      ? { success: true as const }
+      : {
+          success: false as const,
+          userError: { error: result.userError.error },
+        };
   },
 });
 
-export const usersApi = {me, setUsername};
+export const usersApi = { me, setUsername };
 
 /** Makes the user for a new GitHub account. */
 export const createGithubUser = internalMutation({
   args: {
-    method: v.object({name: v.literal('github'), profile: vGithubProfile}),
+    method: v.object({ name: v.literal('github'), profile: vGithubProfile }),
   },
-  handler: async (ctx, {method: {profile}}) =>
+  handler: async (ctx, { method: { profile } }) =>
     ctx.db.insert('users', {
       name: profile.name ?? profile.login,
       image: profile.avatarUrl,

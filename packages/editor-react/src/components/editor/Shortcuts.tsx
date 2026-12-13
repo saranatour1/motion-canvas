@@ -1,5 +1,5 @@
-import {MOD_KEY} from '../../lib/utils';
-import {ITEM_COMMANDS, commandKeys} from './ItemMenu';
+import { MOD_KEY } from '../../lib/utils';
+import { ITEM_COMMANDS, commandKeys } from './ItemMenu';
 
 export const SHORTCUT_GROUPS: [string, [string, string][]][] = [
   [
@@ -56,7 +56,7 @@ export const SHORTCUT_GROUPS: [string, [string, string][]][] = [
   ],
 ];
 
-export function ShortcutsList({groups}: {groups: typeof SHORTCUT_GROUPS}) {
+export function ShortcutsList({ groups }: { groups: typeof SHORTCUT_GROUPS }) {
   return (
     <div className="grid gap-x-10 gap-y-6 lg:grid-cols-2">
       {groups.map(([title, rows]) => (

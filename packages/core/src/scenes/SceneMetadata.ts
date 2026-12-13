@@ -1,7 +1,7 @@
-import {MetaField} from '../meta/MetaField.js';
-import {ObjectMetaField} from '../meta/ObjectMetaField.js';
-import {Random} from './Random.js';
-import {SerializedTimeEvent} from './timeEvents/SerializedTimeEvent.js';
+import { MetaField } from '../meta/MetaField.js';
+import { ObjectMetaField } from '../meta/ObjectMetaField.js';
+import { Random } from './Random.js';
+import { SerializedTimeEvent } from './timeEvents/SerializedTimeEvent.js';
 
 /**
  * Create a runtime representation of the scene metadata.

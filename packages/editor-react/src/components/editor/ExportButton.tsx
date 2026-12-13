@@ -1,24 +1,27 @@
-import type {Project} from '@saranatour1/core';
-import {useEffect, useMemo, useRef, useState} from 'react';
-import {canRenderVideo, renderVideo} from '../../export/renderVideo';
-import type {RenderedVideo} from '../../export/renderVideo';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import {logEvent, reportError} from '../../report';
-import type {EditorItem, ItemType, NodeLibrary} from '../../items/types';
-import {Button} from '../ui/button';
-import {Menu, MenuPopup, MenuTrigger} from '../ui/menu';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
-import {ExportIcon} from './icons';
+import type { Project } from '@saranatour1/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { canRenderVideo, renderVideo } from '../../export/renderVideo';
+import type { RenderedVideo } from '../../export/renderVideo';
+import { useSubscribableValue } from '../../hooks/useSubscribableValue';
+import { logEvent, reportError } from '../../report';
+import type { EditorItem, ItemType, NodeLibrary } from '../../items/types';
+import { Button } from '../ui/button';
+import { Menu, MenuPopup, MenuTrigger } from '../ui/menu';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
+import { ExportIcon } from './icons';
 
 type ExportState =
-  | {kind: 'idle'}
-  | {kind: 'rendering'; done: number}
-  | {kind: 'done'; video: RenderedVideo; url: string}
-  | {kind: 'failed'; message: string};
+  | { kind: 'idle' }
+  | { kind: 'rendering'; done: number }
+  | { kind: 'done'; video: RenderedVideo; url: string }
+  | { kind: 'failed'; message: string };
 
 const SCALES = [
-  {value: '1', label: 'Full'},
-  {value: '0.5', label: 'Half'},
+  { value: '1', label: 'Full' },
+  { value: '0.5', label: 'Half' },
 ] as const;
 
 /**
@@ -38,12 +41,12 @@ export function ExportButton({
   library?: NodeLibrary;
   name?: string;
 }) {
-  const [state, setState] = useState<ExportState>({kind: 'idle'});
+  const [state, setState] = useState<ExportState>({ kind: 'idle' });
   const [scale, setScale] = useState<string>('1');
   const abort = useRef<AbortController | null>(null);
   const size = useSubscribableValue(project.meta.shared.size.onChanged);
   const percent = useMemo(
-    () => new Intl.NumberFormat(undefined, {style: 'percent'}),
+    () => new Intl.NumberFormat(undefined, { style: 'percent' }),
     [],
   );
   const megabytes = useMemo(
@@ -70,7 +73,7 @@ export function ExportButton({
     if (!library) return;
     const controller = new AbortController();
     abort.current = controller;
-    setState({kind: 'rendering', done: 0});
+    setState({ kind: 'rendering', done: 0 });
     const started = performance.now();
     try {
       const video = await renderVideo({
@@ -81,7 +84,7 @@ export function ExportButton({
         scale: Number(scale),
         name,
         signal: controller.signal,
-        onProgress: done => setState({kind: 'rendering', done}),
+        onProgress: done => setState({ kind: 'rendering', done }),
       });
       logEvent({
         level: 'info',
@@ -96,14 +99,14 @@ export function ExportButton({
         },
       });
       const link = URL.createObjectURL(video.blob);
-      setState({kind: 'done', video, url: link});
+      setState({ kind: 'done', video, url: link });
       download(link, video.name);
     } catch (error) {
       if (controller.signal.aborted) {
-        logEvent({level: 'info', event: 'export.cancel'});
-        setState({kind: 'idle'});
+        logEvent({ level: 'info', event: 'export.cancel' });
+        setState({ kind: 'idle' });
       } else {
-        reportError('export', error, {scale: Number(scale)});
+        reportError('export', error, { scale: Number(scale) });
         setState({
           kind: 'failed',
           message: error instanceof Error ? error.message : String(error),
@@ -147,7 +150,7 @@ export function ExportButton({
               >
                 <div
                   className="h-full bg-primary transition-[width]"
-                  style={{width: `${state.done * 100}%`}}
+                  style={{ width: `${state.done * 100}%` }}
                 />
               </div>
               <Button

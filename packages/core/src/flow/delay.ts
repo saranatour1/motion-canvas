@@ -1,10 +1,10 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
 import {
   ThreadGenerator,
   isThreadGenerator,
 } from '../threading/ThreadGenerator.js';
-import {waitFor} from './scheduling.js';
+import { waitFor } from './scheduling.js';
 
 decorate(delay, threadable());
 /**

@@ -1,28 +1,28 @@
-import type {Scene} from '@saranatour1/core';
-import {useEffect, useState} from 'preact/hooks';
-import {useApplication} from '../../contexts';
-import {useSubscribableValue} from '../../hooks';
-import {ControlledExpandable} from '../fields';
-import {SlideElement} from './SlideElement';
+import type { Scene } from '@saranatour1/core';
+import { useEffect, useState } from 'preact/hooks';
+import { useApplication } from '../../contexts';
+import { useSubscribableValue } from '../../hooks';
+import { ControlledExpandable } from '../fields';
+import { SlideElement } from './SlideElement';
 
 interface SceneGroupProps {
   scene: Scene;
 }
 
-export function SceneGroup({scene}: SceneGroupProps) {
-  const {presenter} = useApplication();
-  const {currentSlideId, nextSlideId, isWaiting} = useSubscribableValue(
+export function SceneGroup({ scene }: SceneGroupProps) {
+  const { presenter } = useApplication();
+  const { currentSlideId, nextSlideId, isWaiting } = useSubscribableValue(
     presenter.onInfoChanged,
   );
   const slides = useSubscribableValue(scene.slides.onChanged);
   const [open, setOpen] = useState(
-    !!slides.find(({id}) => id === currentSlideId),
+    !!slides.find(({ id }) => id === currentSlideId),
   );
 
   useEffect(() => {
     if (
       slides.find(
-        ({id}) => id === currentSlideId || (!isWaiting && id === nextSlideId),
+        ({ id }) => id === currentSlideId || (!isWaiting && id === nextSlideId),
       )
     ) {
       setOpen(true);

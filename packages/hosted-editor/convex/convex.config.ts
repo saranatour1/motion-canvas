@@ -6,8 +6,8 @@ import batchWorker from '@convex-dev/batch-worker/convex.config.js';
 import mcp from '@convex-dev/mcp/convex.config.js';
 import r2 from '@convex-dev/r2/convex.config.js';
 import workflow from '@convex-dev/workflow/convex.config.js';
-import {defineApp} from 'convex/server';
-import {v} from 'convex/values';
+import { defineApp } from 'convex/server';
+import { v } from 'convex/values';
 
 const app = defineApp({
   env: {

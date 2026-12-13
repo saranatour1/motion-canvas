@@ -1,7 +1,7 @@
-import {defaultItemTypes} from '@motion-canvas/editor-react/item-types';
-import type {ItemValues} from '@motion-canvas/editor-react';
-import {v, type Infer} from 'convex/values';
-import {keyFromSrc} from './media';
+import { defaultItemTypes } from '@motion-canvas/editor-react/item-types';
+import type { ItemValues } from '@motion-canvas/editor-react';
+import { v, type Infer } from 'convex/values';
+import { keyFromSrc } from './media';
 
 // The check an agent runs before it hands back: what the person would
 // otherwise catch in review, found from the items alone, without drawing a
@@ -34,8 +34,8 @@ interface CheckedItem {
   scene: string;
   hidden?: boolean;
   values?: Values;
-  clip?: {start: number; end: number};
-  keyframes?: {frame: number; values?: Values}[];
+  clip?: { start: number; end: number };
+  keyframes?: { frame: number; values?: Values }[];
 }
 
 const types = new Map(defaultItemTypes.map(type => [type.type, type]));
@@ -54,7 +54,7 @@ const keyed = (item: CheckedItem, key: string) =>
 export function checkItems(
   items: CheckedItem[],
   media: ReadonlySet<string>,
-  size: {width: number; height: number},
+  size: { width: number; height: number },
 ): Problem[] {
   const problems: Problem[] = [];
   const ids = new Set(items.map(item => item.id));
@@ -115,7 +115,7 @@ export function checkItems(
     }
 
     if (item.clip) {
-      const {start, end} = item.clip;
+      const { start, end } = item.clip;
       const outside = (item.keyframes ?? []).filter(
         frame => frame.frame < start || frame.frame >= end,
       );
@@ -146,7 +146,7 @@ export function checkItems(
       type?.bounds &&
       !['x', 'y', 'scale', 'rotation'].some(key => keyed(item, key))
     ) {
-      const bounds = type.bounds({...type.defaults, ...values} as ItemValues);
+      const bounds = type.bounds({ ...type.defaults, ...values } as ItemValues);
       const scale = Math.abs(number(values.scale, 1));
       const rotated = number(values.rotation, 0) % 180 !== 0;
       // A rotated item stays inside the circle around it.

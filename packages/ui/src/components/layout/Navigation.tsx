@@ -1,9 +1,9 @@
-import {LogLevel} from '@saranatour1/core';
-import {useEffect, useRef, useState} from 'preact/hooks';
-import {useApplication, usePanels} from '../../contexts';
-import {useReducedMotion} from '../../hooks';
-import {EditorPanel} from '../../signals';
-import {shake} from '../animations';
+import { LogLevel } from '@saranatour1/core';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useApplication, usePanels } from '../../contexts';
+import { useReducedMotion } from '../../hooks';
+import { EditorPanel } from '../../signals';
+import { shake } from '../animations';
 import {
   Bug,
   HourglassBottom,
@@ -14,12 +14,12 @@ import {
   Settings,
   Videocam,
 } from '../icons';
-import {Badge, Space, Tab, TabGroup, TabLink, Tabs} from '../tabs';
+import { Badge, Space, Tab, TabGroup, TabLink, Tabs } from '../tabs';
 import styles from './Navigation.module.scss';
 
 export function Navigation() {
-  const {project, logger} = useApplication();
-  const {tabs, sidebar, bottom} = usePanels();
+  const { project, logger } = useApplication();
+  const { tabs, sidebar, bottom } = usePanels();
   const reducedMotion = useReducedMotion();
   const badge = useRef<HTMLDivElement>(null);
   const [errorCount, setErrorCount] = useState(logger.onErrorLogged.current);
@@ -30,7 +30,7 @@ export function Navigation() {
         setErrorCount(value);
         if (!reducedMotion) {
           setTimeout(() => {
-            badge.current?.animate(shake(2), {duration: 300});
+            badge.current?.animate(shake(2), { duration: 300 });
           }, 0);
         }
       }),
@@ -54,7 +54,7 @@ export function Navigation() {
         >
           <Videocam />
         </Tab>
-        {tabs.map(({name, tabComponent: Component}) => (
+        {tabs.map(({ name, tabComponent: Component }) => (
           <Component tab={name} />
         ))}
         <Tab title="Thread Debugger" id="threads-tab" tab={EditorPanel.Threads}>

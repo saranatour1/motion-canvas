@@ -1,10 +1,10 @@
-import {MetaFile} from '../meta/MetaFile.js';
+import { MetaFile } from '../meta/MetaFile.js';
 import DefaultPlugin from '../plugin/DefaultPlugin.js';
-import {Plugin} from '../plugin/Plugin.js';
-import {Logger} from './Logger.js';
-import {Project, ProjectSettings, Versions} from './Project.js';
-import {ProjectMetadata} from './ProjectMetadata.js';
-import {createSettingsMetadata} from './SettingsMetadata.js';
+import { Plugin } from '../plugin/Plugin.js';
+import { Logger } from './Logger.js';
+import { Project, ProjectSettings, Versions } from './Project.js';
+import { ProjectMetadata } from './ProjectMetadata.js';
+import { createSettingsMetadata } from './SettingsMetadata.js';
 
 /**
  * Bootstrap a project.
@@ -104,7 +104,7 @@ export async function editorBootstrap(
 
     resolvedConfig = {
       ...resolvedConfig,
-      ...(plugin.settings?.(resolvedConfig) ?? {}),
+      ...plugin.settings?.(resolvedConfig),
     };
   }
 

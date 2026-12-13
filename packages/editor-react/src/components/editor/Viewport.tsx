@@ -1,7 +1,7 @@
-import type {Player, Stage} from '@saranatour1/core';
+import type { Player, Stage } from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useRef, useState} from 'react';
-import {usePrefersDark} from '../../hooks/useMediaQuery';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { usePrefersDark } from '../../hooks/useMediaQuery';
 import {
   connectorEnds,
   type EndName,
@@ -22,8 +22,8 @@ import {
   resizeCursor,
   resizeTo,
 } from '../../items/resize';
-import {canCrop, cropTo, uncroppedBox} from '../../items/crop';
-import {toggledSelection, withGroupMates} from '../../items/groups';
+import { canCrop, cropTo, uncroppedBox } from '../../items/crop';
+import { toggledSelection, withGroupMates } from '../../items/groups';
 import {
   SKETCH_DEFAULTS,
   type SketchShape,
@@ -33,13 +33,13 @@ import {
   isSketchShape,
   sketchPoints,
 } from '../../items/sketch';
-import {usePersistentState} from '../../hooks/usePersistentState';
-import type {SceneItems} from '../../items/sceneItems';
-import type {EditorItem, ItemType, ItemValues} from '../../items/types';
-import {cn} from '../../lib/utils';
-import type {EditorSettings} from '../../settings';
-import {Toggle} from '../ui/toggle';
-import {Toolbar, ToolbarButton, ToolbarSeparator} from '../ui/toolbar';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import type { SceneItems } from '../../items/sceneItems';
+import type { EditorItem, ItemType, ItemValues } from '../../items/types';
+import { cn } from '../../lib/utils';
+import type { EditorSettings } from '../../settings';
+import { Toggle } from '../ui/toggle';
+import { Toolbar, ToolbarButton, ToolbarSeparator } from '../ui/toolbar';
 import {
   ArrowIcon,
   CircleIcon,
@@ -55,10 +55,10 @@ import {
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
-  {className: string; edge: string; style?: React.CSSProperties}
+  { className: string; edge: string; style?: React.CSSProperties }
 > = {
-  dark: {className: 'bg-neutral-950', edge: 'outline-white/20'},
-  light: {className: 'bg-neutral-200', edge: 'outline-black/15'},
+  dark: { className: 'bg-neutral-950', edge: 'outline-white/20' },
+  light: { className: 'bg-neutral-200', edge: 'outline-black/15' },
   checker: {
     className: 'bg-neutral-800',
     edge: 'outline-white/20',
@@ -117,13 +117,13 @@ const PLACEHOLDERS: Record<string, string> = {
   Video: 'Pick a video in the inspector',
 };
 
-const awaitsMedia = ({type, values}: SceneEntry) =>
+const awaitsMedia = ({ type, values }: SceneEntry) =>
   type.node in PLACEHOLDERS && !values.src && type.bounds !== undefined;
 
 const editsText = (type: ItemType | undefined) =>
   type?.fields.some(field => field.key === 'text') ?? false;
 
-type Change = {id: string; values: ItemValues};
+type Change = { id: string; values: ItemValues };
 
 type Drag =
   | {
@@ -144,7 +144,7 @@ type Drag =
       startCanvas: Point;
       /** The grabbed item's position, which snaps; the others keep their offset. */
       anchor: Point | null;
-      guides?: {x: number | null; y: number | null};
+      guides?: { x: number | null; y: number | null };
       grabbed: string;
       ids: string[];
       entries: SceneEntry[];
@@ -194,18 +194,18 @@ const SKETCH_TOOLS: {
   label: string;
   icon: typeof SketchIcon;
 }[] = [
-  {shape: 'pen', label: 'Pen', icon: SketchIcon},
-  {shape: 'highlighter', label: 'Highlighter', icon: HighlighterIcon},
-  {shape: 'arrow', label: 'Arrow', icon: ArrowIcon},
-  {shape: 'line', label: 'Line', icon: StraightLineIcon},
-  {shape: 'ellipse', label: 'Circle', icon: CircleIcon},
-  {shape: 'rectangle', label: 'Box', icon: RectangleIcon},
-  {shape: 'scribble', label: 'Scribble', icon: ScribbleIcon},
+  { shape: 'pen', label: 'Pen', icon: SketchIcon },
+  { shape: 'highlighter', label: 'Highlighter', icon: HighlighterIcon },
+  { shape: 'arrow', label: 'Arrow', icon: ArrowIcon },
+  { shape: 'line', label: 'Line', icon: StraightLineIcon },
+  { shape: 'ellipse', label: 'Circle', icon: CircleIcon },
+  { shape: 'rectangle', label: 'Box', icon: RectangleIcon },
+  { shape: 'scribble', label: 'Scribble', icon: ScribbleIcon },
 ];
 
 const SKETCH_COLORS = ['#ffffff', '#facc15', '#ef4444', '#22c55e', '#3b82f6'];
 
-type SketchDraft = {shape: SketchShape; color: string; points: Point[]};
+type SketchDraft = { shape: SketchShape; color: string; points: Point[] };
 
 function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
   const [first] = draft.points;
@@ -229,7 +229,7 @@ function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
       height,
       points: '',
       ...(draft.shape === 'scribble'
-        ? {lineWidth: Math.max(8, Math.round(Math.min(width, height) / 4))}
+        ? { lineWidth: Math.max(8, Math.round(Math.min(width, height) / 4)) }
         : {}),
     };
   }
@@ -238,8 +238,8 @@ function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
       ? [first, last]
       : draft.points;
   if (raw.length < 2) return null;
-  const {center, points} = centered(raw.map(point => [point.x, point.y]));
-  return {...base, x: center.x, y: center.y, points: formatPoints(points)};
+  const { center, points } = centered(raw.map(point => [point.x, point.y]));
+  return { ...base, x: center.x, y: center.y, points: formatPoints(points) };
 }
 
 /**
@@ -309,7 +309,7 @@ export function Viewport({
   /** Whether the overlay has anything drawn on it. */
   const overlayDrawn = useRef(true);
   /** The canvas size the frame was last fitted to. */
-  const fitted = useRef({width: 0, height: 0});
+  const fitted = useRef({ width: 0, height: 0 });
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [cropFor, setCropFor] = useState<string | null>(null);
@@ -353,7 +353,7 @@ export function Viewport({
     const type = item && typeOf(item);
     if (!item || !type?.resize) return null;
     const box = sceneItems.itemBox(item.id);
-    return box ? {item, type, box} : null;
+    return box ? { item, type, box } : null;
   }, [sceneItems, selectedIds, settings.showSelection, items, typeOf]);
 
   const croppable = useCallback(() => {
@@ -373,7 +373,7 @@ export function Viewport({
     const hit = entriesNow()
       .filter(awaitsMedia)
       .reverse()
-      .find(({item, type, values}) => {
+      .find(({ item, type, values }) => {
         const box = sceneItems.placeholderBox(
           item.id,
           values,
@@ -433,7 +433,7 @@ export function Viewport({
     );
     inner.style.width = `${canvas.width * scale}px`;
     inner.style.height = `${canvas.height * scale}px`;
-    fitted.current = {width: canvas.width, height: canvas.height};
+    fitted.current = { width: canvas.width, height: canvas.height };
   }, [stage]);
 
   /** Where the ends of the selected arrows are, on the canvas. */
@@ -441,7 +441,7 @@ export function Viewport({
     (entries: SceneEntry[]) => {
       if (!sceneItems) return [];
       const context = entriesContext(entries);
-      const found: {id: string; name: EndName; at: Point}[] = [];
+      const found: { id: string; name: EndName; at: Point }[] = [];
       for (const entry of entries) {
         if (!selectedIds.includes(entry.item.id) || !joinsItems(entry.type)) {
           continue;
@@ -449,7 +449,7 @@ export function Viewport({
         const ends = connectorEnds(entry, context);
         for (const name of ['start', 'end'] as const) {
           const at = sceneItems.toCanvas(ends[name].x, ends[name].y);
-          if (at) found.push({id: entry.item.id, name, at});
+          if (at) found.push({ id: entry.item.id, name, at });
         }
       }
       return found;
@@ -460,7 +460,7 @@ export function Viewport({
   const drawOverlay = useCallback(() => {
     const canvas = overlay.current;
     if (!canvas) return;
-    const {width, height} = stage.finalBuffer;
+    const { width, height } = stage.finalBuffer;
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     const context = canvas.getContext('2d');
@@ -490,7 +490,7 @@ export function Viewport({
     if (!sceneItems || empty) return;
     const ratio = pixelRatio();
 
-    for (const {item, type, values} of placeholders) {
+    for (const { item, type, values } of placeholders) {
       sceneItems.drawPlaceholder(
         context,
         item.id,
@@ -532,7 +532,7 @@ export function Viewport({
     if (crop) {
       const values = currentValues(crop.item);
       const whole = uncroppedBox(crop.box, values);
-      const {a, b, c, d, e, f} = crop.box.toCanvas;
+      const { a, b, c, d, e, f } = crop.box.toCanvas;
       context.save();
       context.setTransform(a, b, c, d, e, f);
       const scale = Math.hypot(a, b) || 1;
@@ -555,8 +555,8 @@ export function Viewport({
       const length = RESIZE_SIZE * 2.2 * ratio;
       context.lineCap = 'square';
       for (const stroke of [
-        {color: 'rgb(0 0 0 / 60%)', width: 6 * ratio},
-        {color: '#ffffff', width: 3.5 * ratio},
+        { color: 'rgb(0 0 0 / 60%)', width: 6 * ratio },
+        { color: '#ffffff', width: 3.5 * ratio },
       ]) {
         context.strokeStyle = stroke.color;
         context.lineWidth = stroke.width;
@@ -581,7 +581,7 @@ export function Viewport({
             context.lineTo(at.x, at.y);
             context.lineTo(two.x, two.y);
           } else {
-            const side = handle.x === 0 ? {x: 1, y: 0} : {x: 0, y: 1};
+            const side = handle.x === 0 ? { x: 1, y: 0 } : { x: 0, y: 1 };
             const one = toward(side.x, side.y);
             const two = toward(-side.x, -side.y);
             context.moveTo((at.x + one.x) / 2, (at.y + one.y) / 2);
@@ -603,7 +603,7 @@ export function Viewport({
     }
 
     context.lineWidth = 2 * ratio;
-    for (const {at} of ends) {
+    for (const { at } of ends) {
       context.beginPath();
       context.arc(at.x, at.y, HANDLE * ratio, 0, Math.PI * 2);
       context.fillStyle = '#ffffff';
@@ -617,7 +617,7 @@ export function Viewport({
       const start = sceneItems.toCanvas(current.start.x, current.start.y);
       const end = sceneItems.toCanvas(current.current.x, current.current.y);
       if (current.target) {
-        sceneItems.drawSelection(context, current.target.item.id, {ratio});
+        sceneItems.drawSelection(context, current.target.item.id, { ratio });
       }
       if (start && end) {
         context.strokeStyle = ACCENT;
@@ -658,7 +658,7 @@ export function Viewport({
     } else if (current?.kind === 'move' && current.moved && current.guides) {
       context.strokeStyle = GUIDE;
       context.lineWidth = ratio;
-      const {x, y} = current.guides;
+      const { x, y } = current.guides;
       const across = x === null ? null : sceneItems.toCanvas(x, 0);
       const down = y === null ? null : sceneItems.toCanvas(0, y);
       context.beginPath();
@@ -672,7 +672,7 @@ export function Viewport({
       }
       context.stroke();
     } else if (current?.kind === 'end' && current.target) {
-      sceneItems.drawSelection(context, current.target, {ratio});
+      sceneItems.drawSelection(context, current.target, { ratio });
     } else if (current?.kind === 'marquee') {
       const x = Math.min(current.startCanvas.x, current.current.x);
       const y = Math.min(current.startCanvas.y, current.current.y);
@@ -728,7 +728,7 @@ export function Viewport({
       request = requestAnimationFrame(() => {
         // The container's own size changes are handled by the observer
         // above, so this only fits again when the canvas changed size.
-        const {width, height} = stage.finalBuffer;
+        const { width, height } = stage.finalBuffer;
         if (
           width !== fitted.current.width ||
           height !== fitted.current.height
@@ -796,7 +796,7 @@ export function Viewport({
         Math.abs(at.x - point.x) <= reach && Math.abs(at.y - point.y) <= reach
       );
     });
-    return handle ? {...target, handle} : null;
+    return handle ? { ...target, handle } : null;
   };
 
   /** The item, other than an arrow, under a point that an arrow can join. */
@@ -817,7 +817,7 @@ export function Viewport({
     y: Number(entry.values.y ?? 0),
   });
 
-  const finishMarquee = (current: Extract<Drag, {kind: 'marquee'}>) => {
+  const finishMarquee = (current: Extract<Drag, { kind: 'marquee' }>) => {
     if (!sceneItems) return;
     const ratio = pixelRatio();
     if (distance(current.startCanvas, current.current) < DRAG_START * ratio) {
@@ -857,7 +857,7 @@ export function Viewport({
     );
   };
 
-  const finishDraw = (current: Extract<Drag, {kind: 'draw'}>) => {
+  const finishDraw = (current: Extract<Drag, { kind: 'draw' }>) => {
     if (!onDrawArrow) return;
     const ratio = pixelRatio();
     if (
@@ -915,7 +915,7 @@ export function Viewport({
     // The ends of a selected arrow come first, since they sit on items.
     const reach = (HANDLE + 3) * pixelRatio();
     const handle = handles(entries).find(
-      ({at}) => distance(at, canvas) <= reach,
+      ({ at }) => distance(at, canvas) <= reach,
     );
     if (handle) {
       drag.current = {
@@ -952,7 +952,7 @@ export function Viewport({
       drag.current = {
         kind: 'sketch',
         pointer,
-        draft: {shape: sketchShape, color: sketchColor, points: [scene]},
+        draft: { shape: sketchShape, color: sketchColor, points: [scene] },
         lastCanvas: canvas,
         seed: 1 + Math.floor(Math.random() * 9999),
       };
@@ -964,7 +964,7 @@ export function Viewport({
       const from = targetAt(entries, scene, canvas);
       const start = from
         ? centerOf(from)
-        : {x: snap(scene.x), y: snap(scene.y)};
+        : { x: snap(scene.x), y: snap(scene.y) };
       drag.current = {
         kind: 'draw',
         pointer,
@@ -1093,7 +1093,7 @@ export function Viewport({
         ]);
         if (guideX !== null) dx = guideX - current.anchor.x;
         if (guideY !== null) dy = guideY - current.anchor.y;
-        current.guides = {x: guideX, y: guideY};
+        current.guides = { x: guideX, y: guideY };
       }
       if (!current.moved) {
         if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
@@ -1126,7 +1126,7 @@ export function Viewport({
       const keys = endKeys[current.name];
       const at = target
         ? centerOf(target)
-        : {x: snap(scene.x), y: snap(scene.y)};
+        : { x: snap(scene.x), y: snap(scene.y) };
       current.target = target?.item.id ?? null;
       onChange([
         {
@@ -1149,11 +1149,11 @@ export function Viewport({
       current.target = target;
       current.current = target
         ? centerOf(target)
-        : {x: snap(scene.x), y: snap(scene.y)};
+        : { x: snap(scene.x), y: snap(scene.y) };
       current.currentCanvas = canvas;
       drawOverlay();
     } else if (current.kind === 'sketch') {
-      const {draft} = current;
+      const { draft } = current;
       if (draft.shape === 'pen' || draft.shape === 'highlighter') {
         if (distance(current.lastCanvas, canvas) < 3 * pixelRatio()) return;
         draft.points.push(scene);
@@ -1242,7 +1242,7 @@ export function Viewport({
           {activeTool === 'sketch' && (
             <>
               <ToolbarSeparator orientation="vertical" />
-              {SKETCH_TOOLS.map(({shape, label, icon: ShapeIcon}) => (
+              {SKETCH_TOOLS.map(({ shape, label, icon: ShapeIcon }) => (
                 <ToolbarButton
                   aria-label={label}
                   key={shape}
@@ -1274,7 +1274,7 @@ export function Viewport({
                 >
                   <span
                     className="size-3.5 rounded-full border border-black/20"
-                    style={{background: color}}
+                    style={{ background: color }}
                   />
                 </ToolbarButton>
               ))}
@@ -1365,7 +1365,10 @@ export function Viewport({
             onBlur={() => setTextEdit(null)}
             onChange={event =>
               onChange([
-                {id: textEdit.id, values: {text: event.currentTarget.value}},
+                {
+                  id: textEdit.id,
+                  values: { text: event.currentTarget.value },
+                },
               ])
             }
             onFocus={event => event.currentTarget.select()}

@@ -15,10 +15,10 @@ import {
   tween,
   unwrap,
 } from '@saranatour1/core';
-import {cloneable, signal} from '../decorators/signal.js';
-import {Curve} from './Curve.js';
-import {Node, NodeProps} from './Node.js';
-import {Rect, RectProps} from './Rect.js';
+import { cloneable, signal } from '../decorators/signal.js';
+import { Curve } from './Curve.js';
+import { Node, NodeProps } from './Node.js';
+import { Rect, RectProps } from './Rect.js';
 
 export interface CameraProps extends NodeProps {
   /**
@@ -81,7 +81,7 @@ export class Camera extends Node {
   @signal()
   declare public readonly scene: SimpleSignal<Node, this>;
 
-  public constructor({children, ...props}: CameraProps) {
+  public constructor({ children, ...props }: CameraProps) {
     super(props);
 
     if (!this.scene()) {
@@ -277,7 +277,7 @@ export class Camera extends Node {
   ) {
     yield* tween(duration, value => {
       const t = timing(value);
-      const {position, normal} = curve.getPointAtPercentage(t);
+      const { position, normal } = curve.getPointAtPercentage(t);
       const point = position.transformAsPoint(curve.localToWorld());
       const angle = normal.flipped.perpendicular.degrees;
 
@@ -309,7 +309,7 @@ export class Camera extends Node {
   ) {
     yield* tween(duration, value => {
       const t = 1 - timing(value);
-      const {position, normal} = curve.getPointAtPercentage(t);
+      const { position, normal } = curve.getPointAtPercentage(t);
       const point = position.transformAsPoint(curve.localToWorld());
       const angle = normal.flipped.perpendicular.degrees;
 
@@ -344,8 +344,8 @@ export class Camera extends Node {
     cameraRef,
     scene,
     ...props
-  }: RectProps & {cameraRef?: Reference<Camera>; scene?: Node}) {
-    const camera = new Camera({scene: scene, children});
+  }: RectProps & { cameraRef?: Reference<Camera>; scene?: Node }) {
+    const camera = new Camera({ scene: scene, children });
 
     cameraRef?.(camera);
 

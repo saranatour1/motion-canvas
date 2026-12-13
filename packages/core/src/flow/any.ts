@@ -1,7 +1,7 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {join} from '../threading/join.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { join } from '../threading/join.js';
 
 decorate(any, threadable());
 /**

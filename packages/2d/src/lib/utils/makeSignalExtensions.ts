@@ -1,5 +1,5 @@
-import {SignalExtensions, capitalize} from '@saranatour1/core';
-import {PropertyMetadata} from '../decorators/signal.js';
+import { SignalExtensions, capitalize } from '@saranatour1/core';
+import { PropertyMetadata } from '../decorators/signal.js';
 
 export function makeSignalExtensions<TSetterValue, TValue extends TSetterValue>(
   meta: Partial<PropertyMetadata<TValue>> = {},

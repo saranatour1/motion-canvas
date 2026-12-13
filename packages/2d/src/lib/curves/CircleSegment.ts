@@ -1,6 +1,6 @@
-import {Vector2, clamp} from '@saranatour1/core';
-import {CurvePoint} from './CurvePoint.js';
-import {Segment} from './Segment.js';
+import { Vector2, clamp } from '@saranatour1/core';
+import { CurvePoint } from './CurvePoint.js';
+import { Segment } from './Segment.js';
 
 export class CircleSegment extends Segment {
   private readonly length: number;

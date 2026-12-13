@@ -1,11 +1,11 @@
-import {Vector2, clamp} from '@saranatour1/core';
-import parse, {PathCommand} from 'parse-svg-path';
-import {ArcSegment} from './ArcSegment.js';
-import {CubicBezierSegment} from './CubicBezierSegment.js';
-import {CurveProfile} from './CurveProfile.js';
-import {LineSegment} from './LineSegment.js';
-import {QuadBezierSegment} from './QuadBezierSegment.js';
-import {Segment} from './Segment.js';
+import { Vector2, clamp } from '@saranatour1/core';
+import parse, { PathCommand } from 'parse-svg-path';
+import { ArcSegment } from './ArcSegment.js';
+import { CubicBezierSegment } from './CubicBezierSegment.js';
+import { CurveProfile } from './CurveProfile.js';
+import { LineSegment } from './LineSegment.js';
+import { QuadBezierSegment } from './QuadBezierSegment.js';
+import { Segment } from './Segment.js';
 
 function addSegmentToProfile(profile: CurveProfile, segment: Segment) {
   profile.segments.push(segment);

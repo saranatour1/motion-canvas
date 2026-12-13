@@ -1,12 +1,15 @@
-import {useState} from 'react';
-import {cn} from '../../lib/utils';
+import { useState } from 'react';
+import { cn } from '../../lib/utils';
 import type {
   ClipStatus,
   ClipSuggestion,
   ProjectClips,
 } from '../../project/store';
-import {Button} from '../ui/button';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
+import { Button } from '../ui/button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
 
 const when = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -22,7 +25,7 @@ const STATUS_LABEL: Record<ClipStatus, string> = {
 const STATUSES: ClipStatus[] = ['pending', 'approved', 'rejected'];
 
 /** A canvas size in words, such as "Vertical 1080×1920". */
-function sizeLabel({width, height}: {width: number; height: number}) {
+function sizeLabel({ width, height }: { width: number; height: number }) {
   const shape =
     width > height
       ? 'Landscape'
@@ -40,9 +43,9 @@ function sizeLabel({width, height}: {width: number; height: number}) {
  * it, approve it, or reject it with a note for the agent's next round. In a
  * clip, it shows the clip's own suggestion and leads back to its project.
  */
-export function ClipsPanel({clips}: {clips: ProjectClips}) {
+export function ClipsPanel({ clips }: { clips: ProjectClips }) {
   const [filter, setFilter] = useState<ClipStatus>('pending');
-  const {state} = clips;
+  const { state } = clips;
 
   if (state === undefined) {
     return <p className="p-3 text-muted-foreground text-sm">Loading…</p>;

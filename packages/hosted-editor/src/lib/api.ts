@@ -1,4 +1,4 @@
-import {api as generated} from '../../convex/_generated/api';
+import { api as generated } from '../../convex/_generated/api';
 
 /** The public functions of convex/api/, so the app never spells the folder. */
 export const api = generated.api;

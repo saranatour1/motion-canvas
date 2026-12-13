@@ -1,6 +1,6 @@
-import {internal} from '../_generated/api';
-import {internalMutation} from '../_generated/server';
-import {JOB_RETENTION, JOB_SWEEP_SIZE} from '../lib/limits';
+import { internal } from '../_generated/api';
+import { internalMutation } from '../_generated/server';
+import { JOB_RETENTION, JOB_SWEEP_SIZE } from '../lib/limits';
 
 export const sweep = internalMutation({
   args: {},

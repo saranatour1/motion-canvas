@@ -5,9 +5,9 @@ import {
   withEffect,
   withoutEffect,
 } from '../items/effects';
-import {findItem} from '../items/find';
-import type {ItemValue} from '../items/types';
-import {defineAction} from './types';
+import { findItem } from '../items/find';
+import type { ItemValue } from '../items/types';
+import { defineAction } from './types';
 
 export interface SetEffectArgs {
   id: string;
@@ -22,7 +22,7 @@ export const setEffect = defineAction<SetEffectArgs>({
   title: 'Add or change an effect',
   description:
     "Adds an effect to an item, such as glow, vignette, chromaticAberration or a wipe, or changes one it has. `values` sets its parameters by name, such as {radius: 30}, for the whole scene; parameters left out keep their value, or the default on a new effect. Effects are drawn in the order of the item's list: `position` moves the effect to an index of it (0 is first). `remove: true` takes the effect off, with its values and keyframes. list_effects lists the effects and their parameters. Each parameter is the item value `fx.<effect>.<param>`, such as `fx.glow.radius`: animate it with set_keyframes.",
-  apply(items, {id, effect: name, values, position, remove}) {
+  apply(items, { id, effect: name, values, position, remove }) {
     const index = findItem(items, id);
     const effect = findEffect(name);
     const item = items[index];
@@ -53,12 +53,12 @@ export function effectCatalog() {
       default: param.default,
       ...(param.type === 'number'
         ? {
-            ...(param.min === undefined ? {} : {min: param.min}),
-            ...(param.max === undefined ? {} : {max: param.max}),
+            ...(param.min === undefined ? {} : { min: param.min }),
+            ...(param.max === undefined ? {} : { max: param.max }),
           }
         : {}),
       ...(param.type === 'select'
-        ? {options: param.options.map(option => option.value)}
+        ? { options: param.options.map(option => option.value) }
         : {}),
     })),
   }));

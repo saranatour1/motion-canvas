@@ -1,8 +1,8 @@
-import {createSignal, join, waitFor} from '@saranatour1/core';
-import {describe, expect, it} from 'vite-plus/test';
-import {Circle} from '../Circle.js';
-import {generatorTest} from './generatorTest.js';
-import {mockScene2D} from './mockScene2D.js';
+import { createSignal, join, waitFor } from '@saranatour1/core';
+import { describe, expect, it } from 'vite-plus/test';
+import { Circle } from '../Circle.js';
+import { generatorTest } from './generatorTest.js';
+import { mockScene2D } from './mockScene2D.js';
 
 describe('state', () => {
   mockScene2D();

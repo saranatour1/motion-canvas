@@ -1,5 +1,5 @@
-import {parseKeyframes} from '../items/keyframes';
-import type {EditorItem} from '../items/types';
+import { parseKeyframes } from '../items/keyframes';
+import type { EditorItem } from '../items/types';
 
 /**
  * The version of {@link ProjectDocument} this editor writes. Raise it when the
@@ -14,7 +14,7 @@ export interface ProjectDocument {
 }
 
 function parseClip(stored: unknown): EditorItem['clip'] {
-  const clip = stored as {start?: unknown; end?: unknown} | null;
+  const clip = stored as { start?: unknown; end?: unknown } | null;
   if (
     !clip ||
     typeof clip.start !== 'number' ||
@@ -23,7 +23,7 @@ function parseClip(stored: unknown): EditorItem['clip'] {
   ) {
     return undefined;
   }
-  return {start: clip.start, end: clip.end};
+  return { start: clip.start, end: clip.end };
 }
 
 /** Keeps the stored items that have the fields every item needs. */
@@ -55,9 +55,12 @@ export function parseProjectDocument(stored: unknown): ProjectDocument | null {
   // Before version 1, the browser kept a bare list of items.
   if (Array.isArray(stored)) {
     const items = parseItems(stored);
-    return items && {schemaVersion: PROJECT_SCHEMA_VERSION, items};
+    return items && { schemaVersion: PROJECT_SCHEMA_VERSION, items };
   }
-  const document = stored as {schemaVersion?: unknown; items?: unknown} | null;
+  const document = stored as {
+    schemaVersion?: unknown;
+    items?: unknown;
+  } | null;
   if (
     !document ||
     typeof document.schemaVersion !== 'number' ||
@@ -66,5 +69,5 @@ export function parseProjectDocument(stored: unknown): ProjectDocument | null {
     return null;
   }
   const items = parseItems(document.items);
-  return items && {schemaVersion: PROJECT_SCHEMA_VERSION, items};
+  return items && { schemaVersion: PROJECT_SCHEMA_VERSION, items };
 }

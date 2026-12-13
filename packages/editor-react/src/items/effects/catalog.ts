@@ -39,7 +39,7 @@ export const effectGroups: EffectGroup[] = [
   'Generate',
 ];
 
-export type EffectParam = {key: string; label: string} & (
+export type EffectParam = { key: string; label: string } & (
   | {
       type: 'number';
       default: number;
@@ -47,8 +47,12 @@ export type EffectParam = {key: string; label: string} & (
       max?: number;
       step?: number;
     }
-  | {type: 'color'; default: string}
-  | {type: 'select'; default: string; options: {value: string; label: string}[]}
+  | { type: 'color'; default: string }
+  | {
+      type: 'select';
+      default: string;
+      options: { value: string; label: string }[];
+    }
 );
 
 export interface EffectDef {
@@ -102,7 +106,7 @@ const choice = (
   label,
   type: 'select',
   default: options[0][0],
-  options: options.map(([value, text]) => ({value, label: text})),
+  options: options.map(([value, text]) => ({ value, label: text })),
 });
 
 const amount = (value = 1, max = 1) =>

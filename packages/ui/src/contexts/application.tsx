@@ -6,12 +6,12 @@ import {
   Renderer,
   SettingsMetadata,
 } from '@saranatour1/core';
-import {Signal, useSignal} from '@preact/signals';
-import {ComponentChildren, createContext} from 'preact';
-import {useContext, useRef} from 'preact/hooks';
-import {useSubscribable} from '../hooks';
-import {EditorPlugin} from '../plugin';
-import {LoggerManager} from '../utils';
+import { Signal, useSignal } from '@preact/signals';
+import { ComponentChildren, createContext } from 'preact';
+import { useContext, useRef } from 'preact/hooks';
+import { useSubscribable } from '../hooks';
+import { EditorPlugin } from '../plugin';
+import { LoggerManager } from '../utils';
 
 export interface Inspection {
   key: string;
@@ -43,7 +43,7 @@ export function ApplicationProvider({
   application: Omit<Application, 'logger' | 'inspection'>;
   children: ComponentChildren;
 }) {
-  const inspection = useSignal<Inspection>({key: '', payload: null});
+  const inspection = useSignal<Inspection>({ key: '', payload: null });
   const manager = useRef<LoggerManager | null>(null);
   manager.current ??= new LoggerManager(application.project.logger);
   useSubscribable(

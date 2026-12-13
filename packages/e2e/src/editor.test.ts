@@ -1,4 +1,4 @@
-import type {Page, Request} from 'playwright';
+import type { Page, Request } from 'playwright';
 import {
   afterAll,
   afterEach,
@@ -7,7 +7,7 @@ import {
   expect,
   test,
 } from 'vite-plus/test';
-import {App, Browsers, start} from './app';
+import { App, Browsers, start } from './app';
 
 // The editor footer checks this URL for a newer Motion Canvas release.
 const LatestVersionUrl = 'https://registry.npmjs.org/@saranatour1/core/latest';
@@ -39,7 +39,7 @@ describe.each(Browsers)('Editor in %s', browserName => {
 
   test('Loads when the npm registry returns an error', async () => {
     await app.page.route(LatestVersionUrl, route =>
-      route.fulfill({status: 503, json: {error: 'Service Unavailable'}}),
+      route.fulfill({ status: 503, json: { error: 'Service Unavailable' } }),
     );
     await reloadAndCheckVersion(app.page);
 
@@ -48,7 +48,7 @@ describe.each(Browsers)('Editor in %s', browserName => {
 
   test('Shows when an update is available', async () => {
     await app.page.route(LatestVersionUrl, route =>
-      route.fulfill({json: {version: '999.0.0'}}),
+      route.fulfill({ json: { version: '999.0.0' } }),
     );
     await reloadAndCheckVersion(app.page);
 
@@ -147,7 +147,7 @@ async function collectErrors(page: Page) {
   await page.addInitScript(() => {
     window.addEventListener('unhandledrejection', event => {
       (
-        window as unknown as {reportRejection: (reason: string) => void}
+        window as unknown as { reportRejection: (reason: string) => void }
       ).reportRejection(String(event.reason));
     });
   });

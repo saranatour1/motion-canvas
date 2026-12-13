@@ -1,5 +1,5 @@
-import {Circle, Img, Node, makeScene2D} from '@saranatour1/2d';
-import {createRef, easeInOutSine, linear} from '@saranatour1/core';
+import { Circle, Img, Node, makeScene2D } from '@saranatour1/2d';
+import { createRef, easeInOutSine, linear } from '@saranatour1/core';
 
 /*
  * This example shows you that you can also nest composite operations.

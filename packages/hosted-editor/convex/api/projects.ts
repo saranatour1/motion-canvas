@@ -1,4 +1,4 @@
-import {projectsApi} from '../model/projects';
+import { projectsApi } from '../model/projects';
 
 export const {
   load,

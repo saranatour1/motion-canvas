@@ -7,17 +7,17 @@ import {
   experimentalLog,
   type Project,
 } from '@saranatour1/core';
-import {ComponentChild, render} from 'preact';
-import {Editor} from './Editor';
-import {ProjectData, ProjectSelection} from './ProjectSelection';
+import { ComponentChild, render } from 'preact';
+import { Editor } from './Editor';
+import { ProjectData, ProjectSelection } from './ProjectSelection';
 import {
   ApplicationProvider,
   PanelsProvider,
   ShortcutsProvider,
 } from './contexts';
 import GridPlugin from './plugin/GridPlugin';
-import {projectNameSignal} from './signals';
-import {getItem, setItem} from './utils';
+import { projectNameSignal } from './signals';
+import { getItem, setItem } from './utils';
 
 const ExperimentalHooks = [
   'tabs',
@@ -39,7 +39,7 @@ export function editor(project: Project) {
   projectNameSignal.value = project.name;
 
   project.logger.onLogged.subscribe(log => {
-    const {level, message, stack, object, durationMs, ...rest} = log;
+    const { level, message, stack, object, durationMs, ...rest } = log;
     const fn = console[level as 'error'] ?? console.log;
     fn(message, ...[object, durationMs, rest].filter(part => !!part));
     if (stack) {

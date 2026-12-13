@@ -1,14 +1,14 @@
 import styles from './Console.module.scss';
 
-import {LogLevel, capitalize} from '@saranatour1/core';
+import { LogLevel, capitalize } from '@saranatour1/core';
 import clsx from 'clsx';
-import {useLayoutEffect, useRef} from 'preact/hooks';
-import {useApplication} from '../../contexts';
-import {useStorage, useSubscribableValue} from '../../hooks';
-import {IconButton, Pill} from '../controls';
-import {Clear} from '../icons';
-import {Pane} from '../tabs';
-import {Log} from './Log';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useApplication } from '../../contexts';
+import { useStorage, useSubscribableValue } from '../../hooks';
+import { IconButton, Pill } from '../controls';
+import { Clear } from '../icons';
+import { Pane } from '../tabs';
+import { Log } from './Log';
 
 const LOG_LEVELS: Record<string, boolean> = {
   [LogLevel.Error]: true,
@@ -19,7 +19,7 @@ const LOG_LEVELS: Record<string, boolean> = {
 
 export function Console() {
   const anchor = useRef<HTMLDivElement>(null);
-  const {logger} = useApplication();
+  const { logger } = useApplication();
   const logs = useSubscribableValue(logger.onLogsChanged);
   const [filters, setFilters] = useStorage('log-filters', LOG_LEVELS);
 
@@ -40,7 +40,7 @@ export function Console() {
                 titleOn={`Exclude ${level} logs`}
                 titleOff={`Include ${level} logs`}
                 checked={filters[level]}
-                onChange={value => setFilters({...filters, [level]: value})}
+                onChange={value => setFilters({ ...filters, [level]: value })}
               >
                 {capitalize(level)}{' '}
                 {logCount > 0 && `(${logCount > 99 ? '99+' : logCount})`}

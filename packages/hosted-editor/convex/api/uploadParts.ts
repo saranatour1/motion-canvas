@@ -1,5 +1,5 @@
 'use node';
 
-import {uploadPartsApi} from '../model/uploadParts';
+import { uploadPartsApi } from '../model/uploadParts';
 
-export const {begin, parts} = uploadPartsApi;
+export const { begin, parts } = uploadPartsApi;

@@ -1,6 +1,6 @@
-import {Vector2} from '@saranatour1/core';
-import {describe, expect, test} from 'vite-plus/test';
-import {getPolylineProfile} from './getPolylineProfile.js';
+import { Vector2 } from '@saranatour1/core';
+import { describe, expect, test } from 'vite-plus/test';
+import { getPolylineProfile } from './getPolylineProfile.js';
 
 describe('getPolylineProfile', () => {
   test('Correct arc length', () => {

@@ -19,8 +19,8 @@ export interface IdentifiedItem {
  * which is what lets edits from several places be merged.
  */
 export type ItemOperation<T extends IdentifiedItem = IdentifiedItem> =
-  | {op: 'put'; item: T; index: number}
-  | {op: 'remove'; id: string};
+  | { op: 'put'; item: T; index: number }
+  | { op: 'remove'; id: string };
 
 /** Applies operations in order, without changing `items`. */
 export function applyOperations<T extends IdentifiedItem>(
@@ -59,12 +59,12 @@ export function diffItems<T extends IdentifiedItem>(
   const kept = new Set(to.map(item => item.id));
   const current = from.filter(item => {
     if (kept.has(item.id)) return true;
-    operations.push({op: 'remove', id: item.id});
+    operations.push({ op: 'remove', id: item.id });
     return false;
   });
   to.forEach((item, index) => {
     if (current[index]?.id === item.id && same(current[index], item)) return;
-    const operation: ItemOperation<T> = {op: 'put', item, index};
+    const operation: ItemOperation<T> = { op: 'put', item, index };
     operations.push(operation);
     current.splice(0, current.length, ...applyOperations(current, [operation]));
   });
@@ -77,14 +77,14 @@ export type AnchoredOperation<T extends IdentifiedItem = IdentifiedItem> =
       op: 'put';
       item: T;
       index: number;
-      place: {after: string | null; before: string | null};
+      place: { after: string | null; before: string | null };
     };
 
 function neighbours(items: readonly IdentifiedItem[], id: string) {
   const at = items.findIndex(item => item.id === id);
   return at === -1
     ? null
-    : {after: items[at - 1]?.id ?? null, before: items[at + 1]?.id ?? null};
+    : { after: items[at - 1]?.id ?? null, before: items[at + 1]?.id ?? null };
 }
 
 export function anchorOperations<T extends IdentifiedItem>(
@@ -100,13 +100,13 @@ export function anchorOperations<T extends IdentifiedItem>(
     const place = neighbours(current, operation.item.id)!;
     return was?.after === place.after && was.before === place.before
       ? operation
-      : {...operation, place};
+      : { ...operation, place };
   });
 }
 
 function indexFor<T extends IdentifiedItem>(
   items: readonly T[],
-  operation: Extract<AnchoredOperation<T>, {op: 'put'}>,
+  operation: Extract<AnchoredOperation<T>, { op: 'put' }>,
 ) {
   if (!('place' in operation)) {
     const at = items.findIndex(item => item.id === operation.item.id);
@@ -115,7 +115,7 @@ function indexFor<T extends IdentifiedItem>(
   const rest = items.filter(item => item.id !== operation.item.id);
   const find = (id: string | null) =>
     id === null ? -1 : rest.findIndex(item => item.id === id);
-  const {after, before} = operation.place;
+  const { after, before } = operation.place;
   const afterAt = find(after);
   if (afterAt !== -1) return afterAt + 1;
   const beforeAt = find(before);

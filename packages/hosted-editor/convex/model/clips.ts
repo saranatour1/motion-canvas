@@ -1,5 +1,5 @@
-import {ConvexError, v} from 'convex/values';
-import type {Doc, Id} from '../_generated/dataModel';
+import { ConvexError, v } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
   type QueryCtx,
@@ -8,16 +8,16 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
-import {runActions, stepsOf} from '../lib/actions';
-import {type Via, vVia} from '../lib/changes';
+import { requireUser } from '../lib/access';
+import { runActions, stepsOf } from '../lib/actions';
+import { type Via, vVia } from '../lib/changes';
 import {
   CLIP_SIZES,
   type ClipStatus,
   vClipSize,
   vClipStatus,
 } from '../lib/clips';
-import {MAX_CLIPS, MAX_PITCH_LENGTH} from '../lib/limits';
+import { MAX_CLIPS, MAX_PITCH_LENGTH } from '../lib/limits';
 import {
   MAX_PROJECT_NAME,
   findProject,
@@ -55,7 +55,7 @@ export const vClip = v.object({
 });
 
 function clipView(clip: Doc<'projects'>) {
-  const {suggestion} = clip;
+  const { suggestion } = clip;
   if (!suggestion) throw new Error(`${clip.name} isn't a clip.`);
   return {
     project: clip.name,
@@ -118,7 +118,7 @@ export const vSuggestArgs = {
   kind: v.optional(v.string()),
   size: v.optional(vClipSize),
   name: v.optional(v.string()),
-  actions: v.optional(v.array(v.object({name: v.string(), args: v.any()}))),
+  actions: v.optional(v.array(v.object({ name: v.string(), args: v.any() }))),
 };
 
 /**
@@ -133,7 +133,7 @@ export const suggestForUser = internalMutation({
     via: v.optional(vVia),
     ...vSuggestArgs,
   },
-  handler: async (ctx, {userId, by = 'agent', via, ...args}) =>
+  handler: async (ctx, { userId, by = 'agent', via, ...args }) =>
     suggestClip(ctx, userId, by, via, args),
 });
 
@@ -155,9 +155,9 @@ async function suggestClip(
     title: string;
     pitch: string;
     kind?: string;
-    size?: {width: number; height: number};
+    size?: { width: number; height: number };
     name?: string;
-    actions?: {name: string; args: unknown}[];
+    actions?: { name: string; args: unknown }[];
   },
 ) {
   const parent = await requireProject(ctx, owner, project);
@@ -224,18 +224,18 @@ async function suggestClip(
       suggestion: {
         title,
         pitch: pitch.trim(),
-        ...(trimmedKind ? {kind: trimmedKind.slice(0, 40)} : {}),
-        ...(size ? {size} : {}),
+        ...(trimmedKind ? { kind: trimmedKind.slice(0, 40) } : {}),
+        ...(size ? { size } : {}),
         status: 'pending',
         by,
-        ...(via ? {via} : {}),
+        ...(via ? { via } : {}),
         at: Date.now(),
       },
     },
     await documentOf(ctx, parent),
   );
-  if (steps.length === 0) return {project: clip, rev: 0, changed: []};
-  const {rev, changed} = await runActions(
+  if (steps.length === 0) return { project: clip, rev: 0, changed: [] };
+  const { rev, changed } = await runActions(
     ctx,
     owner,
     clip,
@@ -245,15 +245,15 @@ async function suggestClip(
     undefined,
     via,
   );
-  return {project: clip, rev, changed};
+  return { project: clip, rev, changed };
 }
 
 /** A project's clips, for agents. */
 export const listForUser = internalQuery({
-  args: {userId: v.id('users'), project: v.string()},
-  handler: async (ctx, {userId, project}) => {
+  args: { userId: v.id('users'), project: v.string() },
+  handler: async (ctx, { userId, project }) => {
     const parent = await requireProject(ctx, userId, project);
-    return {rev: parent.rev ?? 0, clips: await clipsOf(ctx, parent)};
+    return { rev: parent.rev ?? 0, clips: await clipsOf(ctx, parent) };
   },
 });
 
@@ -263,8 +263,8 @@ export const listForUser = internalQuery({
  * cut from. `null` for a project that doesn't exist yet.
  */
 const forProject = query({
-  args: {project: v.string()},
-  handler: async (ctx, {project: name}) => {
+  args: { project: v.string() },
+  handler: async (ctx, { project: name }) => {
     const owner = await requireUser(ctx);
     const project = await findProject(ctx, owner, name);
     if (!project) return null;
@@ -272,11 +272,11 @@ const forProject = query({
       const parent = await ctx.db.get('projects', project.clipOf);
       return {
         clip: clipView(project),
-        parent: parent && {name: parent.name, rev: parent.rev ?? 0},
+        parent: parent && { name: parent.name, rev: parent.rev ?? 0 },
         clips: [],
       };
     }
-    return {clip: null, parent: null, clips: await clipsOf(ctx, project)};
+    return { clip: null, parent: null, clips: await clipsOf(ctx, project) };
   },
 });
 
@@ -290,7 +290,7 @@ const review = mutation({
     status: vClipStatus,
     feedback: v.optional(v.string()),
   },
-  handler: async (ctx, {project, status, feedback}) => {
+  handler: async (ctx, { project, status, feedback }) => {
     const owner = await requireUser(ctx);
     const clip = await requireClip(ctx, owner, project);
     const said = feedback?.trim();
@@ -299,13 +299,13 @@ const review = mutation({
         `Feedback can be at most ${MAX_PITCH_LENGTH} characters.`,
       );
     }
-    const {feedback: _old, reviewedAt: _at, ...rest} = clip.suggestion!;
+    const { feedback: _old, reviewedAt: _at, ...rest } = clip.suggestion!;
     await ctx.db.patch('projects', clip._id, {
       suggestion: {
         ...rest,
         status: status satisfies ClipStatus,
-        ...(said ? {feedback: said} : {}),
-        ...(status === 'pending' ? {} : {reviewedAt: Date.now()}),
+        ...(said ? { feedback: said } : {}),
+        ...(status === 'pending' ? {} : { reviewedAt: Date.now() }),
       },
     });
     return null;
@@ -314,12 +314,12 @@ const review = mutation({
 
 /** Deletes a clip and its history. Its project is left as it is. */
 const remove = mutation({
-  args: {project: v.string()},
-  handler: async (ctx, {project}) => {
+  args: { project: v.string() },
+  handler: async (ctx, { project }) => {
     const owner = await requireUser(ctx);
     await purgeProject(ctx, await requireClip(ctx, owner, project));
     return null;
   },
 });
 
-export const clipsApi = {forProject, review, remove};
+export const clipsApi = { forProject, review, remove };

@@ -1,19 +1,19 @@
-import {Signal} from '../signals/SignalContext.js';
+import { Signal } from '../signals/SignalContext.js';
 import {
   Vector2Signal,
   Vector2SignalContext,
 } from '../signals/Vector2SignalContext.js';
-import {SignalValue} from '../signals/types.js';
-import {arcLerp} from '../tweening/arcLerp.js';
+import { SignalValue } from '../signals/types.js';
+import { arcLerp } from '../tweening/arcLerp.js';
 import {
   InterpolationFunction,
   clamp,
   map,
 } from '../tweening/interpolationFunctions.js';
-import {DEG2RAD, RAD2DEG} from '../utils/math.js';
-import {Matrix2D, PossibleMatrix2D} from './Matrix2D.js';
-import {Direction, Origin} from './Origin.js';
-import {EPSILON, Type, WebGLConvertible} from './Type.js';
+import { DEG2RAD, RAD2DEG } from '../utils/math.js';
+import { Matrix2D, PossibleMatrix2D } from './Matrix2D.js';
+import { Direction, Origin } from './Origin.js';
+import { EPSILON, Type, WebGLConvertible } from './Type.js';
 
 export type SerializedVector2<T = number> = {
   x: T;
@@ -22,7 +22,7 @@ export type SerializedVector2<T = number> = {
 
 export type PossibleVector2<T = number> =
   | SerializedVector2<T>
-  | {width: T; height: T}
+  | { width: T; height: T }
   | T
   | [T, T]
   | undefined;
@@ -515,7 +515,7 @@ export class Vector2 implements Type, WebGLConvertible {
   }
 
   public serialize(): SerializedVector2 {
-    return {x: this.x, y: this.y};
+    return { x: this.x, y: this.y };
   }
 
   /**

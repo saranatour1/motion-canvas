@@ -1,4 +1,4 @@
-import {Txt, type TxtProps} from '@saranatour1/2d';
+import { Txt, type TxtProps } from '@saranatour1/2d';
 
 /** A word or a few words of a caption, and whether they are being spoken. */
 interface CaptionPart {
@@ -25,7 +25,7 @@ export class CaptionText extends Txt {
   private shown = '';
   private accent = '#facc15';
 
-  public constructor({words, highlightFill, ...props}: CaptionTextProps) {
+  public constructor({ words, highlightFill, ...props }: CaptionTextProps) {
     super(props);
     if (highlightFill) this.accent = highlightFill;
     if (words) this.words(words);

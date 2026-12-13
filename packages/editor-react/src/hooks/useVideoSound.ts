@@ -1,12 +1,12 @@
-import type {Player, Scene} from '@saranatour1/core';
-import {videoElement} from '@saranatour1/core';
-import {useEffect, useRef} from 'react';
-import {clipOf, clipStart, showsAt} from '../items/clips';
-import {valuesAt} from '../items/keyframes';
-import {mediaKey} from '../items/sceneItems';
-import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
-import type {EditorItem, ItemType} from '../items/types';
-import {sceneFrameOf} from './useSceneFrame';
+import type { Player, Scene } from '@saranatour1/core';
+import { videoElement } from '@saranatour1/core';
+import { useEffect, useRef } from 'react';
+import { clipOf, clipStart, showsAt } from '../items/clips';
+import { valuesAt } from '../items/keyframes';
+import { mediaKey } from '../items/sceneItems';
+import { fileTime, playsSound, soundGain, speedOf } from '../items/sound';
+import type { EditorItem, ItemType } from '../items/types';
+import { sceneFrameOf } from './useSceneFrame';
 
 /** How far, in seconds, the sound may drift from the picture before a seek. */
 const MAX_DRIFT = 0.15;
@@ -47,8 +47,8 @@ export function useVideoSound(
   const elements = useRef(new Map<string, HTMLAudioElement>());
   // Read on every frame, so the latest items are used without subscribing
   // again each time they change.
-  const latest = useRef({scene, items, itemTypes});
-  latest.current = {scene, items, itemTypes};
+  const latest = useRef({ scene, items, itemTypes });
+  latest.current = { scene, items, itemTypes };
   const refresh = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -59,7 +59,7 @@ export function useVideoSound(
     const watched = new Set<HTMLVideoElement>();
 
     const update = () => {
-      const {scene, items, itemTypes} = latest.current;
+      const { scene, items, itemTypes } = latest.current;
       const state = player.onStateChanged.current;
       const frame = sceneFrameOf(player, scene);
       const fps = player.status.fps;
@@ -144,7 +144,7 @@ export function useVideoSound(
           (a, b) =>
             clipStart(a.item) - clipStart(b.item) || b.volume - a.volume,
         )
-        .map(sound => ({...sound, media: mediaKey(items, sound.item.id)}))
+        .map(sound => ({ ...sound, media: mediaKey(items, sound.item.id) }))
         .filter(
           (sound, at, all) =>
             all.findIndex(
@@ -160,7 +160,7 @@ export function useVideoSound(
       );
       // Videos first, to know whether one is waiting for its file.
       for (const sound of pictures) {
-        const {item, values, media} = sound;
+        const { item, values, media } = sound;
         const video = videoElement(media, sound.src);
         videos.add(video);
         if (!watched.has(video)) {
@@ -203,7 +203,7 @@ export function useVideoSound(
 
       for (const sound of sounding) {
         if (sound.type?.node === 'Video') continue;
-        const {item, src} = sound;
+        const { item, src } = sound;
         kept.add(item.id);
 
         let audio = sounds.get(item.id);

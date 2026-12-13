@@ -1,9 +1,9 @@
-import {BBox, Vector2} from '@saranatour1/core';
-import {moveTo} from '../utils/CanvasUtils.js';
-import {CurvePoint} from './CurvePoint.js';
-import {Polynomial2D} from './Polynomial2D.js';
-import {Segment} from './Segment.js';
-import {UniformPolynomialCurveSampler} from './UniformPolynomialCurveSampler.js';
+import { BBox, Vector2 } from '@saranatour1/core';
+import { moveTo } from '../utils/CanvasUtils.js';
+import { CurvePoint } from './CurvePoint.js';
+import { Polynomial2D } from './Polynomial2D.js';
+import { Segment } from './Segment.js';
+import { UniformPolynomialCurveSampler } from './UniformPolynomialCurveSampler.js';
 
 export abstract class PolynomialSegment extends Segment {
   protected readonly pointSampler: UniformPolynomialCurveSampler;

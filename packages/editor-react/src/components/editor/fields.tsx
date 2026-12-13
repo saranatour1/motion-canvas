@@ -1,20 +1,20 @@
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
-import {COMMON_FONTS} from '../../fonts/fontFamily';
-import {useFonts} from '../../fonts/useFonts';
-import {usePersistentState} from '../../hooks/usePersistentState';
-import type {ItemField, ItemValue} from '../../items/types';
-import {cn} from '../../lib/utils';
-import {type UploadMedia, useUploadMedia} from '../../project/store';
-import {reportError} from '../../report';
-import {Input} from '../ui/input';
+import { useEffect, useId, useRef, useState } from 'react';
+import { COMMON_FONTS } from '../../fonts/fontFamily';
+import { useFonts } from '../../fonts/useFonts';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import type { ItemField, ItemValue } from '../../items/types';
+import { cn } from '../../lib/utils';
+import { type UploadMedia, useUploadMedia } from '../../project/store';
+import { reportError } from '../../report';
+import { Input } from '../ui/input';
 import {
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
 } from '../ui/sidebar';
-import {Switch} from '../ui/switch';
-import {ChevronDownIcon, KeyframeIcon, UploadIcon} from './icons';
+import { Switch } from '../ui/switch';
+import { ChevronDownIcon, KeyframeIcon, UploadIcon } from './icons';
 
 export const fieldControl =
   'w-full rounded-lg border border-input bg-background not-dark:bg-clip-padding px-[calc(--spacing(2.5)-1px)] text-base shadow-xs/5 outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 sm:text-sm dark:bg-input/32';
@@ -160,7 +160,7 @@ function FontInput({
   onChange: (value: string) => void;
   id?: string;
 }) {
-  const {fonts, installed} = useFonts();
+  const { fonts, installed } = useFonts();
   const listId = useId();
   const families = fonts.map(font => font.family);
   const suggestions = new Set([...families, ...COMMON_FONTS, ...installed]);
@@ -194,7 +194,7 @@ export function Select<T extends string>({
 }: {
   value: T;
   onChange: (value: T) => void;
-  options: {value: T; label: string}[];
+  options: { value: T; label: string }[];
   id?: string;
 }) {
   return (
@@ -340,9 +340,9 @@ export function FieldControl({
   value: ItemValue | undefined;
   onChange: (value: ItemValue) => void;
   /** Shows the diamond that keys the field. */
-  keyframe?: {state: KeyState; onToggle: () => void};
+  keyframe?: { state: KeyState; onToggle: () => void };
   /** The items an item field can pick, by id. */
-  items?: {value: string; label: string}[];
+  items?: { value: string; label: string }[];
 }) {
   const id = useId();
   const uploadMedia = useUploadMedia();
@@ -395,7 +395,7 @@ export function FieldControl({
         <Select
           id={id}
           onChange={onChange}
-          options={[{value: '', label: 'None'}, ...items]}
+          options={[{ value: '', label: 'None' }, ...items]}
           value={String(value ?? '')}
         />
       );
@@ -508,7 +508,7 @@ export function Section({
   );
 }
 
-export const SCENE_LAYERS: {value: 'front' | 'back'; label: string}[] = [
-  {value: 'front', label: 'Over the scene'},
-  {value: 'back', label: 'Under the scene'},
+export const SCENE_LAYERS: { value: 'front' | 'back'; label: string }[] = [
+  { value: 'front', label: 'Over the scene' },
+  { value: 'back', label: 'Under the scene' },
 ];

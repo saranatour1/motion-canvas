@@ -1,5 +1,5 @@
-import {v} from 'convex/values';
-import type {Source} from './transcribe';
+import { v } from 'convex/values';
+import type { Source } from './transcribe';
 
 // What the editor heard in a video or audio file (`SoundAnalysis` from
 // `@motion-canvas/editor-react/sound`), and its times moved from the file

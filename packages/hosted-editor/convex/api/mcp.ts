@@ -1,4 +1,4 @@
-import {mcpApi} from '../model/mcp';
+import { mcpApi } from '../model/mcp';
 
 export const {
   getAuthRequest,

@@ -1,7 +1,7 @@
 /// <reference types="vite-plus/test" />
 
 import motionCanvas from '@saranatour1/vite-plugin';
-import {defineConfig, lazyPlugins} from 'vite-plus';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
   plugins: lazyPlugins(() => [

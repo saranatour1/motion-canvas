@@ -9,13 +9,13 @@ import {
   deepLerp,
   unwrap,
 } from '@saranatour1/core';
-import {Code} from '../components/Code.js';
-import {addInitializer} from '../decorators/initializers.js';
-import {getPropertyMetaOrCreate} from '../decorators/signal.js';
-import {defaultDiffer} from './CodeDiffer.js';
-import {insert, replace} from './CodeFragment.js';
-import {CodeHighlighter} from './CodeHighlighter.js';
-import {CodePoint, CodeRange} from './CodeRange.js';
+import { Code } from '../components/Code.js';
+import { addInitializer } from '../decorators/initializers.js';
+import { getPropertyMetaOrCreate } from '../decorators/signal.js';
+import { defaultDiffer } from './CodeDiffer.js';
+import { insert, replace } from './CodeFragment.js';
+import { CodeHighlighter } from './CodeHighlighter.js';
+import { CodePoint, CodeRange } from './CodeRange.js';
 import {
   CODE,
   CodeScope,
@@ -24,8 +24,8 @@ import {
   parseCodeScope,
   resolveCodeTag,
 } from './CodeScope.js';
-import {defaultTokenize} from './CodeTokenizer.js';
-import {extractRange} from './extractRange.js';
+import { defaultTokenize } from './CodeTokenizer.js';
+import { extractRange } from './extractRange.js';
 
 interface CodeModifier<TOwner> {
   (code: CodeTag): TOwner;

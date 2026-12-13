@@ -1,10 +1,18 @@
-import type {Scene} from '@saranatour1/core';
+import type { Scene } from '@saranatour1/core';
 import clsx from 'clsx';
-import type {HTMLAttributes} from 'preact';
-import {useLayoutEffect, useMemo, useRef, useState} from 'preact/hooks';
-import {useApplication, useModifiers, useTimelineContext} from '../../contexts';
-import {useScenes, useSharedSettings, useSubscribableValue} from '../../hooks';
-import {MouseButton} from '../../utils';
+import type { HTMLAttributes } from 'preact';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import {
+  useApplication,
+  useModifiers,
+  useTimelineContext,
+} from '../../contexts';
+import {
+  useScenes,
+  useSharedSettings,
+  useSubscribableValue,
+} from '../../hooks';
+import { MouseButton } from '../../utils';
 import styles from './Timeline.module.scss';
 
 const HEIGHT = 48;
@@ -25,7 +33,7 @@ interface AudioGroupProps {
   scene: Scene;
 }
 
-export function AudioGroup({scene}: AudioGroupProps) {
+export function AudioGroup({ scene }: AudioGroupProps) {
   const sounds = useSubscribableValue(scene.sounds.onChanged);
   return (
     <>
@@ -37,13 +45,13 @@ export function AudioGroup({scene}: AudioGroupProps) {
 }
 
 function MainAudioClip() {
-  const {player, meta} = useApplication();
+  const { player, meta } = useApplication();
   const source = player.audio.getSource();
-  const {audioOffset} = useSharedSettings();
+  const { audioOffset } = useSharedSettings();
   const modifiers = useModifiers();
   const [editingOffset, setEditingOffset] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
-  const {pixelsToSeconds} = useTimelineContext();
+  const { pixelsToSeconds } = useTimelineContext();
   const fullOffset = audioOffset + editingOffset;
 
   useLayoutEffect(() => {
@@ -105,7 +113,7 @@ export function AudioClip({
   className,
   ...props
 }: AudioClipProps) {
-  const {player} = useApplication();
+  const { player } = useApplication();
   const audioData = useSubscribableValue(
     player.audioResources.get(audio).onData,
   );

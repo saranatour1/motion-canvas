@@ -1,13 +1,13 @@
-import type {Player, Project} from '@saranatour1/core';
+import type { Player, Project } from '@saranatour1/core';
 import type React from 'react';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import {timecode} from '../../lib/utils';
+import { useSubscribableValue } from '../../hooks/useSubscribableValue';
+import { timecode } from '../../lib/utils';
 import {
   aspectRatio,
   VIDEO_SHAPES,
   type VideoSize,
 } from '../../hooks/useVideoSize';
-import {Button} from '../ui/button';
+import { Button } from '../ui/button';
 import {
   Menu,
   MenuPopup,
@@ -15,8 +15,8 @@ import {
   MenuRadioItem,
   MenuTrigger,
 } from '../ui/menu';
-import {Toggle} from '../ui/toggle';
-import {Toolbar, ToolbarButton, ToolbarGroup} from '../ui/toolbar';
+import { Toggle } from '../ui/toggle';
+import { Toolbar, ToolbarButton, ToolbarGroup } from '../ui/toolbar';
 import {
   AspectRatioIcon,
   FirstFrameIcon,
@@ -50,7 +50,7 @@ export function PlaybackBar({
   );
 }
 
-export function PlaybackGroup({children}: {children: React.ReactNode}) {
+export function PlaybackGroup({ children }: { children: React.ReactNode }) {
   return (
     <Toolbar className="items-center gap-2 rounded-none border-0 bg-transparent p-0">
       {children}
@@ -58,7 +58,7 @@ export function PlaybackGroup({children}: {children: React.ReactNode}) {
   );
 }
 
-export function PlaybackTime({player}: {player: Player}) {
+export function PlaybackTime({ player }: { player: Player }) {
   const frame = useSubscribableValue(player.onFrameChanged);
   const duration = useSubscribableValue(player.onDurationChanged);
   const fps = player.status.fps;
@@ -77,7 +77,7 @@ export function PlaybackTime({player}: {player: Player}) {
   );
 }
 
-export function PlaybackTransport({player}: {player: Player}) {
+export function PlaybackTransport({ player }: { player: Player }) {
   const state = useSubscribableValue(player.onStateChanged);
   return (
     <ToolbarGroup className="items-center gap-1">
@@ -165,7 +165,7 @@ function VideoShapeMenu({
   size,
   onChange,
 }: {
-  size: {width: number; height: number};
+  size: { width: number; height: number };
   onChange: (size: VideoSize) => void;
 }) {
   const current = `${size.width}x${size.height}`;
@@ -187,7 +187,7 @@ function VideoShapeMenu({
         <MenuRadioGroup
           onValueChange={value => {
             const shape = VIDEO_SHAPES.find(
-              ({size}) => `${size.width}x${size.height}` === value,
+              ({ size }) => `${size.width}x${size.height}` === value,
             );
             if (shape) onChange(shape.size);
           }}

@@ -1,6 +1,6 @@
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import type {Scene, SceneDescriptionReload} from '../scenes/Scene.js';
-import type {Slide} from '../scenes/Slides.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import type { Scene, SceneDescriptionReload } from '../scenes/Scene.js';
+import type { Slide } from '../scenes/Slides.js';
 
 export enum PlaybackState {
   Playing,
@@ -130,7 +130,7 @@ export class PlaybackManager {
 
   private async seekSlide(slide: Slide | null = null) {
     if (!slide) return;
-    const {id, scene} = slide;
+    const { id, scene } = slide;
 
     if (this.currentScene !== scene || this.currentScene.slides.didHappen(id)) {
       this.previousScene = null;

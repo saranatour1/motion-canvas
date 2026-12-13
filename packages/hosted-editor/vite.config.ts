@@ -1,8 +1,8 @@
-import {cloudflare} from '@cloudflare/vite-plugin';
+import { cloudflare } from '@cloudflare/vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
-import {tanstackStart} from '@tanstack/react-start/plugin/vite';
+import { tanstackStart } from '@tanstack/react-start/plugin/vite';
 import react from '@vitejs/plugin-react';
-import {defineConfig} from 'vite-plus';
+import { defineConfig } from 'vite-plus';
 
 // The editor runs in the browser only. TanStack Start renders the page shell
 // on the Worker, and the editor route opts out of server rendering.
@@ -21,7 +21,7 @@ export default defineConfig({
   },
   plugins: [
     cloudflare({
-      viteEnvironment: {name: 'ssr'},
+      viteEnvironment: { name: 'ssr' },
       config: loaded => ({
         ...loaded,
         worker: {

@@ -1,7 +1,7 @@
-import {ContextMenu as ContextMenuPrimitive} from '@base-ui/react/context-menu';
-import {Menu as MenuPrimitive} from '@base-ui/react/menu';
+import { ContextMenu as ContextMenuPrimitive } from '@base-ui/react/context-menu';
+import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import type React from 'react';
-import {cn} from '../../lib/utils';
+import { cn } from '../../lib/utils';
 
 export const Menu = MenuPrimitive.Root;
 
@@ -129,7 +129,7 @@ export function MenuSeparator({
   );
 }
 
-export {MenuPrimitive};
+export { MenuPrimitive };
 
 export const ContextMenu = ContextMenuPrimitive.Root;
 

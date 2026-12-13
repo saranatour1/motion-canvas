@@ -2,7 +2,7 @@
  * Automatically generate a new blog entry for the current release.
  */
 
-const {exec} = require('child_process');
+const { exec } = require('child_process');
 const fs = require('fs');
 
 const COMMIT_REGEX = /^(\w+)(?:\(.+\))?!?: (.+) \(#(\d+)\)/;
@@ -41,7 +41,7 @@ function getDate() {
   return `${year}-${month}-${day}`;
 }
 
-function Issue({user, pr, header}) {
+function Issue({ user, pr, header }) {
   return `  <Issue user={'${user}'} pr={${pr}}>
     ${header}
   </Issue>`;

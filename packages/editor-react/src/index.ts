@@ -1,4 +1,4 @@
-export {Editor, type EditorProps} from './components/editor/Editor';
+export { Editor, type EditorProps } from './components/editor/Editor';
 export {
   EDITOR_LOG,
   type EditorLog,
@@ -7,14 +7,14 @@ export {
   logEvent,
   reportError,
 } from './report';
-export type {Account} from './components/editor/TopBar';
+export type { Account } from './components/editor/TopBar';
 export type {
   ProjectSummary,
   ProjectsMenu,
 } from './components/editor/ProjectsView';
-export {defaultItemTypes} from './items/defaults';
-export {easingOptions} from './items/easings';
-export {valuesAt} from './items/keyframes';
+export { defaultItemTypes } from './items/defaults';
+export { easingOptions } from './items/easings';
+export { valuesAt } from './items/keyframes';
 export type {
   EasingName,
   EditorItem,
@@ -28,7 +28,7 @@ export type {
   NodeLibrary,
   SceneNode,
 } from './items/types';
-export {type EditorSettings, defaultSettings} from './settings';
+export { type EditorSettings, defaultSettings } from './settings';
 export {
   PROJECT_SCHEMA_VERSION,
   type ProjectDocument,
@@ -50,21 +50,21 @@ export type {
   UploadMedia,
   UploadProgress,
 } from './project/store';
-export {activityKey} from './project/store';
+export { activityKey } from './project/store';
 export {
   applyOperations,
   diffItems,
   type IdentifiedItem,
   type ItemOperation,
 } from './project/operations';
-export type {SyncStatus} from './items/useItems';
+export type { SyncStatus } from './items/useItems';
 export {
   type ActionContext,
   type EditorAction,
   builtinActions,
   defineAction,
 } from './actions';
-export {type EditorActions, useEditorActions} from './actions/context';
+export { type EditorActions, useEditorActions } from './actions/context';
 export {
   type RenderStillOptions,
   type RenderVideoOptions,

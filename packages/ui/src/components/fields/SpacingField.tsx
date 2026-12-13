@@ -1,11 +1,11 @@
-import {Spacing} from '@saranatour1/core';
-import {Field, FieldSet, FieldValue, NumericField} from './Layout';
+import { Spacing } from '@saranatour1/core';
+import { Field, FieldSet, FieldValue, NumericField } from './Layout';
 
 export interface SpacingFieldProps {
   value: Spacing;
 }
 
-export function SpacingField({value}: SpacingFieldProps) {
+export function SpacingField({ value }: SpacingFieldProps) {
   return (
     <FieldSet
       header={

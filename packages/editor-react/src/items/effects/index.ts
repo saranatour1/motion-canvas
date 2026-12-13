@@ -1,15 +1,15 @@
-import {parseHexColor} from '../keyframes';
-import type {EditorItem, ItemValue, ItemValues} from '../types';
+import { parseHexColor } from '../keyframes';
+import type { EditorItem, ItemValue, ItemValues } from '../types';
 import {
   EFFECTS,
   type EffectDef,
   type EffectParam,
   effectsById,
 } from './catalog';
-import {paramKey} from './fields';
-import {effectsFragment, uniformName} from './shader';
+import { paramKey } from './fields';
+import { effectsFragment, uniformName } from './shader';
 
-export {effectField, paramField, paramKey} from './fields';
+export { effectField, paramField, paramKey } from './fields';
 
 export {
   EFFECTS,
@@ -104,9 +104,9 @@ export function effectProps(
   scale: number,
 ): Record<string, unknown> {
   const effects = effectIds(values).map(id => effectsById.get(id)!);
-  if (effects.length === 0) return {...NO_EFFECT_PROPS};
+  if (effects.length === 0) return { ...NO_EFFECT_PROPS };
 
-  const props: Record<string, unknown> = {...NO_EFFECT_PROPS};
+  const props: Record<string, unknown> = { ...NO_EFFECT_PROPS };
   const shaded: EffectDef[] = [];
   const uniforms: Record<string, number | number[]> = {
     fx_time: time,
@@ -144,7 +144,7 @@ export function effectProps(
     padding = Math.max(padding, Math.abs(effect.padding?.(numbers) ?? 0));
   }
   if (shaded.length > 0) {
-    props.shaders = {fragment: effectsFragment(shaded), uniforms};
+    props.shaders = { fragment: effectsFragment(shaded), uniforms };
     props.cachePadding = Math.ceil(padding) + 2;
   }
   return props;
@@ -255,7 +255,7 @@ export function withoutEffect(item: EditorItem, id: string): EditorItem {
   if (ids.length > 0) values[EFFECTS_KEY] = ids.join(',');
   else delete values[EFFECTS_KEY];
   const keyframes = item.keyframes
-    ?.map(keyframe => ({...keyframe, values: drop(keyframe.values)}))
+    ?.map(keyframe => ({ ...keyframe, values: drop(keyframe.values) }))
     .filter(keyframe => Object.keys(keyframe.values).length > 0);
-  return {...item, values, ...(keyframes ? {keyframes} : {})};
+  return { ...item, values, ...(keyframes ? { keyframes } : {}) };
 }

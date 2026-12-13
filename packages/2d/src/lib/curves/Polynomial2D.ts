@@ -1,6 +1,6 @@
-import {BBox, Vector2} from '@saranatour1/core';
+import { BBox, Vector2 } from '@saranatour1/core';
 
-import {Polynomial} from './Polynomial.js';
+import { Polynomial } from './Polynomial.js';
 
 export class Polynomial2D {
   public readonly x: Polynomial;

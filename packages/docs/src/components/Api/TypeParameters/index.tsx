@@ -1,9 +1,9 @@
 import Summary from '@site/src/components/Api/Comment/Summary';
-import {InlineAnchorsContext} from '@site/src/components/Api/Preview/SignaturePreview';
+import { InlineAnchorsContext } from '@site/src/components/Api/Preview/SignaturePreview';
 import TypeParameterPreview from '@site/src/components/Api/Preview/TypeParameterPreview';
-import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
-import React, {useMemo} from 'react';
-import type {JSONOutput} from 'typedoc';
+import { ReflectionRef, useApiFinder } from '@site/src/contexts/api';
+import React, { useMemo } from 'react';
+import type { JSONOutput } from 'typedoc';
 
 export default function TypeParameters({
   parameters,

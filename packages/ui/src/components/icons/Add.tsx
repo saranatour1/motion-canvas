@@ -1,4 +1,4 @@
-import {HTMLAttributes} from 'preact/compat';
+import { HTMLAttributes } from 'preact/compat';
 
 export function Add(props: HTMLAttributes<SVGSVGElement>) {
   return (

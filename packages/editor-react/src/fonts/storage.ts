@@ -22,7 +22,7 @@ function open(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DATABASE, 1);
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(STORE, {keyPath: 'id'});
+      const store = request.result.createObjectStore(STORE, { keyPath: 'id' });
       store.createIndex('project', 'project');
     };
     request.onsuccess = () => resolve(request.result);

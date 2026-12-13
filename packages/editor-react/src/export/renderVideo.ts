@@ -4,7 +4,11 @@ import type {
   RendererSettings,
   Scene,
 } from '@saranatour1/core';
-import {Renderer, RendererResult, setVideoFrameReader} from '@saranatour1/core';
+import {
+  Renderer,
+  RendererResult,
+  setVideoFrameReader,
+} from '@saranatour1/core';
 import {
   AudioBufferSource,
   BufferTarget,
@@ -15,13 +19,13 @@ import {
   getFirstEncodableAudioCodec,
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
-import {valuesAt} from '../items/keyframes';
-import {createFrameReader} from './frameReader';
-import {type SoundRange, decodeSoundRange} from './soundRange';
-import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
-import {stretch} from '../sound/stretch';
-import {SceneItems} from '../items/sceneItems';
-import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
+import { valuesAt } from '../items/keyframes';
+import { createFrameReader } from './frameReader';
+import { type SoundRange, decodeSoundRange } from './soundRange';
+import { fileTime, playsSound, soundGain, speedOf } from '../items/sound';
+import { stretch } from '../sound/stretch';
+import { SceneItems } from '../items/sceneItems';
+import type { EditorItem, ItemType, NodeLibrary } from '../items/types';
 
 /** The sample rate of the exported sound. */
 const SAMPLE_RATE = 48_000;
@@ -89,7 +93,7 @@ export async function renderVideo({
     throw new Error('This browser can’t encode video. Try Chrome or Edge.');
   }
   const base = project.meta.getFullRenderingSettings();
-  const settings: RendererSettings & {audioOffset: number} = {
+  const settings: RendererSettings & { audioOffset: number } = {
     ...base,
     // Items count their clips and keyframes in the frames the editor plays
     // at, so the video has the same frame rate.
@@ -172,7 +176,7 @@ class Mp4Exporter implements Exporter {
 
   public constructor(
     private readonly project: Project,
-    private readonly settings: RendererSettings & {audioOffset: number},
+    private readonly settings: RendererSettings & { audioOffset: number },
     private readonly renderer: Renderer,
     private readonly items: EditorItem[],
     private readonly types: Map<string, ItemType>,
@@ -224,7 +228,7 @@ class Mp4Exporter implements Exporter {
       const buffer = this.output.target.buffer;
       if (!buffer) throw new Error('The video file came out empty.');
       this.video = {
-        blob: new Blob([buffer], {type: this.output.format.mimeType}),
+        blob: new Blob([buffer], { type: this.output.format.mimeType }),
         name: `${fileName(this.settings.name)}.mp4`,
         width: even(this.width),
         height: even(this.height),
@@ -241,12 +245,12 @@ class Mp4Exporter implements Exporter {
     const width = even(canvas.width);
     const height = even(canvas.height);
     const output = new Output({
-      format: new Mp4OutputFormat({fastStart: 'in-memory'}),
+      format: new Mp4OutputFormat({ fastStart: 'in-memory' }),
       target: new BufferTarget(),
     });
     const codec = await getFirstEncodableVideoCodec(
       output.format.getSupportedVideoCodecs(),
-      {width, height},
+      { width, height },
     );
     if (!codec) {
       throw new Error(
@@ -257,10 +261,10 @@ class Mp4Exporter implements Exporter {
       codec,
       quality: QUALITY_HIGH,
       ...(width !== canvas.width || height !== canvas.height
-        ? {transform: {width, height, fit: 'fill' as const}}
+        ? { transform: { width, height, fit: 'fill' as const } }
         : {}),
     });
-    output.addVideoTrack(this.source, {frameRate: this.settings.fps});
+    output.addVideoTrack(this.source, { frameRate: this.settings.fps });
 
     let audio: AudioBufferSource | null = null;
     if (this.sound) {
@@ -305,7 +309,7 @@ function fileName(name: string) {
  */
 async function mixSound(
   project: Project,
-  settings: RendererSettings & {audioOffset: number},
+  settings: RendererSettings & { audioOffset: number },
   scenes: Scene[],
   items: EditorItem[],
   types: Map<string, ItemType>,
@@ -413,7 +417,7 @@ async function mixSound(
     const scene = scenes.find(other => other.name === item.scene);
     if (!scene) continue;
     const sceneLength = scene.lastFrame - scene.firstFrame;
-    const clip = item.clip ?? {start: 0, end: sceneLength};
+    const clip = item.clip ?? { start: 0, end: sceneLength };
     const values = valuesAt(item, type, clip.start);
     const src = typeof values.src === 'string' ? values.src : '';
     if (!src) continue;

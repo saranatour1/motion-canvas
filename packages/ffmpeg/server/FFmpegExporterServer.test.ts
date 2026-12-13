@@ -1,4 +1,4 @@
-import {describe, expect, test} from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 import {
   buildArguments,
   type FFmpegExporterSettings,
@@ -6,7 +6,7 @@ import {
 
 // The settings arrive from the browser as JSON, so the size is a plain object.
 type Overrides = Partial<Omit<FFmpegExporterSettings, 'size'>> & {
-  size?: {x: number; y: number};
+  size?: { x: number; y: number };
 };
 
 function settings(overrides: Overrides): FFmpegExporterSettings {
@@ -14,11 +14,11 @@ function settings(overrides: Overrides): FFmpegExporterSettings {
     name: 'project',
     range: [0, Infinity],
     fps: 30,
-    size: {x: 64, y: 48},
+    size: { x: 64, y: 48 },
     resolutionScale: 1,
     colorSpace: 'srgb',
     background: null,
-    exporter: {name: '@motion-canvas/ffmpeg', options: {}},
+    exporter: { name: '@motion-canvas/ffmpeg', options: {} },
     sounds: [],
     duration: 60,
     fastStart: false,
@@ -44,7 +44,7 @@ const input = [
 describe('buildArguments', () => {
   test('Exports the frames alone when there is no audio', () => {
     const args = buildArguments(
-      settings({fastStart: true}),
+      settings({ fastStart: true }),
       'output/project.mp4',
     );
 
@@ -67,7 +67,7 @@ describe('buildArguments', () => {
 
   test('Delays the project audio by its offset', () => {
     const args = buildArguments(
-      settings({audio: '/audio/voice.wav', audioOffset: 1.5}),
+      settings({ audio: '/audio/voice.wav', audioOffset: 1.5 }),
       'output/project.mp4',
     );
 
@@ -125,7 +125,7 @@ describe('buildArguments', () => {
       settings({
         // 101x75 at half resolution is 51x38, which the output rounds to an
         // even 52x38.
-        size: {x: 101, y: 75},
+        size: { x: 101, y: 75 },
         resolutionScale: 0.5,
         fps: 24,
         duration: 36,

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import type {ButtonHTMLAttributes} from 'preact';
+import type { ButtonHTMLAttributes } from 'preact';
 import styles from './Controls.module.scss';
 
 export interface ButtonProps extends Omit<
@@ -10,7 +10,7 @@ export interface ButtonProps extends Omit<
   loading?: boolean;
 }
 
-export function Button({main, loading, className, ...props}: ButtonProps) {
+export function Button({ main, loading, className, ...props }: ButtonProps) {
   return (
     <button
       className={clsx(

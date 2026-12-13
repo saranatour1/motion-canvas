@@ -1,12 +1,12 @@
-import type {Player, Scene} from '@saranatour1/core';
-import {useEffect, useRef, useState} from 'react';
-import {sceneFrameOf} from '../../hooks/useSceneFrame';
-import type {UploadMedia} from '../../project/store';
-import {cn} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Popover, PopoverPopup, PopoverTrigger} from '../ui/popover';
-import {Switch} from '../ui/switch';
-import {ChevronDownIcon, MicIcon, StopIcon} from './icons';
+import type { Player, Scene } from '@saranatour1/core';
+import { useEffect, useRef, useState } from 'react';
+import { sceneFrameOf } from '../../hooks/useSceneFrame';
+import type { UploadMedia } from '../../project/store';
+import { cn } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Popover, PopoverPopup, PopoverTrigger } from '../ui/popover';
+import { Switch } from '../ui/switch';
+import { ChevronDownIcon, MicIcon, StopIcon } from './icons';
 
 /** A recording, uploaded, and where in its scene it was started. */
 export interface Voiceover {
@@ -111,7 +111,7 @@ export function VoiceRecorder({
     setState('starting');
     let stream: MediaStream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({audio: true});
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
       setState('idle');
       setError(
@@ -120,7 +120,7 @@ export function VoiceRecorder({
       return;
     }
     const type = recordingType();
-    const recorder = new MediaRecorder(stream, type ? {mimeType: type} : {});
+    const recorder = new MediaRecorder(stream, type ? { mimeType: type } : {});
     const chunks: Blob[] = [];
     recorder.ondataavailable = event => {
       if (event.data.size > 0) chunks.push(event.data);
@@ -139,7 +139,7 @@ export function VoiceRecorder({
       const seconds = (performance.now() - current.started) / 1000;
       recording.current = null;
       void finish(
-        new Blob(chunks, {type: recorder.mimeType}),
+        new Blob(chunks, { type: recorder.mimeType }),
         seconds,
         current.frame,
       );
@@ -174,11 +174,11 @@ export function VoiceRecorder({
         : 'webm';
     const name = `Voiceover ${stamp.format(new Date())}.${extension}`;
     try {
-      const url = await upload(new File([blob], name, {type: blob.type}));
+      const url = await upload(new File([blob], name, { type: blob.type }));
       const making = canTranscribe && transcribe;
       setState(making ? 'transcribing' : 'idle');
       try {
-        await onDone({url, name, frame, seconds, transcribe: making});
+        await onDone({ url, name, frame, seconds, transcribe: making });
       } catch (thrown) {
         setError(
           `The voiceover was added, but its captions weren’t made: ${messageOf(thrown)}`,

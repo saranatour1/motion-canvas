@@ -46,15 +46,15 @@ import {
   checkChange,
   defaultItemTypes,
 } from '@motion-canvas/editor-react/item-types';
-import {diffItems} from '@motion-canvas/editor-react/operations';
+import { diffItems } from '@motion-canvas/editor-react/operations';
 import {
   ConvexError,
   type ObjectType,
   type PropertyValidators,
   v,
 } from 'convex/values';
-import type {Id} from '../_generated/dataModel';
-import type {MutationCtx} from '../_generated/server';
+import type { Id } from '../_generated/dataModel';
+import type { MutationCtx } from '../_generated/server';
 import {
   PROJECT_SCENES,
   applyToProject,
@@ -62,8 +62,8 @@ import {
   documentOf,
   findProject,
 } from './projects';
-import type {Via} from './changes';
-import {type Shard, outsideShard} from './shards';
+import type { Via } from './changes';
+import { type Shard, outsideShard } from './shards';
 
 // The editor's actions, run on a stored project. The same code runs when a
 // person clicks in the editor. The editor types each action's arguments in
@@ -93,7 +93,7 @@ export function serve<
   args: Validators &
     (Same<ObjectType<Validators>, Args> extends true
       ? unknown
-      : {"The validators don't match the action's arguments": never}),
+      : { "The validators don't match the action's arguments": never }),
 ): ServedAction<Validators> {
   return {
     action: action as unknown as EditorAction<ObjectType<Validators>>,
@@ -101,7 +101,7 @@ export function serve<
   };
 }
 
-const vTimed = {start: v.number(), end: v.number(), text: v.string()};
+const vTimed = { start: v.number(), end: v.number(), text: v.string() };
 const vValues = v.record(
   v.string(),
   v.union(v.string(), v.number(), v.boolean()),
@@ -133,12 +133,12 @@ export const served = {
     hidden: v.optional(v.boolean()),
     values: v.optional(vValues),
   }),
-  removeItem: serve(removeItem, {id: v.string()}),
+  removeItem: serve(removeItem, { id: v.string() }),
   groupItems: serve(groupItems, {
     items: v.array(v.string()),
     name: v.optional(v.string()),
   }),
-  ungroupItems: serve(ungroupItems, {items: v.array(v.string())}),
+  ungroupItems: serve(ungroupItems, { items: v.array(v.string()) }),
   arrangeItems: serve(arrangeItems, {
     items: v.array(v.string()),
     to: literals(arrangeTargets),
@@ -180,12 +180,12 @@ export const served = {
     seconds: v.number(),
     fps: v.optional(v.number()),
   }),
-  rippleDelete: serve(rippleDeleteAction, {items: v.array(v.string())}),
+  rippleDelete: serve(rippleDeleteAction, { items: v.array(v.string()) }),
   setCaptions: serve(setCaptions, {
     id: v.optional(v.string()),
     scene: v.optional(v.string()),
     cues: v.array(
-      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
+      v.object({ ...vTimed, words: v.optional(v.array(v.object(vTimed))) }),
     ),
   }),
   styleCaptions: serve(styleCaptions, {
@@ -388,7 +388,7 @@ export const served = {
 
 /** Every action the backend can run, by name. */
 export const actions = new Map<string, EditorAction>(
-  Object.values(served).map(({action}) => [action.name, action]),
+  Object.values(served).map(({ action }) => [action.name, action]),
 );
 
 /** One action and its arguments, as a batch lists them. */
@@ -408,7 +408,7 @@ export function planActions(
   shard?: Shard,
 ) {
   let next = items;
-  for (const [index, {action, args}] of steps.entries()) {
+  for (const [index, { action, args }] of steps.entries()) {
     try {
       const before = next;
       next = action.apply(before, args, {
@@ -468,9 +468,16 @@ export async function runActions(
     }
   }
   const items = (await documentOf(ctx, stored)).items;
-  const {operations, changed, removed} = planActions(items, steps, shard);
-  const {rev} = await applyToProject(ctx, owner, project, operations, by, via);
-  return {rev, changed, removed};
+  const { operations, changed, removed } = planActions(items, steps, shard);
+  const { rev } = await applyToProject(
+    ctx,
+    owner,
+    project,
+    operations,
+    by,
+    via,
+  );
+  return { rev, changed, removed };
 }
 
 /** Why a batch based on an older revision was refused. */
@@ -493,7 +500,7 @@ export function runAction(
     ctx,
     owner,
     project,
-    [{action, args}],
+    [{ action, args }],
     by,
     shard,
     undefined,
@@ -502,10 +509,10 @@ export function runAction(
 }
 
 /** The actions of a batch by name, or an error for a name there isn't. */
-export function stepsOf(list: {name: string; args: unknown}[]): Step[] {
-  return list.map(({name, args}) => {
+export function stepsOf(list: { name: string; args: unknown }[]): Step[] {
+  return list.map(({ name, args }) => {
     const action = actions.get(name);
     if (!action) throw new ConvexError(`There is no action named ${name}.`);
-    return {action, args: args as Record<string, unknown>};
+    return { action, args: args as Record<string, unknown> };
   });
 }

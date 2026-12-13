@@ -2,8 +2,8 @@ import {
   InterpolationFunction,
   deepLerp,
 } from '../tweening/interpolationFunctions.js';
-import {SignalContext, SimpleSignal} from './SignalContext.js';
-import {SignalValue} from './types.js';
+import { SignalContext, SimpleSignal } from './SignalContext.js';
+import { SignalValue } from './types.js';
 
 export function createSignal<TValue, TOwner = void>(
   initial?: SignalValue<TValue>,

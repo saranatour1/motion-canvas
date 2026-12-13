@@ -1,6 +1,6 @@
-import type {EditorItem} from '../items/types';
-import {type ItemOperation, applyOperations} from '../project/operations';
-import type {ProjectStore, StoredProject} from '../project/store';
+import type { EditorItem } from '../items/types';
+import { type ItemOperation, applyOperations } from '../project/operations';
+import type { ProjectStore, StoredProject } from '../project/store';
 
 export function item(
   id: string,
@@ -17,11 +17,11 @@ export function item(
   };
 }
 
-export const ids = (items: readonly {id: string}[]) => items.map(i => i.id);
+export const ids = (items: readonly { id: string }[]) => items.map(i => i.id);
 
 export function memoryStore(initial: EditorItem[] | null = []) {
   let saved: StoredProject | null = initial && {
-    document: {schemaVersion: 1, items: initial},
+    document: { schemaVersion: 1, items: initial },
     rev: 0,
   };
   const watchers = new Set<(project: StoredProject | null) => void>();
@@ -31,10 +31,10 @@ export function memoryStore(initial: EditorItem[] | null = []) {
     loading: null as Promise<void> | null,
   };
   const items = () =>
-    (saved?.document as {items: EditorItem[]} | undefined)?.items ?? [];
+    (saved?.document as { items: EditorItem[] } | undefined)?.items ?? [];
   const publish = (next: EditorItem[]) => {
     saved = {
-      document: {schemaVersion: 1, items: next},
+      document: { schemaVersion: 1, items: next },
       rev: (saved?.rev ?? -1) + 1,
     };
     watchers.forEach(watcher => watcher(saved));
@@ -48,7 +48,7 @@ export function memoryStore(initial: EditorItem[] | null = []) {
     async apply(_project, operations) {
       if (control.failApply) throw new Error('offline');
       applied.push(structuredClone(operations));
-      return {rev: publish(applyOperations(items(), operations)).rev};
+      return { rev: publish(applyOperations(items(), operations)).rev };
     },
     watch(_project, onChange) {
       watchers.add(onChange);

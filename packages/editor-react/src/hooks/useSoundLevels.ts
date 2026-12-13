@@ -1,10 +1,10 @@
-import type {Player} from '@saranatour1/core';
-import {useEffect, useMemo} from 'react';
-import {clipSound, onClipSound} from '../sound/clipSound';
-import {setSoundLevels} from '../sound/levels';
-import {clipOf} from '../items/clips';
-import {speedOf} from '../items/sound';
-import type {EditorItem} from '../items/types';
+import type { Player } from '@saranatour1/core';
+import { useEffect, useMemo } from 'react';
+import { clipSound, onClipSound } from '../sound/clipSound';
+import { setSoundLevels } from '../sound/levels';
+import { clipOf } from '../items/clips';
+import { speedOf } from '../items/sound';
+import type { EditorItem } from '../items/types';
 
 interface Followed {
   src: string;
@@ -38,7 +38,7 @@ export function useSoundLevels(player: Player | null, items: EditorItem[]) {
 
   useEffect(() => {
     if (!player || followed.length === 0) return;
-    const unsubscribers = followed.map(({src, part: [from, to]}) => {
+    const unsubscribers = followed.map(({ src, part: [from, to] }) => {
       let shown: unknown = null;
       const update = () => {
         const sound = clipSound(src, from, to);

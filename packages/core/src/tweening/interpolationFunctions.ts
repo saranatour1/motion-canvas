@@ -1,4 +1,4 @@
-import {useLogger} from '../utils/useScene.js';
+import { useLogger } from '../utils/useScene.js';
 
 export interface InterpolationFunction<T, TRest extends any[] = any[]> {
   (from: T, to: T, value: number, ...args: TRest): T;

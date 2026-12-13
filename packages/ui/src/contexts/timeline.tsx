@@ -1,5 +1,5 @@
-import {ComponentChildren, createContext} from 'preact';
-import {useContext} from 'preact/hooks';
+import { ComponentChildren, createContext } from 'preact';
+import { useContext } from 'preact/hooks';
 
 export interface TimelineState {
   /**

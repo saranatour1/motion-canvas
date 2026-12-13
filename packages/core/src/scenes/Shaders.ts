@@ -2,7 +2,7 @@ import {
   SharedWebGLContext,
   WebGLContextOwner,
 } from '../app/SharedWebGLContext.js';
-import {Scene} from './Scene.js';
+import { Scene } from './Scene.js';
 
 /**
  * @internal

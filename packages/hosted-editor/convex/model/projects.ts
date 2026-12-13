@@ -1,6 +1,6 @@
-import {ConvexError, v} from 'convex/values';
-import type {Id} from '../_generated/dataModel';
-import {internal} from '../_generated/api';
+import { ConvexError, v } from 'convex/values';
+import type { Id } from '../_generated/dataModel';
+import { internal } from '../_generated/api';
 import {
   internalMutation,
   internalQuery,
@@ -8,15 +8,15 @@ import {
   query,
   type QueryCtx,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
+import { requireUser } from '../lib/access';
 import {
   DELETED_RETENTION,
   DELETED_SWEEP_SIZE,
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
 } from '../lib/limits';
-import {changesSince, deleteChange} from '../lib/changes';
-import {movePage} from '../lib/moves';
+import { changesSince, deleteChange } from '../lib/changes';
+import { movePage } from '../lib/moves';
 import {
   applyToProject,
   createProject,
@@ -33,13 +33,13 @@ import {
 // wrapped twice: for the editor, as the signed-in person, and for agents,
 // which come with a verified user id instead of a session.
 
-const vProjectArgs = {name: v.string()};
-const vApplyArgs = {name: v.string(), operations: v.array(vItemOperation)};
+const vProjectArgs = { name: v.string() };
+const vApplyArgs = { name: v.string(), operations: v.array(vItemOperation) };
 
 /** The signed-in person's project and its revision, or `null`. */
 const load = query({
   args: vProjectArgs,
-  handler: async (ctx, {name}) =>
+  handler: async (ctx, { name }) =>
     loadProject(ctx, await requireUser(ctx), name),
 });
 
@@ -49,7 +49,7 @@ const load = query({
  */
 const apply = mutation({
   args: vApplyArgs,
-  handler: async (ctx, {name, operations}) =>
+  handler: async (ctx, { name, operations }) =>
     applyToProject(ctx, await requireUser(ctx), name, operations),
 });
 
@@ -65,10 +65,10 @@ const list = query({
     const projects = await newestProjects(ctx, await requireUser(ctx));
     return projects
       .filter(project => !project.draftOf && !project.clipOf)
-      .map(({name, updatedAt, deletedAt}) => ({
+      .map(({ name, updatedAt, deletedAt }) => ({
         name,
         updatedAt,
-        ...(deletedAt === undefined ? {} : {deletedAt}),
+        ...(deletedAt === undefined ? {} : { deletedAt }),
       }));
   },
 });
@@ -97,12 +97,12 @@ async function requireOwnProject(
 
 /** Renames a project, and moves its agents' jobs to the new name. */
 const rename = mutation({
-  args: {name: v.string(), to: v.string()},
-  handler: async (ctx, {name, to}) => {
+  args: { name: v.string(), to: v.string() },
+  handler: async (ctx, { name, to }) => {
     const owner = await requireUser(ctx);
     const project = await requireOwnProject(ctx, owner, name);
     const next = await newProjectName(ctx, owner, to);
-    await ctx.db.patch('projects', project._id, {name: next});
+    await ctx.db.patch('projects', project._id, { name: next });
     const jobs = await ctx.db
       .query('jobs')
       .withIndex('by_owner_project_kind', q =>
@@ -110,7 +110,7 @@ const rename = mutation({
       )
       .collect();
     for (const job of jobs) {
-      await ctx.db.patch('jobs', job._id, {project: next});
+      await ctx.db.patch('jobs', job._id, { project: next });
     }
     return next;
   },
@@ -118,8 +118,8 @@ const rename = mutation({
 
 /** Copies a project under a free name, such as "Promo copy 2". */
 const duplicate = mutation({
-  args: {name: v.string()},
-  handler: async (ctx, {name}) => {
+  args: { name: v.string() },
+  handler: async (ctx, { name }) => {
     const owner = await requireUser(ctx);
     await requireOwnProject(ctx, owner, name);
     for (let n = 1; ; n++) {
@@ -133,8 +133,8 @@ const duplicate = mutation({
 
 /** Moves a project to Recently deleted, or back out of it. */
 const setDeleted = mutation({
-  args: {name: v.string(), deleted: v.boolean()},
-  handler: async (ctx, {name, deleted}) => {
+  args: { name: v.string(), deleted: v.boolean() },
+  handler: async (ctx, { name, deleted }) => {
     const owner = await requireUser(ctx);
     const project = await requireOwnProject(ctx, owner, name);
     await ctx.db.patch('projects', project._id, {
@@ -146,8 +146,8 @@ const setDeleted = mutation({
 
 /** Deletes projects in Recently deleted for good. */
 const purge = mutation({
-  args: {names: v.array(v.string())},
-  handler: async (ctx, {names}) => {
+  args: { names: v.array(v.string()) },
+  handler: async (ctx, { names }) => {
     const owner = await requireUser(ctx);
     for (const name of names) {
       const project = await requireOwnProject(ctx, owner, name);
@@ -178,9 +178,9 @@ export const sweepDeleted = internalMutation({
 });
 
 export const purgeHistory = internalMutation({
-  args: {project: v.id('projects')},
+  args: { project: v.id('projects') },
   returns: v.null(),
-  handler: async (ctx, {project}): Promise<null> => {
+  handler: async (ctx, { project }): Promise<null> => {
     const rows = await changesSince(ctx, project, -1).take(PURGE_BATCH);
     for (const row of rows) await deleteChange(ctx, row);
     const clips = await ctx.db
@@ -199,28 +199,28 @@ export const purgeHistory = internalMutation({
 
 /** Starts an empty project for the signed-in person, and returns its name. */
 const create = mutation({
-  args: {name: v.string()},
-  handler: async (ctx, {name}) =>
+  args: { name: v.string() },
+  handler: async (ctx, { name }) =>
     createProject(ctx, await requireUser(ctx), name),
 });
 
-const vSizeArgs = {name: v.string(), width: v.number(), height: v.number()};
+const vSizeArgs = { name: v.string(), width: v.number(), height: v.number() };
 
 /** Saves the video's size with the signed-in person's project. */
 const setSize = mutation({
   args: vSizeArgs,
-  handler: async (ctx, {name, width, height}) =>
-    setProjectSize(ctx, await requireUser(ctx), name, {width, height}),
+  handler: async (ctx, { name, width, height }) =>
+    setProjectSize(ctx, await requireUser(ctx), name, { width, height }),
 });
 
 const head = query({
   args: vProjectArgs,
-  handler: async (ctx, {name}) => {
+  handler: async (ctx, { name }) => {
     const project = await findProject(ctx, await requireUser(ctx), name);
     if (!project) return null;
     return {
       rev: project.rev ?? 0,
-      ...(project.size ? {size: project.size} : {}),
+      ...(project.size ? { size: project.size } : {}),
     };
   },
 });
@@ -240,9 +240,9 @@ export const projectsApi = {
 
 /** `setSize` for a user that an agent acts for. */
 export const setSizeForUser = internalMutation({
-  args: {userId: v.id('users'), ...vSizeArgs},
-  handler: (ctx, {userId, name, width, height}) =>
-    setProjectSize(ctx, userId, name, {width, height}),
+  args: { userId: v.id('users'), ...vSizeArgs },
+  handler: (ctx, { userId, name, width, height }) =>
+    setProjectSize(ctx, userId, name, { width, height }),
 });
 
 /** `create` for a user that an agent acts for, optionally copying a project. */
@@ -252,30 +252,30 @@ export const createForUser = internalMutation({
     name: v.string(),
     from: v.optional(v.string()),
   },
-  handler: (ctx, {userId, name, from}) =>
+  handler: (ctx, { userId, name, from }) =>
     createProject(ctx, userId, name, from),
 });
 
 /** `load` for a user that an agent acts for. */
 export const loadForUser = internalQuery({
-  args: {userId: v.id('users'), ...vProjectArgs},
-  handler: (ctx, {userId, name}) => loadProject(ctx, userId, name),
+  args: { userId: v.id('users'), ...vProjectArgs },
+  handler: (ctx, { userId, name }) => loadProject(ctx, userId, name),
 });
 
 /** The names of a user's projects, newest change first, for agents. */
 export const listForUser = internalQuery({
-  args: {userId: v.id('users')},
-  handler: async (ctx, {userId}) => {
+  args: { userId: v.id('users') },
+  handler: async (ctx, { userId }) => {
     const projects = await newestProjects(ctx, userId);
     return projects
       .filter(project => project.deletedAt === undefined)
-      .map(project => ({name: project.name, updatedAt: project.updatedAt}));
+      .map(project => ({ name: project.name, updatedAt: project.updatedAt }));
   },
 });
 
 export const moveDocuments = internalMutation({
-  args: {cursor: v.union(v.string(), v.null())},
-  handler: (ctx, {cursor}): Promise<void> =>
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: (ctx, { cursor }): Promise<void> =>
     movePage(
       ctx,
       'projects',

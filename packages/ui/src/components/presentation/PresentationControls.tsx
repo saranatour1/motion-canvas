@@ -1,12 +1,12 @@
 import styles from './PresentationControls.module.scss';
 
-import {useApplication} from '../../contexts';
+import { useApplication } from '../../contexts';
 import {
   GLOBAL_PRESENTER_SHORTCUTS,
   useShortcuts,
 } from '../../contexts/shortcuts';
-import {useSubscribableValue} from '../../hooks';
-import {IconButton} from '../controls';
+import { useSubscribableValue } from '../../hooks';
+import { IconButton } from '../controls';
 import {
   Close,
   Fullscreen,
@@ -17,7 +17,7 @@ import {
 } from '../icons';
 
 export function PresentationControls() {
-  const {presenter} = useApplication();
+  const { presenter } = useApplication();
   const status = useSubscribableValue(presenter.onInfoChanged);
   const toggleFullscreen = () => {
     if (document.fullscreenElement) {

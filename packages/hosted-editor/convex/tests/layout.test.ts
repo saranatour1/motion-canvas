@@ -1,7 +1,7 @@
-import {readFileSync, readdirSync} from 'node:fs';
-import {join, relative} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {describe, expect, test} from 'vite-plus/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vite-plus/test';
 
 // Checks the rules in convex/README.md.
 

@@ -6,16 +6,16 @@ import {
   Vector2,
   clamp,
 } from '@saranatour1/core';
-import {CurveDrawingInfo} from '../curves/CurveDrawingInfo.js';
-import {CurvePoint} from '../curves/CurvePoint.js';
-import {CurveProfile} from '../curves/CurveProfile.js';
-import {getPointAtDistance} from '../curves/getPointAtDistance.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {lineTo, moveTo, resolveCanvasStyle} from '../utils/CanvasUtils.js';
-import {Shape, ShapeProps} from './Shape.js';
+import { CurveDrawingInfo } from '../curves/CurveDrawingInfo.js';
+import { CurvePoint } from '../curves/CurvePoint.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
+import { getPointAtDistance } from '../curves/getPointAtDistance.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { lineTo, moveTo, resolveCanvasStyle } from '../utils/CanvasUtils.js';
+import { Shape, ShapeProps } from './Shape.js';
 
 export interface CurveProps extends ShapeProps {
   /**
@@ -419,7 +419,7 @@ export abstract class Curve extends Shape {
   }
 
   private drawArrows(context: CanvasRenderingContext2D) {
-    const {startPoint, startTangent, endPoint, endTangent, arrowSize} =
+    const { startPoint, startTangent, endPoint, endTangent, arrowSize } =
       this.curveDrawingInfo();
     if (arrowSize < 0.001) {
       return;

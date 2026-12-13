@@ -1,5 +1,5 @@
 import * as Babel from '@babel/standalone';
-import type {View2D} from '@saranatour1/2d';
+import type { View2D } from '@saranatour1/2d';
 import type {
   FullSceneDescription,
   ThreadGeneratorFactory,
@@ -8,7 +8,7 @@ import type {
 export class TransformError extends Error {
   public constructor(
     message: string,
-    public errors: {from: number; to: number; tooltip?: string}[],
+    public errors: { from: number; to: number; tooltip?: string }[],
   ) {
     super(message);
   }
@@ -17,9 +17,9 @@ export class TransformError extends Error {
 export function transform(code: string, name: string): string {
   const filename = `${name}.tsx`;
   const undeclaredVariables = new Set();
-  const errors: {from: number; to: number; tooltip: string}[] = [];
+  const errors: { from: number; to: number; tooltip: string }[] = [];
   // Assigned unless Babel throws.
-  let result!: {code: string};
+  let result!: { code: string };
   let errorMessage: string | null = null;
   try {
     result = Babel.transform(code, {
@@ -35,7 +35,7 @@ export function transform(code: string, name: string): string {
         ],
       ],
       plugins: [
-        ({types}) => ({
+        ({ types }) => ({
           visitor: {
             ImportDeclaration(path) {
               if (path.node.source.value.startsWith('@saranatour1/core')) {
@@ -46,7 +46,7 @@ export function transform(code: string, name: string): string {
               }
             },
             ReferencedIdentifier(path) {
-              const {node, scope} = path;
+              const { node, scope } = path;
 
               if (types.isIdentifier(node) && !scope.hasBinding(node.name)) {
                 undeclaredVariables.add(node.name);
@@ -63,7 +63,7 @@ export function transform(code: string, name: string): string {
     });
   } catch (e) {
     // Babel's syntax errors say where they are.
-    const error = e as Error & {loc?: unknown; pos: number};
+    const error = e as Error & { loc?: unknown; pos: number };
     const match = /(.*) \(\d+:\d+\)/.exec(
       error.message.slice(filename.length + 1),
     );
@@ -97,7 +97,7 @@ export async function compileScene(
   const transformedCode = transform(code, name);
   const scene = await import(
     /* webpackIgnore: true */ URL.createObjectURL(
-      new Blob([transformedCode], {type: 'text/javascript'}),
+      new Blob([transformedCode], { type: 'text/javascript' }),
     )
   );
   return scene.default;

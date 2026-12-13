@@ -1,7 +1,7 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {usePlayback} from '../utils/usePlayback.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { usePlayback } from '../utils/usePlayback.js';
 
 export interface EveryCallback {
   /**

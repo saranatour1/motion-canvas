@@ -1,20 +1,20 @@
-import {AsyncEventDispatcher} from '../events/AsyncEventDispatcher.js';
-import {EventDispatcher} from '../events/EventDispatcher.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {AudioManager} from '../media/AudioManager.js';
-import {AudioManagerPool} from '../media/AudioManagerPool.js';
-import {AudioResourceManager} from '../media/AudioResourceManager.js';
-import {Scene} from '../scenes/Scene.js';
-import {Sound} from '../scenes/Sounds.js';
-import {EditableTimeEvents} from '../scenes/timeEvents/EditableTimeEvents.js';
-import {clamp} from '../tweening/interpolationFunctions.js';
-import {Vector2} from '../types/Vector.js';
-import {Semaphore} from '../utils/Semaphore.js';
-import {Logger} from './Logger.js';
-import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
-import {PlaybackStatus} from './PlaybackStatus.js';
-import {Project} from './Project.js';
-import {SharedWebGLContext} from './SharedWebGLContext.js';
+import { AsyncEventDispatcher } from '../events/AsyncEventDispatcher.js';
+import { EventDispatcher } from '../events/EventDispatcher.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { AudioManager } from '../media/AudioManager.js';
+import { AudioManagerPool } from '../media/AudioManagerPool.js';
+import { AudioResourceManager } from '../media/AudioResourceManager.js';
+import { Scene } from '../scenes/Scene.js';
+import { Sound } from '../scenes/Sounds.js';
+import { EditableTimeEvents } from '../scenes/timeEvents/EditableTimeEvents.js';
+import { clamp } from '../tweening/interpolationFunctions.js';
+import { Vector2 } from '../types/Vector.js';
+import { Semaphore } from '../utils/Semaphore.js';
+import { Logger } from './Logger.js';
+import { PlaybackManager, PlaybackState } from './PlaybackManager.js';
+import { PlaybackStatus } from './PlaybackStatus.js';
+import { Project } from './Project.js';
+import { SharedWebGLContext } from './SharedWebGLContext.js';
 
 export interface PlayerState extends Record<string, unknown> {
   paused: boolean;
@@ -368,7 +368,7 @@ export class Player {
   }
 
   private async prepare(): Promise<
-    PlayerState & {seek: number; render: boolean}
+    PlayerState & { seek: number; render: boolean }
   > {
     const state = {
       ...this.playerState.current,

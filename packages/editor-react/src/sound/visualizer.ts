@@ -1,4 +1,4 @@
-import {levelAt, levelsBefore} from './levels';
+import { levelAt, levelsBefore } from './levels';
 
 // The shape the sound visualizer item draws: an SVG path of bars, a wave or
 // a ring of bars, sized by how loud the sound is around a time.
@@ -27,7 +27,7 @@ export function visualizerPath(
 ): string {
   const count = Math.max(2, Math.min(256, Math.round(shape.count)));
   const levels = levelsBefore(src, time, count, Math.max(0.05, shape.span));
-  const {width, height, floor} = shape;
+  const { width, height, floor } = shape;
   if (shape.style === 'ring') {
     // Bars around a circle that swells with the sound now.
     const radius =

@@ -1,4 +1,4 @@
-import {createFileRoute} from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 
 // Uploaded images, videos, audio and fonts, at `/api/media/<key>`. They are
 // in R2, and Convex hands out signed links to them (`convex/http.ts`). Projects
@@ -30,16 +30,19 @@ const RESPONSE_HEADERS = [
 
 const LINK_REUSE = 60 * 60 * 1000;
 const MAX_LINKS = 500;
-const links = new Map<string, {link: Promise<string | null>; until: number}>();
+const links = new Map<
+  string,
+  { link: Promise<string | null>; until: number }
+>();
 
 function signedLink(key: string): Promise<string | null> {
   const cached = links.get(key);
   if (cached && cached.until > Date.now()) return cached.link;
-  const link = fetch(`${MEDIA_URL}${key}`, {redirect: 'manual'}).then(answer =>
-    answer.headers.get('location'),
+  const link = fetch(`${MEDIA_URL}${key}`, { redirect: 'manual' }).then(
+    answer => answer.headers.get('location'),
   );
   if (links.size >= MAX_LINKS) links.clear();
-  links.set(key, {link, until: Date.now() + LINK_REUSE});
+  links.set(key, { link, until: Date.now() + LINK_REUSE });
   link.then(
     url => url || links.delete(key),
     () => links.delete(key),
@@ -60,13 +63,13 @@ async function forward(request: Request, key: string) {
   }
   const url = await signedLink(key);
   if (!url) {
-    console.warn(JSON.stringify({event: 'media.missing', key}));
-    return new Response('Not found', {status: 404});
+    console.warn(JSON.stringify({ event: 'media.missing', key }));
+    return new Response('Not found', { status: 404 });
   }
-  const upstream = await fetch(url, {method: request.method, headers});
+  const upstream = await fetch(url, { method: request.method, headers });
   if (upstream.status >= 500) {
     console.error(
-      JSON.stringify({event: 'media.upstream', key, status: upstream.status}),
+      JSON.stringify({ event: 'media.upstream', key, status: upstream.status }),
     );
   }
   const answer = new Headers();
@@ -87,7 +90,7 @@ async function forward(request: Request, key: string) {
 export const Route = createFileRoute('/api/media/$')({
   server: {
     handlers: {
-      GET: ({request, params}) => forward(request, params._splat ?? ''),
+      GET: ({ request, params }) => forward(request, params._splat ?? ''),
     },
   },
 });

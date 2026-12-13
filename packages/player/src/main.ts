@@ -1,7 +1,7 @@
-import type {PlayerSettings, Project, StageSettings} from '@saranatour1/core';
-import {Player, Stage} from '@saranatour1/core';
+import type { PlayerSettings, Project, StageSettings } from '@saranatour1/core';
+import { Player, Stage } from '@saranatour1/core';
 
-import {Vector2} from '@saranatour1/core';
+import { Vector2 } from '@saranatour1/core';
 import styles from './styles.scss?inline';
 import html from './template.html?raw';
 
@@ -84,7 +84,7 @@ class MotionCanvasPlayer extends HTMLElement {
 
   public constructor() {
     super();
-    this.root = this.attachShadow({mode: 'open'});
+    this.root = this.attachShadow({ mode: 'open' });
     this.root.innerHTML = TEMPLATE;
 
     this.overlay = this.root.querySelector('.overlay');
@@ -137,13 +137,13 @@ class MotionCanvasPlayer extends HTMLElement {
     this.setPlaying(!this.playing);
     this.button.animate(
       [
-        {scale: `0.9`},
+        { scale: `0.9` },
         {
           scale: `1`,
           easing: 'ease-out',
         },
       ],
-      {duration: 200},
+      { duration: 200 },
     );
   };
 

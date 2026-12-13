@@ -1,4 +1,4 @@
-import type {LooseInputHTMLAttributes} from 'preact';
+import type { LooseInputHTMLAttributes } from 'preact';
 import styles from './Controls.module.scss';
 
 // Preact types `type`, `role` and `list` together, and this sets the type.

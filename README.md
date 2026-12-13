@@ -121,7 +121,7 @@ If you're linking the `ui` package, you'll also need to modify `vite.config.ts`
 to allow vite to load external files:
 
 ```ts
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 import motionCanvas from '@saranatour1/vite-plugin';
 
 export default defineConfig({

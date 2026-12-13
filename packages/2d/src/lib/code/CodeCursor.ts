@@ -6,13 +6,13 @@ import {
   map,
   unwrap,
 } from '@saranatour1/core';
-import {Code} from '../components/Code.js';
-import {CodeFragment, parseCodeFragment} from './CodeFragment.js';
-import {CodeHighlighter} from './CodeHighlighter.js';
-import {CodeMetrics} from './CodeMetrics.js';
-import {CodePoint, CodeRange} from './CodeRange.js';
-import {CodeScope, isCodeScope} from './CodeScope.js';
-import {isPointInCodeSelection} from './CodeSelection.js';
+import { Code } from '../components/Code.js';
+import { CodeFragment, parseCodeFragment } from './CodeFragment.js';
+import { CodeHighlighter } from './CodeHighlighter.js';
+import { CodeMetrics } from './CodeMetrics.js';
+import { CodePoint, CodeRange } from './CodeRange.js';
+import { CodeScope, isCodeScope } from './CodeScope.js';
+import { isPointInCodeSelection } from './CodeSelection.js';
 
 export interface CodeFragmentDrawingInfo {
   text: string;
@@ -41,7 +41,7 @@ export class CodeCursor {
   private maxWidth = 0;
   private lineHeight = 0;
   private fallbackFill = new Color('white');
-  private caches: {before: unknown; after: unknown} | null = null;
+  private caches: { before: unknown; after: unknown } | null = null;
   private highlighter: CodeHighlighter | null = null;
   private selection: CodeRange[] = [];
   private selectionProgress: number | null = null;
@@ -266,7 +266,7 @@ export class CodeCursor {
     for (let i = 0; i < code.content.length; i++) {
       let color = this.fallbackFill.serialize();
       let char = code.content.charAt(i);
-      const selection: {before: number | null; after: number | null} = {
+      const selection: { before: number | null; after: number | null } = {
         before: null,
         after: null,
       };
@@ -419,7 +419,7 @@ export class CodeCursor {
   }
 
   private processSelection(
-    selection: {before: number | null; after: number | null},
+    selection: { before: number | null; after: number | null },
     skipAhead: number,
     hasOffset: boolean,
     stringLength: number,

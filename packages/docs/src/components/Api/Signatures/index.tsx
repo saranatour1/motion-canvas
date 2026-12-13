@@ -1,4 +1,4 @@
-import React, {useMemo, useState} from 'react';
+import React, { useMemo, useState } from 'react';
 
 import CodeBlock from '@site/src/components/Api/Code/CodeBlock';
 import Container from '@site/src/components/Api/Code/Container';
@@ -9,8 +9,8 @@ import SignaturePreview, {
   InlineAnchorsContext,
 } from '@site/src/components/Api/Preview/SignaturePreview';
 import TypeParameters from '@site/src/components/Api/TypeParameters';
-import {ReflectionRef, useApiFinder} from '@site/src/contexts/api';
-import type {JSONOutput} from 'typedoc';
+import { ReflectionRef, useApiFinder } from '@site/src/contexts/api';
+import type { JSONOutput } from 'typedoc';
 
 export default function Signatures({
   signatures,

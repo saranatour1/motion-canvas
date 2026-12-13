@@ -1,24 +1,24 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {useAction, useQuery} from 'convex/react';
-import {useState} from 'react';
-import {Gate} from '../../auth/Gate';
-import {button} from '../../components/styles';
-import {Message} from '../../components/Message';
-import {api} from '../../lib/api';
-import {convex} from '../../lib/convex';
-import {appHead} from '../../seo/site';
+import { createFileRoute } from '@tanstack/react-router';
+import { useAction, useQuery } from 'convex/react';
+import { useState } from 'react';
+import { Gate } from '../../auth/Gate';
+import { button } from '../../components/styles';
+import { Message } from '../../components/Message';
+import { api } from '../../lib/api';
+import { convex } from '../../lib/convex';
+import { appHead } from '../../seo/site';
 
 export const Route = createFileRoute('/_app/connect')({
   head: () => appHead('Connect an agent'),
-  validateSearch: (search: Record<string, unknown>): {request?: string} =>
+  validateSearch: (search: Record<string, unknown>): { request?: string } =>
     typeof search.request === 'string' && search.request
-      ? {request: search.request}
+      ? { request: search.request }
       : {},
   component: Connect,
 });
 
 function Connect() {
-  const {request: requestId} = Route.useSearch();
+  const { request: requestId } = Route.useSearch();
   if (window.top !== window.self) {
     return <Message>Open this page in its own tab to continue.</Message>;
   }
@@ -33,8 +33,8 @@ function Connect() {
   );
 }
 
-function Consent({requestId}: {requestId: string}) {
-  const request = useQuery(api.mcp.getAuthRequest, {requestId});
+function Consent({ requestId }: { requestId: string }) {
+  const request = useQuery(api.mcp.getAuthRequest, { requestId });
   const authorize = useAction(api.mcp.authorize);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -62,7 +62,7 @@ function Consent({requestId}: {requestId: string}) {
     setPending(true);
     setError(null);
     try {
-      const {redirectUrl} = await authorize({requestId, approve});
+      const { redirectUrl } = await authorize({ requestId, approve });
       if (redirectUrl) window.location.assign(redirectUrl);
     } catch {
       setError("That didn't work. Try again.");

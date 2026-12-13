@@ -1,10 +1,10 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 
-import {afterAll, beforeAll, describe, expect, test} from 'vite-plus/test';
-import {PlaybackManager, PlaybackStatus} from '../app/index.js';
-import {threads} from '../threading/index.js';
-import {endPlayback, startPlayback, useTime} from '../utils/index.js';
-import {tween} from './tween.js';
+import { afterAll, beforeAll, describe, expect, test } from 'vite-plus/test';
+import { PlaybackManager, PlaybackStatus } from '../app/index.js';
+import { threads } from '../threading/index.js';
+import { endPlayback, startPlayback, useTime } from '../utils/index.js';
+import { tween } from './tween.js';
 
 describe('tween()', () => {
   const playback = new PlaybackManager();

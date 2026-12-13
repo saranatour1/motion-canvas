@@ -5,7 +5,7 @@ export interface PullRequestProps {
   id: number;
 }
 
-export default function PullRequest({id}: PullRequestProps) {
+export default function PullRequest({ id }: PullRequestProps) {
   return (
     <a
       className={styles.pr}

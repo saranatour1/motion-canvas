@@ -1,9 +1,9 @@
-import {describe, expect, it} from 'vite-plus/test';
-import {cropBox} from './crop.js';
+import { describe, expect, it } from 'vite-plus/test';
+import { cropBox } from './crop.js';
 
 describe('cropBox', () => {
   it('keeps the whole picture without a crop', () => {
-    const box = cropBox(200, 100, {top: 0, right: 0, bottom: 0, left: 0});
+    const box = cropBox(200, 100, { top: 0, right: 0, bottom: 0, left: 0 });
     expect([box.x, box.y, box.width, box.height]).toEqual([0, 0, 200, 100]);
   });
 
@@ -27,7 +27,7 @@ describe('cropBox', () => {
     expect(box.width).toBe(1);
     expect(box.height).toBe(1);
     expect(
-      cropBox(200, 100, {top: NaN, right: -1, bottom: 2, left: 0}).height,
+      cropBox(200, 100, { top: NaN, right: -1, bottom: 2, left: 0 }).height,
     ).toBe(1);
   });
 });

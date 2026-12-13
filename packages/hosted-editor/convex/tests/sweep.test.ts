@@ -1,7 +1,7 @@
-import {afterEach, beforeEach, expect, test, vi} from 'vite-plus/test';
-import {internal} from '../_generated/api';
-import {JOB_RETENTION, JOB_SWEEP_SIZE} from '../lib/limits';
-import {setup, type Test} from './test.setup';
+import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
+import { internal } from '../_generated/api';
+import { JOB_RETENTION, JOB_SWEEP_SIZE } from '../lib/limits';
+import { setup, type Test } from './test.setup';
 
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
@@ -14,7 +14,7 @@ async function addJobs(
   status: 'running' | 'done' | 'failed',
   age: number,
 ) {
-  const owner = await t.run(ctx => ctx.db.insert('users', {name: 'sam'}));
+  const owner = await t.run(ctx => ctx.db.insert('users', { name: 'sam' }));
   await t.run(async ctx => {
     for (let i = 0; i < count; i++) {
       await ctx.db.insert('jobs', {

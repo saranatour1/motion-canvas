@@ -1,6 +1,6 @@
-import {DEFAULT, SimpleSignal} from '@saranatour1/core';
-import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {initial, initializeSignals, parser, signal} from './signal.js';
+import { DEFAULT, SimpleSignal } from '@saranatour1/core';
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
+import { initial, initializeSignals, parser, signal } from './signal.js';
 
 interface OwnerProps {
   integer?: number;
@@ -45,14 +45,14 @@ describe('signal', () => {
   });
 
   test('Overrides the value', () => {
-    const instance = new Owner({integer: 4});
+    const instance = new Owner({ integer: 4 });
 
     expect(instance.integer()).toBe(4);
     expect(instance.integer.isInitial()).toBe(false);
   });
 
   test('Resets the value to default', () => {
-    const instance = new Owner({integer: 4});
+    const instance = new Owner({ integer: 4 });
     instance.integer(DEFAULT);
 
     expect(instance.integer()).toBe(2);
@@ -81,7 +81,7 @@ describe('signal', () => {
   });
 
   test('Uses the setter', () => {
-    const instance = new Owner({custom: 1});
+    const instance = new Owner({ custom: 1 });
     instance.custom(2);
 
     expect(SetterMock).toBeCalledTimes(3);

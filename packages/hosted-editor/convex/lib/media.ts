@@ -1,6 +1,6 @@
-import {R2} from '@convex-dev/r2';
-import type {Id} from '../_generated/dataModel';
-import {components} from '../_generated/api';
+import { R2 } from '@convex-dev/r2';
+import type { Id } from '../_generated/dataModel';
+import { components } from '../_generated/api';
 
 // Uploaded media lives in R2, through the R2 component. Each upload is stored
 // under its uploader and the SHA-256 hash of its contents, `<user>/<hash>`, so

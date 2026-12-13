@@ -10,10 +10,10 @@ import {
   Vector2,
   useLogger,
 } from '@saranatour1/core';
-import {Camera} from '../components/Camera.js';
-import {Node} from '../components/Node.js';
-import {View2D} from '../components/View2D.js';
-import {is} from '../utils/is.js';
+import { Camera } from '../components/Camera.js';
+import { Node } from '../components/Node.js';
+import { View2D } from '../components/View2D.js';
+import { is } from '../utils/is.js';
 
 export class Scene2D extends GeneratorScene<View2D> implements Inspectable {
   private view: View2D | null = null;
@@ -98,7 +98,7 @@ export class Scene2D extends GeneratorScene<View2D> implements Inspectable {
       stack: node.creationStack,
       key: node.key,
     };
-    for (const {key, meta, signal} of node) {
+    for (const { key, meta, signal } of node) {
       if (!meta.inspectable) continue;
       attributes[key] = signal();
     }

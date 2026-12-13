@@ -1,5 +1,5 @@
-import {Plugin, PLUGIN_OPTIONS, PluginConfig} from '@saranatour1/vite-plugin';
-import {FFmpegBridge} from './FFmpegBridge.js';
+import { Plugin, PLUGIN_OPTIONS, PluginConfig } from '@saranatour1/vite-plugin';
+import { FFmpegBridge } from './FFmpegBridge.js';
 
 export default (): Plugin => {
   let config: PluginConfig;

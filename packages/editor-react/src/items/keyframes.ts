@@ -1,5 +1,5 @@
-import {defaultEasing, ease, isEasingName} from './easings';
-import {effectField} from './effects/fields';
+import { defaultEasing, ease, isEasingName } from './easings';
+import { effectField } from './effects/fields';
 import type {
   EasingName,
   EditorItem,
@@ -70,7 +70,7 @@ export function valuesAt(
   type: ItemType | null | undefined,
   frame: number,
 ): ItemValues {
-  const values: ItemValues = {...type?.defaults, ...item.values};
+  const values: ItemValues = { ...type?.defaults, ...item.values };
   const keyframes = sortedKeyframes(item);
   if (keyframes.length === 0) return values;
 
@@ -188,7 +188,7 @@ export function withValuesAt(
   }
   let next = item;
   if (Object.keys(fixed).length > 0) {
-    next = {...next, values: {...next.values, ...fixed}};
+    next = { ...next, values: { ...next.values, ...fixed } };
   }
   if (Object.keys(keyed).length > 0) {
     next = withKeyframe(next, keyed, frame, newId);
@@ -214,7 +214,7 @@ export function withKeyframe(
       ...item,
       keyframes: keyframes.map(keyframe =>
         keyframe === existing
-          ? {...keyframe, values: {...keyframe.values, ...values}}
+          ? { ...keyframe, values: { ...keyframe.values, ...values } }
           : keyframe,
       ),
     };
@@ -223,7 +223,7 @@ export function withKeyframe(
     ...item,
     keyframes: [
       ...keyframes,
-      {id: newId(), frame: at, values: {...values}, easing: defaultEasing},
+      { id: newId(), frame: at, values: { ...values }, easing: defaultEasing },
     ],
   };
 }
@@ -243,7 +243,7 @@ export function withKeyToggled(
   if (existing && key in existing.values) {
     return withoutKeys(item, existing.id, [key]);
   }
-  return withKeyframe(item, {[key]: value}, frame, newId);
+  return withKeyframe(item, { [key]: value }, frame, newId);
 }
 
 export function withKeyframeRemoved(item: EditorItem, id: string): EditorItem {
@@ -265,16 +265,16 @@ function withoutKeys(
   if (!target) return item;
 
   const removed = keys ?? Object.keys(target.values);
-  const remaining = {...target.values};
+  const remaining = { ...target.values };
   for (const key of removed) delete remaining[key];
   const next = keyframes.flatMap(keyframe => {
     if (keyframe !== target) return [keyframe];
     return Object.keys(remaining).length > 0
-      ? [{...keyframe, values: remaining}]
+      ? [{ ...keyframe, values: remaining }]
       : [];
   });
 
-  const values = {...item.values};
+  const values = { ...item.values };
   for (const key of removed) {
     if (
       key in target.values &&
@@ -283,7 +283,7 @@ function withoutKeys(
       values[key] = target.values[key];
     }
   }
-  return {...item, values, keyframes: next};
+  return { ...item, values, keyframes: next };
 }
 
 /**
@@ -305,7 +305,7 @@ export function withKeyframeMoved(
   const moved: Keyframe = {
     ...moving,
     frame: at,
-    values: other ? {...other.values, ...moving.values} : moving.values,
+    values: other ? { ...other.values, ...moving.values } : moving.values,
   };
   return {
     ...item,
@@ -323,7 +323,7 @@ export function withKeyframeEasing(
   return {
     ...item,
     keyframes: (item.keyframes ?? []).map(keyframe =>
-      keyframe.id === id ? {...keyframe, easing} : keyframe,
+      keyframe.id === id ? { ...keyframe, easing } : keyframe,
     ),
   };
 }
@@ -334,7 +334,7 @@ export function withoutMotion(
   type: ItemType | null | undefined,
   frame: number,
 ): EditorItem {
-  return {...item, values: valuesAt(item, type, frame), keyframes: []};
+  return { ...item, values: valuesAt(item, type, frame), keyframes: [] };
 }
 
 /** Shifts an item's position, in every keyframe too. */
@@ -344,7 +344,7 @@ export function withOffset(
   dy: number,
 ): EditorItem {
   const shift = (values: ItemValues): ItemValues => {
-    const next = {...values};
+    const next = { ...values };
     if (typeof next.x === 'number') next.x += dx;
     if (typeof next.y === 'number') next.y += dy;
     return next;
@@ -370,7 +370,7 @@ export function parseKeyframes(stored: unknown): Keyframe[] | undefined {
   const keyframes: Keyframe[] = [];
   for (const entry of stored) {
     if (!entry || typeof entry !== 'object') continue;
-    const {id, frame, values, easing} = entry as Record<string, unknown>;
+    const { id, frame, values, easing } = entry as Record<string, unknown>;
     if (
       typeof id !== 'string' ||
       typeof frame !== 'number' ||
