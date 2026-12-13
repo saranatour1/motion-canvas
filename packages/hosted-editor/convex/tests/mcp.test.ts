@@ -130,9 +130,9 @@ describe('mcp', () => {
 
     const empty = await tool(t, key, 'create_project', {project: 'Promo'});
     expect(empty.structuredContent.project).toBe('Promo');
-    expect(
-      new URL(empty.structuredContent.url).searchParams.get('project'),
-    ).toBe('Promo');
+    const link = new URL(empty.structuredContent.url);
+    expect(link.pathname).toBe('/editor');
+    expect(link.searchParams.get('project')).toBe('Promo');
     const copy = await tool(t, key, 'create_project', {
       project: 'Promo v2',
       from: 'demo',

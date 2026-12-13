@@ -232,7 +232,7 @@ async function poll<T>(limit: number, check: () => Promise<T | undefined>) {
 
 /** The link that opens a project in the editor. */
 function projectUrl(name: string) {
-  const url = new URL(appOrigins()[0]);
+  const url = new URL('/editor', appOrigins()[0]);
   url.searchParams.set('project', name);
   return url.toString();
 }
