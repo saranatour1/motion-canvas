@@ -225,7 +225,7 @@ function ProjectMenu({
       </MenuTrigger>
       <MenuPopup align="center" className="w-72">
         <MenuLabel>Projects</MenuLabel>
-        <div className="flex max-h-64 flex-col overflow-y-auto">
+        <div className="scroll-fade flex max-h-64 flex-col overflow-y-auto">
           <MenuItem className="font-medium" closeOnClick>
             <FolderIcon />
             <span className="min-w-0 flex-1 truncate">{current}</span>

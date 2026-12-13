@@ -4,6 +4,7 @@ import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Group,
   Panel,
+  type PanelImperativeHandle,
   Separator,
   useDefaultLayout,
   usePanelRef,
@@ -688,6 +689,7 @@ export function Editor({
     [store, restoreSelection],
   );
   useHistoryShortcuts(undoable);
+  useFixedPage();
   usePlaybackShortcut(player);
   useClipboardShortcuts({
     store,
@@ -878,7 +880,7 @@ export function Editor({
             open={settings.sidebars}
           >
             <div
-              className="relative flex h-dvh w-full flex-col bg-background text-foreground"
+              className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
               {...quickMedia.dropTarget}
             >
               <TopBar
@@ -980,6 +982,16 @@ function MainLayout({
   );
 }
 
+const SIDEBAR_SIZE = 288;
+const SIDEBAR_MIN = 220;
+const TIMELINE_SIZE = 208;
+const TIMELINE_MIN = 96;
+
+function expandFully(panel: PanelImperativeHandle, size: number, min: number) {
+  panel.expand();
+  if (panel.getSize().inPixels <= min + 1) panel.resize(size);
+}
+
 /**
  * A resizable panel for a sidebar, which collapses to an icon rail, or out of
  * sight, when the sidebar closes. Dragging it closed closes the sidebar.
@@ -1000,7 +1012,9 @@ function SidebarPanel({
   useEffect(() => {
     const current = panel.current;
     if (!current) return;
-    if (isOpen && current.isCollapsed()) current.expand();
+    if (isOpen && current.isCollapsed()) {
+      expandFully(current, SIDEBAR_SIZE, SIDEBAR_MIN);
+    }
     if (!isOpen && !current.isCollapsed()) current.collapse();
   }, [isOpen, panel]);
 
@@ -1008,10 +1022,10 @@ function SidebarPanel({
     <Panel
       collapsedSize={collapseTo === 'icon' ? 48 : 0}
       collapsible
-      defaultSize={288}
+      defaultSize={SIDEBAR_SIZE}
       id={side}
       maxSize="45"
-      minSize={220}
+      minSize={SIDEBAR_MIN}
       onResize={() => {
         const current = panel.current;
         if (current) setOpen(side, !current.isCollapsed());
@@ -1052,7 +1066,9 @@ function WorkspaceLayout({
     const current = panel.current;
     if (!current) return;
     if (collapsed && !current.isCollapsed()) current.collapse();
-    if (!collapsed && current.isCollapsed()) current.expand();
+    if (!collapsed && current.isCollapsed()) {
+      expandFully(current, TIMELINE_SIZE, TIMELINE_MIN);
+    }
   }, [collapsed, panel]);
 
   return (
@@ -1069,9 +1085,9 @@ function WorkspaceLayout({
         // Folded, the timeline keeps its header with the button to open it.
         collapsedSize={TIMELINE_HEADER}
         collapsible
-        defaultSize={208}
+        defaultSize={TIMELINE_SIZE}
         id="timeline"
-        minSize={96}
+        minSize={TIMELINE_MIN}
         onResize={() => {
           const current = panel.current;
           // Dragging the timeline closed folds it too.
@@ -1092,6 +1108,25 @@ function WorkspaceLayout({
  * Ctrl+Shift+Z or Ctrl+Y redoes it. While a text field has focus, the field
  * keeps its own undo.
  */
+function useFixedPage() {
+  useEffect(() => {
+    const roots = [document.documentElement, document.body];
+    const before = roots.map(({style}) => [
+      style.overflow,
+      style.overscrollBehavior,
+    ]);
+    for (const {style} of roots) {
+      style.overflow = 'hidden';
+      style.overscrollBehavior = 'none';
+    }
+    return () => {
+      roots.forEach(({style}, index) => {
+        [style.overflow, style.overscrollBehavior] = before[index];
+      });
+    };
+  }, []);
+}
+
 function useHistoryShortcuts(store: ItemsStore) {
   const {undo, redo} = store;
   useEffect(() => {

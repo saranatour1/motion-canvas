@@ -1092,7 +1092,7 @@ export function Timeline({
         )}
       </div>
       <div
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
+        className="scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         hidden={collapsed}
         ref={tracksRef}
       >

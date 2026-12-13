@@ -96,6 +96,8 @@ import {
   TrashIcon,
 } from './icons';
 
+const inspectorPanel = 'scroll-fade min-h-0 overflow-auto p-2';
+
 export type InspectorTab = 'inspect' | 'motion' | 'code';
 
 const selectItemHint =
@@ -159,7 +161,7 @@ export function InspectorSidebar({
             <TabsTab value="motion">Motion</TabsTab>
             <TabsTab value="code">Script</TabsTab>
           </TabsList>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="inspect">
+          <TabsPanel className={inspectorPanel} value="inspect">
             {item && itemType && player ? (
               <Inspector
                 item={item}
@@ -180,7 +182,7 @@ export function InspectorSidebar({
               </p>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="motion">
+          <TabsPanel className={inspectorPanel} value="motion">
             {item && itemType && player ? (
               <MotionPanel
                 item={item}
@@ -197,7 +199,7 @@ export function InspectorSidebar({
               </p>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="code">
+          <TabsPanel className={inspectorPanel} value="code">
             {item && itemType ? (
               <CodePanel item={item} itemType={itemType} store={store} />
             ) : (
