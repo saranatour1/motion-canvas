@@ -1,5 +1,7 @@
-import {Link} from '@tanstack/react-router';
-import {useState} from 'react';
+import {useAction} from 'convex/react';
+import {useId, useState} from 'react';
+import {input} from '../components/styles';
+import {api} from '../lib/api';
 import {useConnections} from './useConnections';
 
 /** The name agents list the editor's MCP server under. */
@@ -7,6 +9,11 @@ const SERVER_NAME = 'motion-canvas';
 
 const small =
   'inline-flex h-6.5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input px-2 font-medium text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+
+const dates = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
 
 /** Cursor's link that adds an MCP server, with its settings in base64. */
 function cursorLink(url: string) {
@@ -22,10 +29,10 @@ function vsCodeLink(url: string) {
 }
 
 /**
- * Connecting AI agents, for the editor's settings: a button per agent that
- * adds the editor to it in one click, or copies what to paste. The agent
- * then opens a page here to approve it, so no key is copied around. The
- * agents already connected are listed with a way to disconnect them.
+ * Connecting AI agents, for the editor's settings and the agents page: a
+ * button per agent that adds the editor to it in one click, or copies what to
+ * paste, the agents already connected with a way to disconnect them, and API
+ * keys for agents that can't open a sign-in page.
  */
 export function AgentSettings({url}: {url: string}) {
   const {connections, revoke} = useConnections();
@@ -92,34 +99,57 @@ export function AgentSettings({url}: {url: string}) {
   ];
 
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <ul className="flex flex-col gap-2">
-        {agents.map(agent => (
-          <li className="flex items-center gap-2" key={agent.name}>
-            <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-xs">{agent.name}</span>
-              {agent.hint && (
-                <span className="text-[11px] text-muted-foreground leading-snug">
-                  {agent.hint}
-                </span>
-              )}
-            </div>
-            {agent.action}
-          </li>
-        ))}
-      </ul>
-      {connections && connections.length > 0 && (
-        <div className="flex flex-col gap-1.5">
-          <span className="text-muted-foreground text-xs">Connected</span>
-          <ul className="flex flex-col gap-1">
+    <div className="flex flex-col gap-8 text-sm">
+      <section className="flex flex-col">
+        <h2 className="mb-1 font-medium">Connect an agent</h2>
+        <ul className="flex flex-col">
+          {agents.map(agent => (
+            <li
+              className="flex min-h-12 items-center gap-4 border-b py-2 last:border-b-0"
+              key={agent.name}
+            >
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span>{agent.name}</span>
+                {agent.hint && (
+                  <span className="text-muted-foreground text-xs">
+                    {agent.hint}
+                  </span>
+                )}
+              </div>
+              {agent.action}
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col">
+        <h2 className="mb-1 font-medium">Connected agents</h2>
+        {connections === undefined ? (
+          <p className="py-2 text-muted-foreground">Loading…</p>
+        ) : connections.length === 0 ? (
+          <p className="py-2 text-muted-foreground">None yet.</p>
+        ) : (
+          <ul className="flex flex-col">
             {connections.map(connection => (
-              <li className="flex items-center gap-2" key={connection.id}>
-                <span className="min-w-0 flex-1 truncate text-xs">
-                  {connection.name}
-                  {connection.scopes.includes('projects:edit')
-                    ? ''
-                    : ' (can only look)'}
-                </span>
+              <li
+                className="flex min-h-12 items-center gap-4 border-b py-2 last:border-b-0"
+                key={connection.id}
+              >
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate">
+                    {connection.name}
+                    {connection.kind === 'apiKey' ? ' (API key)' : ''}
+                  </span>
+                  <span className="text-muted-foreground text-xs">
+                    {connection.scopes.includes('projects:edit')
+                      ? 'Can change your projects'
+                      : 'Can only look'}
+                    {' · '}
+                    {connection.lastUsedAt
+                      ? `last used ${dates.format(connection.lastUsedAt)}`
+                      : `added ${dates.format(connection.createdAt)}`}
+                  </span>
+                </div>
                 <button
                   className={small}
                   onClick={() => revoke(connection.id)}
@@ -130,14 +160,80 @@ export function AgentSettings({url}: {url: string}) {
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <ApiKeys url={url} />
+    </div>
+  );
+}
+
+function ApiKeys({url}: {url: string}) {
+  const createApiKey = useAction(api.mcp.createApiKey);
+  const [name, setName] = useState('Claude Code');
+  const [readOnly, setReadOnly] = useState(false);
+  const [key, setKey] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const nameId = useId();
+
+  return (
+    <section className="flex flex-col gap-3">
+      <div className="flex flex-col gap-0.5">
+        <h2 className="font-medium">API keys</h2>
+        <p className="text-muted-foreground text-xs">
+          For agents in a terminal that can't open a sign-in page.
+        </p>
+      </div>
+      <form
+        className="flex flex-wrap items-center gap-2"
+        onSubmit={async event => {
+          event.preventDefault();
+          setError(null);
+          try {
+            const created = await createApiKey({
+              name: name.trim() || 'API key',
+              scopes: readOnly ? ['projects:read'] : undefined,
+            });
+            setKey(created.apiKey);
+          } catch {
+            setError("The key couldn't be made. Try again.");
+          }
+        }}
+      >
+        <label className="sr-only" htmlFor={nameId}>
+          Key name
+        </label>
+        <input
+          className={`${input} h-8 w-48`}
+          id={nameId}
+          onChange={event => setName(event.currentTarget.value)}
+          value={name}
+        />
+        <label className="flex items-center gap-2">
+          <input
+            checked={readOnly}
+            onChange={event => setReadOnly(event.currentTarget.checked)}
+            type="checkbox"
+          />
+          Only let it look
+        </label>
+        <button className={`${small} ml-auto`} type="submit">
+          Create API key
+        </button>
+      </form>
+      {key && (
+        <div className="flex flex-col gap-2 rounded-lg border border-input p-3">
+          <p>Copy it now. It won't be shown again. For Claude Code, run:</p>
+          <code className="select-all break-all text-xs">
+            {`claude mcp add --transport http ${SERVER_NAME} ${url} --header "Authorization: Bearer ${key}"`}
+          </code>
         </div>
       )}
-      <Link
-        className="text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
-        to="/agents"
-      >
-        API keys and all connections
-      </Link>
-    </div>
+      {error && (
+        <p className="text-destructive-foreground" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
   );
 }
