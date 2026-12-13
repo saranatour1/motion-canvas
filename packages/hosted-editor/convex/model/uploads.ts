@@ -16,6 +16,7 @@ import {
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
 import {MAX_UPLOAD_SIZE, UPLOAD_EXPIRY, formatBytes} from '../lib/limits';
+import {logFailure} from '../lib/log';
 import {mediaPath, r2} from '../lib/media';
 import {allowedType, findUpload, keyOf, reserveFile} from './media';
 
@@ -262,6 +263,7 @@ export const fail = internalMutation({
   handler: async (ctx, {id, uploadId, error}) => {
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
+    logFailure('upload.failed', {media: id, uploadId, reason: error});
     await ctx.db.patch('media', id, {
       upload: {...record.upload, state: 'failed', error},
     });

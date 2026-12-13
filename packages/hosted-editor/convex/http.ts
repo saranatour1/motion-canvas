@@ -1,6 +1,7 @@
 import {httpRouter} from 'convex/server';
 import {httpAction} from './_generated/server';
 import {LINK_LIFETIME, isMediaKey, r2} from './lib/media';
+import {preflight, receive} from './model/logs';
 import {mcp} from './model/mcp';
 
 // The MCP endpoint (`/mcp`), its OAuth routes and `/.well-known` discovery,
@@ -30,5 +31,8 @@ http.route({
     });
   }),
 });
+
+http.route({path: '/log', method: 'POST', handler: receive});
+http.route({path: '/log', method: 'OPTIONS', handler: preflight});
 
 export default http;

@@ -1,6 +1,7 @@
 import {useId, useMemo, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
 import {cn} from '../../lib/utils';
+import {reportError} from '../../report';
 import {Button} from '../ui/button';
 import {ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon} from './icons';
 import {isPlaceable, uploadLabel} from './QuickMedia';
@@ -70,7 +71,7 @@ export function MediaPanel({
       ]);
       setPending(list => list.filter(entry => entry.id !== id));
     } catch (error) {
-      console.error(error);
+      reportError('upload', error);
       const message =
         error instanceof Error ? error.message : 'The upload failed.';
       setPending(list =>

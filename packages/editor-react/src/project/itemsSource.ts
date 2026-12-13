@@ -13,6 +13,7 @@ import type {EditorItem} from '../items/types';
 import {parseItems, parseProjectDocument} from './document';
 import {type ItemOperation, applyOperations, diffItems} from './operations';
 import type {ProjectStore, StoredProject} from './store';
+import {reportError} from '../report';
 
 export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'error';
 
@@ -264,7 +265,7 @@ export function createItemsSource(
         return;
       } catch (error) {
         if (disposed) throw error;
-        console.error(error);
+        reportError('save', error);
         setStatus('error');
         const wait = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
         await new Promise(resolve => setTimeout(resolve, wait));
@@ -322,7 +323,7 @@ export function createItemsSource(
       },
       error => {
         open.delete(transaction);
-        console.error(error);
+        reportError('save', error);
         setStatus('error');
       },
     );
