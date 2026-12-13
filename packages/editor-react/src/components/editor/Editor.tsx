@@ -1,6 +1,6 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Group,
   Panel,
@@ -212,9 +212,11 @@ export function Editor({
   const store = useItems(name, projectStore);
   const runItems = store.run;
 
+  const fittedProject = useRef<string | null>(null);
   useEffect(() => {
     if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
-    if (store.sync === 'loading') return;
+    if (store.sync === 'loading' || fittedProject.current === name) return;
+    fittedProject.current = name;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
     const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
@@ -223,6 +225,7 @@ export function Editor({
     player,
     sceneLengthVariable,
     sceneSeconds,
+    name,
     store.sync,
     store.items,
     setSceneSeconds,
