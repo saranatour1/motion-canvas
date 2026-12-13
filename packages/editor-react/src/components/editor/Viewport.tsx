@@ -73,6 +73,26 @@ function cursorFor(box: ItemBox, handle: ResizeHandle) {
 
 type Tool = 'select' | 'arrow' | 'crop';
 
+interface TextEdit {
+  id: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  fontSize: number;
+}
+
+const PLACEHOLDERS: Record<string, string> = {
+  Img: 'Pick an image in the inspector',
+  Video: 'Pick a video in the inspector',
+};
+
+const awaitsMedia = ({type, values}: SceneEntry) =>
+  type.node in PLACEHOLDERS && !values.src && type.bounds !== undefined;
+
+const editsText = (type: ItemType | undefined) =>
+  type?.fields.some(field => field.key === 'text') ?? false;
+
 type Change = {id: string; values: ItemValues};
 
 type Drag =
@@ -200,6 +220,10 @@ export function Viewport({
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [cropFor, setCropFor] = useState<string | null>(null);
+  const [textEdit, setTextEdit] = useState<TextEdit | null>(null);
+  const editedItem = textEdit
+    ? items.find(item => item.id === textEdit.id)
+    : undefined;
   const canDraw = onDrawArrow !== undefined;
 
   const entriesNow = useCallback(
@@ -234,6 +258,49 @@ export function Viewport({
   const startCrop = (id: string) => {
     setCropFor(id);
     setTool('crop');
+  };
+  const itemAt = (canvas: Point): string | null => {
+    if (!sceneItems) return null;
+    const found = sceneItems.itemAt(canvas.x, canvas.y);
+    if (found) return found;
+    const hit = entriesNow()
+      .filter(awaitsMedia)
+      .reverse()
+      .find(({item, type, values}) => {
+        const box = sceneItems.placeholderBox(
+          item.id,
+          values,
+          type.bounds!(values),
+        );
+        if (!box) return false;
+        const dx = canvas.x - box.center.x;
+        const dy = canvas.y - box.center.y;
+        const cos = Math.cos(-box.angle);
+        const sin = Math.sin(-box.angle);
+        return (
+          Math.abs(dx * cos - dy * sin) <= box.width / 2 &&
+          Math.abs(dx * sin + dy * cos) <= box.height / 2
+        );
+      });
+    return hit?.item.id ?? null;
+  };
+  const startTextEdit = (item: EditorItem) => {
+    const box = sceneItems?.itemBox(item.id);
+    const corners = sceneItems?.corners(item.id);
+    if (!box || !corners) return;
+    const ratio = pixelRatio();
+    const xs = corners.map(point => point.x / ratio);
+    const ys = corners.map(point => point.y / ratio);
+    const scale = Math.hypot(box.toCanvas.a, box.toCanvas.b) / ratio;
+    const fontSize = Number(currentValues(item).fontSize ?? 48) * scale;
+    setTextEdit({
+      id: item.id,
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      width: Math.max(Math.max(...xs) - Math.min(...xs), 160),
+      height: Math.max(Math.max(...ys) - Math.min(...ys), fontSize * 1.6),
+      fontSize: Math.min(Math.max(fontSize, 12), 64),
+    });
   };
   const cropping = tool === 'crop' && cropTarget?.item.id === cropFor;
   const activeTool: Tool = cropping
@@ -299,10 +366,12 @@ export function Viewport({
       sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
     const hovered =
       hoveredId && !selectedIds.includes(hoveredId) ? hoveredId : null;
+    const placeholders = sceneItems ? entriesNow().filter(awaitsMedia) : [];
     const empty =
       !sceneItems ||
-      ((!settings.showSelection ||
-        (selectedIds.length === 0 && hovered === null)) &&
+      (placeholders.length === 0 &&
+        (!settings.showSelection ||
+          (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
         ends.length === 0 &&
         !drag.current);
@@ -311,6 +380,19 @@ export function Viewport({
     overlayDrawn.current = !empty;
     if (!sceneItems || empty) return;
     const ratio = pixelRatio();
+
+    for (const {item, type, values} of placeholders) {
+      sceneItems.drawPlaceholder(
+        context,
+        item.id,
+        values,
+        type.bounds!(values),
+        {
+          ratio,
+          label: PLACEHOLDERS[type.node],
+        },
+      );
+    }
 
     if (settings.showSelection) {
       const nameOf = (id: string) =>
@@ -575,7 +657,7 @@ export function Viewport({
     canvas: Point,
     skip?: (entry: SceneEntry) => boolean,
   ) => {
-    const id = sceneItems?.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const hit = entries.find(entry => entry.item.id === id);
     if (hit && !joinsItems(hit.type) && !skip?.(hit)) return hit;
     return itemUnder(entries, scene, skip);
@@ -734,7 +816,7 @@ export function Viewport({
       return;
     }
 
-    const id = sceneItems.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const grabbed = entries.find(entry => entry.item.id === id);
     if (!id || !grabbed) {
       drag.current = {
@@ -978,11 +1060,14 @@ export function Viewport({
         onDoubleClick={event => {
           if (!sceneItems) return;
           const canvas = canvasPoint(event);
-          const id = sceneItems.itemAt(canvas.x, canvas.y);
+          const id = itemAt(canvas);
           const item = items.find(other => other.id === id);
           if (item && canCrop(currentValues(item))) {
             onSelect(item.id);
             startCrop(item.id);
+          } else if (item && editsText(typeOf(item))) {
+            onSelect(item.id);
+            startTextEdit(item);
           }
         }}
         onPointerDown={pointerDown}
@@ -994,6 +1079,32 @@ export function Viewport({
           className="pointer-events-none absolute inset-0 size-full"
           ref={overlay}
         />
+        {textEdit && editedItem && (
+          <textarea
+            aria-label="Text"
+            autoFocus
+            className="absolute resize-none rounded-sm bg-black/70 p-1 text-white leading-tight outline-2 outline-primary"
+            onBlur={() => setTextEdit(null)}
+            onChange={event =>
+              onChange([
+                {id: textEdit.id, values: {text: event.currentTarget.value}},
+              ])
+            }
+            onFocus={event => event.currentTarget.select()}
+            onKeyDown={event => {
+              if (event.key === 'Escape') event.currentTarget.blur();
+            }}
+            onPointerDown={event => event.stopPropagation()}
+            style={{
+              left: textEdit.left,
+              top: textEdit.top,
+              width: textEdit.width,
+              height: textEdit.height,
+              fontSize: textEdit.fontSize,
+            }}
+            value={String(currentValues(editedItem).text ?? '')}
+          />
+        )}
       </div>
     </div>
   );

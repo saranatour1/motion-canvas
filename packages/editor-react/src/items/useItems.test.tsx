@@ -167,6 +167,41 @@ describe('undo and redo', () => {
   });
 });
 
+describe('copies', () => {
+  it('duplicates items next to their originals in one step', () => {
+    const hook = setup();
+    let copies: string[] = [];
+    step(hook, s => (copies = s.duplicateMany(['a', 'c'])));
+    expect(ids(hook.current.items)).toEqual([
+      'a',
+      copies[0],
+      'b',
+      'c',
+      copies[1],
+    ]);
+    step(hook, s => s.undo());
+    expect(ids(hook.current.items)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('pastes items into a scene with new ids', () => {
+    const hook = setup();
+    let pasted: string[] = [];
+    step(hook, s => (pasted = s.paste([item('b')], 'other')));
+    const copy = hook.current.items.at(-1)!;
+    expect(copy.id).toBe(pasted[0]);
+    expect(copy.id).not.toBe('b');
+    expect(copy.scene).toBe('other');
+  });
+
+  it('says which items undo and redo brought back', () => {
+    const hook = setup();
+    step(hook, s => s.removeMany(['b']));
+    let restored: string[] = [];
+    step(hook, s => (restored = s.undo()));
+    expect(restored).toEqual(['b']);
+  });
+});
+
 describe('undo with a store', () => {
   async function connected() {
     const remote = memoryStore([item('a'), item('b'), item('c')]);

@@ -1,6 +1,6 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Group,
   Panel,
@@ -13,6 +13,12 @@ import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
+import {
+  useClipboardShortcuts,
+  usePlaybackShortcut,
+  useShortcutListKey,
+} from '../../hooks/useEditorShortcuts';
+import {ShortcutsDialog} from './ShortcutsDialog';
 import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
@@ -30,6 +36,7 @@ import {
   sceneEntries,
 } from '../../items/graph';
 import {canHoldItems} from '../../items/sceneItems';
+import {freeSpot} from '../../items/placement';
 import type {
   EditorItem,
   ItemType,
@@ -162,6 +169,12 @@ const STEP_GAP = 120;
 /** How far a new item steps aside from one already in its place. */
 const CASCADE = 60;
 
+function areaOf(type: ItemType, values: ItemValues) {
+  const bounds = type.bounds?.(values) ?? {width: 200, height: 200};
+  const scale = Number(values.scale ?? 1);
+  return {width: bounds.width * scale, height: bounds.height * scale};
+}
+
 /**
  * The editor layout: a bar across the top, a sidebar on each side of the
  * viewport and its playback bar, and the timeline across the whole width at
@@ -212,9 +225,11 @@ export function Editor({
   const store = useItems(name, projectStore);
   const runItems = store.run;
 
+  const fittedProject = useRef<string | null>(null);
   useEffect(() => {
     if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
-    if (store.sync === 'loading') return;
+    if (store.sync === 'loading' || fittedProject.current === name) return;
+    fittedProject.current = name;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
     const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
@@ -223,6 +238,7 @@ export function Editor({
     player,
     sceneLengthVariable,
     sceneSeconds,
+    name,
     store.sync,
     store.items,
     setSceneSeconds,
@@ -307,6 +323,14 @@ export function Editor({
     [selectMany],
   );
 
+  const restoreSelection = useCallback(
+    (ids: string[]) => {
+      if (ids.length > 0) selectMany(ids);
+      return ids;
+    },
+    [selectMany],
+  );
+
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
     setSelectedIds([id]);
     setKeyframeId(keyframe);
@@ -366,19 +390,39 @@ export function Editor({
       given.x === undefined &&
       given.y === undefined
     ) {
-      const taken = new Set(
-        sceneEntries(store.items, itemTypes, current.name, currentValues)
-          .filter(entry => !joinsItems(entry.type.type))
-          .map(entry => `${Number(entry.values.x)},${Number(entry.values.y)}`),
-      );
-      let x = Number(type.defaults.x ?? 0);
-      let y = Number(type.defaults.y ?? 0);
-      for (let tries = 0; tries < 12 && taken.has(`${x},${y}`); tries++) {
-        x += CASCADE;
-        y += CASCADE;
-      }
-      values.x = x;
-      values.y = y;
+      const entries = sceneEntries(
+        store.items,
+        itemTypes,
+        current.name,
+        currentValues,
+      ).filter(entry => !joinsItems(entry.type.type));
+      const start = {
+        x: Number(type.defaults.x ?? 0),
+        y: Number(type.defaults.y ?? 0),
+      };
+      const frame = project.meta.shared.size.get();
+      const shownArea = (id: string) => {
+        const box = sceneItems?.itemBox(id);
+        if (!box) return null;
+        const scale = Math.hypot(box.toScene.a, box.toScene.b);
+        return {width: box.width * scale, height: box.height * scale};
+      };
+      const spot = freeSpot(
+        entries.map(entry => ({
+          x: Number(entry.values.x ?? 0),
+          y: Number(entry.values.y ?? 0),
+          ...areaOf(entry.type, entry.values),
+          ...shownArea(entry.item.id),
+        })),
+        areaOf(type, {...type.defaults, ...values}),
+        {width: frame.x, height: frame.y},
+        start,
+      ) ?? {
+        x: start.x + CASCADE * (entries.length % 8),
+        y: start.y + CASCADE * (entries.length % 8),
+      };
+      values.x = spot.x;
+      values.y = spot.y;
     }
     const id = store.add(type, current.name, settings.newItemLayer, values);
     select(id);
@@ -572,7 +616,24 @@ export function Editor({
     sceneFrame,
     trim: trimContext,
   });
-  useHistoryShortcuts(store);
+  const undoable = useMemo(
+    () => ({
+      ...store,
+      undo: () => restoreSelection(store.undo()),
+      redo: () => restoreSelection(store.redo()),
+    }),
+    [store, restoreSelection],
+  );
+  useHistoryShortcuts(undoable);
+  usePlaybackShortcut(player);
+  useClipboardShortcuts({
+    store,
+    selectedIds: selectedHere,
+    scene: current?.name ?? null,
+    selectMany,
+  });
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useShortcutListKey(() => setShortcutsOpen(true));
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -738,6 +799,10 @@ export function Editor({
                     agents={agents}
                     onChange={changeSettings}
                     onReset={resetAll}
+                    onShowShortcuts={() => {
+                      setSettingsOpen(false);
+                      setShortcutsOpen(true);
+                    }}
                     onVideoSizeChange={setVideoSize}
                     project={project}
                     settings={settings}
@@ -753,7 +818,11 @@ export function Editor({
                 projectName={name}
                 projects={projects}
                 sceneName={current?.name}
-                store={store}
+                store={undoable}
+              />
+              <ShortcutsDialog
+                onOpenChange={setShortcutsOpen}
+                open={shortcutsOpen}
               />
               <div className="min-h-0 flex-1">
                 {settings.showTimeline && timeline ? (

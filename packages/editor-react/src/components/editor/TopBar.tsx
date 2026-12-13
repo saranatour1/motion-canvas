@@ -5,7 +5,7 @@ import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {aspectRatio} from '../../hooks/useVideoSize';
 import type {ItemType, NodeLibrary} from '../../items/types';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
-import {cn} from '../../lib/utils';
+import {cn, MOD_KEY} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {
@@ -32,10 +32,6 @@ import {
   SignOutIcon,
   UndoIcon,
 } from './icons';
-
-/** The modifier key that shortcuts use, as the keyboard labels it. */
-const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
 /** Who is signed in, for the menu on their picture. */
 export interface Account {
