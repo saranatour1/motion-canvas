@@ -59,8 +59,8 @@ callers in `api/`, without losing jump-to-definition.
 
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
 `api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
-`api/projects.ts`, `api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`, each
-the `…Api` object of the `model/` file with the same name.
+`api/projects.ts`, `api/shards.ts`, `api/uploadParts.ts`, `api/uploads.ts`,
+`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
 
 ### model/
 
@@ -69,7 +69,7 @@ the `…Api` object of the `model/` file with the same name.
 | `model/actions.ts`     | The editor's actions (`item.add`, `video.trim`, …) as one mutation each, and `runForUser` to run one by name for agents.                                                                                                                                                                                                                                                     |
 | `model/batches.ts`     | Batches of agents' edits: queued as `jobs` rows and applied one after another by the batch worker component, each as one change. `enqueueForUser` and `batchForUser` are for agents.                                                                                                                                                                                         |
 | `model/history.ts`     | A project's history: the change feed for agents, checkpoints and restoring them, drafts (copies merged back or discarded), and for the editor `activity` (who changed what, through which AI app and tool), `diff` (what one change did) and `restore` (go back to right after a change). Operations live in `changeDetails`; `moveChanges` moves ones still on change rows. |
-| `model/shards.ts`      | Splitting a job among agents: a coordinator creates shards in a group, agents claim them, edit inside them and finish them with a report.                                                                                                                                                                                                                                    |
+| `model/shards.ts`      | Splitting a job among agents: a coordinator creates shards in a group, agents claim them, edit inside them and finish them with a report. The editor shows them as checkpoints and can retry a failed one.                                                                                                                                                                   |
 | `model/captions.ts`    | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                                                                              |
 | `model/clips.ts`       | Clips agents suggest from a project (a hook, a highlight, a vertical teaser): each a copy of it, cut by the agent's edits, kept as a project under it (`projects.clipOf`). The editor's `forProject`, `review` (approve, reject with feedback) and `remove`; `suggestForUser` and `listForUser` for agents.                                                                  |
 | `model/frames.ts`      | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                                                                                     |
