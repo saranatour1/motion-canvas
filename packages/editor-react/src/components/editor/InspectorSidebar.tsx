@@ -1,5 +1,5 @@
 import type {VideoSize} from '../../hooks/useVideoSize';
-import type {Player, Scene} from '@saranatour1/core';
+import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
 import {useId, useRef, useState} from 'react';
 import {
@@ -7,6 +7,7 @@ import {
   autoZoomSettings,
   planZooms,
 } from '../../items/autoZoom';
+import {ScenePanel} from './ScenePanel';
 import {sampleMotion} from '../../recording/motion';
 import {fileTime, speedOf} from '../../items/sound';
 import {
@@ -124,6 +125,7 @@ export function InspectorSidebar({
   onSceneGrow,
   onConnect,
   targets = [],
+  project,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -146,6 +148,7 @@ export function InspectorSidebar({
   onConnect?: (from: string, to: string) => void;
   /** The items of the scene that can be connected, by id. */
   targets?: {value: string; label: string}[];
+  project: Project;
 }) {
   return (
     <Sidebar collapsible={collapsible} side={side}>
@@ -176,11 +179,14 @@ export function InspectorSidebar({
                 store={store}
                 targets={targets}
               />
-            ) : (
-              <p className="px-2 py-1 text-muted-foreground text-xs">
-                {selectItemHint}
-              </p>
-            )}
+            ) : player ? (
+              <ScenePanel
+                onVideoSizeChange={onVideoSizeChange}
+                player={player}
+                project={project}
+                scene={scene}
+              />
+            ) : null}
           </TabsPanel>
           <TabsPanel className={inspectorPanel} value="motion">
             {item && itemType && player ? (
@@ -361,7 +367,7 @@ function Inspector({
 
   return (
     <div className="flex flex-col">
-      <Section title={itemType.label}>
+      <Section collapsible title={itemType.label}>
         <FieldRow htmlFor={nameId} label="Name">
           <Input
             id={nameId}
@@ -408,7 +414,7 @@ function Inspector({
         {fieldControls(ownFields)}
       </Section>
       {[...groups].map(([group, fields]) => (
-        <Section key={group} title={group}>
+        <Section collapsible key={group} title={group}>
           {fieldControls(fields)}
           {group === 'Crop' && (
             <p className="text-muted-foreground text-xs">
@@ -419,7 +425,7 @@ function Inspector({
         </Section>
       ))}
       {item.type === 'sketch' && (
-        <Section title="Transitions">
+        <Section collapsible defaultOpen={false} title="Transitions">
           <SketchSection
             fps={player.status.fps}
             item={item}
@@ -430,7 +436,7 @@ function Inspector({
         </Section>
       )}
       {item.type === 'video' && (
-        <Section title="Frames">
+        <Section collapsible defaultOpen={false} title="Frames">
           <FramesSection
             item={item}
             items={store.items}
@@ -442,7 +448,7 @@ function Inspector({
         </Section>
       )}
       {item.type === 'video' && (
-        <Section title="Screen recording">
+        <Section collapsible title="Screen recording">
           <RecordingSection
             fps={player.status.fps}
             item={item}
@@ -458,7 +464,7 @@ function Inspector({
         </Section>
       )}
       {item.type === 'video' && (
-        <Section title="Vertical video">
+        <Section collapsible defaultOpen={false} title="Vertical video">
           <VerticalSection
             fps={player.status.fps}
             item={item}
@@ -470,7 +476,7 @@ function Inspector({
         </Section>
       )}
       {!note && itemType.node !== 'Audio' && (
-        <Section title="Effects">
+        <Section collapsible defaultOpen={false} title="Effects">
           <EffectsSection
             fps={player.status.fps}
             item={item}
@@ -1115,7 +1121,7 @@ function TimingSection({
   );
 
   return (
-    <Section title="Timing">
+    <Section collapsible defaultOpen={false} title="Timing">
       <FieldRow htmlFor={startId} label="Shows from (s)">
         <NumberInput
           id={startId}
@@ -1266,7 +1272,7 @@ function KeyframeList({
   const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
 
   return (
-    <Section title="Keyframes">
+    <Section collapsible title="Keyframes">
       <ul className="-mx-1 flex flex-col">
         {keyframes.map((keyframe, index) => {
           const active =
@@ -1385,7 +1391,7 @@ function MotionSection({
   };
 
   return (
-    <Section title="Motion">
+    <Section collapsible title="Motion">
       <div className="flex items-center gap-2">
         <Button onClick={addKeyframe} size="sm" variant="outline">
           <KeyframeIcon />
@@ -1517,7 +1523,7 @@ function CodePanel({
           <p className="text-muted-foreground text-xs">{itemType.label}</p>
         </div>
       </div>
-      <Section title="Code">
+      <Section collapsible title="Code">
         <textarea
           aria-describedby={hintId}
           aria-label="Code"

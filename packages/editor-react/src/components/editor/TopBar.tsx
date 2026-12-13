@@ -1,8 +1,6 @@
-import type {Player, Project} from '@saranatour1/core';
+import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useMemo, useState} from 'react';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import {aspectRatio} from '../../hooks/useVideoSize';
+import {useState} from 'react';
 import type {ItemType, NodeLibrary} from '../../items/types';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
 import {cn, MOD_KEY} from '../../lib/utils';
@@ -63,7 +61,6 @@ export interface ProjectsMenu {
  */
 export function TopBar({
   project,
-  player,
   sceneName,
   store,
   account,
@@ -79,7 +76,6 @@ export function TopBar({
   record,
 }: {
   project: Project;
-  player: Player | null;
   sceneName?: string;
   store: ItemsStore;
   account?: Account;
@@ -147,7 +143,6 @@ export function TopBar({
             </>
           )}
         </nav>
-        {player && <VideoFormat player={player} project={project} />}
       </div>
 
       <div className="flex min-w-0 items-center justify-end gap-2">
@@ -377,37 +372,6 @@ function AccountMenu({
         </MenuItem>
       </MenuPopup>
     </Menu>
-  );
-}
-
-/** The video's aspect ratio, size, frame rate and length, in one line. */
-function VideoFormat({project, player}: {project: Project; player: Player}) {
-  const duration = useSubscribableValue(player.onDurationChanged);
-  // Follows the size when the preview bar changes it.
-  const size = useSubscribableValue(project.meta.shared.size.onChanged);
-  const fps = player.status.fps;
-  const length = useMemo(
-    () =>
-      new Intl.NumberFormat(undefined, {
-        style: 'unit',
-        unit: 'second',
-        unitDisplay: 'narrow',
-        maximumFractionDigits: 2,
-      }),
-    [],
-  );
-
-  const parts = [
-    aspectRatio(size.width, size.height),
-    `${size.width}×${size.height}`,
-    `${fps} fps`,
-    length.format(duration / fps),
-  ];
-
-  return (
-    <span className="truncate font-mono text-[11px] text-muted-foreground tabular-nums">
-      {parts.join(' · ')}
-    </span>
   );
 }
 

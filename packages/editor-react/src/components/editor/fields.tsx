@@ -2,6 +2,7 @@ import type React from 'react';
 import {useEffect, useId, useRef, useState} from 'react';
 import {COMMON_FONTS} from '../../fonts/fontFamily';
 import {useFonts} from '../../fonts/useFonts';
+import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
 import {type UploadMedia, useUploadMedia} from '../../project/store';
@@ -13,7 +14,7 @@ import {
   SidebarGroupLabel,
 } from '../ui/sidebar';
 import {Switch} from '../ui/switch';
-import {KeyframeIcon, UploadIcon} from './icons';
+import {ChevronDownIcon, KeyframeIcon, UploadIcon} from './icons';
 
 export const fieldControl =
   'w-full rounded-lg border border-input bg-background not-dark:bg-clip-padding px-[calc(--spacing(2.5)-1px)] text-base shadow-xs/5 outline-none transition-shadow focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24 sm:text-sm dark:bg-input/32';
@@ -459,16 +460,50 @@ export function FieldControl({
 export function Section({
   title,
   children,
+  collapsible = false,
+  defaultOpen = true,
 }: {
   title: string;
   children: React.ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
 }) {
+  const [open, setOpen] = usePersistentState(
+    `inspector-section:${title}`,
+    defaultOpen,
+  );
+  const contentId = useId();
+  const shown = !collapsible || open;
   return (
     <SidebarGroup className="px-0 py-1.5">
-      <SidebarGroupLabel>{title}</SidebarGroupLabel>
-      <SidebarGroupContent className="flex flex-col gap-2 px-2">
-        {children}
-      </SidebarGroupContent>
+      {collapsible ? (
+        <SidebarGroupLabel
+          render={
+            <button
+              aria-controls={contentId}
+              aria-expanded={open}
+              className="w-full cursor-pointer justify-between hover:text-sidebar-foreground"
+              onClick={() => setOpen(!open)}
+              type="button"
+            />
+          }
+        >
+          {title}
+          <ChevronDownIcon
+            className={cn('transition-transform', !open && '-rotate-90')}
+          />
+        </SidebarGroupLabel>
+      ) : (
+        <SidebarGroupLabel>{title}</SidebarGroupLabel>
+      )}
+      {shown && (
+        <SidebarGroupContent
+          className="flex flex-col gap-2 px-2"
+          id={contentId}
+        >
+          {children}
+        </SidebarGroupContent>
+      )}
     </SidebarGroup>
   );
 }
