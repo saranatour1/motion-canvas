@@ -48,7 +48,8 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
-import {type Account, type ProjectsMenu, TopBar} from './TopBar';
+import {type Account, TopBar} from './TopBar';
+import {type ProjectsMenu, ProjectsView} from './ProjectsView';
 import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
 import {scribbleWipe} from '../../actions/sketch';
@@ -94,8 +95,9 @@ import {
   PlaybackTime,
   PlaybackTransport,
 } from './PlaybackBar';
-import {ProjectSidebar, useLibraryTab} from './ProjectSidebar';
+import {type LibraryTab, ProjectSidebar, useLibraryTab} from './ProjectSidebar';
 import {
+  EmptySceneHint,
   QuickMediaDropHint,
   QuickMediaStatus,
   useQuickMedia,
@@ -303,6 +305,8 @@ export function Editor({
     useState<SettingsSection | null>(null);
   const closeSettings = useCallback(() => setSettingsSection(null), []);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const closeProjects = useCallback(() => setProjectsOpen(false), []);
   const [libraryTab, setLibraryTab] = useLibraryTab();
 
   const changeSettings = useCallback(
@@ -741,7 +745,11 @@ export function Editor({
   };
   useItemCommandShortcuts(itemCommands);
   usePaletteKey(() => setPaletteOpen(open => !open));
-  const librarySide = settings.swapSidebars ? 'right' : 'left';
+  const openLibraryTab = (tab: LibraryTab) => {
+    setLibraryTab(tab);
+    const side = settings.swapSidebars ? 'right' : 'left';
+    changeSettings({sidebars: {...settings.sidebars, [side]: true}});
+  };
   const commands = paletteOpen
     ? editorCommands({
         player,
@@ -759,12 +767,7 @@ export function Editor({
           ...(clips ? (['clips'] as const) : []),
           ...(activity === undefined ? [] : (['activity'] as const)),
         ],
-        onLibraryTab: tab => {
-          setLibraryTab(tab);
-          changeSettings({
-            sidebars: {...settings.sidebars, [librarySide]: true},
-          });
-        },
+        onLibraryTab: openLibraryTab,
         itemTypes: canAddItems === true ? itemTypes : [],
         onAdd: type => addItem(type),
         items: sceneItemsHere,
@@ -914,8 +917,14 @@ export function Editor({
     <MainLayout
       center={
         <SidebarInset>
-          <div className="min-h-0 flex-1">
+          <div className="relative min-h-0 flex-1">
             <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+            {canAddItems === true && sceneItemsHere.length === 0 && (
+              <EmptySceneHint
+                onAddElement={() => openLibraryTab('elements')}
+                onUpload={quickMedia.sendAll}
+              />
+            )}
           </div>
           {handle && !(settings.showTimeline && timeline) && (
             <PlaybackBar
@@ -958,6 +967,10 @@ export function Editor({
               <TopBar
                 account={account}
                 onSearch={() => setPaletteOpen(true)}
+                onShowProjects={() => {
+                  setSettingsSection(null);
+                  setProjectsOpen(true);
+                }}
                 onSettingsOpenChange={open =>
                   setSettingsSection(open ? 'Appearance' : null)
                 }
@@ -991,6 +1004,13 @@ export function Editor({
                 open={paletteOpen}
               />
               <div className="relative min-h-0 flex-1">
+                {projects && projectsOpen && (
+                  <ProjectsView
+                    current={name}
+                    onClose={closeProjects}
+                    projects={projects}
+                  />
+                )}
                 {settingsSection && (
                   <SettingsView
                     agents={agents}

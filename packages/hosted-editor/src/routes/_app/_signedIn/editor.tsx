@@ -100,17 +100,51 @@ function SignedInEditor({
     q.from({project: projectsCollection!}).orderBy(({project}) => project.rank),
   );
   const create = useMutation(api.projects.create);
+  const rename = useMutation(api.projects.rename);
+  const duplicate = useMutation(api.projects.duplicate);
+  const setDeleted = useMutation(api.projects.setDeleted);
+  const purge = useMutation(api.projects.purge);
   const projects = useMemo<ProjectsMenu>(
     () => ({
-      names: projectsReady ? projectRows.map(row => row.name) : undefined,
+      list: projectsReady
+        ? projectRows.map(({name, updatedAt, deletedAt}) => ({
+            name,
+            updatedAt,
+            deletedAt,
+          }))
+        : undefined,
       onOpen: openProject,
       async onCreate(name) {
         openProject(
           await withMessage(create({name}), "The project couldn't be started."),
         );
       },
+      onRename: (name, to) =>
+        withMessage(rename({name, to}), "The project couldn't be renamed."),
+      onDuplicate: name =>
+        withMessage(duplicate({name}), "The project couldn't be copied."),
+      onDelete: async (name, deleted) => {
+        await withMessage(
+          setDeleted({name, deleted}),
+          deleted
+            ? "The project couldn't be deleted."
+            : "The project couldn't be restored.",
+        );
+      },
+      onPurge: async names => {
+        await withMessage(purge({names}), "The projects couldn't be deleted.");
+      },
     }),
-    [projectRows, projectsReady, create, openProject],
+    [
+      projectRows,
+      projectsReady,
+      create,
+      rename,
+      duplicate,
+      setDeleted,
+      purge,
+      openProject,
+    ],
   );
 
   const account = useAccount();

@@ -117,7 +117,9 @@ describe('clips', () => {
     );
 
     // The person sees both under the project, not in the project menu.
-    expect(await alice.as.query(api.api.projects.list, {})).toEqual(['Talk']);
+    expect(
+      (await alice.as.query(api.api.projects.list, {})).map(({name}) => name),
+    ).toEqual(['Talk']);
     const shown = await alice.as.query(api.api.clips.forProject, {
       project: 'Talk',
     });

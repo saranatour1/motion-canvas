@@ -47,7 +47,8 @@ export const projectsCollection = client
         client,
         query: api.projects.list,
         queryArgs: {},
-        select: names => names.map((name, rank) => ({name, rank})),
+        select: projects =>
+          projects.map((project, rank) => ({...project, rank})),
         getKey: project => project.name,
       }),
     )

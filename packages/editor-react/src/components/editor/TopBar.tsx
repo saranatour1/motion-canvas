@@ -18,6 +18,7 @@ import {
 import type {EditorSettings} from '../../settings';
 import {SidebarTrigger} from '../ui/sidebar';
 import {ExportButton} from './ExportButton';
+import type {ProjectsMenu} from './ProjectsView';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -41,23 +42,10 @@ export interface Account {
   onSignOut: () => void;
 }
 
-/** The person's projects, for the menu on the project's name. */
-export interface ProjectsMenu {
-  /** Their names, newest change first, or `undefined` while they load. */
-  names: string[] | undefined;
-  /** Opens a project by its name. */
-  onOpen: (name: string) => void;
-  /**
-   * Starts a project with this name and opens it. Rejects with a message to
-   * show, such as when the name is taken.
-   */
-  onCreate: (name: string) => Promise<void>;
-}
-
 /**
- * The bar across the top of the editor: the sidebar toggles, undo and redo,
- * the project and scene with the video's format under them, and the account
- * and Export on the right.
+ * The bar across the top of the editor: the sidebar toggles, the project and
+ * scene, undo and redo, the search field, and the account and Export on the
+ * right.
  */
 export function TopBar({
   project,
@@ -73,6 +61,7 @@ export function TopBar({
   settingsOpen,
   onSettingsOpenChange,
   onSearch,
+  onShowProjects,
   record,
 }: {
   project: Project;
@@ -86,6 +75,8 @@ export function TopBar({
   onSettingsOpenChange: (open: boolean) => void;
   /** Opens the command palette. */
   onSearch: () => void;
+  /** Opens the projects page. */
+  onShowProjects: () => void;
   record?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
@@ -105,7 +96,11 @@ export function TopBar({
           className="flex min-w-0 items-center gap-1.5 px-1 text-sm"
         >
           {projects ? (
-            <ProjectMenu current={projectName} projects={projects} />
+            <ProjectMenu
+              current={projectName}
+              onShowAll={onShowProjects}
+              projects={projects}
+            />
           ) : (
             <span className="truncate text-muted-foreground">
               {projectName}
@@ -201,9 +196,11 @@ export function TopBar({
 function ProjectMenu({
   current,
   projects,
+  onShowAll,
 }: {
   current: string;
   projects: ProjectsMenu;
+  onShowAll: () => void;
 }) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -222,7 +219,9 @@ function ProjectMenu({
       setCreating(false);
     }
   };
-  const others = (projects.names ?? []).filter(other => other !== current);
+  const others = (projects.list ?? [])
+    .filter(other => other.deletedAt === undefined && other.name !== current)
+    .map(other => other.name);
   return (
     <Menu>
       <MenuTrigger
@@ -240,7 +239,7 @@ function ProjectMenu({
             <span className="min-w-0 flex-1 truncate">{current}</span>
             <CheckIcon aria-label="Open now" className="opacity-100!" />
           </MenuItem>
-          {projects.names === undefined ? (
+          {projects.list === undefined ? (
             <p className="px-2 py-1.5 text-muted-foreground text-xs">
               Loading your other projects…
             </p>
@@ -253,6 +252,11 @@ function ProjectMenu({
             ))
           )}
         </div>
+        <MenuSeparator />
+        <MenuItem onClick={onShowAll}>
+          <FolderIcon />
+          All projects
+        </MenuItem>
         <MenuSeparator />
         <form
           className="flex flex-col gap-1.5 p-1"

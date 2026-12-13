@@ -47,9 +47,13 @@ export default defineSchema({
     // or edits. `baseRev` is the parent's revision when it was cut.
     clipOf: v.optional(v.id('projects')),
     suggestion: v.optional(vSuggestion),
+    // When the person moved it to Recently deleted. It is removed for good
+    // 30 days later, unless they restore it.
+    deletedAt: v.optional(v.number()),
   })
     .index('by_owner_name', ['owner', 'name'])
-    .index('by_clip_of', ['clipOf']),
+    .index('by_clip_of', ['clipOf'])
+    .index('by_deleted', ['deletedAt']),
 
   // What each change did to a project, so agents can see what changed since a
   // revision, and a project can go back to a checkpoint. A row with no

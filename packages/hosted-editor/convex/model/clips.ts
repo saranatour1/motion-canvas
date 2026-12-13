@@ -10,7 +10,7 @@ import {
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
 import {runActions, stepsOf} from '../lib/actions';
-import {type Via, changesSince, deleteChange, vVia} from '../lib/changes';
+import {type Via, vVia} from '../lib/changes';
 import {
   CLIP_SIZES,
   type ClipStatus,
@@ -22,7 +22,7 @@ import {
   MAX_PROJECT_NAME,
   findProject,
   newProjectName,
-  deleteProject,
+  purgeProject,
   documentOf,
   insertProject,
 } from '../lib/projects';
@@ -317,11 +317,7 @@ const remove = mutation({
   args: {project: v.string()},
   handler: async (ctx, {project}) => {
     const owner = await requireUser(ctx);
-    const clip = await requireClip(ctx, owner, project);
-    for (const row of await changesSince(ctx, clip._id, -1).collect()) {
-      await deleteChange(ctx, row);
-    }
-    await deleteProject(ctx, clip);
+    await purgeProject(ctx, await requireClip(ctx, owner, project));
     return null;
   },
 });
