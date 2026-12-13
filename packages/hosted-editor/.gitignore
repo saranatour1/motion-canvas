@@ -2,3 +2,5 @@
 /.wrangler
 /.tanstack
 /.cloudflare
+
+.env.local

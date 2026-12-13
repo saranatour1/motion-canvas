@@ -68,6 +68,23 @@ It will start a vite server that watches the `core`, `2d`, `ui`, and
 `vite-plugin` packages. The `template` package itself contains a simple Motion
 Canvas project that can be used during development.
 
+### Developing the hosted editor
+
+The hosted editor (`packages/hosted-editor`) is the app behind the editor
+website: a landing page at `/` and the editor at `/editor`. After building the
+packages, run:
+
+```bash
+vp run --filter @motion-canvas/hosted-editor dev
+```
+
+It serves the app at `http://localhost:4173`. Without a backend, projects stay
+in the browser and nobody signs in. To save projects, sign in, upload media and
+connect AI agents, run `npx convex dev` once in `packages/hosted-editor`: it
+links a Convex deployment and writes its URL to `.env.local`. Then set the
+deployment's environment variables, listed in
+`packages/hosted-editor/convex/README.md`, with `npx convex env set`.
+
 ### Developing Player
 
 To develop the player, first build the template: `vp run template:build`. Then,
