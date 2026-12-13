@@ -18,9 +18,11 @@ export function SettingsPanel({
   onChange,
   onVideoSizeChange,
   onReset,
+  onShowShortcuts,
   project,
   agents,
 }: {
+  onShowShortcuts: () => void;
   /** The way to connect AI agents, from the host. */
   agents?: React.ReactNode;
   settings: EditorSettings;
@@ -83,10 +85,9 @@ export function SettingsPanel({
           label="Swap sides"
           onChange={swapSidebars => onChange({swapSidebars})}
         />
-        <p className="text-muted-foreground text-xs">
-          Ctrl+B opens and closes the left sidebar, and Alt+Ctrl+B the right
-          one. Drag the edges to resize them.
-        </p>
+        <Button onClick={onShowShortcuts} size="sm" variant="outline">
+          Keyboard shortcuts
+        </Button>
       </Section>
       <Section title="Fonts">
         <FontsSettings />

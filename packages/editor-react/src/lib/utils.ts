@@ -49,3 +49,12 @@ export function timecode(seconds: number) {
   const rest = (hundredths % 6000) / 100;
   return `${minutes}:${rest.toFixed(2).padStart(5, '0')}`;
 }
+
+const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
+export const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
+
+export const TEXT_FIELDS = 'input, textarea, select, [contenteditable="true"]';
+
+export function isTyping(target: EventTarget | null) {
+  return target instanceof Element && target.closest(TEXT_FIELDS) !== null;
+}

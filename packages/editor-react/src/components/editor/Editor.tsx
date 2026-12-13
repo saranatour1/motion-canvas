@@ -13,6 +13,12 @@ import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
+import {
+  useClipboardShortcuts,
+  usePlaybackShortcut,
+  useShortcutListKey,
+} from '../../hooks/useEditorShortcuts';
+import {ShortcutsDialog} from './ShortcutsDialog';
 import type {Voiceover} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
@@ -307,6 +313,14 @@ export function Editor({
     [selectMany],
   );
 
+  const restoreSelection = useCallback(
+    (ids: string[]) => {
+      if (ids.length > 0) selectMany(ids);
+      return ids;
+    },
+    [selectMany],
+  );
+
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
     setSelectedIds([id]);
     setKeyframeId(keyframe);
@@ -572,7 +586,24 @@ export function Editor({
     sceneFrame,
     trim: trimContext,
   });
-  useHistoryShortcuts(store);
+  const undoable = useMemo(
+    () => ({
+      ...store,
+      undo: () => restoreSelection(store.undo()),
+      redo: () => restoreSelection(store.redo()),
+    }),
+    [store, restoreSelection],
+  );
+  useHistoryShortcuts(undoable);
+  usePlaybackShortcut(player);
+  useClipboardShortcuts({
+    store,
+    selectedIds: selectedHere,
+    scene: current?.name ?? null,
+    selectMany,
+  });
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  useShortcutListKey(() => setShortcutsOpen(true));
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -738,6 +769,10 @@ export function Editor({
                     agents={agents}
                     onChange={changeSettings}
                     onReset={resetAll}
+                    onShowShortcuts={() => {
+                      setSettingsOpen(false);
+                      setShortcutsOpen(true);
+                    }}
                     onVideoSizeChange={setVideoSize}
                     project={project}
                     settings={settings}
@@ -753,7 +788,11 @@ export function Editor({
                 projectName={name}
                 projects={projects}
                 sceneName={current?.name}
-                store={store}
+                store={undoable}
+              />
+              <ShortcutsDialog
+                onOpenChange={setShortcutsOpen}
+                open={shortcutsOpen}
               />
               <div className="min-h-0 flex-1">
                 {settings.showTimeline && timeline ? (
