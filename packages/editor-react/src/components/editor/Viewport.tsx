@@ -53,6 +53,14 @@ const HANDLE = 6;
 /** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
 const DRAG_START = 3;
 const ACCENT = '#3b82f6';
+const GUIDE = '#ec4899';
+const ALIGN_REACH = 6;
+
+function sceneScale(sceneItems: SceneItems) {
+  const origin = sceneItems.toCanvas(0, 0);
+  const unit = sceneItems.toCanvas(1, 0);
+  return origin && unit ? Math.hypot(unit.x - origin.x, unit.y - origin.y) : 1;
+}
 /** The size of a resize handle, in CSS pixels. */
 const RESIZE_SIZE = 8;
 /** How close to a resize handle, in CSS pixels, the pointer grabs it. */
@@ -114,6 +122,7 @@ type Drag =
       startCanvas: Point;
       /** The grabbed item's position, which snaps; the others keep their offset. */
       anchor: Point | null;
+      guides?: {x: number | null; y: number | null};
       grabbed: string;
       ids: string[];
       entries: SceneEntry[];
@@ -523,6 +532,22 @@ export function Viewport({
         context.arc(end.x, end.y, 4 * ratio, 0, Math.PI * 2);
         context.fill();
       }
+    } else if (current?.kind === 'move' && current.moved && current.guides) {
+      context.strokeStyle = GUIDE;
+      context.lineWidth = ratio;
+      const {x, y} = current.guides;
+      const across = x === null ? null : sceneItems.toCanvas(x, 0);
+      const down = y === null ? null : sceneItems.toCanvas(0, y);
+      context.beginPath();
+      if (across) {
+        context.moveTo(across.x, 0);
+        context.lineTo(across.x, height);
+      }
+      if (down) {
+        context.moveTo(0, down.y);
+        context.lineTo(width, down.y);
+      }
+      context.stroke();
     } else if (current?.kind === 'end' && current.target) {
       sceneItems.drawSelection(context, current.target, {ratio});
     } else if (current?.kind === 'marquee') {
@@ -906,12 +931,33 @@ export function Viewport({
     if (current.kind === 'move') {
       const rawX = scene.x - current.start.x;
       const rawY = scene.y - current.start.y;
-      const dx = current.anchor
+      let dx = current.anchor
         ? snap(current.anchor.x + rawX) - current.anchor.x
         : snap(rawX);
-      const dy = current.anchor
+      let dy = current.anchor
         ? snap(current.anchor.y + rawY) - current.anchor.y
         : snap(rawY);
+      current.guides = undefined;
+      if (current.anchor && !event.altKey) {
+        const others = current.entries.filter(
+          entry =>
+            !current.ids.includes(entry.item.id) && !joinsItems(entry.type),
+        );
+        const reach = (ALIGN_REACH * pixelRatio()) / sceneScale(sceneItems);
+        const align = (at: number, lines: number[]) =>
+          lines.find(line => Math.abs(line - at) <= reach) ?? null;
+        const guideX = align(current.anchor.x + dx, [
+          0,
+          ...others.map(entry => Number(entry.values.x ?? 0)),
+        ]);
+        const guideY = align(current.anchor.y + dy, [
+          0,
+          ...others.map(entry => Number(entry.values.y ?? 0)),
+        ]);
+        if (guideX !== null) dx = guideX - current.anchor.x;
+        if (guideY !== null) dy = guideY - current.anchor.y;
+        current.guides = {x: guideX, y: guideY};
+      }
       if (!current.moved) {
         if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
           return;

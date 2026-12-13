@@ -460,10 +460,29 @@ export function Editor({
       const bounds = after.type.bounds?.(after.values) ?? {width: 0, height: 0};
       x = Number(after.values.x ?? 0);
       y = Number(after.values.y ?? 0);
-      if (next === 'down') {
-        y += (bounds.height * scale) / 2 + STEP_GAP + height / 2;
+      const down = y + (bounds.height * scale) / 2 + STEP_GAP + height / 2;
+      const right = x + (bounds.width * scale) / 2 + STEP_GAP + width / 2;
+      const fitsDown = down + height / 2 <= canvas.y / 2;
+      const fitsRight = right + width / 2 <= canvas.x / 2;
+      if (fitsDown && (next === 'down' || !fitsRight)) {
+        y = down;
+      } else if (fitsRight) {
+        x = right;
       } else {
-        x += (bounds.width * scale) / 2 + STEP_GAP + width / 2;
+        const spot = freeSpot(
+          entries
+            .filter(entry => !joinsItems(entry.type.type))
+            .map(entry => ({
+              x: Number(entry.values.x ?? 0),
+              y: Number(entry.values.y ?? 0),
+              ...areaOf(entry.type, entry.values),
+            })),
+          {width, height},
+          {width: canvas.x, height: canvas.y},
+          {x, y: down},
+        );
+        x = spot?.x ?? x;
+        y = spot?.y ?? down;
       }
     }
     // Step aside from shapes already there, as a branch does.

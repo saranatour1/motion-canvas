@@ -75,11 +75,11 @@ export function DiagramPanel({
         <DiagramIcon className="size-3.5" />
         Diagram
       </h3>
-      <SidebarMenu className="grid grid-cols-4 gap-1.5">
+      <SidebarMenu className="grid grid-cols-2 gap-1.5">
         {SHAPES.map(shape => (
           <SidebarMenuItem key={shape.kind}>
             <SidebarMenuButton
-              className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
+              className="h-9 justify-start gap-2 px-2 text-xs [&>svg]:size-4"
               onClick={() => onAdd(shape.kind, next)}
               tooltip={`Add a ${shape.label.toLowerCase()} shape`}
               variant="outline"
@@ -111,9 +111,7 @@ export function DiagramPanel({
         </SegmentedControl>
       </div>
       <p className="px-2 text-muted-foreground text-xs">
-        Select a shape, then add another: it goes next to it, joined by an
-        arrow. Change the text in the inspector. To join two shapes yourself,
-        drag from one to the other with the arrow tool on the canvas.
+        With a shape selected, the next one joins it with an arrow.
       </p>
     </section>
   );
