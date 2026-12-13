@@ -6,7 +6,13 @@ import {ConvexError, type Infer, v} from 'convex/values';
 import type {Doc, Id} from '../_generated/dataModel';
 import type {WithoutSystemFields} from 'convex/server';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
-import {EDITOR, type Via, recordChange} from './changes';
+import {
+  EDITOR,
+  type Via,
+  changesSince,
+  deleteChange,
+  recordChange,
+} from './changes';
 import {MAX_PROJECT_LENGTH} from './limits';
 
 // The project document and the operations that change it. The operations are
@@ -237,6 +243,19 @@ export async function applyToProject(
 }
 
 /** The longest name a project can have. */
+/** Deletes a project for good, with its history and the clips cut from it. */
+export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
+  const clips = await ctx.db
+    .query('projects')
+    .withIndex('by_clip_of', q => q.eq('clipOf', project._id))
+    .collect();
+  for (const clip of clips) await purgeProject(ctx, clip);
+  for (const row of await changesSince(ctx, project._id, -1).collect()) {
+    await deleteChange(ctx, row);
+  }
+  await deleteProject(ctx, project);
+}
+
 export const MAX_PROJECT_NAME = 80;
 
 /**
@@ -258,7 +277,11 @@ export async function newProjectName(
   if (name.includes('~')) {
     throw new ConvexError("Project names can't have a ~ in them.");
   }
-  if (await findProject(ctx, owner, name)) {
+  const taken = await findProject(ctx, owner, name);
+  if (taken?.deletedAt !== undefined) {
+    throw new ConvexError(`A project named ${name} is in Recently deleted.`);
+  }
+  if (taken) {
     throw new ConvexError(`There is already a project named ${name}.`);
   }
   return name;

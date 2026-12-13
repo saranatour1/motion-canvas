@@ -7,7 +7,11 @@ export {
   logEvent,
   reportError,
 } from './report';
-export type {Account, ProjectsMenu} from './components/editor/TopBar';
+export type {Account} from './components/editor/TopBar';
+export type {
+  ProjectSummary,
+  ProjectsMenu,
+} from './components/editor/ProjectsView';
 export {defaultItemTypes} from './items/defaults';
 export {easingOptions} from './items/easings';
 export {valuesAt} from './items/keyframes';

@@ -25,7 +25,9 @@ describe('projects', () => {
     });
     // Both, newest change first; created in the same moment, either order.
     expect(
-      [...(await alice.as.query(api.api.projects.list, {}))].sort(),
+      (await alice.as.query(api.api.projects.list, {}))
+        .map(project => project.name)
+        .sort(),
     ).toEqual(['Promo', 'Teaser']);
     expect(
       await alice.as.query(api.api.projects.load, {name: 'Promo'}),
@@ -210,6 +212,96 @@ describe('projects', () => {
     expect(await alice.as.query(api.api.projects.head, {name: 'demo'})).toEqual(
       {rev: 1, size: {width: 1080, height: 1920}},
     );
+  });
+
+  test('renames, duplicates, deletes, restores and purges projects', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const names = async () =>
+      (await alice.as.query(api.api.projects.list, {})).map(
+        ({name, deletedAt}) => `${name}${deletedAt ? ' (deleted)' : ''}`,
+      );
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'Promo',
+      operations: [{op: 'put', item: item('a'), index: 0}],
+    });
+
+    expect(
+      await alice.as.mutation(api.api.projects.rename, {
+        name: 'Promo',
+        to: ' Launch ',
+      }),
+    ).toBe('Launch');
+    expect(
+      await alice.as.mutation(api.api.projects.duplicate, {name: 'Launch'}),
+    ).toBe('Launch copy');
+    expect(
+      await alice.as.mutation(api.api.projects.duplicate, {name: 'Launch'}),
+    ).toBe('Launch copy 2');
+    expect(
+      await alice.as.query(api.api.projects.load, {name: 'Launch copy'}),
+    ).toMatchObject({document: {items: [{id: 'a'}]}});
+
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Launch copy',
+      deleted: true,
+    });
+    expect((await names()).sort()).toEqual([
+      'Launch',
+      'Launch copy (deleted)',
+      'Launch copy 2',
+    ]);
+    expect(
+      await t.query(internal.model.projects.listForUser, {
+        userId: alice.userId,
+      }),
+    ).toHaveLength(2);
+    await expect(
+      alice.as.mutation(api.api.projects.create, {name: 'Launch copy'}),
+    ).rejects.toThrow('Recently deleted');
+    await expect(
+      alice.as.mutation(api.api.projects.purge, {names: ['Launch']}),
+    ).rejects.toThrow();
+
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Launch copy',
+      deleted: false,
+    });
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Launch copy 2',
+      deleted: true,
+    });
+    await alice.as.mutation(api.api.projects.purge, {
+      names: ['Launch copy 2'],
+    });
+    expect((await names()).sort()).toEqual(['Launch', 'Launch copy']);
+    expect(await t.run(ctx => ctx.db.query('changes').collect())).toHaveLength(
+      1,
+    );
+  });
+
+  test('removes projects for good 30 days after they were deleted', async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    for (const name of ['Old', 'New']) {
+      await alice.as.mutation(api.api.projects.create, {name});
+    }
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Old',
+      deleted: true,
+    });
+    vi.advanceTimersByTime(20 * 24 * 60 * 60 * 1000);
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'New',
+      deleted: true,
+    });
+    vi.advanceTimersByTime(11 * 24 * 60 * 60 * 1000);
+    await t.mutation(internal.model.projects.sweepDeleted, {});
+    expect(
+      (await alice.as.query(api.api.projects.list, {})).map(({name}) => name),
+    ).toEqual(['New']);
+    vi.useRealTimers();
   });
 
   test("agents load a user's project through the internal functions", async () => {

@@ -10,4 +10,10 @@ crons.daily(
   internal.model.logs.sweep,
 );
 
+crons.daily(
+  'sweep deleted projects',
+  {hourUTC: 5},
+  internal.model.projects.sweepDeleted,
+);
+
 export default crons;

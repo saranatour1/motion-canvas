@@ -120,3 +120,7 @@ export const LOG_SWEEP_SIZE = 1000;
 export const MAX_LOG_ENTRIES = 20;
 
 export const MAX_LOG_BODY = 64 * 1024;
+
+export const DELETED_RETENTION = 30 * 24 * 60 * 60 * 1000;
+
+export const DELETED_SWEEP_SIZE = 20;

@@ -3,6 +3,7 @@ import {useCallback, useEffect, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
 import {isTyping} from '../../lib/utils';
 import {reportError} from '../../report';
+import {Button} from '../ui/button';
 import {UploadIcon} from './icons';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
@@ -173,7 +174,65 @@ export function useQuickMedia({
   const dismiss = (id: number) =>
     setPending(list => list.filter(entry => entry.id !== id));
 
-  return {dragging, pending, dropTarget, dismiss};
+  return {
+    dragging,
+    pending,
+    dropTarget,
+    dismiss,
+    sendAll: upload ? sendAll : null,
+  };
+}
+
+/** Shown on the canvas while the scene has nothing in it. */
+export function EmptySceneHint({
+  onUpload,
+  onAddElement,
+}: {
+  /** Adds the picked files, or `null` when nothing can be uploaded. */
+  onUpload: ((files: File[]) => void) | null;
+  onAddElement: () => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center p-6">
+      <div className="pointer-events-auto flex flex-col items-center gap-3 rounded-xl border bg-background/90 px-8 py-6 text-center shadow-lg backdrop-blur">
+        <p className="font-medium text-sm">
+          {onUpload
+            ? 'Start with a file or an element'
+            : 'Start with an element'}
+        </p>
+        <div className="flex gap-2">
+          {onUpload && (
+            <>
+              <Button onClick={() => input.current?.click()} size="sm">
+                <UploadIcon />
+                Upload
+              </Button>
+              <input
+                accept="image/*,video/*,audio/*"
+                className="hidden"
+                multiple
+                onChange={event => {
+                  onUpload(Array.from(event.currentTarget.files ?? []));
+                  event.currentTarget.value = '';
+                }}
+                ref={input}
+                type="file"
+              />
+            </>
+          )}
+          <Button onClick={onAddElement} size="sm" variant="outline">
+            Add an element
+          </Button>
+        </div>
+        {onUpload && (
+          <p className="text-muted-foreground text-xs">
+            Or drop images, videos and sound anywhere
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }
 
 /** Shown over the editor while files are dragged over it. */
