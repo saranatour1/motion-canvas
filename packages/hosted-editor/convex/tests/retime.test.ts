@@ -99,6 +99,25 @@ describe('retiming part of a video', () => {
     expect(middle.values.speed).toBe(0.5);
   });
 
+  test('speeds up a video that shows for the whole scene', () => {
+    const whole = {...video, clip: undefined};
+    const items = retimeRangeAction.apply(
+      [whole],
+      {items: ['video'], from: 0, to: 100, speed: 2},
+      {...context, sceneLength: () => 100},
+    );
+    expect(shape(items)).toEqual([
+      {name: 'Talk', clip: {start: 0, end: 50}, start: 1, speed: 2},
+    ]);
+    expect(
+      retimeRangeAction.apply(
+        [whole],
+        {items: ['video'], from: 0, to: 100, speed: 2},
+        context,
+      ),
+    ).toEqual([whole]);
+  });
+
   test('refuses a speed of 0', () => {
     expect(() =>
       retimeRangeAction.apply(

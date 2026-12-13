@@ -250,7 +250,7 @@ function rangeTarget(
   return {
     scene: where,
     ids,
-    sceneLength: Number.MAX_SAFE_INTEGER,
+    sceneLength: context.sceneLength?.(where) ?? Number.MAX_SAFE_INTEGER,
     typeOf: (item: EditorItem) => context.itemType?.(item.type),
     framesToSeconds: (frames: number) => frames / context.fps,
     newId: () => context.newId(),

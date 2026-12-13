@@ -7,6 +7,7 @@ import {
   SimpleSignal,
   clamp,
   findVideoElement,
+  hasThread,
   isReactive,
   useLogger,
   useThread,
@@ -477,7 +478,7 @@ export class Video extends Rect {
     }
     this.playbackRate.context.setter(value);
 
-    if (this.playing()) {
+    if (this.playing() && hasThread()) {
       if (value === 0) {
         this.pause();
       } else {

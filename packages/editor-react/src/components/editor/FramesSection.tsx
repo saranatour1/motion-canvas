@@ -136,10 +136,8 @@ export function FramesSection({
       .filter(
         other =>
           other.scene === item.scene &&
-          !!other.clip &&
           (takeIds.has(other.id) ||
-            !playsFile(other) ||
-            other.clip.start >= from),
+            (!!other.clip && (!playsFile(other) || other.clip.start >= from))),
       )
       .map(other => other.id);
   const run = (name: string, args: Record<string, unknown>, grows = 0) => {
