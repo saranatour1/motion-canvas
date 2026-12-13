@@ -77,12 +77,14 @@ import {
   fieldControl,
   type KeyState,
   NumberInput,
+  SCENE_LAYERS,
   Section,
   Select,
 } from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CheckIcon,
   CodeIcon,
   CopyIcon,
   InspectIcon,
@@ -364,13 +366,10 @@ function Inspector({
           />
         </FieldRow>
         {!note && (
-          <FieldRow label="Layer">
+          <FieldRow label="Draw">
             <Select
               onChange={layer => store.update(item.id, {layer})}
-              options={[
-                {value: 'front', label: 'In front'},
-                {value: 'back', label: 'Behind'},
-              ]}
+              options={SCENE_LAYERS}
               value={item.layer}
             />
           </FieldRow>
@@ -485,7 +484,7 @@ function Inspector({
               variant="outline"
             >
               <ArrowUpIcon />
-              Forward
+              Bring forward
             </Button>
             <Button
               onClick={() => store.move(item.id, -1)}
@@ -494,7 +493,7 @@ function Inspector({
               variant="outline"
             >
               <ArrowDownIcon />
-              Backward
+              Send backward
             </Button>
             <Button
               onClick={() => onSelect(store.duplicate(item.id))}
@@ -512,10 +511,10 @@ function Inspector({
             onSelect(null);
           }}
           size="sm"
-          variant="destructive-outline"
+          variant={note ? 'outline' : 'destructive-outline'}
         >
-          <TrashIcon />
-          {note ? 'Done' : 'Delete'}
+          {note ? <CheckIcon /> : <TrashIcon />}
+          {note ? 'Resolve' : 'Delete'}
         </Button>
       </div>
     </div>
