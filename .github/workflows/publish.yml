@@ -48,18 +48,11 @@ jobs:
       # Lets pnpm publish through npm trusted publishing (OIDC). Each package
       # needs a trusted publisher on npmjs.com for this workflow file.
       id-token: write
-    env:
-      # pnpm falls back to this token for any package where trusted
-      # publishing fails. Remove it, and the NPM_AUTH_TOKEN secret, once a
-      # release has published through trusted publishing.
-      NODE_AUTH_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
-      NPM_TOKEN: ${{secrets.NPM_AUTH_TOKEN}}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-          registry-url: 'https://registry.npmjs.org'
       - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version: 26
@@ -74,4 +67,4 @@ jobs:
           version=$(node -p "require('./packages/core/package.json').version")
           tag=latest
           case "$version" in *-*) tag=alpha ;; esac
-          vp pm publish -r --filter "@saranatour1/*" --no-git-checks --tag "$tag"
+          vp pm publish -r --filter "@saranatour1/*" --no-git-checks --provenance --tag "$tag"
