@@ -33,6 +33,7 @@ import {
   type TrackKind,
 } from '../../timelineTracks';
 import {Button} from '../ui/button';
+import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
 import {
   Menu,
   MenuCheckboxItem,
@@ -261,6 +262,8 @@ export function Timeline({
   sceneLength: lengthSetting,
   collapsed = false,
   onCollapsedChange,
+  transport,
+  options,
 }: {
   player: Player;
   project: Project;
@@ -289,6 +292,8 @@ export function Timeline({
   collapsed?: boolean;
   /** Without it, the timeline has no button to fold it. */
   onCollapsedChange?: (collapsed: boolean) => void;
+  transport?: React.ReactNode;
+  options?: React.ReactNode;
 }) {
   // The playheads follow the frame on their own, so the timeline doesn't
   // re-render on every frame of playback.
@@ -991,105 +996,133 @@ export function Timeline({
       className="flex h-full flex-col gap-1 overflow-hidden py-2"
       data-slot="timeline"
     >
-      <div className="flex shrink-0 items-center gap-2 px-4">
-        {onCollapsedChange && (
-          <Button
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Show the timeline' : 'Fold the timeline'}
-            className="-ms-2"
-            onClick={() => onCollapsedChange(!collapsed)}
-            size="icon-xs"
-            title={collapsed ? 'Show the timeline' : 'Fold the timeline'}
-            variant="ghost"
-          >
-            <ChevronDownIcon
-              className={cn('transition-transform', collapsed && 'rotate-180')}
-            />
-          </Button>
-        )}
-        <TracksMenu
-          available={available}
-          onChange={onTracksChange}
-          tracks={tracks}
-        />
-        {hiddenCount > 0 && (
-          <span className="text-muted-foreground text-xs">
-            {hiddenCount} hidden
-          </span>
-        )}
-        <div
-          className="flex items-center gap-0.5"
-          title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
-        >
-          <Button
-            aria-label="Zoom out"
-            onClick={() => zoomStep(1 / ZOOM_STEP)}
-            size="icon-xs"
-            variant="ghost"
-          >
-            <MinusIcon />
-          </Button>
-          <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
-            {new Intl.NumberFormat(undefined, {
-              maximumFractionDigits: 1,
-            }).format(zoom)}
-            x
-          </span>
-          <Button
-            aria-label="Zoom in"
-            onClick={() => zoomStep(ZOOM_STEP)}
-            size="icon-xs"
-            variant="ghost"
-          >
-            <PlusIcon />
-          </Button>
-          <Button
-            className={zoom > 1 ? undefined : 'invisible'}
-            onClick={() => zoomTo(1)}
-            size="xs"
-            variant="ghost"
-          >
-            Fit
-          </Button>
-        </div>
-        {commentType && scene && (
-          <Button
-            onClick={addComment}
-            size="xs"
-            title="Add a comment at the playhead, for you or an agent to act on"
-            variant="ghost"
-          >
-            <CommentIcon />
-            Comment
-          </Button>
-        )}
-        {reviews.length > 0 && (
-          <Button
-            onClick={lookAtNext}
-            size="xs"
-            title="Play the next place an agent asked you to look at"
-            variant="outline"
-          >
-            <ReviewIcon />
-            {reviews.length} to look at
-          </Button>
-        )}
-        {lengthSetting && scene && (
-          <label className="ms-auto flex items-center gap-2 text-muted-foreground text-xs">
-            Scene length (s)
-            <span className="w-20">
-              <NumberInput
-                min={MIN_SCENE_LENGTH}
-                onChange={lengthSetting.onChange}
-                step={0.5}
-                value={
-                  lengthSetting.seconds ??
-                  player.status.framesToSeconds(sceneLength)
-                }
+      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {onCollapsedChange && (
+            <Button
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+              className="-ms-2"
+              onClick={() => onCollapsedChange(!collapsed)}
+              size="icon-xs"
+              title={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+              variant="ghost"
+            >
+              <ChevronDownIcon
+                className={cn(
+                  'transition-transform',
+                  collapsed && 'rotate-180',
+                )}
               />
+            </Button>
+          )}
+          {scenes.length > 1 && (
+            <SegmentedControl aria-label="Scenes" role="group" size="sm">
+              {scenes.map(other => {
+                const current = other.name === scene?.name;
+                return (
+                  <SegmentedControlItem
+                    aria-pressed={current}
+                    data-pressed={current ? '' : undefined}
+                    key={other.name}
+                    onClick={() => player.requestSeek(other.firstFrame)}
+                  >
+                    {other.name}
+                  </SegmentedControlItem>
+                );
+              })}
+            </SegmentedControl>
+          )}
+          <TracksMenu
+            available={available}
+            onChange={onTracksChange}
+            tracks={tracks}
+          />
+          {hiddenCount > 0 && (
+            <span className="text-muted-foreground text-xs">
+              {hiddenCount} hidden
             </span>
-          </label>
-        )}
+          )}
+          {commentType && scene && (
+            <Button
+              onClick={addComment}
+              size="xs"
+              title="Add a comment at the playhead, for you or an agent to act on"
+              variant="ghost"
+            >
+              <CommentIcon />
+              Comment
+            </Button>
+          )}
+          {reviews.length > 0 && (
+            <Button
+              onClick={lookAtNext}
+              size="xs"
+              title="Play the next place an agent asked you to look at"
+              variant="outline"
+            >
+              <ReviewIcon />
+              {reviews.length} to look at
+            </Button>
+          )}
+        </div>
+        <div className="flex items-center justify-center gap-3">
+          {transport}
+        </div>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          <div
+            className="flex items-center gap-0.5"
+            title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
+          >
+            <Button
+              aria-label="Zoom out"
+              onClick={() => zoomStep(1 / ZOOM_STEP)}
+              size="icon-xs"
+              variant="ghost"
+            >
+              <MinusIcon />
+            </Button>
+            <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
+              {new Intl.NumberFormat(undefined, {
+                maximumFractionDigits: 1,
+              }).format(zoom)}
+              x
+            </span>
+            <Button
+              aria-label="Zoom in"
+              onClick={() => zoomStep(ZOOM_STEP)}
+              size="icon-xs"
+              variant="ghost"
+            >
+              <PlusIcon />
+            </Button>
+            <Button
+              className={zoom > 1 ? undefined : 'invisible'}
+              onClick={() => zoomTo(1)}
+              size="xs"
+              variant="ghost"
+            >
+              Fit
+            </Button>
+          </div>
+          {options}
+          {lengthSetting && scene && (
+            <label className="flex items-center gap-2 text-muted-foreground text-xs">
+              Scene length (s)
+              <span className="w-20">
+                <NumberInput
+                  min={MIN_SCENE_LENGTH}
+                  onChange={lengthSetting.onChange}
+                  step={0.5}
+                  value={
+                    lengthSetting.seconds ??
+                    player.status.framesToSeconds(sceneLength)
+                  }
+                />
+              </span>
+            </label>
+          )}
+        </div>
       </div>
       <div
         className="scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
