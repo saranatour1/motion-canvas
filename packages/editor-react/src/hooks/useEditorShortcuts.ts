@@ -1,5 +1,5 @@
 import type {Player} from '@saranatour1/core';
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent} from 'react';
 import {ITEM_COMMANDS, type ItemCommands} from '../components/editor/ItemMenu';
 import type {EditorItem} from '../items/types';
 import type {ItemsStore} from '../items/useItems';
@@ -43,12 +43,16 @@ export function useClipboardShortcuts({
   scene: string | null;
   selectMany: (ids: string[]) => void;
 }) {
-  const latest = useRef({store, selectedIds, scene, selectMany});
-  latest.current = {store, selectedIds, scene, selectMany};
+  const latest = useEffectEvent(() => ({
+    store,
+    selectedIds,
+    scene,
+    selectMany,
+  }));
 
   useEffect(() => {
     const selectedItems = () => {
-      const {store, selectedIds} = latest.current;
+      const {store, selectedIds} = latest();
       return store.items.filter(item => selectedIds.includes(item.id));
     };
     const ownsEvent = (event: Event) =>
@@ -66,13 +70,13 @@ export function useClipboardShortcuts({
         items.map(item => item.name).join('\n'),
       );
       if (event.type === 'cut') {
-        latest.current.store.removeMany(items.map(item => item.id));
-        latest.current.selectMany([]);
+        latest().store.removeMany(items.map(item => item.id));
+        latest().selectMany([]);
       }
     };
 
     const paste = (event: ClipboardEvent) => {
-      const {store, scene, selectMany} = latest.current;
+      const {store, scene, selectMany} = latest();
       const data = event.clipboardData?.getData(ITEMS_TYPE);
       if (!ownsEvent(event) || !data || !scene) return;
       event.preventDefault();
@@ -80,7 +84,7 @@ export function useClipboardShortcuts({
     };
 
     const duplicate = (event: KeyboardEvent) => {
-      const {store, selectedIds, selectMany} = latest.current;
+      const {store, selectedIds, selectMany} = latest();
       if (
         event.key.toLowerCase() !== 'd' ||
         !(event.metaKey || event.ctrlKey) ||
@@ -109,8 +113,7 @@ export function useClipboardShortcuts({
 }
 
 export function usePaletteKey(open: () => void) {
-  const latest = useRef(open);
-  latest.current = open;
+  const latest = useEffectEvent(open);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       if (
@@ -120,7 +123,7 @@ export function usePaletteKey(open: () => void) {
         return;
       }
       event.preventDefault();
-      latest.current();
+      latest();
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
@@ -128,15 +131,14 @@ export function usePaletteKey(open: () => void) {
 }
 
 export function useSettingsKeys(open: (shortcuts: boolean) => void) {
-  const latest = useRef(open);
-  latest.current = open;
+  const latest = useEffectEvent(open);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       const settings =
         event.key === ',' && (event.metaKey || event.ctrlKey) && !event.altKey;
       if (!settings && (event.key !== '?' || isTyping(event.target))) return;
       event.preventDefault();
-      latest.current(!settings);
+      latest(!settings);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);
@@ -144,8 +146,7 @@ export function useSettingsKeys(open: (shortcuts: boolean) => void) {
 }
 
 export function useItemCommandShortcuts(commands: ItemCommands) {
-  const latest = useRef(commands);
-  latest.current = commands;
+  const latest = useEffectEvent(() => commands);
   useEffect(() => {
     const handle = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
@@ -153,9 +154,9 @@ export function useItemCommandShortcuts(commands: ItemCommands) {
       const command = ITEM_COMMANDS.find(
         ({code, shift}) => code === event.code && shift === event.shiftKey,
       );
-      if (!command || !latest.current.available(command.id)) return;
+      if (!command || !latest().available(command.id)) return;
       event.preventDefault();
-      latest.current.run(command.id);
+      latest().run(command.id);
     };
     window.addEventListener('keydown', handle);
     return () => window.removeEventListener('keydown', handle);

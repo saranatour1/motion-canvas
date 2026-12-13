@@ -50,22 +50,17 @@ export function SidebarProvider({
   shortcuts?: boolean;
   children: React.ReactNode;
 }): React.ReactElement {
-  const openRef = React.useRef(open);
-  openRef.current = open;
-  const onOpenChangeRef = React.useRef(onOpenChange);
-  onOpenChangeRef.current = onOpenChange;
-
   const value = React.useMemo<SidebarContextValue>(() => {
     const setOpen = (side: SidebarSide, next: boolean) => {
-      if (openRef.current[side] === next) return;
-      onOpenChangeRef.current({...openRef.current, [side]: next});
+      if (open[side] === next) return;
+      onOpenChange({...open, [side]: next});
     };
     return {
       open,
       setOpen,
-      toggle: side => setOpen(side, !openRef.current[side]),
+      toggle: side => setOpen(side, !open[side]),
     };
-  }, [open]);
+  }, [open, onOpenChange]);
 
   React.useEffect(() => {
     if (!shortcuts) return;
