@@ -471,3 +471,8 @@ export function Section({
     </SidebarGroup>
   );
 }
+
+export const SCENE_LAYERS: {value: 'front' | 'back'; label: string}[] = [
+  {value: 'front', label: 'Over the scene'},
+  {value: 'back', label: 'Under the scene'},
+];

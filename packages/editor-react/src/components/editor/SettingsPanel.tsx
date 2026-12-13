@@ -10,7 +10,7 @@ import type {EditorSettings} from '../../settings';
 import {Button} from '../ui/button';
 import {Switch} from '../ui/switch';
 import {FontsSettings} from './FontsSettings';
-import {FieldRow, NumberInput, Section, Select} from './fields';
+import {FieldRow, NumberInput, SCENE_LAYERS, Section, Select} from './fields';
 
 /** The editor's and the project's settings. */
 export function SettingsPanel({
@@ -32,7 +32,6 @@ export function SettingsPanel({
   project: Project;
 }) {
   const preview = project.meta.getFullPreviewSettings();
-  const rendering = project.meta.getFullRenderingSettings();
   const widthId = useId();
   const heightId = useId();
 
@@ -96,10 +95,7 @@ export function SettingsPanel({
         <FieldRow label="New items go">
           <Select
             onChange={newItemLayer => onChange({newItemLayer})}
-            options={[
-              {value: 'front', label: 'In front'},
-              {value: 'back', label: 'Behind'},
-            ]}
+            options={SCENE_LAYERS}
             value={settings.newItemLayer}
           />
         </FieldRow>
@@ -154,17 +150,7 @@ export function SettingsPanel({
               : ([
                   ['Size', `${preview.size.width} × ${preview.size.height}`],
                 ] as [string, string][])),
-            ['Preview fps', String(preview.fps)],
-            ['Preview scale', String(preview.resolutionScale)],
-          ]}
-        />
-      </Section>
-      <Section title="Rendering">
-        <ReadOnlyRows
-          rows={[
-            ['Rendering fps', String(rendering.fps)],
-            ['Rendering scale', String(rendering.resolutionScale)],
-            ['Exporter', rendering.exporter.name],
+            ['Frame rate', `${preview.fps} fps`],
           ]}
         />
       </Section>
