@@ -16,7 +16,7 @@ import {
 import type {ProjectStore} from '../project/store';
 import {addItem, removeItem} from '../actions/builtin';
 import type {ActionContext, EditorAction} from '../actions/types';
-import {splitClip, unusedName} from './clips';
+import {splitClip, unusedName, withSpeedFitted} from './clips';
 import {
   withKeyToggled,
   withKeyframe,
@@ -253,7 +253,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
     (id: string, values: ItemValues, frame: number) =>
       change(
         id,
-        item => withValuesAt(item, values, frame, newId),
+        item => withSpeedFitted(item, withValuesAt(item, values, frame, newId)),
         `values:${id}:${frame}:${Object.keys(values).sort().join()}`,
       ),
     [change],

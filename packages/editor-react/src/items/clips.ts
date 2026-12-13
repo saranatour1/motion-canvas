@@ -1,4 +1,5 @@
 import {withCuesMoved} from './captions';
+import {speedOf} from './sound';
 import type {EditorItem, ItemClip, ItemType} from './types';
 
 /**
@@ -7,6 +8,23 @@ import type {EditorItem, ItemClip, ItemType} from './types';
  */
 export function clipOf(item: EditorItem, sceneLength: number): ItemClip {
   return item.clip ?? {start: 0, end: Math.max(sceneLength, 1)};
+}
+
+export function withSpeedFitted(
+  before: EditorItem,
+  after: EditorItem,
+): EditorItem {
+  const from = speedOf(before.values);
+  const to = speedOf(after.values);
+  if (!after.clip || from === to || from <= 0 || to <= 0) return after;
+  const {start, end} = after.clip;
+  return {
+    ...after,
+    clip: {
+      start,
+      end: start + Math.max(1, Math.round(((end - start) * from) / to)),
+    },
+  };
 }
 
 /** Whether an item shows at a frame of its scene. */
