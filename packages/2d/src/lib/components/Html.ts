@@ -244,7 +244,12 @@ export class Html extends Rect {
   }
 
   private release() {
-    this.stage?.canvas.remove();
+    if (this.stage) {
+      this.stage.canvas.onpaint = null;
+      this.stage.canvas.width = 0;
+      this.stage.canvas.height = 0;
+      this.stage.canvas.remove();
+    }
     this.stage = null;
     this.image = null;
   }
