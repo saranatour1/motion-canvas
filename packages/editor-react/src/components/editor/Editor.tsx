@@ -85,7 +85,13 @@ import {
 } from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
 import {SettingsPanel} from './SettingsPanel';
-import {PlaybackBar} from './PlaybackBar';
+import {
+  PlaybackBar,
+  PlaybackGroup,
+  PlaybackOptions,
+  PlaybackTime,
+  PlaybackTransport,
+} from './PlaybackBar';
 import {ProjectSidebar} from './ProjectSidebar';
 import {
   QuickMediaDropHint,
@@ -821,6 +827,21 @@ export function Editor({
 
   const timeline = handle && (
     <Timeline
+      options={
+        <PlaybackGroup>
+          <PlaybackOptions
+            onSizeChange={setVideoSize}
+            player={handle.player}
+            project={project}
+          />
+        </PlaybackGroup>
+      }
+      transport={
+        <PlaybackGroup>
+          <PlaybackTransport player={handle.player} />
+          <PlaybackTime player={handle.player} />
+        </PlaybackGroup>
+      }
       itemTypes={itemTypes}
       onHover={setHoveredId}
       onSelect={select}
@@ -853,7 +874,7 @@ export function Editor({
           <div className="min-h-0 flex-1">
             <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
           </div>
-          {handle && (
+          {handle && !(settings.showTimeline && timeline) && (
             <PlaybackBar
               onSizeChange={setVideoSize}
               player={handle.player}
