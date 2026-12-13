@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import { paginationOptsValidator } from 'convex/server';
 import type { Id } from '../_generated/dataModel';
 import { internal } from '../_generated/api';
 import {
@@ -54,22 +55,39 @@ const apply = mutation({
 });
 
 /**
- * The signed-in person's projects, newest change first, with the ones in
- * Recently deleted, for the editor's project menu and projects page. Drafts
- * agents work in, and clips they suggested, which the Clips tab of their
- * project lists, are left out.
+ * A page of the signed-in person's projects for the editor's project menu
+ * and projects page: the open ones newest change first, or with `deleted`
+ * the ones in Recently deleted, newest deletion first. Drafts and clips are
+ * left out.
  */
 const list = query({
-  args: {},
-  handler: async ctx => {
-    const projects = await newestProjects(ctx, await requireUser(ctx));
-    return projects
-      .filter(project => !project.draftOf && !project.clipOf)
-      .map(({ name, updatedAt, deletedAt }) => ({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    deleted: v.optional(v.boolean()),
+  },
+  handler: async (ctx, { paginationOpts, deleted }) => {
+    const owner = await requireUser(ctx);
+    const result = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_listed', q =>
+        deleted
+          ? q.eq('owner', owner).gt('deletedAt', 0)
+          : q
+              .eq('owner', owner)
+              .eq('deletedAt', undefined)
+              .eq('clipOf', undefined)
+              .eq('draftOf', undefined),
+      )
+      .order('desc')
+      .paginate(paginationOpts);
+    return {
+      ...result,
+      page: result.page.map(({ name, updatedAt, deletedAt }) => ({
         name,
         updatedAt,
         ...(deletedAt === undefined ? {} : { deletedAt }),
-      }));
+      })),
+    };
   },
 });
 

@@ -220,7 +220,7 @@ function ProjectMenu({
     }
   };
   const others = (projects.list ?? [])
-    .filter(other => other.deletedAt === undefined && other.name !== current)
+    .filter(other => other.name !== current)
     .map(other => other.name);
   return (
     <Menu>

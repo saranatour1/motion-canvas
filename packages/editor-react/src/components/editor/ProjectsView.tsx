@@ -25,11 +25,12 @@ export interface ProjectSummary {
 
 /** The person's projects and what can be done with them. */
 export interface ProjectsMenu {
-  /**
-   * Their projects, newest change first, with the ones in Recently deleted,
-   * or `undefined` while they load.
-   */
+  /** Their open projects loaded so far, newest change first, or `undefined` while they load. */
   list: ProjectSummary[] | undefined;
+  /** Their projects in Recently deleted loaded so far, newest first. */
+  deleted: ProjectSummary[] | undefined;
+  /** Loads the next page of each list, given while it has more. */
+  loadMore?: { list?: () => void; deleted?: () => void };
   /** Opens a project by its name. */
   onOpen: (name: string) => void;
   /**
@@ -103,13 +104,13 @@ export function ProjectsView({
   useEffect(() => root.current?.focus(), []);
 
   const all = projects.list ?? [];
-  const deleted = all.filter(project => project.deletedAt !== undefined);
+  const deleted = projects.deleted ?? [];
+  const loaded = tab === 'all' ? projects.list : projects.deleted;
+  const more = projects.loadMore?.[tab === 'all' ? 'list' : 'deleted'];
   const search = query.trim().toLowerCase();
-  const shown = (
-    tab === 'all'
-      ? all.filter(project => project.deletedAt === undefined)
-      : deleted
-  ).filter(project => project.name.toLowerCase().includes(search));
+  const shown = (tab === 'all' ? all : deleted).filter(project =>
+    project.name.toLowerCase().includes(search),
+  );
 
   const run = async (action: () => Promise<unknown>) => {
     setError(null);
@@ -124,9 +125,7 @@ export function ProjectsView({
     run(async () => {
       await projects.onDelete(name, true);
       setUndo(name);
-      const next = all.find(
-        project => project.deletedAt === undefined && project.name !== name,
-      );
+      const next = all.find(project => project.name !== name);
       if (name === current && next) projects.onOpen(next.name);
     });
 
@@ -212,7 +211,7 @@ export function ProjectsView({
                   [
                     'deleted',
                     deleted.length
-                      ? `Recently deleted · ${deleted.length}`
+                      ? `Recently deleted · ${deleted.length}${projects.loadMore?.deleted ? '+' : ''}`
                       : 'Recently deleted',
                   ],
                 ] as const
@@ -249,7 +248,7 @@ export function ProjectsView({
             </p>
           )}
 
-          {projects.list === undefined ? (
+          {loaded === undefined ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
               {Array.from({ length: 4 }, (_, index) => (
                 <div
@@ -359,6 +358,16 @@ export function ProjectsView({
                 </li>
               ))}
             </ul>
+          )}
+          {more && (
+            <Button
+              className="self-center"
+              onClick={more}
+              size="sm"
+              variant="outline"
+            >
+              Show more
+            </Button>
           )}
         </div>
       </main>

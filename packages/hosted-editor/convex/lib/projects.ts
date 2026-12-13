@@ -1,6 +1,7 @@
 import {
   type ItemOperation,
   applyOperations,
+  diffItems,
 } from '@motion-canvas/editor-react/operations';
 import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
@@ -221,6 +222,9 @@ export async function applyToProject(
   const current = await documentOf(ctx, project);
   const items = current.items as Item[];
   const document = applyToDocument(current, operations);
+  if (project && diffItems(items, document.items as Item[]).length === 0) {
+    return { rev: project.rev ?? 0 };
+  }
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
   if (project) {

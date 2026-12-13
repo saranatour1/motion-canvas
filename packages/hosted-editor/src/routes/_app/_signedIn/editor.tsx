@@ -8,7 +8,12 @@ import {
 } from '@motion-canvas/editor-react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from '@tanstack/react-db';
-import { type ConvexReactClient, useMutation, useQuery } from 'convex/react';
+import {
+  type ConvexReactClient,
+  useMutation,
+  usePaginatedQuery,
+  useQuery,
+} from 'convex/react';
 import { ConvexError } from 'convex/values';
 import { useCallback, useMemo } from 'react';
 import { useAccount } from '../../../auth/Account';
@@ -25,7 +30,6 @@ import {
   activityFor,
   clipsFor,
   mediaCollection,
-  projectsCollection,
 } from '../../../lib/collections';
 import { convex, mcpUrl } from '../../../lib/convex';
 import { appHead } from '../../../seo/site';
@@ -33,6 +37,23 @@ import { convexProjectStore } from '../../../storage/convexProjectStore';
 import { useDrawFrames } from '../../../storage/drawFrames';
 import { createTranscribe } from '../../../storage/transcribe';
 import { createUploadMedia } from '../../../storage/uploadMedia';
+
+const PROJECT_PAGE = 24;
+
+function useProjectPages(deleted: boolean) {
+  const { results, status, loadMore } = usePaginatedQuery(
+    api.projects.list,
+    { deleted },
+    { initialNumItems: PROJECT_PAGE },
+  );
+  return useMemo(
+    () => ({
+      list: status === 'LoadingFirstPage' ? undefined : results,
+      more: status === 'CanLoadMore' ? () => loadMore(PROJECT_PAGE) : undefined,
+    }),
+    [results, status, loadMore],
+  );
+}
 
 export const Route = createFileRoute('/_app/_signedIn/editor')({
   head: () => appHead('Editor'),
@@ -97,11 +118,8 @@ function SignedInEditor({
     [navigate],
   );
 
-  const { data: projectRows, isReady: projectsReady } = useLiveQuery(q =>
-    q
-      .from({ project: projectsCollection! })
-      .orderBy(({ project }) => project.rank),
-  );
+  const open = useProjectPages(false);
+  const deleted = useProjectPages(true);
   const create = useMutation(api.projects.create);
   const rename = useMutation(api.projects.rename);
   const duplicate = useMutation(api.projects.duplicate);
@@ -109,13 +127,9 @@ function SignedInEditor({
   const purge = useMutation(api.projects.purge);
   const projects = useMemo<ProjectsMenu>(
     () => ({
-      list: projectsReady
-        ? projectRows.map(({ name, updatedAt, deletedAt }) => ({
-            name,
-            updatedAt,
-            deletedAt,
-          }))
-        : undefined,
+      list: open.list,
+      deleted: deleted.list,
+      loadMore: { list: open.more, deleted: deleted.more },
       onOpen: openProject,
       async onCreate(name) {
         openProject(
@@ -144,16 +158,7 @@ function SignedInEditor({
         );
       },
     }),
-    [
-      projectRows,
-      projectsReady,
-      create,
-      rename,
-      duplicate,
-      setDeleted,
-      purge,
-      openProject,
-    ],
+    [open, deleted, create, rename, duplicate, setDeleted, purge, openProject],
   );
 
   const account = useAccount();
