@@ -194,14 +194,14 @@ export function ProjectSidebar({
               {addable.map(type => (
                 <SidebarMenuItem key={type.type}>
                   <SidebarMenuButton
-                    className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
+                    className="h-[4.5rem] flex-col justify-center gap-1.5 px-1 py-1.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
                     onClick={() => onAdd(type)}
                     tooltip={`Add a ${type.label.toLowerCase()}`}
                     variant="outline"
                   >
                     <type.icon />
                     <span>
-                      <span className="block whitespace-normal leading-tight">
+                      <span className="line-clamp-2 block whitespace-normal leading-tight">
                         {type.label}
                       </span>
                     </span>

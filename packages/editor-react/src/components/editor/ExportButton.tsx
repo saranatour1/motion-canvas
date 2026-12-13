@@ -3,6 +3,7 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {canRenderVideo, renderVideo} from '../../export/renderVideo';
 import type {RenderedVideo} from '../../export/renderVideo';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import {logEvent, reportError} from '../../report';
 import type {EditorItem, ItemType, NodeLibrary} from '../../items/types';
 import {Button} from '../ui/button';
 import {Menu, MenuPopup, MenuTrigger} from '../ui/menu';
@@ -68,6 +69,7 @@ export function ExportButton({
     const controller = new AbortController();
     abort.current = controller;
     setState({kind: 'rendering', done: 0});
+    const started = performance.now();
     try {
       const video = await renderVideo({
         project,
@@ -78,13 +80,27 @@ export function ExportButton({
         signal: controller.signal,
         onProgress: done => setState({kind: 'rendering', done}),
       });
+      logEvent({
+        level: 'info',
+        event: 'export',
+        data: {
+          scale: Number(scale),
+          width: video.width,
+          height: video.height,
+          duration: video.duration,
+          size: video.blob.size,
+          ms: Math.round(performance.now() - started),
+        },
+      });
       const link = URL.createObjectURL(video.blob);
       setState({kind: 'done', video, url: link});
       download(link, video.name);
     } catch (error) {
       if (controller.signal.aborted) {
+        logEvent({level: 'info', event: 'export.cancel'});
         setState({kind: 'idle'});
       } else {
+        reportError('export', error, {scale: Number(scale)});
         setState({
           kind: 'failed',
           message: error instanceof Error ? error.message : String(error),

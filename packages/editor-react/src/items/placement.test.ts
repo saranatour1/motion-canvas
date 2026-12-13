@@ -18,8 +18,12 @@ describe('freeSpot', () => {
     expect(
       Math.abs(spot.x) * 2 >= 320 + 200 || Math.abs(spot.y) * 2 >= 400,
     ).toBe(true);
-    expect(Math.abs(spot.x)).toBeLessThanOrEqual(860);
-    expect(Math.abs(spot.y)).toBeLessThanOrEqual(440);
+    expect(Math.abs(spot.x)).toBeLessThanOrEqual(836);
+    expect(Math.abs(spot.y)).toBeLessThanOrEqual(416);
+  });
+
+  it('stays inside the frame when it starts outside', () => {
+    expect(freeSpot([], size, frame, {x: 0, y: 900})).toEqual({x: 0, y: 416});
   });
 
   it('gives up when the frame is full', () => {

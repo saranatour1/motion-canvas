@@ -5,6 +5,7 @@ import {useFonts} from '../../fonts/useFonts';
 import type {ItemField, ItemValue} from '../../items/types';
 import {cn} from '../../lib/utils';
 import {type UploadMedia, useUploadMedia} from '../../project/store';
+import {reportError} from '../../report';
 import {Input} from '../ui/input';
 import {
   SidebarGroup,
@@ -279,7 +280,7 @@ function UploadButton({
       onUploaded(await upload(file));
       setState('idle');
     } catch (error) {
-      console.error(error);
+      reportError('upload', error);
       setState('failed');
     }
   };
@@ -471,3 +472,8 @@ export function Section({
     </SidebarGroup>
   );
 }
+
+export const SCENE_LAYERS: {value: 'front' | 'back'; label: string}[] = [
+  {value: 'front', label: 'Over the scene'},
+  {value: 'back', label: 'Under the scene'},
+];
