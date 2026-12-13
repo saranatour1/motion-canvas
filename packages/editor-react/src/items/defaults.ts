@@ -1002,7 +1002,13 @@ export const defaultItemTypes: ItemType[] = [
       fill: '#ffffff',
       height: 120,
     },
-    bounds: values => box(Number(values.height) * 1.5, values.height),
+    bounds: values => {
+      const shown = String(values.tex)
+        .replace(/\\[a-z]+/gi, 'x')
+        .replace(/[{}^_]/g, '');
+      const height = Number(values.height);
+      return box(Math.max(shown.length * 0.45, 1.5) * height, height);
+    },
     ...resizeBy('height'),
     toProps: values =>
       String(values.tex).trim()
