@@ -170,6 +170,8 @@ export default defineConfig({
       '/packages/*/static',
       '/packages/*/build',
       '/packages/docs/src/generated',
+      '/packages/hosted-editor/convex/_generated',
+      '/packages/hosted-editor/src/routeTree.gen.ts',
     ],
   },
 });

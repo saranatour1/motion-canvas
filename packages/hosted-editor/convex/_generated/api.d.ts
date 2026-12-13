@@ -8,100 +8,104 @@
  * @module
  */
 
-import type * as api_actions from '../api/actions.js';
-import type * as api_captions from '../api/captions.js';
-import type * as api_clips from '../api/clips.js';
-import type * as api_frames from '../api/frames.js';
-import type * as api_history from '../api/history.js';
-import type * as api_mcp from '../api/mcp.js';
-import type * as api_media from '../api/media.js';
-import type * as api_projects from '../api/projects.js';
-import type * as api_uploadParts from '../api/uploadParts.js';
-import type * as api_uploads from '../api/uploads.js';
-import type * as api_users from '../api/users.js';
-import type * as auth from '../auth.js';
-import type * as crons from '../crons.js';
-import type * as http from '../http.js';
-import type * as lib_access from '../lib/access.js';
-import type * as lib_actions from '../lib/actions.js';
-import type * as lib_appUrl from '../lib/appUrl.js';
-import type * as lib_changes from '../lib/changes.js';
-import type * as lib_check from '../lib/check.js';
-import type * as lib_clips from '../lib/clips.js';
-import type * as lib_importMedia from '../lib/importMedia.js';
-import type * as lib_limits from '../lib/limits.js';
-import type * as lib_media from '../lib/media.js';
-import type * as lib_moves from '../lib/moves.js';
-import type * as lib_multipart from '../lib/multipart.js';
-import type * as lib_projects from '../lib/projects.js';
-import type * as lib_shards from '../lib/shards.js';
-import type * as lib_sound from '../lib/sound.js';
-import type * as lib_transcribe from '../lib/transcribe.js';
-import type * as lib_usernames from '../lib/usernames.js';
-import type * as model_actions from '../model/actions.js';
-import type * as model_batches from '../model/batches.js';
-import type * as model_captions from '../model/captions.js';
-import type * as model_clips from '../model/clips.js';
-import type * as model_frames from '../model/frames.js';
-import type * as model_history from '../model/history.js';
-import type * as model_jobs from '../model/jobs.js';
-import type * as model_mcp from '../model/mcp.js';
-import type * as model_media from '../model/media.js';
-import type * as model_projects from '../model/projects.js';
-import type * as model_reviews from '../model/reviews.js';
-import type * as model_shards from '../model/shards.js';
-import type * as model_uploadParts from '../model/uploadParts.js';
-import type * as model_uploads from '../model/uploads.js';
-import type * as model_users from '../model/users.js';
+import type * as api_actions from "../api/actions.js";
+import type * as api_captions from "../api/captions.js";
+import type * as api_clips from "../api/clips.js";
+import type * as api_frames from "../api/frames.js";
+import type * as api_history from "../api/history.js";
+import type * as api_mcp from "../api/mcp.js";
+import type * as api_media from "../api/media.js";
+import type * as api_projects from "../api/projects.js";
+import type * as api_uploadParts from "../api/uploadParts.js";
+import type * as api_uploads from "../api/uploads.js";
+import type * as api_users from "../api/users.js";
+import type * as auth from "../auth.js";
+import type * as crons from "../crons.js";
+import type * as http from "../http.js";
+import type * as lib_access from "../lib/access.js";
+import type * as lib_actions from "../lib/actions.js";
+import type * as lib_appUrl from "../lib/appUrl.js";
+import type * as lib_changes from "../lib/changes.js";
+import type * as lib_check from "../lib/check.js";
+import type * as lib_clips from "../lib/clips.js";
+import type * as lib_importMedia from "../lib/importMedia.js";
+import type * as lib_limits from "../lib/limits.js";
+import type * as lib_media from "../lib/media.js";
+import type * as lib_moves from "../lib/moves.js";
+import type * as lib_multipart from "../lib/multipart.js";
+import type * as lib_projects from "../lib/projects.js";
+import type * as lib_shards from "../lib/shards.js";
+import type * as lib_sound from "../lib/sound.js";
+import type * as lib_transcribe from "../lib/transcribe.js";
+import type * as lib_usernames from "../lib/usernames.js";
+import type * as model_actions from "../model/actions.js";
+import type * as model_batches from "../model/batches.js";
+import type * as model_captions from "../model/captions.js";
+import type * as model_clips from "../model/clips.js";
+import type * as model_frames from "../model/frames.js";
+import type * as model_history from "../model/history.js";
+import type * as model_jobs from "../model/jobs.js";
+import type * as model_mcp from "../model/mcp.js";
+import type * as model_media from "../model/media.js";
+import type * as model_projects from "../model/projects.js";
+import type * as model_reviews from "../model/reviews.js";
+import type * as model_shards from "../model/shards.js";
+import type * as model_uploadParts from "../model/uploadParts.js";
+import type * as model_uploads from "../model/uploads.js";
+import type * as model_users from "../model/users.js";
 
-import type {ApiFromModules, FilterApi, FunctionReference} from 'convex/server';
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from "convex/server";
 
 declare const fullApi: ApiFromModules<{
-  'api/actions': typeof api_actions;
-  'api/captions': typeof api_captions;
-  'api/clips': typeof api_clips;
-  'api/frames': typeof api_frames;
-  'api/history': typeof api_history;
-  'api/mcp': typeof api_mcp;
-  'api/media': typeof api_media;
-  'api/projects': typeof api_projects;
-  'api/uploadParts': typeof api_uploadParts;
-  'api/uploads': typeof api_uploads;
-  'api/users': typeof api_users;
+  "api/actions": typeof api_actions;
+  "api/captions": typeof api_captions;
+  "api/clips": typeof api_clips;
+  "api/frames": typeof api_frames;
+  "api/history": typeof api_history;
+  "api/mcp": typeof api_mcp;
+  "api/media": typeof api_media;
+  "api/projects": typeof api_projects;
+  "api/uploadParts": typeof api_uploadParts;
+  "api/uploads": typeof api_uploads;
+  "api/users": typeof api_users;
   auth: typeof auth;
   crons: typeof crons;
   http: typeof http;
-  'lib/access': typeof lib_access;
-  'lib/actions': typeof lib_actions;
-  'lib/appUrl': typeof lib_appUrl;
-  'lib/changes': typeof lib_changes;
-  'lib/check': typeof lib_check;
-  'lib/clips': typeof lib_clips;
-  'lib/importMedia': typeof lib_importMedia;
-  'lib/limits': typeof lib_limits;
-  'lib/media': typeof lib_media;
-  'lib/moves': typeof lib_moves;
-  'lib/multipart': typeof lib_multipart;
-  'lib/projects': typeof lib_projects;
-  'lib/shards': typeof lib_shards;
-  'lib/sound': typeof lib_sound;
-  'lib/transcribe': typeof lib_transcribe;
-  'lib/usernames': typeof lib_usernames;
-  'model/actions': typeof model_actions;
-  'model/batches': typeof model_batches;
-  'model/captions': typeof model_captions;
-  'model/clips': typeof model_clips;
-  'model/frames': typeof model_frames;
-  'model/history': typeof model_history;
-  'model/jobs': typeof model_jobs;
-  'model/mcp': typeof model_mcp;
-  'model/media': typeof model_media;
-  'model/projects': typeof model_projects;
-  'model/reviews': typeof model_reviews;
-  'model/shards': typeof model_shards;
-  'model/uploadParts': typeof model_uploadParts;
-  'model/uploads': typeof model_uploads;
-  'model/users': typeof model_users;
+  "lib/access": typeof lib_access;
+  "lib/actions": typeof lib_actions;
+  "lib/appUrl": typeof lib_appUrl;
+  "lib/changes": typeof lib_changes;
+  "lib/check": typeof lib_check;
+  "lib/clips": typeof lib_clips;
+  "lib/importMedia": typeof lib_importMedia;
+  "lib/limits": typeof lib_limits;
+  "lib/media": typeof lib_media;
+  "lib/moves": typeof lib_moves;
+  "lib/multipart": typeof lib_multipart;
+  "lib/projects": typeof lib_projects;
+  "lib/shards": typeof lib_shards;
+  "lib/sound": typeof lib_sound;
+  "lib/transcribe": typeof lib_transcribe;
+  "lib/usernames": typeof lib_usernames;
+  "model/actions": typeof model_actions;
+  "model/batches": typeof model_batches;
+  "model/captions": typeof model_captions;
+  "model/clips": typeof model_clips;
+  "model/frames": typeof model_frames;
+  "model/history": typeof model_history;
+  "model/jobs": typeof model_jobs;
+  "model/mcp": typeof model_mcp;
+  "model/media": typeof model_media;
+  "model/projects": typeof model_projects;
+  "model/reviews": typeof model_reviews;
+  "model/shards": typeof model_shards;
+  "model/uploadParts": typeof model_uploadParts;
+  "model/uploads": typeof model_uploads;
+  "model/users": typeof model_users;
 }>;
 
 /**
@@ -114,7 +118,7 @@ declare const fullApi: ApiFromModules<{
  */
 export declare const api: FilterApi<
   typeof fullApi,
-  FunctionReference<any, 'public'>
+  FunctionReference<any, "public">
 >;
 
 /**
@@ -127,16 +131,16 @@ export declare const api: FilterApi<
  */
 export declare const internal: FilterApi<
   typeof fullApi,
-  FunctionReference<any, 'internal'>
+  FunctionReference<any, "internal">
 >;
 
 export declare const components: {
-  auth: import('@convex-dev/auth/_generated/component.js').ComponentApi<'auth'>;
-  authGithub: import('@convex-dev/auth/components/github/_generated/component.js').ComponentApi<'authGithub'>;
-  authPasskey: import('@convex-dev/auth/components/passkey/_generated/component.js').ComponentApi<'authPasskey'>;
-  authUsername: import('@convex-dev/auth/components/username/_generated/component.js').ComponentApi<'authUsername'>;
-  mcp: import('@convex-dev/mcp/_generated/component.js').ComponentApi<'mcp'>;
-  r2: import('@convex-dev/r2/_generated/component.js').ComponentApi<'r2'>;
-  batchWorker: import('@convex-dev/batch-worker/_generated/component.js').ComponentApi<'batchWorker'>;
-  workflow: import('@convex-dev/workflow/_generated/component.js').ComponentApi<'workflow'>;
+  auth: import("@convex-dev/auth/_generated/component.js").ComponentApi<"auth">;
+  authGithub: import("@convex-dev/auth/components/github/_generated/component.js").ComponentApi<"authGithub">;
+  authPasskey: import("@convex-dev/auth/components/passkey/_generated/component.js").ComponentApi<"authPasskey">;
+  authUsername: import("@convex-dev/auth/components/username/_generated/component.js").ComponentApi<"authUsername">;
+  mcp: import("@convex-dev/mcp/_generated/component.js").ComponentApi<"mcp">;
+  r2: import("@convex-dev/r2/_generated/component.js").ComponentApi<"r2">;
+  batchWorker: import("@convex-dev/batch-worker/_generated/component.js").ComponentApi<"batchWorker">;
+  workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
 };
