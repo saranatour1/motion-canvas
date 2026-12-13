@@ -52,6 +52,7 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index('by_owner_name', ['owner', 'name'])
+    .index('by_owner_updated', ['owner', 'updatedAt'])
     .index('by_clip_of', ['clipOf'])
     .index('by_deleted', ['deletedAt']),
 
