@@ -44,6 +44,7 @@ export type {
   UploadMedia,
   UploadProgress,
 } from './project/store';
+export {activityKey} from './project/store';
 export {
   applyOperations,
   diffItems,

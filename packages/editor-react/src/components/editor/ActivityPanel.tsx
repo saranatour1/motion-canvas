@@ -1,9 +1,10 @@
 import {useEffect, useMemo, useState} from 'react';
 import type {EditorItem} from '../../items/types';
-import type {
-  ActivityDiff,
-  ActivityEntry,
-  ActivityHistory,
+import {
+  type ActivityDiff,
+  type ActivityEntry,
+  type ActivityHistory,
+  activityKey,
 } from '../../project/store';
 import {Button} from '../ui/button';
 import {cn} from '../../lib/utils';
@@ -43,7 +44,7 @@ export function ActivityPanel({
   history?: ActivityHistory;
 }) {
   const [app, setApp] = useState(ALL);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const apps = useMemo(
     () => [...new Set((entries ?? []).map(appOf))].sort(),
     [entries],
@@ -105,17 +106,18 @@ export function ActivityPanel({
                     .join(', ') +
                   (touched.length > 3 ? ` and ${touched.length - 3} more` : '')
                 : `${entry.items?.length ?? 0} item${entry.items?.length === 1 ? '' : 's'}, since removed`;
+          const key = activityKey(entry);
           return (
-            <li key={entry.rev}>
+            <li key={key}>
               <button
                 className={cn(
                   'flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
                   first !== null && first === selectedId && 'bg-accent',
                 )}
-                aria-expanded={history ? open === entry.rev : undefined}
+                aria-expanded={history ? open === key : undefined}
                 onClick={() => {
                   onSelect(first);
-                  setOpen(open === entry.rev ? null : entry.rev);
+                  setOpen(open === key ? null : key);
                 }}
                 type="button"
               >
@@ -137,7 +139,7 @@ export function ActivityPanel({
                 )}
                 <span className="truncate text-xs">{label}</span>
               </button>
-              {history && open === entry.rev && (
+              {history && open === key && (
                 <ChangeDetails
                   entry={entry}
                   history={history}
