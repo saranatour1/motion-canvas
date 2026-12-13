@@ -111,6 +111,7 @@ interface Stage {
   /** The HTML and CSS the box has now, so that they are only set on change. */
   html: string | null;
   css: string | null;
+  painted: string | null;
   /** Seeks the animations that `animate` built for this HTML. */
   seek: HtmlSeek | null;
   animate: HtmlAnimate | null;
@@ -229,6 +230,7 @@ export class Html extends Rect {
   >;
 
   private stage: Stage | null = null;
+  private image: {svg: string; image: HTMLImageElement} | null = null;
 
   public constructor(props: HtmlProps) {
     const {animate, ...rest} = props;
@@ -237,9 +239,14 @@ export class Html extends Rect {
   }
 
   public override dispose() {
+    this.release();
+    super.dispose();
+  }
+
+  private release() {
     this.stage?.canvas.remove();
     this.stage = null;
-    super.dispose();
+    this.image = null;
   }
 
   /** The painted HTML, or `null` while there is nothing to draw. */
@@ -252,6 +259,10 @@ export class Html extends Rect {
     const width = Math.ceil(size.x);
     const height = Math.ceil(size.y);
     if (width <= 0 || height <= 0 || typeof document === 'undefined') {
+      return null;
+    }
+    if (this.absoluteOpacity() <= 0) {
+      this.release();
       return null;
     }
 
@@ -292,6 +303,7 @@ export class Html extends Rect {
       sheet,
       html: null,
       css: null,
+      painted: null,
       seek: null,
       animate: null,
     };
@@ -334,11 +346,16 @@ export class Html extends Rect {
     // Reading the time only when something moves keeps a still HTML from
     // being painted again on every frame.
     const animations = box.getAnimations({subtree: true});
-    if (animations.length > 0 || stage.seek) {
-      const time = this.time();
+    const moving = animations.length > 0 || stage.seek !== null;
+    const time = moving ? this.time() : 0;
+    if (moving) {
       seekAnimations(animations, time);
       stage.seek?.(time);
     }
+
+    const painted = `${pixelWidth}x${pixelHeight}@${time}\n${fullCss}\n${html}`;
+    if (stage.painted === painted) return canvas;
+    stage.painted = painted;
 
     // Every paint, including later ones such as when a web font arrives, draws
     // the newest look of the HTML.
@@ -404,8 +421,10 @@ export class Html extends Rect {
       `<div class="${BOX_CLASS}">` +
       `${style}${body}</div></div></foreignObject></svg>`;
 
+    if (this.image?.svg === svg) return this.image.image;
     const image = new Image();
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+    this.image = {svg, image};
     DependencyContext.collectPromise(
       new Promise<void>(resolve => {
         image.addEventListener('load', () => resolve());
@@ -418,6 +437,11 @@ export class Html extends Rect {
   protected override collectAsyncResources() {
     super.collectAsyncResources();
     this.snapshot();
+  }
+
+  public override render(context: CanvasRenderingContext2D) {
+    if (this.absoluteOpacity() <= 0) this.release();
+    super.render(context);
   }
 
   protected override draw(context: CanvasRenderingContext2D) {
