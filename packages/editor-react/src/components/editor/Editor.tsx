@@ -23,7 +23,7 @@ import {
 import {withGroupMates} from '../../items/groups';
 import {type ItemCommands, ItemMenu} from './ItemMenu';
 import {ShortcutsDialog} from './ShortcutsDialog';
-import type {Voiceover} from './VoiceRecorder';
+import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
 import {useSoundLevels} from '../../hooks/useSoundLevels';
@@ -747,7 +747,6 @@ export function Editor({
       mediaFiles={media}
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
-      onVoiceover={addVoiceover}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onScribbleWipe={sketchType ? addScribbleWipe : undefined}
       onHover={setHoveredId}
@@ -901,6 +900,19 @@ export function Editor({
                   />
                 }
                 settingsOpen={settingsOpen}
+                record={
+                  uploadMedia &&
+                  player &&
+                  canAddItems === true && (
+                    <VoiceRecorder
+                      canTranscribe={transcribeHere !== null}
+                      onDone={addVoiceover}
+                      player={player}
+                      scene={current}
+                      upload={uploadMedia}
+                    />
+                  )
+                }
                 onThemeChange={theme => changeSettings({theme})}
                 theme={settings.theme}
                 itemTypes={itemTypes}

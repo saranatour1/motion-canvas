@@ -2,9 +2,11 @@ import type {Player, Scene} from '@saranatour1/core';
 import {useEffect, useRef, useState} from 'react';
 import {sceneFrameOf} from '../../hooks/useSceneFrame';
 import type {UploadMedia} from '../../project/store';
+import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
+import {Popover, PopoverPopup, PopoverTrigger} from '../ui/popover';
 import {Switch} from '../ui/switch';
-import {MicIcon, StopIcon} from './icons';
+import {ChevronDownIcon, MicIcon, StopIcon} from './icons';
 
 /** A recording, uploaded, and where in its scene it was started. */
 export interface Voiceover {
@@ -69,6 +71,7 @@ export function VoiceRecorder({
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [transcribe, setTranscribe] = useState(true);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const recording = useRef<{
     recorder: MediaRecorder;
     stream: MediaStream;
@@ -189,54 +192,78 @@ export function VoiceRecorder({
   };
 
   const minutes = Math.floor(elapsed / 60);
+  const busy = state === 'uploading' || state === 'transcribing';
+  const status =
+    state === 'recording'
+      ? `${clock.format(minutes)}:${clock.format(Math.floor(elapsed % 60))}`
+      : state === 'uploading'
+        ? 'Uploading…'
+        : state === 'transcribing'
+          ? 'Making captions…'
+          : state === 'starting'
+            ? 'Starting…'
+            : 'Record';
   return (
-    <section
-      aria-label="Record a voiceover"
-      className="flex flex-col gap-2 rounded-lg border px-3 py-3"
-    >
-      <div className="flex items-center gap-2">
-        {state === 'recording' ? (
-          <Button onClick={stop} size="sm" variant="destructive-outline">
-            <StopIcon />
-            Stop
-          </Button>
-        ) : (
-          <Button
-            disabled={state !== 'idle' || !scene}
-            onClick={() => void start()}
-            size="sm"
-            variant="outline"
-          >
-            <MicIcon />
-            Record voiceover
-          </Button>
-        )}
-        <span
-          aria-live="polite"
-          className="text-muted-foreground text-xs tabular-nums"
+    <Popover onOpenChange={setOptionsOpen} open={optionsOpen || error !== null}>
+      <div className="flex shrink-0 items-center">
+        <Button
+          aria-label={state === 'recording' ? 'Stop recording' : undefined}
+          className="w-28 justify-start rounded-e-none tabular-nums"
+          disabled={(state !== 'idle' && state !== 'recording') || !scene}
+          onClick={state === 'recording' ? stop : () => void start()}
+          size="sm"
+          title="Record a voiceover from the playhead. The preview plays without its sound."
+          variant={state === 'recording' ? 'destructive-outline' : 'outline'}
         >
-          {state === 'recording'
-            ? `Recording ${clock.format(minutes)}:${clock.format(Math.floor(elapsed % 60))}`
-            : state === 'uploading'
-              ? 'Uploading…'
-              : state === 'transcribing'
-                ? 'Making captions…'
-                : state === 'starting'
-                  ? 'Waiting for the microphone…'
-                  : ''}
-        </span>
+          {state === 'recording' ? (
+            <StopIcon />
+          ) : (
+            <span
+              aria-hidden="true"
+              className={cn(
+                'size-2 rounded-full bg-red-500',
+                busy && 'animate-pulse',
+              )}
+            />
+          )}
+          <span aria-live="polite" className="truncate">
+            {status}
+          </span>
+        </Button>
+        <PopoverTrigger
+          aria-label="Recording options"
+          render={
+            <Button
+              className="-ms-px rounded-s-none"
+              size="icon-sm"
+              title="Recording options"
+              variant="outline"
+            />
+          }
+        >
+          <ChevronDownIcon />
+        </PopoverTrigger>
       </div>
-      {canTranscribe && (
-        <label className="flex items-center justify-between gap-2 text-xs">
-          Make captions from it
-          <Switch checked={transcribe} onCheckedChange={setTranscribe} />
-        </label>
-      )}
-      <p className="text-muted-foreground text-xs">
-        Records from the playhead while the preview plays along, without its
-        sound, so only your voice is recorded. Stop to add it to the scene.
-      </p>
-      {error && <p className="text-destructive-foreground text-xs">{error}</p>}
-    </section>
+      <PopoverPopup align="end" className="w-64 gap-2 p-3 text-xs">
+        <span className="flex items-center gap-2 font-medium">
+          <MicIcon className="size-4" />
+          Voiceover from the microphone
+        </span>
+        {canTranscribe && (
+          <label className="flex items-center justify-between gap-2">
+            Make captions from it
+            <Switch checked={transcribe} onCheckedChange={setTranscribe} />
+          </label>
+        )}
+        {error && (
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-destructive-foreground">{error}</p>
+            <Button onClick={() => setError(null)} size="xs" variant="ghost">
+              OK
+            </Button>
+          </div>
+        )}
+      </PopoverPopup>
+    </Popover>
   );
 }
