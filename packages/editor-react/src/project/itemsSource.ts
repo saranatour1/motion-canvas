@@ -35,7 +35,7 @@ const outboxKey = (project: string) =>
   `motion-canvas-editor:unsaved:${project}`;
 
 function readJson(key: string): unknown {
-  if (unstored.has(key)) return unstored.get(key);
+  if (unstored.has(key)) storeNow();
   try {
     const stored = localStorage.getItem(key);
     return stored === null ? null : JSON.parse(stored);
