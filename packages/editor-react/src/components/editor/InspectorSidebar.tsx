@@ -51,7 +51,7 @@ import type {
 import type {ItemsStore} from '../../items/useItems';
 import {mediaKey} from '../../items/sceneItems';
 import {VideoFrame} from './VideoFrame';
-import {cn} from '../../lib/utils';
+import {cn, timecode} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
@@ -1204,6 +1204,7 @@ function MotionPanel({
         </div>
       </div>
       <MotionSection
+        fps={player.status.fps}
         frame={frame}
         item={item}
         itemType={itemType}
@@ -1214,6 +1215,7 @@ function MotionPanel({
         values={values}
       />
       <KeyframeList
+        fps={player.status.fps}
         frame={frame}
         item={item}
         onSeek={seek}
@@ -1227,12 +1229,14 @@ function MotionPanel({
 /** Every keyframe of the item, in order. Picking one goes to its frame. */
 function KeyframeList({
   item,
+  fps,
   frame,
   selectedKeyframe,
   onSelectKeyframe,
   onSeek,
 }: {
   item: EditorItem;
+  fps: number;
   frame: number;
   selectedKeyframe: string | null;
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
@@ -1266,7 +1270,7 @@ function KeyframeList({
                   filled={active}
                 />
                 <span className="w-16 shrink-0 font-medium tabular-nums">
-                  Frame {keyframe.frame}
+                  {timecode(keyframe.frame / fps)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {index === 0
@@ -1331,6 +1335,7 @@ function MotionSection({
   item,
   itemType,
   store,
+  fps,
   frame,
   values,
   selectedKeyframe,
@@ -1340,6 +1345,7 @@ function MotionSection({
   item: EditorItem;
   itemType: ItemType;
   store: ItemsStore;
+  fps: number;
   frame: number;
   values: ItemValues;
   selectedKeyframe: string | null;
@@ -1367,7 +1373,7 @@ function MotionSection({
           Add keyframe
         </Button>
         <span className="text-muted-foreground text-xs tabular-nums">
-          Frame {frame} of this scene
+          At {timecode(frame / fps)}
         </span>
       </div>
       {focused ? (
@@ -1376,15 +1382,16 @@ function MotionSection({
             <NumberInput
               id={frameId}
               min={0}
-              onChange={target => {
+              onChange={seconds => {
+                const target = Math.max(0, Math.round(seconds * fps));
                 store.moveKeyframe(item.id, focused.id, target);
                 onSelectKeyframe(item.id, focused.id);
-                onSeek(Math.max(0, Math.round(target)));
+                onSeek(target);
               }}
-              step={1}
-              value={focused.frame}
+              step={0.1}
+              value={Math.round((focused.frame / fps) * 100) / 100}
             />
-            <span className="text-muted-foreground text-xs">frame</span>
+            <span className="text-muted-foreground text-xs">s</span>
           </FieldRow>
           <div className="flex flex-col gap-2">
             <span className="text-muted-foreground text-xs" id={easingId}>
@@ -1419,8 +1426,10 @@ function MotionSection({
             </div>
           </div>
           <p className="text-muted-foreground text-xs">
-            Sets {Object.keys(focused.values).length} of the fields. The easing
-            shapes the move from the keyframe before this one.
+            {Object.keys(focused.values).length === 1
+              ? 'Changes 1 field'
+              : `Changes ${Object.keys(focused.values).length} fields`}
+            . The easing shapes the move into this keyframe.
           </p>
           <div className="flex flex-wrap gap-1">
             <Button
@@ -1456,7 +1465,7 @@ function MotionSection({
               onSelectKeyframe(item.id, null);
             }}
             size="sm"
-            variant="ghost"
+            variant="destructive-outline"
           >
             Remove all motion
           </Button>
