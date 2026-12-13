@@ -1,5 +1,12 @@
 export {Editor, type EditorProps} from './components/editor/Editor';
-export {EDITOR_ERROR, type EditorError, reportError} from './report';
+export {
+  EDITOR_LOG,
+  type EditorLog,
+  type LogLevel,
+  describeError,
+  logEvent,
+  reportError,
+} from './report';
 export type {Account, ProjectsMenu} from './components/editor/TopBar';
 export {defaultItemTypes} from './items/defaults';
 export {easingOptions} from './items/easings';

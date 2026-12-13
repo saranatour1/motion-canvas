@@ -1,4 +1,8 @@
-import type {UploadMedia, UploadProgress} from '@motion-canvas/editor-react';
+import {
+  type UploadMedia,
+  type UploadProgress,
+  logEvent,
+} from '@motion-canvas/editor-react';
 import type {ConvexReactClient} from 'convex/react';
 import {api} from '../lib/api';
 
@@ -36,9 +40,20 @@ const hex = (bytes: ArrayBuffer) =>
 export function createUploadMedia(client: ConvexReactClient): UploadMedia {
   return async (file, options) => {
     const report: Report = options?.onProgress ?? (() => {});
-    return file.size > PART_SIZE
+    const started = performance.now();
+    const src = await (file.size > PART_SIZE
       ? uploadInParts(client, file, report)
-      : uploadWhole(client, file);
+      : uploadWhole(client, file));
+    logEvent({
+      level: 'info',
+      event: 'upload',
+      data: {
+        type: file.type,
+        size: file.size,
+        ms: Math.round(performance.now() - started),
+      },
+    });
+    return src;
   };
 }
 
