@@ -174,6 +174,7 @@ export function TopBar({
           itemTypes={itemTypes}
           items={store.items}
           library={library}
+          name={projectName}
           project={project}
         />
         <SidebarTrigger side="right">
