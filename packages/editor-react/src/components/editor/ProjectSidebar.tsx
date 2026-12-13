@@ -60,6 +60,8 @@ import {
 import {MediaPanel} from './MediaPanel';
 import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 
+const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
+
 type LibraryTab =
   | 'media'
   | 'captions'
@@ -530,26 +532,26 @@ function LibraryContent({
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
+      <TabsPanel className={libraryPanel} value="media">
         {media}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="elements">
+      <TabsPanel className={libraryPanel} value="elements">
         {elements}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
+      <TabsPanel className={libraryPanel} value="layers">
         {scenes}
         {layers}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
+      <TabsPanel className={libraryPanel} value="captions">
         {captions}
       </TabsPanel>
       {clips !== null && (
-        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="clips">
+        <TabsPanel className={libraryPanel} value="clips">
           {clips}
         </TabsPanel>
       )}
       {activity !== null && (
-        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="activity">
+        <TabsPanel className={libraryPanel} value="activity">
           {activity}
         </TabsPanel>
       )}
