@@ -34,7 +34,7 @@ const GROUPS: [string, [string, string][]][] = [
       ['V', 'Select and move'],
       ['A', 'Draw arrows'],
       ['C', 'Crop the selected picture or video'],
-      ['Double-click', 'Crop a picture or video'],
+      ['Double-click', 'Edit text, or crop a picture or video'],
     ],
   ],
   [

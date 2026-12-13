@@ -36,6 +36,7 @@ import {
   sceneEntries,
 } from '../../items/graph';
 import {canHoldItems} from '../../items/sceneItems';
+import {freeSpot} from '../../items/placement';
 import type {
   EditorItem,
   ItemType,
@@ -167,6 +168,12 @@ export interface EditorProps {
 const STEP_GAP = 120;
 /** How far a new item steps aside from one already in its place. */
 const CASCADE = 60;
+
+function areaOf(type: ItemType, values: ItemValues) {
+  const bounds = type.bounds?.(values) ?? {width: 200, height: 200};
+  const scale = Number(values.scale ?? 1);
+  return {width: bounds.width * scale, height: bounds.height * scale};
+}
 
 /**
  * The editor layout: a bar across the top, a sidebar on each side of the
@@ -383,19 +390,39 @@ export function Editor({
       given.x === undefined &&
       given.y === undefined
     ) {
-      const taken = new Set(
-        sceneEntries(store.items, itemTypes, current.name, currentValues)
-          .filter(entry => !joinsItems(entry.type.type))
-          .map(entry => `${Number(entry.values.x)},${Number(entry.values.y)}`),
-      );
-      let x = Number(type.defaults.x ?? 0);
-      let y = Number(type.defaults.y ?? 0);
-      for (let tries = 0; tries < 12 && taken.has(`${x},${y}`); tries++) {
-        x += CASCADE;
-        y += CASCADE;
-      }
-      values.x = x;
-      values.y = y;
+      const entries = sceneEntries(
+        store.items,
+        itemTypes,
+        current.name,
+        currentValues,
+      ).filter(entry => !joinsItems(entry.type.type));
+      const start = {
+        x: Number(type.defaults.x ?? 0),
+        y: Number(type.defaults.y ?? 0),
+      };
+      const frame = project.meta.shared.size.get();
+      const shownArea = (id: string) => {
+        const box = sceneItems?.itemBox(id);
+        if (!box) return null;
+        const scale = Math.hypot(box.toScene.a, box.toScene.b);
+        return {width: box.width * scale, height: box.height * scale};
+      };
+      const spot = freeSpot(
+        entries.map(entry => ({
+          x: Number(entry.values.x ?? 0),
+          y: Number(entry.values.y ?? 0),
+          ...areaOf(entry.type, entry.values),
+          ...shownArea(entry.item.id),
+        })),
+        areaOf(type, {...type.defaults, ...values}),
+        {width: frame.x, height: frame.y},
+        start,
+      ) ?? {
+        x: start.x + CASCADE * (entries.length % 8),
+        y: start.y + CASCADE * (entries.length % 8),
+      };
+      values.x = spot.x;
+      values.y = spot.y;
     }
     const id = store.add(type, current.name, settings.newItemLayer, values);
     select(id);
