@@ -23,7 +23,10 @@ export const SETTINGS_SECTIONS = [
   {id: 'Timeline', words: ['Show the timeline']},
   {id: 'Shortcuts', words: ['Keyboard', 'Keys']},
   {id: 'Fonts', words: ['Upload a font', 'Web font', 'Installed fonts']},
-  {id: 'AI agents', words: ['Connect', 'MCP', 'Claude']},
+  {
+    id: 'AI agents',
+    words: ['Connect', 'MCP', 'Claude', 'Cursor', 'VS Code', 'API keys'],
+  },
 ] as const;
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]['id'];
