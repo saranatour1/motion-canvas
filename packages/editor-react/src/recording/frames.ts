@@ -1,5 +1,3 @@
-import {ALL_FORMATS, CanvasSink, Input, UrlSource} from 'mediabunny';
-
 const HEIGHT = 72;
 const STEP = 0.1;
 
@@ -31,6 +29,8 @@ async function decodeFrames(
   src: string,
   times: number[],
 ): Promise<(ImageBitmap | null)[]> {
+  const {ALL_FORMATS, CanvasSink, Input, UrlSource} =
+    await import('mediabunny');
   const input = new Input({source: new UrlSource(src), formats: ALL_FORMATS});
   try {
     const track = await input.getPrimaryVideoTrack();
