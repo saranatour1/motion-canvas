@@ -16,6 +16,7 @@ import type * as api_history from "../api/history.js";
 import type * as api_mcp from "../api/mcp.js";
 import type * as api_media from "../api/media.js";
 import type * as api_projects from "../api/projects.js";
+import type * as api_shards from "../api/shards.js";
 import type * as api_uploadParts from "../api/uploadParts.js";
 import type * as api_uploads from "../api/uploads.js";
 import type * as api_users from "../api/users.js";
@@ -71,6 +72,7 @@ declare const fullApi: ApiFromModules<{
   "api/mcp": typeof api_mcp;
   "api/media": typeof api_media;
   "api/projects": typeof api_projects;
+  "api/shards": typeof api_shards;
   "api/uploadParts": typeof api_uploadParts;
   "api/uploads": typeof api_uploads;
   "api/users": typeof api_users;

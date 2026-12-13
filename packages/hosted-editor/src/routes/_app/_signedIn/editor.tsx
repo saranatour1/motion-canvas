@@ -1,6 +1,7 @@
 import {
   Editor,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
   type ProjectsMenu,
@@ -18,6 +19,7 @@ import {
   openInBundle,
 } from '../../../bundle/projectBundle';
 import {Message} from '../../../components/Message';
+import type {Id} from '../../../../convex/_generated/dataModel';
 import {api} from '../../../lib/api';
 import {
   activityFor,
@@ -147,6 +149,15 @@ function SignedInEditor({
     }),
     [client, name],
   );
+  const checkpointList = useQuery(api.shards.forProject, {project: name});
+  const retryCheckpoint = useMutation(api.shards.retry);
+  const checkpoints = useMemo<AgentCheckpoints>(
+    () => ({
+      list: checkpointList,
+      retry: id => withMessage(retryCheckpoint({id: id as Id<'jobs'>})),
+    }),
+    [checkpointList, retryCheckpoint],
+  );
   const clipState = useQuery(api.clips.forProject, {project: name});
   const {data: clipRows} = useLiveQuery(q =>
     q.from({clip: clipsFor(name)}).orderBy(({clip}) => clip.at, 'desc'),
@@ -193,6 +204,7 @@ function SignedInEditor({
       account={account}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
+      checkpoints={checkpoints}
       clips={clips}
       history={history}
       library={library}

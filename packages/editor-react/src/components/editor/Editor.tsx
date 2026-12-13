@@ -62,6 +62,7 @@ import {
 import {
   type ActivityEntry,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
@@ -163,6 +164,11 @@ export interface EditorProps {
   /** Shows what each logged change did and takes the project back to it. */
   history?: ActivityHistory;
   /**
+   * The jobs agents split into checkpoints, shown in the Activity tab as
+   * each is ticked off.
+   */
+  checkpoints?: AgentCheckpoints;
+  /**
    * The clips agents suggested from the project, for the Clips tab, where
    * the person opens, approves or rejects each. Without it, the tab is hidden.
    */
@@ -207,6 +213,7 @@ export function Editor({
   projects,
   activity,
   history,
+  checkpoints,
   clips,
 }: EditorProps) {
   const name = projectName ?? project.name;
@@ -739,6 +746,7 @@ export function Editor({
     <ProjectSidebar
       activity={activity}
       history={history}
+      checkpoints={checkpoints}
       clips={clips}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}

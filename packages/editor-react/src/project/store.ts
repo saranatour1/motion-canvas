@@ -136,6 +136,34 @@ export interface ActivityHistory {
   restore: (rev: number) => Promise<unknown>;
 }
 
+/** A part of a job an agent split into checkpoints. */
+export interface AgentCheckpoint {
+  id: string;
+  /** The job it is part of. */
+  group: string;
+  name: string;
+  task: string;
+  status: 'open' | 'claimed' | 'done' | 'failed';
+  scene?: string;
+  /** The part of the scene it is about, in seconds. */
+  from?: number;
+  to?: number;
+  /** The agent working on it or that finished it. */
+  claimedBy?: string;
+  /** What the agent reported when it finished. */
+  result?: string;
+  /** The project's revision when it finished, to go back to. */
+  rev?: number;
+}
+
+/** The checkpoints of agents' jobs on a project, for the Activity tab. */
+export interface AgentCheckpoints {
+  /** Oldest first, or `undefined` while they load. */
+  list: AgentCheckpoint[] | undefined;
+  /** Opens a failed checkpoint again for the next agent to take. */
+  retry: (id: string) => Promise<unknown>;
+}
+
 /**
  * Transcribes a video or audio item's sound into captions in its scene, and
  * resolves once the captions are written, or rejects with why it failed.

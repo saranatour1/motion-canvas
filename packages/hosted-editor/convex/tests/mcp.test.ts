@@ -956,6 +956,31 @@ describe('mcp', () => {
       },
       {name: 'outro', status: 'claimed', claimedBy: 'sub 2'},
     ]);
+    expect(list.structuredContent.shards[0].rev).toBe(3);
+    expect(list.structuredContent.shards[1].rev).toBeUndefined();
+
+    await tool(t, key, 'finish_shard', {
+      shard: second.id,
+      result: 'No outro music to pulse to',
+      failed: true,
+    });
+    await expect(
+      alice.as.mutation(api.api.shards.retry, {id: first.id}),
+    ).rejects.toThrow("didn't fail");
+    await alice.as.mutation(api.api.shards.retry, {id: second.id});
+    const shown = await alice.as.query(api.api.shards.forProject, {
+      project: 'demo',
+    });
+    expect(shown).toMatchObject([
+      {name: 'intro a', status: 'done', rev: 3},
+      {name: 'outro', status: 'open'},
+    ]);
+    expect(shown[1]).not.toHaveProperty('claimedBy');
+    expect(shown[1]).not.toHaveProperty('result');
+    const bob = await signIn(t, 'Bob');
+    await expect(
+      bob.as.mutation(api.api.shards.retry, {id: second.id}),
+    ).rejects.toThrow('gone');
   });
 
   test('an agent times animations to what the editor heard', async () => {
