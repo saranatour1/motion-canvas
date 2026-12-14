@@ -16,6 +16,7 @@ import { runAction } from '../lib/actions';
 import { JOB_TIMEOUT, MAX_RUNNING_JOBS } from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { documentOf, findProject } from '../lib/projects';
+import { ownsKey } from './media';
 import {
   DEFAULT_FPS,
   type Source,
@@ -126,11 +127,9 @@ async function ownSource(
   source: Source | string,
 ): Promise<Source | string> {
   if (typeof source === 'string' || !('key' in source.file)) return source;
-  const owns = await ctx.runQuery(internal.model.media.ownsKey, {
-    owner,
-    key: source.file.key,
-  });
-  return !owns ? "The video's file isn't one of your uploads." : source;
+  return !(await ownsKey(ctx, owner, source.file.key))
+    ? "The video's file isn't one of your uploads."
+    : source;
 }
 
 async function read(ctx: QueryCtx, owner: Id<'users'>, id: Id<'jobs'>) {

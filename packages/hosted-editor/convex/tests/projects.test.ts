@@ -413,6 +413,37 @@ describe('projects', () => {
     vi.useRealTimers();
   });
 
+  test("deletes a purged project's jobs, not a new one's of the same name", async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
+    const job = (kind: 'shard' | 'batch') =>
+      t.run(ctx =>
+        ctx.db.insert('jobs', {
+          owner: alice.userId,
+          project: 'Demo',
+          kind,
+          status: 'running',
+          updatedAt: Date.now(),
+        }),
+      );
+    await job('shard');
+    await job('batch');
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Demo',
+      deleted: true,
+    });
+    await alice.as.mutation(api.api.projects.purge, { names: ['Demo'] });
+    vi.advanceTimersByTime(1000);
+    await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
+    const kept = await job('shard');
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const left = await t.run(ctx => ctx.db.query('jobs').collect());
+    expect(left.map(row => row._id)).toEqual([kept]);
+    vi.useRealTimers();
+  });
+
   test('removes projects for good 30 days after they were deleted', async () => {
     vi.useFakeTimers();
     const t = setup();

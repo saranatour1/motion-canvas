@@ -1568,6 +1568,29 @@ describe('mcp', () => {
     expect(wide.some((p: { id: string }) => p.id === 'off-canvas:far')).toBe(
       false,
     );
+    await t.run(async ctx => {
+      for (let i = 0; i < 2001; i++) {
+        await ctx.db.insert('media', {
+          owner: alice.userId,
+          hash: i.toString(16).padStart(64, '0'),
+          type: 'image/png',
+          size: 1,
+          confirmedAt: 1,
+        });
+      }
+      await ctx.db.insert('media', {
+        owner: alice.userId,
+        hash: 'a'.repeat(64),
+        type: 'image/png',
+        size: 1,
+        confirmedAt: 1,
+      });
+    });
+    const stored = (await tool(t, key, 'check_project', { project: 'demo' }))
+      .structuredContent.problems;
+    expect(
+      stored.some((p: { id: string }) => p.id === 'missing-media:pic'),
+    ).toBe(false);
 
     const note = { at: 1, name: 'The new photo' };
     const refused = await tool(t, key, 'hand_back', {

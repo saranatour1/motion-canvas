@@ -186,10 +186,18 @@ export const sweepDeleted = internalMutation({
   },
 });
 
+const JOB_KINDS = ['transcribe', 'batch', 'shard', 'frame'] as const;
+
 export const purgeHistory = internalMutation({
-  args: { project: v.id('projects') },
+  args: {
+    project: v.id('projects'),
+    owner: v.optional(v.id('users')),
+    name: v.optional(v.string()),
+    before: v.optional(v.number()),
+  },
   returns: v.null(),
-  handler: async (ctx, { project }): Promise<null> => {
+  handler: async (ctx, args): Promise<null> => {
+    const { project, owner, name, before } = args;
     const rows = await changesSince(ctx, project, -1).take(PURGE_BATCH);
     for (const row of rows) await deleteChange(ctx, row);
     const clips = await ctx.db
@@ -197,10 +205,29 @@ export const purgeHistory = internalMutation({
       .withIndex('by_clip_of', q => q.eq('clipOf', project))
       .take(PURGE_BATCH);
     for (const clip of clips) await purgeProject(ctx, clip);
-    if (rows.length === PURGE_BATCH || clips.length === PURGE_BATCH) {
-      await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
-        project,
-      });
+    let more = rows.length === PURGE_BATCH || clips.length === PURGE_BATCH;
+    if (owner !== undefined && name !== undefined && before !== undefined) {
+      for (const kind of JOB_KINDS) {
+        const jobs = await ctx.db
+          .query('jobs')
+          .withIndex('by_owner_project_kind', q =>
+            q
+              .eq('owner', owner)
+              .eq('project', name)
+              .eq('kind', kind)
+              .lt('_creationTime', before + 1),
+          )
+          .take(PURGE_BATCH);
+        for (const job of jobs) await ctx.db.delete('jobs', job._id);
+        more ||= jobs.length === PURGE_BATCH;
+      }
+    }
+    if (more) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.model.projects.purgeHistory,
+        args,
+      );
     }
     return null;
   },

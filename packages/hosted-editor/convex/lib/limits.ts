@@ -98,7 +98,7 @@ export const MAX_HANDBACK_NAME = 40;
 
 /** The longest note on a place handed back: one short line. */
 export const MAX_HANDBACK_NOTE = 80;
-/** How many of the person's media files the check looks a link up in. */
+/** How many of a project's media links the check looks up. */
 export const MAX_MEDIA_CHECKED = 2000;
 
 export const MOVE_BATCH = 8;
@@ -130,3 +130,4 @@ export const PURGE_BATCH = 100;
 export const PROJECT_LIST_LIMIT = 500;
 
 export const MAX_PROJECT_ITEMS = 8192;
+export const HISTORY_READ_BUDGET = 12 * 1024 * 1024;

@@ -2,10 +2,14 @@ import {
   type ItemOperation,
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
-import { type Infer, v } from 'convex/values';
+import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { MAX_CHANGE_LENGTH, MAX_KEPT_CHANGES } from './limits';
+import {
+  HISTORY_READ_BUDGET,
+  MAX_CHANGE_LENGTH,
+  MAX_KEPT_CHANGES,
+} from './limits';
 import type { vItemOperation } from './projects';
 
 // Each project's recent history, in `changes`: a row per revision with the
@@ -142,8 +146,35 @@ export async function detailedSince(
   project: Id<'projects'>,
   rev: number,
 ) {
-  const rows = await changesSince(ctx, project, rev).collect();
-  return Promise.all(rows.map(row => withDetails(ctx, row)));
+  const rows: Doc<'changes'>[] = [];
+  for await (const row of changesSince(ctx, project, rev).order('desc')) {
+    rows.push(await withDetails(ctx, row));
+    const { bytesRead } = await ctx.meta.getTransactionMetrics();
+    if (bytesRead.used > HISTORY_READ_BUDGET) {
+      throw new ConvexError(
+        `The changes since revision ${rev} are too large to go back over at once. Go back to a later revision or a checkpoint first.`,
+      );
+    }
+  }
+  return rows;
+}
+
+/** The items a checkpoint at a revision kept, when one did. */
+export async function snapshotAt(
+  ctx: QueryCtx,
+  project: Id<'projects'>,
+  rev: number,
+) {
+  const rows = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q => q.eq('project', project).eq('rev', rev))
+    .take(MAX_KEPT_CHANGES);
+  for (const row of rows) {
+    if (row.checkpoint === undefined || !row.detailsId) continue;
+    const details = await ctx.db.get('changeDetails', row.detailsId);
+    if (details?.document) return details.document.items as Item[];
+  }
+  return null;
 }
 
 /**
