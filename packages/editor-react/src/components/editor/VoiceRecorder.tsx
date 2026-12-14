@@ -4,9 +4,8 @@ import { sceneFrameOf } from '../../hooks/useSceneFrame';
 import type { UploadMedia } from '../../project/store';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
-import { Popover, PopoverPopup, PopoverTrigger } from '../ui/popover';
-import { Switch } from '../ui/switch';
-import { ChevronDownIcon, MicIcon, StopIcon } from './icons';
+import { Popover, PopoverPopup } from '../ui/popover';
+import { MicIcon, StopIcon } from './icons';
 
 /** A recording, uploaded, and where in its scene it was started. */
 export interface Voiceover {
@@ -70,8 +69,7 @@ export function VoiceRecorder({
   >('idle');
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const [transcribe, setTranscribe] = useState(true);
-  const [optionsOpen, setOptionsOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
   const recording = useRef<{
     recorder: MediaRecorder;
     stream: MediaStream;
@@ -175,7 +173,7 @@ export function VoiceRecorder({
     const name = `Voiceover ${stamp.format(new Date())}.${extension}`;
     try {
       const url = await upload(new File([blob], name, { type: blob.type }));
-      const making = canTranscribe && transcribe;
+      const making = canTranscribe;
       setState(making ? 'transcribing' : 'idle');
       try {
         await onDone({ url, name, frame, seconds, transcribe: making });
@@ -191,78 +189,58 @@ export function VoiceRecorder({
     }
   };
 
+  const recordingNow = state === 'recording';
   const minutes = Math.floor(elapsed / 60);
-  const busy = state === 'uploading' || state === 'transcribing';
-  const status =
-    state === 'recording'
-      ? `${clock.format(minutes)}:${clock.format(Math.floor(elapsed % 60))}`
-      : state === 'uploading'
-        ? 'Uploading…'
-        : state === 'transcribing'
-          ? 'Making captions…'
-          : state === 'starting'
-            ? 'Starting…'
-            : 'Record';
+  const label = recordingNow
+    ? `Stop recording, ${clock.format(minutes)}:${clock.format(Math.floor(elapsed % 60))} so far`
+    : state === 'uploading'
+      ? 'Uploading the voiceover…'
+      : state === 'transcribing'
+        ? 'Making captions…'
+        : state === 'starting'
+          ? 'Starting the microphone…'
+          : 'Record a voiceover';
   return (
-    <Popover onOpenChange={setOptionsOpen} open={optionsOpen || error !== null}>
-      <div className="flex shrink-0 items-center">
-        <Button
-          aria-label={state === 'recording' ? 'Stop recording' : undefined}
-          className="w-28 justify-start rounded-e-none tabular-nums"
-          disabled={(state !== 'idle' && state !== 'recording') || !scene}
-          onClick={state === 'recording' ? stop : () => void start()}
-          size="sm"
-          title="Record a voiceover from the playhead. The preview plays without its sound."
-          variant={state === 'recording' ? 'destructive-outline' : 'outline'}
-        >
-          {state === 'recording' ? (
-            <StopIcon />
-          ) : (
-            <span
-              aria-hidden="true"
-              className={cn(
-                'size-2 rounded-full bg-red-500',
-                busy && 'animate-pulse',
-              )}
-            />
-          )}
-          <span aria-live="polite" className="truncate">
-            {status}
-          </span>
+    <Popover
+      onOpenChange={open => {
+        if (!open) setError(null);
+      }}
+      open={error !== null}
+    >
+      <Button
+        aria-label={label}
+        className="tabular-nums"
+        disabled={(state !== 'idle' && !recordingNow) || !scene}
+        onClick={recordingNow ? stop : () => void start()}
+        ref={button}
+        size={recordingNow ? 'sm' : 'icon-sm'}
+        title={
+          recordingNow
+            ? 'Stop recording'
+            : 'Record a voiceover from the playhead. The preview plays without its sound.'
+        }
+        variant={recordingNow ? 'destructive' : 'ghost'}
+      >
+        {recordingNow ? (
+          <>
+            <StopIcon className="animate-pulse" />
+            <span aria-hidden="true" className="text-xs">
+              {clock.format(minutes)}:{clock.format(Math.floor(elapsed % 60))}
+            </span>
+          </>
+        ) : (
+          <MicIcon className={cn(state !== 'idle' && 'animate-pulse')} />
+        )}
+      </Button>
+      <PopoverPopup
+        align="end"
+        anchor={button}
+        className="w-64 flex-row items-start justify-between gap-2 p-3 text-xs"
+      >
+        <p className="text-destructive-foreground">{error}</p>
+        <Button onClick={() => setError(null)} size="xs" variant="ghost">
+          OK
         </Button>
-        <PopoverTrigger
-          aria-label="Recording options"
-          render={
-            <Button
-              className="-ms-px rounded-s-none"
-              size="icon-sm"
-              title="Recording options"
-              variant="outline"
-            />
-          }
-        >
-          <ChevronDownIcon />
-        </PopoverTrigger>
-      </div>
-      <PopoverPopup align="end" className="w-64 gap-2 p-3 text-xs">
-        <span className="flex items-center gap-2 font-medium">
-          <MicIcon className="size-4" />
-          Voiceover from the microphone
-        </span>
-        {canTranscribe && (
-          <label className="flex items-center justify-between gap-2">
-            Make captions from it
-            <Switch checked={transcribe} onCheckedChange={setTranscribe} />
-          </label>
-        )}
-        {error && (
-          <div className="flex items-start justify-between gap-2">
-            <p className="text-destructive-foreground">{error}</p>
-            <Button onClick={() => setError(null)} size="xs" variant="ghost">
-              OK
-            </Button>
-          </div>
-        )}
       </PopoverPopup>
     </Popover>
   );

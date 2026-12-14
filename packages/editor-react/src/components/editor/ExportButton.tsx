@@ -130,9 +130,11 @@ export function ExportButton({
     <Menu>
       <MenuTrigger render={<Button size="sm" />}>
         <ExportIcon />
-        {state.kind === 'rendering'
-          ? `Exporting ${percent.format(state.done)}`
-          : 'Export'}
+        <span className="@max-2xl:sr-only">
+          {state.kind === 'rendering'
+            ? `Exporting ${percent.format(state.done)}`
+            : 'Export'}
+        </span>
       </MenuTrigger>
       <MenuPopup align="end" className="w-72">
         <div className="flex flex-col gap-3 p-2 text-sm">

@@ -16,8 +16,10 @@ export function PopoverPopup({
   sideOffset = 4,
   align = 'center',
   side = 'bottom',
+  anchor,
   ...props
 }: PopoverPrimitive.Popup.Props & {
+  anchor?: PopoverPrimitive.Positioner.Props['anchor'];
   align?: PopoverPrimitive.Positioner.Props['align'];
   side?: PopoverPrimitive.Positioner.Props['side'];
   sideOffset?: PopoverPrimitive.Positioner.Props['sideOffset'];
@@ -26,6 +28,7 @@ export function PopoverPopup({
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Positioner
         align={align}
+        anchor={anchor}
         className="z-50"
         side={side}
         sideOffset={sideOffset}
