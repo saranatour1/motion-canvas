@@ -5,6 +5,7 @@ import {
 } from '@motion-canvas/editor-react/sound';
 import type { ConvexReactClient } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
+import { packSound } from '../../convex/lib/sound';
 import { api } from '../lib/api';
 
 /** Decodes a file's sound in the browser and listens to it. */
@@ -66,7 +67,10 @@ export function useListenToMedia(
       .action(api.media.link, { hash: next.hash })
       .then(listenTo)
       .then(sound =>
-        client.mutation(api.media.listen, { hash: next.hash, sound }),
+        client.mutation(api.media.listen, {
+          hash: next.hash,
+          sound: packSound(sound),
+        }),
       )
       .catch(() => {})
       .finally(() => setBusy(false));

@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
-import { vSound } from './lib/sound';
+import { vPackedSound, vSound } from './lib/sound';
 import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
 import { vSuggestion } from './lib/clips';
@@ -134,7 +134,10 @@ export default defineSchema({
 
   documents: defineTable({ document: vProjectDocument }),
 
-  sounds: defineTable({ sound: vSound }),
+  sounds: defineTable({
+    packed: v.optional(vPackedSound),
+    sound: v.optional(vSound),
+  }),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
   // of edits waiting for the batch worker. A job ends `done`, with its
