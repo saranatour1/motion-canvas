@@ -156,9 +156,9 @@ export function useItems(projectName: string, store?: ProjectStore) {
     (apply: (previous: EditorItem[]) => EditorItem[], kind?: string) => {
       const previous = source.items();
       const next = apply(previous);
-      if (next === previous) return;
+      if (next === previous) return previous;
       const changes = diffItems(previous, next);
-      if (changes.length === 0) return;
+      if (changes.length === 0) return previous;
       const redo = anchorOperations(previous, changes);
       const undo = anchorOperations(next, diffItems(next, previous));
 
@@ -181,6 +181,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
       record.lastKind = kind ?? null;
       record.lastAt = now;
       show(next);
+      return next;
     },
     [source, show],
   );

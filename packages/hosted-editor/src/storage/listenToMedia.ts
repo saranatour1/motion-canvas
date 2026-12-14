@@ -4,7 +4,7 @@ import {
   peaksOf,
 } from '@motion-canvas/editor-react/sound';
 import type { ConvexReactClient } from 'convex/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 
 /** Decodes a file's sound in the browser and listens to it. */
@@ -49,9 +49,9 @@ export function useListenToMedia(
   files: readonly StoredFile[] | undefined,
 ) {
   const tried = useRef(new Set<string>());
-  const busy = useRef(false);
+  const [busy, setBusy] = useState(false);
   useEffect(() => {
-    if (!files || busy.current) return;
+    if (!files || busy) return;
     const next = files.find(
       file =>
         !file.listened &&
@@ -61,7 +61,7 @@ export function useListenToMedia(
     );
     if (!next) return;
     tried.current.add(next.hash);
-    busy.current = true;
+    setBusy(true);
     client
       .action(api.media.link, { hash: next.hash })
       .then(listenTo)
@@ -69,8 +69,6 @@ export function useListenToMedia(
         client.mutation(api.media.listen, { hash: next.hash, sound }),
       )
       .catch(() => {})
-      .finally(() => {
-        busy.current = false;
-      });
-  }, [client, files]);
+      .finally(() => setBusy(false));
+  }, [client, files, busy]);
 }

@@ -286,7 +286,7 @@ export function Editor({
       run(name, args) {
         const action = list.find(candidate => candidate.name === name);
         if (!action) throw new Error(`There is no action named ${name}.`);
-        runItems(action, args, {
+        return runItems(action, args, {
           label: type => itemTypes.find(item => item.type === type)?.label,
           itemType: type => itemTypes.find(item => item.type === type),
           fps: player?.status.fps ?? 60,
