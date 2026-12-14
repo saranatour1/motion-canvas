@@ -206,7 +206,7 @@ export function TabsPanel({
 }: TabsPrimitive.Panel.Props): React.ReactElement {
   return (
     <TabsPrimitive.Panel
-      className={cn('flex-1 outline-none', className)}
+      className={cn('flex-1 outline-none data-ending-style:hidden', className)}
       data-slot="tabs-content"
       {...props}
     />

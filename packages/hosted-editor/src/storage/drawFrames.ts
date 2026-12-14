@@ -3,8 +3,6 @@ import {
   type EditorItem,
   type NodeLibrary,
   defaultItemTypes,
-  renderSourceFrame,
-  renderStill,
 } from '@motion-canvas/editor-react';
 import { type ConvexReactClient, useQuery } from 'convex/react';
 import { useEffect, useRef } from 'react';
@@ -40,6 +38,8 @@ export function useDrawFrames(
         throw new Error(`There is no project named ${next.project}.`);
       }
       const items = stored.document.items as EditorItem[];
+      const { renderSourceFrame, renderStill } =
+        await import('@motion-canvas/editor-react/render');
       if (next.item !== undefined) {
         const { image, note } = await renderSourceFrame({
           items,

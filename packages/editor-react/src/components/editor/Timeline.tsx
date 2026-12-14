@@ -3,6 +3,7 @@ import type React from 'react';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -360,13 +361,10 @@ export function Timeline({
     start: Math.min(Math.max(viewStart, 0), Math.max(duration - span, 0)),
     span,
   };
-  const viewRef = useRef({ view, duration });
-  viewRef.current = { view, duration };
 
   /** Zooms to `next`, keeping the frame `anchor` where it is. */
   const zoomTo = (next: number, anchor?: number) => {
     const clamped = Math.min(Math.max(next, 1), MAX_ZOOM);
-    const { view, duration } = viewRef.current;
     const at = anchor ?? view.start + view.span / 2;
     const ratio = (at - view.start) / view.span;
     const nextSpan = duration / clamped;
@@ -377,12 +375,9 @@ export function Timeline({
   };
   const zoomStep = (factor: number) => {
     const playhead = player.onFrameChanged.current;
-    const { view } = viewRef.current;
     const shown = playhead >= view.start && playhead <= view.start + view.span;
     zoomTo(zoom * factor, shown ? playhead : undefined);
   };
-  const zoomRef = useRef(zoomTo);
-  zoomRef.current = zoomTo;
 
   const percent = (value: number) =>
     `${((Math.min(Math.max(value, 0), duration) - view.start) / view.span) * 100}%`;
@@ -396,50 +391,47 @@ export function Timeline({
 
   // While playing zoomed in, the view turns the page when the playhead
   // leaves it.
+  const turnPage = useEffectEvent((frame: number) => {
+    if (view.span >= duration || player.onStateChanged.current.paused) return;
+    if (frame < view.start || frame > view.start + view.span) {
+      setViewStart(frame);
+    }
+  });
   useEffect(
-    () =>
-      player.onFrameChanged.subscribe(frame => {
-        const { view, duration } = viewRef.current;
-        if (view.span >= duration || player.onStateChanged.current.paused) {
-          return;
-        }
-        if (frame < view.start || frame > view.start + view.span) {
-          setViewStart(frame);
-        }
-      }),
+    () => player.onFrameChanged.subscribe(frame => turnPage(frame)),
     [player],
   );
 
   // Ctrl or Cmd with the wheel zooms around the pointer; the wheel sideways,
   // or with Shift, scrolls a zoomed timeline.
+  const wheel = useEffectEvent((event: WheelEvent, element: HTMLElement) => {
+    const track = element.querySelector<HTMLElement>(
+      '[data-slot="timeline-ruler"]',
+    );
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      const rect = track?.getBoundingClientRect();
+      const anchor = rect
+        ? view.start +
+          ((event.clientX - rect.left) / Math.max(rect.width, 1)) * view.span
+        : undefined;
+      zoomTo(
+        (view.span > 0 ? duration / view.span : 1) *
+          Math.exp(-event.deltaY * 0.002),
+        anchor,
+      );
+      return;
+    }
+    const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+    if (!sideways || view.span >= duration) return;
+    event.preventDefault();
+    const width = track?.getBoundingClientRect().width ?? 1;
+    setViewStart(view.start + (sideways / Math.max(width, 1)) * view.span);
+  });
   useEffect(() => {
     const element = tracksRef.current;
     if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      const track = element.querySelector<HTMLElement>(
-        '[data-slot="timeline-ruler"]',
-      );
-      const { view } = viewRef.current;
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-        const rect = track?.getBoundingClientRect();
-        const anchor = rect
-          ? view.start +
-            ((event.clientX - rect.left) / Math.max(rect.width, 1)) * view.span
-          : undefined;
-        zoomRef.current(
-          (view.span > 0 ? viewRef.current.duration / view.span : 1) *
-            Math.exp(-event.deltaY * 0.002),
-          anchor,
-        );
-        return;
-      }
-      const sideways = event.shiftKey ? event.deltaY : event.deltaX;
-      if (!sideways || view.span >= viewRef.current.duration) return;
-      event.preventDefault();
-      const width = track?.getBoundingClientRect().width ?? 1;
-      setViewStart(view.start + (sideways / Math.max(width, 1)) * view.span);
-    };
+    const onWheel = (event: WheelEvent) => wheel(event, element);
     element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
   }, []);

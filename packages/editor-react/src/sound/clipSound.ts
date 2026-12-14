@@ -1,5 +1,4 @@
 import type { AudioData } from '@saranatour1/core';
-import { ALL_FORMATS, AudioSampleSink, Input, UrlSource } from 'mediabunny';
 
 export interface ClipSound {
   from: number;
@@ -50,6 +49,8 @@ async function decode(
   from: number,
   to: number,
 ): Promise<ClipSound | null> {
+  const { ALL_FORMATS, AudioSampleSink, Input, UrlSource } =
+    await import('mediabunny');
   const input = new Input({ source: new UrlSource(src), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryAudioTrack();

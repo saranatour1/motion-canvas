@@ -2,7 +2,6 @@ import {
   useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
   useSyncExternalStore,
 } from 'react';
@@ -71,6 +70,17 @@ const emptyHistory = (): History => ({
   lastAt: 0,
 });
 
+const histories = new WeakMap<object, History>();
+
+function historyOf(source: object): History {
+  let history = histories.get(source);
+  if (!history) {
+    history = emptyHistory();
+    histories.set(source, history);
+  }
+  return history;
+}
+
 function copyOf(original: EditorItem): EditorItem {
   const shifted = withOffset(original, 40, 40);
   return {
@@ -109,17 +119,14 @@ export function useItems(projectName: string, store?: ProjectStore) {
   const items = useSyncExternalStore(source.subscribe, source.items);
   const sync = useSyncExternalStore(source.subscribe, source.status);
 
-  const history = useRef<History>(emptyHistory());
-  const [steps, setSteps] = useState({ undo: 0, redo: 0 });
+  const [counted, setCounted] = useState({ source, undo: 0, redo: 0 });
+  const current = counted.source === source;
+  const canUndo = current && counted.undo > 0;
+  const canRedo = current && counted.redo > 0;
   const countSteps = useCallback(() => {
-    const { past, future } = history.current;
-    setSteps({ undo: past.length, redo: future.length });
-  }, []);
-
-  useEffect(() => {
-    history.current = emptyHistory();
-    countSteps();
-  }, [source, countSteps]);
+    const { past, future } = historyOf(source);
+    setCounted({ source, undo: past.length, redo: future.length });
+  }, [source]);
 
   const show = useCallback(
     (next: EditorItem[]) => {
@@ -155,7 +162,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
       const redo = anchorOperations(previous, changes);
       const undo = anchorOperations(next, diffItems(next, previous));
 
-      const record = history.current;
+      const record = historyOf(source);
       const now = Date.now();
       const last = record.past.at(-1);
       const merges =
@@ -180,23 +187,23 @@ export function useItems(projectName: string, store?: ProjectStore) {
 
   /** Takes back the last change. */
   const undo = useCallback(() => {
-    const record = history.current;
+    const record = historyOf(source);
     const step = record.past.pop();
     if (!step) return [];
     record.future.push(step);
     record.lastKind = null;
     return showChanged(step.undo);
-  }, [showChanged]);
+  }, [source, showChanged]);
 
   /** Makes the last change that was undone again. */
   const redo = useCallback(() => {
-    const record = history.current;
+    const record = historyOf(source);
     const step = record.future.pop();
     if (!step) return [];
     record.past.push(step);
     record.lastKind = null;
     return showChanged(step.redo);
-  }, [showChanged]);
+  }, [source, showChanged]);
 
   /** Applies a change to one item. */
   const change = useCallback(
@@ -478,8 +485,8 @@ export function useItems(projectName: string, store?: ProjectStore) {
       undo,
       redo,
       run,
-      canUndo: steps.undo > 0,
-      canRedo: steps.redo > 0,
+      canUndo,
+      canRedo,
       sync,
     }),
     [
@@ -504,7 +511,8 @@ export function useItems(projectName: string, store?: ProjectStore) {
       undo,
       redo,
       run,
-      steps,
+      canUndo,
+      canRedo,
       sync,
     ],
   );

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 
 /**
  * State that is saved in the browser's local storage under the key, and read
@@ -13,34 +13,33 @@ export function usePersistentState<T>(
   initial: T,
   parse: (stored: unknown) => T | null = stored => stored as T,
 ): [T, (update: T | ((previous: T) => T)) => void] {
-  const [state, setState] = useState<T>(() => read(key, parse) ?? initial);
-
-  // Reading again when the key changes, for instance for another project.
-  useEffect(() => {
-    setState(read(key, parse) ?? initial);
-    // `initial` and `parse` only matter on the first read for a key.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  const [stored, setStored] = useState(() => ({
+    key,
+    value: read(key, parse) ?? initial,
+  }));
+  if (stored.key !== key) {
+    setStored({ key, value: read(key, parse) ?? initial });
+  }
 
   const update = useCallback(
     (next: T | ((previous: T) => T)) => {
-      setState(previous => {
+      setStored(previous => {
         const value =
           typeof next === 'function'
-            ? (next as (previous: T) => T)(previous)
+            ? (next as (previous: T) => T)(previous.value)
             : next;
         try {
           localStorage.setItem(key, JSON.stringify(value));
         } catch {
           // Storage can be full or unavailable; the state still updates.
         }
-        return value;
+        return { key, value };
       });
     },
     [key],
   );
 
-  return [state, update];
+  return [stored.value, update];
 }
 
 function read<T>(key: string, parse: (stored: unknown) => T | null): T | null {

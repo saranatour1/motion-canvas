@@ -1,5 +1,11 @@
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
 import type {
   MediaFile,
   UploadMedia,
@@ -74,10 +80,10 @@ export function useQuickMedia({
   const [pending, setPending] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
   const nextId = useRef(0);
-  // The latest values, so the paste listener doesn't have to be added again
-  // each time they change.
   const latest = useRef({ canAdd, onAdd });
-  latest.current = { canAdd, onAdd };
+  useLayoutEffect(() => {
+    latest.current = { canAdd, onAdd };
+  });
 
   const send = useCallback(
     async (file: File) => {

@@ -65,16 +65,4 @@ export {
   defineAction,
 } from './actions';
 export { type EditorActions, useEditorActions } from './actions/context';
-export {
-  type RenderStillOptions,
-  type RenderVideoOptions,
-  type RenderedVideo,
-  canRenderVideo,
-  renderStill,
-  renderVideo,
-} from './export/renderVideo';
-export {
-  type SourceFrame,
-  type SourceFrameOptions,
-  renderSourceFrame,
-} from './export/sourceFrame';
+export { canRenderVideo } from './export/support';

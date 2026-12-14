@@ -1,7 +1,7 @@
 import type { Project } from '@saranatour1/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { canRenderVideo, renderVideo } from '../../export/renderVideo';
 import type { RenderedVideo } from '../../export/renderVideo';
+import { canRenderVideo } from '../../export/support';
 import { useSubscribableValue } from '../../hooks/useSubscribableValue';
 import { logEvent, reportError } from '../../report';
 import type { EditorItem, ItemType, NodeLibrary } from '../../items/types';
@@ -76,6 +76,7 @@ export function ExportButton({
     setState({ kind: 'rendering', done: 0 });
     const started = performance.now();
     try {
+      const { renderVideo } = await import('../../export/renderVideo');
       const video = await renderVideo({
         project,
         items,

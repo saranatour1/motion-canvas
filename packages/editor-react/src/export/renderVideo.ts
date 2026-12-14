@@ -20,6 +20,7 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import { valuesAt } from '../items/keyframes';
+import { canRenderVideo } from './support';
 import { createFrameReader } from './frameReader';
 import { type SoundRange, decodeSoundRange } from './soundRange';
 import { fileTime, playsSound, soundGain, speedOf } from '../items/sound';
@@ -57,15 +58,6 @@ export interface RenderedVideo {
   height: number;
   /** Its length in seconds. */
   duration: number;
-}
-
-/** Whether this browser can encode video, which exporting needs. */
-export function canRenderVideo() {
-  return (
-    typeof window !== 'undefined' &&
-    'VideoEncoder' in window &&
-    'OfflineAudioContext' in window
-  );
 }
 
 /**
