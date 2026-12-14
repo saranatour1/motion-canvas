@@ -1,15 +1,31 @@
 import { getAuthUserId } from '@convex-dev/auth/server';
+import { MINUTE, RateLimiter } from '@convex-dev/rate-limiter';
 import { v } from 'convex/values';
-import { internal } from '../_generated/api';
+import { components, internal } from '../_generated/api';
 import { httpAction, internalMutation } from '../_generated/server';
 import { appOrigins } from '../lib/appUrl';
 import {
+  GUEST_LOG_LINES_PER_MINUTE,
   LOG_RETENTION,
   LOG_SWEEP_SIZE,
   MAX_LOG_BODY,
   MAX_LOG_ENTRIES,
+  USER_LOG_LINES_PER_MINUTE,
 } from '../lib/limits';
 import { clientIp, parseEntries, vLogEntry } from '../lib/log';
+
+const logLimits = new RateLimiter(components.rateLimiter, {
+  userLogs: {
+    kind: 'token bucket',
+    rate: USER_LOG_LINES_PER_MINUTE,
+    period: MINUTE,
+  },
+  guestLogs: {
+    kind: 'token bucket',
+    rate: GUEST_LOG_LINES_PER_MINUTE,
+    period: MINUTE,
+  },
+});
 
 export const record = internalMutation({
   args: {
@@ -17,8 +33,15 @@ export const record = internalMutation({
     ip: v.optional(v.string()),
     userAgent: v.optional(v.string()),
   },
+  returns: v.union(v.number(), v.null()),
   handler: async (ctx, { entries, ...from }) => {
-    const who = { ...from, user: (await getAuthUserId(ctx)) ?? undefined };
+    const user = (await getAuthUserId(ctx)) ?? undefined;
+    const count = entries.length;
+    const { ok, retryAfter } = user
+      ? await logLimits.limit(ctx, 'userLogs', { key: user, count })
+      : await logLimits.limit(ctx, 'guestLogs', { count });
+    if (!ok) return retryAfter;
+    const who = { ...from, user };
     for (const entry of entries) {
       await ctx.db.insert('logs', { ...entry, ...who });
       const line = JSON.stringify({
@@ -30,6 +53,7 @@ export const record = internalMutation({
       else if (entry.level === 'warn') console.warn(line);
       else console.log(line);
     }
+    return null;
   },
 });
 
@@ -82,11 +106,21 @@ export const receive = httpAction(async (ctx, request) => {
     return new Response(null, { status: 400, headers });
   }
   const entries = parseEntries(parsed, MAX_LOG_ENTRIES);
-  if (entries.length > 0) {
-    await ctx.runMutation(internal.model.logs.record, {
-      entries,
-      ip: clientIp(request),
-      userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? undefined,
+  if (entries.length === 0) {
+    return new Response(null, { status: 204, headers });
+  }
+  const retryAfter = await ctx.runMutation(internal.model.logs.record, {
+    entries,
+    ip: clientIp(request),
+    userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? undefined,
+  });
+  if (retryAfter !== null) {
+    return new Response(null, {
+      status: 429,
+      headers: {
+        ...headers,
+        'retry-after': String(Math.ceil(retryAfter / 1000)),
+      },
     });
   }
   return new Response(null, { status: 204, headers });

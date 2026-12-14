@@ -25,6 +25,7 @@
     "@convex-dev/batch-worker": "0.3.7",
     "@convex-dev/mcp": "0.1.0-alpha.7",
     "@convex-dev/r2": "0.11.1",
+    "@convex-dev/rate-limiter": "0.4.3",
     "@convex-dev/workflow": "0.5.1",
     "@convex-dev/workpool": "0.5.1",
     "@motion-canvas/editor-react": "workspace:*",
