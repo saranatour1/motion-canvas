@@ -38,7 +38,7 @@ export function PlaybackBar({
   onSizeChange: (size: VideoSize) => void;
 }) {
   return (
-    <Toolbar className="grid h-12 grid-cols-[1fr_auto_1fr] items-center rounded-none border-x-0 border-t-0 px-3">
+    <Toolbar className="@container grid h-12 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center rounded-none border-x-0 border-t-0 px-3">
       <PlaybackTime player={player} />
       <PlaybackTransport player={player} />
       <PlaybackOptions
@@ -70,7 +70,7 @@ export function PlaybackTime({ player }: { player: Player }) {
       <span className="font-medium text-foreground text-sm">
         {timecode(frame / fps)}
       </span>
-      <span className="truncate text-muted-foreground text-xs">
+      <span className="truncate text-muted-foreground text-xs @max-xl:hidden">
         / {timecode(duration / fps)}
       </span>
     </div>
@@ -90,6 +90,7 @@ export function PlaybackTransport({ player }: { player: Player }) {
       </ToolbarButton>
       <ToolbarButton
         aria-label="Previous frame"
+        className="@max-xl:hidden"
         onClick={() => player.requestPreviousFrame()}
         render={<Button size="icon-sm" variant="ghost" />}
       >
@@ -109,6 +110,7 @@ export function PlaybackTransport({ player }: { player: Player }) {
       </ToolbarButton>
       <ToolbarButton
         aria-label="Next frame"
+        className="@max-xl:hidden"
         onClick={() => player.requestNextFrame()}
         render={<Button size="icon-sm" variant="ghost" />}
       >
@@ -181,7 +183,7 @@ function VideoShapeMenu({
         }
       >
         <AspectRatioIcon />
-        {ratio}
+        <span className="@max-4xl:hidden">{ratio}</span>
       </ToolbarButton>
       <MenuPopup align="end" side="top">
         <MenuRadioGroup

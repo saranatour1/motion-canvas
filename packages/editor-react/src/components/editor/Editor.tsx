@@ -970,26 +970,45 @@ export function Editor({
     />
   );
 
+  const canvas = (
+    <div className="relative h-full min-h-0 flex-1">
+      <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+      {canAddItems === true && sceneItemsHere.length === 0 && (
+        <EmptySceneHint
+          onAddElement={() => openLibraryTab('elements')}
+          onUpload={quickMedia.sendAll}
+        />
+      )}
+    </div>
+  );
+
   const workspace = (
     <MainLayout
       center={
         <SidebarInset>
           {!fullPage && topBar}
-          <div className="relative min-h-0 flex-1">
-            <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
-            {canAddItems === true && sceneItemsHere.length === 0 && (
-              <EmptySceneHint
-                onAddElement={() => openLibraryTab('elements')}
-                onUpload={quickMedia.sendAll}
+          {settings.showTimeline && timeline ? (
+            <div className="min-h-0 flex-1">
+              <WorkspaceLayout
+                bottom={timeline}
+                collapsed={settings.timelineCollapsed}
+                onCollapsedChange={timelineCollapsed =>
+                  changeSettings({ timelineCollapsed })
+                }
+                top={canvas}
               />
-            )}
-          </div>
-          {handle && !(settings.showTimeline && timeline) && (
-            <PlaybackBar
-              onSizeChange={setVideoSize}
-              player={handle.player}
-              project={project}
-            />
+            </div>
+          ) : (
+            <>
+              {canvas}
+              {handle && (
+                <PlaybackBar
+                  onSizeChange={setVideoSize}
+                  player={handle.player}
+                  project={project}
+                />
+              )}
+            </>
           )}
         </SidebarInset>
       }
@@ -1047,18 +1066,7 @@ export function Editor({
                     settings={settings}
                   />
                 )}
-                {settings.showTimeline && timeline ? (
-                  <WorkspaceLayout
-                    bottom={timeline}
-                    collapsed={settings.timelineCollapsed}
-                    onCollapsedChange={timelineCollapsed =>
-                      changeSettings({ timelineCollapsed })
-                    }
-                    top={workspace}
-                  />
-                ) : (
-                  workspace
-                )}
+                {workspace}
               </div>
               {quickMedia.dragging && (
                 <QuickMediaDropHint canAdd={canAddItems} />
@@ -1171,8 +1179,7 @@ function SidebarPanel({
 const TIMELINE_HEADER = 44;
 
 /**
- * The sidebars and the canvas on top, and the timeline across the whole width
- * under them.
+ * The canvas on top and the timeline under it, between the sidebars.
  */
 function WorkspaceLayout({
   top,
