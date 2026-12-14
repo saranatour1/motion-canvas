@@ -27,6 +27,7 @@ import {
 } from '../../items/clips';
 import type { EditorItem, ItemType } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
+import { SCRIPT_TYPE } from '../../items/script';
 import { cn } from '../../lib/utils';
 import {
   defaultTimelineTracks,
@@ -311,7 +312,9 @@ export function Timeline({
 
   // The topmost item comes first, as in the layers list.
   const items = scene
-    ? store.items.filter(item => item.scene === scene.name).reverse()
+    ? store.items
+        .filter(item => item.scene === scene.name && item.type !== SCRIPT_TYPE)
+        .reverse()
     : [];
   const kindOf = (item: EditorItem) =>
     trackOf(itemTypes.find(type => type.type === item.type));

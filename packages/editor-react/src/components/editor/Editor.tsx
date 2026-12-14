@@ -23,7 +23,12 @@ import {
 } from '../../hooks/useEditorShortcuts';
 import { withGroupMates } from '../../items/groups';
 import { type ItemCommands, ItemMenu } from './ItemMenu';
-import { type Voiceover, VoiceRecorder } from './VoiceRecorder';
+import { Teleprompter } from './Teleprompter';
+import {
+  type Voiceover,
+  VoiceRecorder,
+  useVoiceRecording,
+} from './VoiceRecorder';
 import { useSceneItems } from '../../hooks/useSceneItems';
 import { useScenes } from '../../hooks/useScenes';
 import { useSoundLevels } from '../../hooks/useSoundLevels';
@@ -41,6 +46,7 @@ import {
 } from '../../items/graph';
 import { canHoldItems } from '../../items/sceneItems';
 import { freeSpot } from '../../items/placement';
+import { sceneScript } from '../../items/script';
 import type {
   EditorItem,
   ItemType,
@@ -604,6 +610,15 @@ export function Editor({
     }
   };
 
+  const recording = useVoiceRecording({
+    player,
+    scene: current,
+    upload: uploadMedia,
+    canTranscribe: transcribeHere !== null,
+    onDone: addVoiceover,
+  });
+  const script = current ? sceneScript(store.items, current.name) : undefined;
+
   /**
    * Once a new video's length is known, makes the scene at least that long,
    * where the editor sets the scene's length, and ends the video's clip where
@@ -949,13 +964,7 @@ export function Editor({
         uploadMedia &&
         player &&
         canAddItems === true && (
-          <VoiceRecorder
-            canTranscribe={transcribeHere !== null}
-            onDone={addVoiceover}
-            player={player}
-            scene={current}
-            upload={uploadMedia}
-          />
+          <VoiceRecorder recording={recording} scene={current} />
         )
       }
       onThemeChange={theme => changeSettings({ theme })}
@@ -973,6 +982,12 @@ export function Editor({
   const canvas = (
     <div className="relative h-full min-h-0 flex-1">
       <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+      {recording.live && script && (
+        <Teleprompter
+          paused={recording.state === 'paused'}
+          text={String(script.values.text ?? '')}
+        />
+      )}
       {canAddItems === true && sceneItemsHere.length === 0 && (
         <EmptySceneHint
           onAddElement={() => openLibraryTab('elements')}
