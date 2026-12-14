@@ -92,6 +92,7 @@ export default defineSchema({
   changeDetails: defineTable({
     operations: v.array(v.any()),
     before: vBefore,
+    document: v.optional(vProjectDocument),
   }),
 
   media: defineTable({

@@ -23,6 +23,7 @@ import {
   diffOf,
   itemsAt,
   moveChange,
+  snapshotAt,
   touched,
   vVia,
   withDetails,
@@ -105,11 +106,17 @@ export const checkpointForUser = internalMutation({
       .collect();
     for (const row of old) await deleteChange(ctx, row);
     const rev = project.rev ?? 0;
+    const detailsId = await ctx.db.insert('changeDetails', {
+      operations: [],
+      before: [],
+      document: await documentOf(ctx, project),
+    });
     await ctx.db.insert('changes', {
       project: project._id,
       rev,
       by: by ?? 'agent',
       checkpoint: name,
+      detailsId,
       at: Date.now(),
     });
     return { rev };
@@ -129,7 +136,6 @@ async function restoreTo(
   via?: Via,
 ) {
   const items = (await documentOf(ctx, project)).items as Item[];
-  const since = await detailedSince(ctx, project._id, target);
   const oldest = await ctx.db
     .query('changes')
     .withIndex('by_project_rev', q => q.eq('project', project._id))
@@ -139,7 +145,9 @@ async function restoreTo(
       `Revision ${target} is older than the history kept, so the project can't go back to it.`,
     );
   }
-  const before = itemsAt(items, since);
+  const before =
+    (await snapshotAt(ctx, project._id, target)) ??
+    itemsAt(items, await detailedSince(ctx, project._id, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
   if (operations.length === 0) return { rev: project.rev ?? 0 };
@@ -234,26 +242,27 @@ export const mergeDraftForUser = internalMutation({
   },
   handler: async (ctx, { userId, draft: name, by, via }) => {
     const { draft, base } = await requireDraft(ctx, userId, name);
-    const edits = await detailedSince(ctx, draft._id, 0);
+    const edits = (await changesSince(ctx, draft._id, 0).collect()).filter(
+      change => change.checkpoint === undefined,
+    );
     const items = (await documentOf(ctx, base)).items as Item[];
-    let merged = items;
-    for (const change of edits) {
-      if (change.checkpoint !== undefined) continue;
-      if (!change.operations) {
-        throw new ConvexError(
-          `Change ${change.rev} of the draft was too large to keep, so it can't be merged.`,
-        );
-      }
-      merged = applyOperations(merged, change.operations);
-    }
+    const drafted = (await documentOf(ctx, draft)).items as Item[];
+    const ids = new Set(edits.flatMap(touched));
+    const kept = new Set(drafted.map(item => item.id));
+    const merged = applyOperations(items, [
+      ...[...ids]
+        .filter(id => !kept.has(id))
+        .map(id => ({ op: 'remove' as const, id })),
+      ...drafted.flatMap((item, index) =>
+        ids.has(item.id) ? [{ op: 'put' as const, item, index }] : [],
+      ),
+    ]);
     const theirs = new Set(
       (await changesSince(ctx, base._id, draft.baseRev ?? 0).collect()).flatMap(
         touched,
       ),
     );
-    const conflicts = [...new Set(edits.flatMap(touched))].filter(id =>
-      theirs.has(id),
-    );
+    const conflicts = [...ids].filter(id => theirs.has(id));
     const { rev } = await applyToProject(
       ctx,
       userId,
