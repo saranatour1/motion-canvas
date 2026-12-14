@@ -3,6 +3,7 @@ import { ConvexError, type Infer, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
+  type ActionCtx,
   type MutationCtx,
   type QueryCtx,
   action,
@@ -238,6 +239,77 @@ export const vImported = v.object({
  * data, and returns its path for an item's `src`. The same checks apply as
  * to the person's own uploads.
  */
+export async function importFile(
+  ctx: Pick<ActionCtx, 'runQuery' | 'runMutation' | 'runAction'>,
+  {
+    userId,
+    url,
+    data,
+    type,
+    name: given,
+  }: {
+    userId: Id<'users'>;
+    url?: string;
+    data?: string;
+    type?: string;
+    name?: string;
+  },
+): Promise<Infer<typeof vImported>> {
+  if ((url === undefined) === (data === undefined)) {
+    throw new ConvexError('Give either `url` or `data`.');
+  }
+  const file =
+    url !== undefined ? await download(url, type) : decodeData(data!, type);
+  if (!allowedType(file.type)) {
+    throw new ConvexError(
+      `That is ${file.type || 'a file of unknown type'}, but only images, videos, audio and fonts can be added. Use a link straight to the file, not to a page showing it.`,
+    );
+  }
+  if (file.bytes.byteLength === 0) {
+    throw new ConvexError('The file is empty.');
+  }
+  const name = given?.trim() || file.name || undefined;
+  const hash = await hashBytes(file.bytes);
+  const reserved: { key: string; stored: boolean } = await ctx.runMutation(
+    internal.model.media.reserveForUser,
+    {
+      owner: userId,
+      hash,
+      type: file.type,
+      size: file.bytes.byteLength,
+      name,
+    },
+  );
+  const result = {
+    src: mediaPath(reserved.key),
+    type: file.type,
+    size: file.bytes.byteLength,
+    name: name?.slice(0, MAX_NAME_LENGTH) ?? null,
+  };
+  if (reserved.stored) return result;
+  const record = await ctx.runQuery(internal.model.media.upload, {
+    owner: userId,
+    hash,
+  });
+  if (!record) throw new ConvexError("The file couldn't be recorded.");
+  try {
+    // A file whose earlier store didn't finish may already be there.
+    if (!(await r2.getMetadata(ctx, reserved.key))) {
+      await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
+    }
+  } catch (error) {
+    logFailure('media.store', { media: record._id, type: file.type }, error);
+    await ctx.runMutation(internal.model.media.drop, { id: record._id });
+    throw new ConvexError("The file couldn't be stored. Try again.");
+  }
+  await ctx.runMutation(internal.model.media.stored, {
+    id: record._id,
+    size: file.bytes.byteLength,
+    type: file.type,
+  });
+  return result;
+}
+
 export const importForUser = internalAction({
   args: {
     userId: v.id('users'),
@@ -247,64 +319,7 @@ export const importForUser = internalAction({
     name: v.optional(v.string()),
   },
   returns: vImported,
-  handler: async (
-    ctx,
-    { userId, url, data, type, name: given },
-  ): Promise<Infer<typeof vImported>> => {
-    if ((url === undefined) === (data === undefined)) {
-      throw new ConvexError('Give either `url` or `data`.');
-    }
-    const file =
-      url !== undefined ? await download(url, type) : decodeData(data!, type);
-    if (!allowedType(file.type)) {
-      throw new ConvexError(
-        `That is ${file.type || 'a file of unknown type'}, but only images, videos, audio and fonts can be added. Use a link straight to the file, not to a page showing it.`,
-      );
-    }
-    if (file.bytes.byteLength === 0) {
-      throw new ConvexError('The file is empty.');
-    }
-    const name = given?.trim() || file.name || undefined;
-    const hash = await hashBytes(file.bytes);
-    const reserved: { key: string; stored: boolean } = await ctx.runMutation(
-      internal.model.media.reserveForUser,
-      {
-        owner: userId,
-        hash,
-        type: file.type,
-        size: file.bytes.byteLength,
-        name,
-      },
-    );
-    const result = {
-      src: mediaPath(reserved.key),
-      type: file.type,
-      size: file.bytes.byteLength,
-      name: name?.slice(0, MAX_NAME_LENGTH) ?? null,
-    };
-    if (reserved.stored) return result;
-    const record = await ctx.runQuery(internal.model.media.upload, {
-      owner: userId,
-      hash,
-    });
-    if (!record) throw new ConvexError("The file couldn't be recorded.");
-    try {
-      // A file whose earlier store didn't finish may already be there.
-      if (!(await r2.getMetadata(ctx, reserved.key))) {
-        await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
-      }
-    } catch (error) {
-      logFailure('media.store', { media: record._id, type: file.type }, error);
-      await ctx.runMutation(internal.model.media.drop, { id: record._id });
-      throw new ConvexError("The file couldn't be stored. Try again.");
-    }
-    await ctx.runMutation(internal.model.media.stored, {
-      id: record._id,
-      size: file.bytes.byteLength,
-      type: file.type,
-    });
-    return result;
-  },
+  handler: importFile,
 });
 
 /** Drops a reserved upload whose file couldn't be put. */
@@ -351,14 +366,10 @@ const list = query({
 });
 
 /** Whether a user has stored the file at a key, for jobs that read it. */
-export const ownsKey = internalQuery({
-  args: { owner: v.id('users'), key: v.string() },
-  handler: async (ctx, { owner, key }) => {
-    const hash = key.slice(-64);
-    const file = await findUpload(ctx, owner, hash);
-    return file?.confirmedAt !== undefined && keyOf(file) === key;
-  },
-});
+export async function ownsKey(ctx: QueryCtx, owner: Id<'users'>, key: string) {
+  const file = await findUpload(ctx, owner, key.slice(-64));
+  return file?.confirmedAt !== undefined && keyOf(file) === key;
+}
 
 /**
  * A signed link to one of the signed-in person's files, for the editor to

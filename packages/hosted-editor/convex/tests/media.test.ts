@@ -320,6 +320,31 @@ describe('media', () => {
       await expect(add({ url: 'file:///etc/passwd' })).rejects.toThrow(
         /Only http and https/,
       );
+      for (const url of [
+        'http://localhost:3000/a.png',
+        'http://127.0.0.1/a.png',
+        'http://2130706433/a.png',
+        'http://169.254.169.254/latest/meta-data',
+        'http://10.1.2.3/a.png',
+        'http://[::1]/a.png',
+        'http://[fd00::1]/a.png',
+        'http://metadata.google.internal/a.png',
+      ]) {
+        await expect(add({ url })).rejects.toThrow(/private or local/);
+      }
+      const redirected = new Response(png, {
+        headers: { 'Content-Type': 'image/png' },
+      });
+      Object.defineProperty(redirected, 'url', {
+        value: 'http://192.168.1.1/a.png',
+      });
+      const hop = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValueOnce(redirected);
+      await expect(
+        add({ url: 'https://example.com/moved.png' }),
+      ).rejects.toThrow(/private or local/);
+      hop.mockRestore();
       await expect(add({ data: base64 })).rejects.toThrow(/type/);
       await expect(add({})).rejects.toThrow(/either/);
       expect(await alice.as.query(api.api.media.list, {})).toEqual([]);
