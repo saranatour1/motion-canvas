@@ -777,6 +777,21 @@ export function Viewport({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [canDraw, canSketch, cropTarget]);
 
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
+    };
+    const onGesture = (event: Event) => event.preventDefault();
+    element.addEventListener('wheel', onWheel, {passive: false});
+    element.addEventListener('gesturestart', onGesture);
+    return () => {
+      element.removeEventListener('wheel', onWheel);
+      element.removeEventListener('gesturestart', onGesture);
+    };
+  }, []);
+
   const canvasPoint = (event: React.MouseEvent) => {
     const rect = frame.current!.getBoundingClientRect();
     const canvas = stage.finalBuffer;

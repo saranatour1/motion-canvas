@@ -163,6 +163,9 @@
   );
   animation: scroll-fade linear both;
   animation-timeline: scroll(self);
+  &[data-ending-style] {
+    animation: none;
+  }
 }
 
 /*
