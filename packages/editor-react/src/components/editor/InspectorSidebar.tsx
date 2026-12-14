@@ -1545,6 +1545,9 @@ function CodePanel({
         />
         <p className="text-muted-foreground text-xs" id={hintId}>
           Runs before every frame. Use node, time in seconds, frame and values.
+          Code with yield plays once from the item's start, like a Motion Canvas
+          scene: yield* node.scale(2, 1) grows it over a second, with all,
+          sequence, waitFor, tween, easings and Rect, Line or Txt to add nodes.
         </p>
         {error && (
           <p className="text-destructive-foreground text-xs" role="alert">

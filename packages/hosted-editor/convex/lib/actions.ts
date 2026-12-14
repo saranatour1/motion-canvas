@@ -126,12 +126,14 @@ export const served = {
     name: v.optional(v.string()),
     layer: v.optional(v.union(v.literal('front'), v.literal('back'))),
     id: v.optional(v.string()),
+    code: v.optional(v.string()),
   }),
   updateItem: serve(updateItem, {
     id: v.string(),
     name: v.optional(v.string()),
     hidden: v.optional(v.boolean()),
     values: v.optional(vValues),
+    code: v.optional(v.string()),
   }),
   removeItem: serve(removeItem, { id: v.string() }),
   groupItems: serve(groupItems, {
