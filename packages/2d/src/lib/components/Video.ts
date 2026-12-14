@@ -14,13 +14,13 @@ import {
   videoElement,
   videoFrameReader,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {drawImage} from '../utils/CanvasUtils.js';
-import {cropBox} from '../utils/crop.js';
-import {Rect, RectProps} from './Rect.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { drawImage } from '../utils/CanvasUtils.js';
+import { cropBox } from '../utils/crop.js';
+import { Rect, RectProps } from './Rect.js';
 import reactivePlaybackRate from './__logs__/reactive-playback-rate.md';
 
 export interface VideoProps extends RectProps {
@@ -201,7 +201,7 @@ export class Video extends Rect {
 
   private lastTime = -1;
 
-  public constructor({play, ...props}: VideoProps) {
+  public constructor({ play, ...props }: VideoProps) {
     super(props);
     if (play) {
       this.play();
@@ -396,7 +396,7 @@ export class Video extends Rect {
   } {
     const frame = this.renderedFrame();
     if (frame) {
-      return {image: frame, width: frame.width, height: frame.height};
+      return { image: frame, width: frame.width, height: frame.height };
     }
     const playbackState = this.view().playbackState();
     const video =
@@ -404,7 +404,7 @@ export class Video extends Rect {
       playbackState === PlaybackState.Presenting
         ? this.fastSeekedVideo()
         : this.seekedVideo();
-    return {image: video, width: video.videoWidth, height: video.videoHeight};
+    return { image: video, width: video.videoWidth, height: video.videoHeight };
   }
 
   protected override draw(context: CanvasRenderingContext2D) {

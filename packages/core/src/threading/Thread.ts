@@ -1,11 +1,11 @@
-import {EventDispatcher} from '../events/EventDispatcher.js';
-import {noop} from '../flow/noop.js';
-import {createSignal} from '../signals/createSignal.js';
-import {useLogger} from '../utils/useScene.js';
-import {endThread, startThread} from '../utils/useThread.js';
-import {ThreadGenerator, isThreadGenerator} from './ThreadGenerator.js';
+import { EventDispatcher } from '../events/EventDispatcher.js';
+import { noop } from '../flow/noop.js';
+import { createSignal } from '../signals/createSignal.js';
+import { useLogger } from '../utils/useScene.js';
+import { endThread, startThread } from '../utils/useThread.js';
+import { ThreadGenerator, isThreadGenerator } from './ThreadGenerator.js';
 import reusedGenerator from './__logs__/reused-generator.md';
-import {getTaskName, setTaskName} from './names.js';
+import { getTaskName, setTaskName } from './names.js';
 
 /**
  * A class representing an individual thread.
@@ -74,7 +74,7 @@ export class Thread {
     /**
      * The generator wrapped by this thread.
      */
-    public readonly runner: ThreadGenerator & {task?: Thread},
+    public readonly runner: ThreadGenerator & { task?: Thread },
   ) {
     if (this.runner.task) {
       useLogger().error({

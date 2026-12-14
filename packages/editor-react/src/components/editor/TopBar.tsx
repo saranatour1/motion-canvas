@@ -1,11 +1,11 @@
-import type {Project} from '@saranatour1/core';
+import type { Project } from '@saranatour1/core';
 import type React from 'react';
-import {useState} from 'react';
-import type {ItemType, NodeLibrary} from '../../items/types';
-import type {ItemsStore, SyncStatus} from '../../items/useItems';
-import {cn, MOD_KEY} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
+import { useState } from 'react';
+import type { ItemType, NodeLibrary } from '../../items/types';
+import type { ItemsStore, SyncStatus } from '../../items/useItems';
+import { cn, MOD_KEY } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   Menu,
   MenuItem,
@@ -15,10 +15,10 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
-import type {EditorSettings} from '../../settings';
-import {SidebarTrigger} from '../ui/sidebar';
-import {ExportButton} from './ExportButton';
-import type {ProjectsMenu} from './ProjectsView';
+import type { EditorSettings } from '../../settings';
+import { SidebarTrigger } from '../ui/sidebar';
+import { ExportButton } from './ExportButton';
+import type { ProjectsMenu } from './ProjectsView';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -294,7 +294,7 @@ function ProjectMenu({
 }
 
 /** A small heading over a part of a menu. */
-function MenuLabel({children}: {children: React.ReactNode}) {
+function MenuLabel({ children }: { children: React.ReactNode }) {
   return (
     <div className="px-2 pt-1.5 pb-1 font-medium text-muted-foreground text-xs">
       {children}
@@ -302,10 +302,10 @@ function MenuLabel({children}: {children: React.ReactNode}) {
   );
 }
 
-const themes: {value: EditorSettings['theme']; label: string}[] = [
-  {value: 'system', label: 'Same as the system'},
-  {value: 'light', label: 'Light'},
-  {value: 'dark', label: 'Dark'},
+const themes: { value: EditorSettings['theme']; label: string }[] = [
+  { value: 'system', label: 'Same as the system' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 /**
@@ -407,7 +407,7 @@ const syncHints: Partial<Record<SyncStatus, string>> = {
 };
 
 /** Whether the project has reached the project store. */
-function SyncLabel({status}: {status: SyncStatus}) {
+function SyncLabel({ status }: { status: SyncStatus }) {
   const label = syncLabels[status];
   const hint = syncHints[status];
   if (!label) return null;

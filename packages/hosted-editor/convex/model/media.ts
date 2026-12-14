@@ -1,7 +1,7 @@
-import {getAuthUserId} from '@convex-dev/auth/server';
-import {ConvexError, type Infer, v} from 'convex/values';
-import {internal} from '../_generated/api';
-import type {Doc, Id} from '../_generated/dataModel';
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError, type Infer, v } from 'convex/values';
+import { internal } from '../_generated/api';
+import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
   type QueryCtx,
@@ -12,7 +12,7 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
+import { requireUser } from '../lib/access';
 import {
   MAX_SOUND_POINTS,
   MAX_UPLOAD_SIZE,
@@ -20,11 +20,11 @@ import {
   UPLOAD_TYPES,
   formatBytes,
 } from '../lib/limits';
-import {decodeData, download, hashBytes} from '../lib/importMedia';
-import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
-import {logFailure} from '../lib/log';
-import {movePage} from '../lib/moves';
-import {type Sound, vSound} from '../lib/sound';
+import { decodeData, download, hashBytes } from '../lib/importMedia';
+import { LINK_LIFETIME, isHash, mediaKey, mediaPath, r2 } from '../lib/media';
+import { logFailure } from '../lib/log';
+import { movePage } from '../lib/moves';
+import { type Sound, vSound } from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
@@ -53,11 +53,11 @@ export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
 
 async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
   if (file.soundId) {
-    await ctx.db.replace('sounds', file.soundId, {sound});
+    await ctx.db.replace('sounds', file.soundId, { sound });
     return;
   }
-  const soundId = await ctx.db.insert('sounds', {sound});
-  await ctx.db.patch('media', file._id, {soundId, sound: undefined});
+  const soundId = await ctx.db.insert('sounds', { sound });
+  await ctx.db.patch('media', file._id, { soundId, sound: undefined });
 }
 
 /**
@@ -73,8 +73,8 @@ export async function reserveFile(
     type,
     size,
     name,
-  }: {hash: string; type: string; size: number; name?: string},
-): Promise<{key: string; stored: boolean; id: Id<'media'>}> {
+  }: { hash: string; type: string; size: number; name?: string },
+): Promise<{ key: string; stored: boolean; id: Id<'media'> }> {
   if (!isHash(hash)) {
     throw new ConvexError('The name must be the SHA-256 hash of the file.');
   }
@@ -90,7 +90,7 @@ export async function reserveFile(
   }
   const existing = await findUpload(ctx, owner, hash);
   if (existing?.confirmedAt !== undefined) {
-    return {key: keyOf(existing), stored: true, id: existing._id};
+    return { key: keyOf(existing), stored: true, id: existing._id };
   }
   // A failed upload in parts holds no space, so trying it again is checked.
   if (!existing || existing.upload?.state === 'failed') {
@@ -135,10 +135,10 @@ const reserve = mutation({
   },
   handler: async (ctx, args) => {
     const owner = await requireUser(ctx);
-    const {key, stored} = await reserveFile(ctx, owner, args);
-    if (stored) return {src: mediaPath(key), uploadUrl: null};
-    const {url} = await r2.generateUploadUrl(key);
-    return {src: mediaPath(key), uploadUrl: url};
+    const { key, stored } = await reserveFile(ctx, owner, args);
+    if (stored) return { src: mediaPath(key), uploadUrl: null };
+    const { url } = await r2.generateUploadUrl(key);
+    return { src: mediaPath(key), uploadUrl: url };
   },
 });
 
@@ -151,27 +151,27 @@ export const reserveForUser = internalMutation({
     size: v.number(),
     name: v.optional(v.string()),
   },
-  handler: (ctx, {owner, ...file}) => reserveFile(ctx, owner, file),
+  handler: (ctx, { owner, ...file }) => reserveFile(ctx, owner, file),
 });
 
 /** A person's upload, for `confirm`. */
 export const upload = internalQuery({
-  args: {owner: v.id('users'), hash: v.string()},
-  handler: (ctx, {owner, hash}) => findUpload(ctx, owner, hash),
+  args: { owner: v.id('users'), hash: v.string() },
+  handler: (ctx, { owner, hash }) => findUpload(ctx, owner, hash),
 });
 
 /** Marks an upload stored, with the size and type R2 reports. */
 export const stored = internalMutation({
-  args: {id: v.id('media'), size: v.number(), type: v.string()},
-  handler: async (ctx, {id, size, type}) => {
-    await ctx.db.patch('media', id, {size, type, confirmedAt: Date.now()});
+  args: { id: v.id('media'), size: v.number(), type: v.string() },
+  handler: async (ctx, { id, size, type }) => {
+    await ctx.db.patch('media', id, { size, type, confirmedAt: Date.now() });
   },
 });
 
 /** Drops an upload that wasn't stored, or was refused. */
 export const drop = internalMutation({
-  args: {id: v.id('media')},
-  handler: async (ctx, {id}) => {
+  args: { id: v.id('media') },
+  handler: async (ctx, { id }) => {
     const file = await ctx.db.get('media', id);
     if (file && file.confirmedAt === undefined) {
       await ctx.db.delete('media', id);
@@ -184,8 +184,8 @@ export const drop = internalMutation({
  * the size limit, or of another type than reserved, is deleted.
  */
 const confirm = action({
-  args: {hash: v.string()},
-  handler: async (ctx, {hash}): Promise<string> => {
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }): Promise<string> => {
     // Convex Auth checks the session with `runQuery`, which actions have.
     const owner = await getAuthUserId(
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
@@ -209,7 +209,7 @@ const confirm = action({
       !allowedType(type)
     ) {
       if (metadata) await r2.deleteObject(ctx, key);
-      await ctx.runMutation(internal.model.media.drop, {id: file._id});
+      await ctx.runMutation(internal.model.media.drop, { id: file._id });
       throw new ConvexError(
         metadata
           ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
@@ -249,7 +249,7 @@ export const importForUser = internalAction({
   returns: vImported,
   handler: async (
     ctx,
-    {userId, url, data, type, name: given},
+    { userId, url, data, type, name: given },
   ): Promise<Infer<typeof vImported>> => {
     if ((url === undefined) === (data === undefined)) {
       throw new ConvexError('Give either `url` or `data`.');
@@ -266,7 +266,7 @@ export const importForUser = internalAction({
     }
     const name = given?.trim() || file.name || undefined;
     const hash = await hashBytes(file.bytes);
-    const reserved: {key: string; stored: boolean} = await ctx.runMutation(
+    const reserved: { key: string; stored: boolean } = await ctx.runMutation(
       internal.model.media.reserveForUser,
       {
         owner: userId,
@@ -291,11 +291,11 @@ export const importForUser = internalAction({
     try {
       // A file whose earlier store didn't finish may already be there.
       if (!(await r2.getMetadata(ctx, reserved.key))) {
-        await r2.store(ctx, file.bytes, {key: reserved.key, type: file.type});
+        await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
       }
     } catch (error) {
-      logFailure('media.store', {media: record._id, type: file.type}, error);
-      await ctx.runMutation(internal.model.media.drop, {id: record._id});
+      logFailure('media.store', { media: record._id, type: file.type }, error);
+      await ctx.runMutation(internal.model.media.drop, { id: record._id });
       throw new ConvexError("The file couldn't be stored. Try again.");
     }
     await ctx.runMutation(internal.model.media.stored, {
@@ -309,8 +309,8 @@ export const importForUser = internalAction({
 
 /** Drops a reserved upload whose file couldn't be put. */
 const release = mutation({
-  args: {hash: v.string()},
-  handler: async (ctx, {hash}) => {
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
     // Uploads in parts are dropped by their workflow, which also drops the parts.
@@ -352,8 +352,8 @@ const list = query({
 
 /** Whether a user has stored the file at a key, for jobs that read it. */
 export const ownsKey = internalQuery({
-  args: {owner: v.id('users'), key: v.string()},
-  handler: async (ctx, {owner, key}) => {
+  args: { owner: v.id('users'), key: v.string() },
+  handler: async (ctx, { owner, key }) => {
     const hash = key.slice(-64);
     const file = await findUpload(ctx, owner, hash);
     return file?.confirmedAt !== undefined && keyOf(file) === key;
@@ -366,8 +366,8 @@ export const ownsKey = internalQuery({
  * which drops the page's origin, so R2 refuses a script reading it.
  */
 const link = action({
-  args: {hash: v.string()},
-  handler: async (ctx, {hash}): Promise<string> => {
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }): Promise<string> => {
     const owner = await getAuthUserId(
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
     );
@@ -379,7 +379,7 @@ const link = action({
     if (!file || file.confirmedAt === undefined) {
       throw new ConvexError("That file isn't one of your uploads.");
     }
-    return r2.getUrl(keyOf(file), {expiresIn: LINK_LIFETIME});
+    return r2.getUrl(keyOf(file), { expiresIn: LINK_LIFETIME });
   },
 });
 
@@ -388,8 +388,8 @@ const link = action({
  * audio files, for agents to time animations to.
  */
 const listen = mutation({
-  args: {hash: v.string(), sound: vSound},
-  handler: async (ctx, {hash, sound}) => {
+  args: { hash: v.string(), sound: vSound },
+  handler: async (ctx, { hash, sound }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
     if (!file || file.confirmedAt === undefined) {
@@ -412,19 +412,19 @@ const listen = mutation({
 
 /** What the editor heard in a user's file at a key, or `null`. */
 export const soundForUser = internalQuery({
-  args: {userId: v.id('users'), key: v.string()},
-  handler: async (ctx, {userId, key}) => {
+  args: { userId: v.id('users'), key: v.string() },
+  handler: async (ctx, { userId, key }) => {
     const file = await findUpload(ctx, userId, key.slice(-64));
     if (!file || file.confirmedAt === undefined || keyOf(file) !== key) {
       return null;
     }
-    return {sound: await soundOf(ctx, file)};
+    return { sound: await soundOf(ctx, file) };
   },
 });
 
 export const moveSounds = internalMutation({
-  args: {cursor: v.union(v.string(), v.null())},
-  handler: (ctx, {cursor}): Promise<void> =>
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: (ctx, { cursor }): Promise<void> =>
     movePage(
       ctx,
       'media',
@@ -434,4 +434,4 @@ export const moveSounds = internalMutation({
     ),
 });
 
-export const mediaApi = {reserve, confirm, release, list, link, listen};
+export const mediaApi = { reserve, confirm, release, list, link, listen };

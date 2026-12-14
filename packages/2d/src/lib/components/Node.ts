@@ -31,10 +31,10 @@ import {
   unwrap,
   useLogger,
 } from '@saranatour1/core';
-import {colorSignal} from '../decorators/colorSignal.js';
-import {computed} from '../decorators/computed.js';
-import {FiltersSignal, filtersSignal} from '../decorators/filtersSignal.js';
-import {NODE_NAME, nodeName} from '../decorators/nodeName.js';
+import { colorSignal } from '../decorators/colorSignal.js';
+import { computed } from '../decorators/computed.js';
+import { FiltersSignal, filtersSignal } from '../decorators/filtersSignal.js';
+import { NODE_NAME, nodeName } from '../decorators/nodeName.js';
 import {
   cloneable,
   getPropertiesOf,
@@ -45,17 +45,17 @@ import {
   signal,
   wrapper,
 } from '../decorators/signal.js';
-import {spacingSignal} from '../decorators/spacingSignal.js';
-import {vector2Signal} from '../decorators/vector2Signal.js';
-import {Filter} from '../partials/Filter.js';
+import { spacingSignal } from '../decorators/spacingSignal.js';
+import { vector2Signal } from '../decorators/vector2Signal.js';
+import { Filter } from '../partials/Filter.js';
 import {
   PossibleShaderConfig,
   ShaderConfig,
   parseShader,
 } from '../partials/ShaderConfig.js';
-import {useScene2D} from '../scenes/useScene2D.js';
-import {drawLine} from '../utils/CanvasUtils.js';
-import type {View2D} from './View2D.js';
+import { useScene2D } from '../scenes/useScene2D.js';
+import { drawLine } from '../utils/CanvasUtils.js';
+import type { View2D } from './View2D.js';
 import type {
   ComponentChild,
   ComponentChildren,
@@ -530,7 +530,7 @@ export class Node implements Promisable<Node> {
   public readonly key: string;
   public readonly creationStack?: string;
 
-  public constructor({children, spawner, key, ...rest}: NodeProps) {
+  public constructor({ children, spawner, key, ...rest }: NodeProps) {
     const scene = useScene2D();
     [this.key, this.unregister] = scene.registerNode(this, key);
     this.view2D = scene.getView();
@@ -1189,7 +1189,7 @@ export class Node implements Promisable<Node> {
     this.stateStack = [];
     this.unregister();
     this.unregister = null!;
-    for (const {signal} of this) {
+    for (const { signal } of this) {
       signal?.context.dispose();
     }
     for (const child of this.realChildren) {
@@ -1203,14 +1203,14 @@ export class Node implements Promisable<Node> {
    * @param customProps - Properties to override.
    */
   public clone(customProps: NodeState = {}): this {
-    const props = {...customProps};
+    const props = { ...customProps };
     if (isReactive(this.children.context.raw())) {
       props.children ??= this.children.context.raw();
     } else if (this.children().length > 0) {
       props.children ??= this.children().map(child => child.clone());
     }
 
-    for (const {key, meta, signal} of this) {
+    for (const { key, meta, signal } of this) {
       if (!meta.cloneable || key in props) continue;
       if (meta.compound) {
         for (const [key, property] of meta.compoundEntries) {
@@ -1262,12 +1262,12 @@ export class Node implements Promisable<Node> {
    * @param customProps - Properties to override.
    */
   public reactiveClone(customProps: NodeState = {}): this {
-    const props = {...customProps};
+    const props = { ...customProps };
     if (this.children().length > 0) {
       props.children ??= this.children().map(child => child.reactiveClone());
     }
 
-    for (const {key, meta, signal} of this) {
+    for (const { key, meta, signal } of this) {
       if (!meta.cloneable || key in props) continue;
       props[key] = () => signal();
     }
@@ -1797,7 +1797,7 @@ export class Node implements Promisable<Node> {
    */
   public getState(): NodeState {
     const state: NodeState = {};
-    for (const {key, meta, signal} of this) {
+    for (const { key, meta, signal } of this) {
       if (!meta.cloneable || key in state) continue;
       state[key] = signal();
     }
@@ -1931,7 +1931,7 @@ export class Node implements Promisable<Node> {
     for (const key in this.properties) {
       const meta = this.properties[key];
       const signal = this.signalByKey(key);
-      yield {meta, signal, key};
+      yield { meta, signal, key };
     }
   }
 

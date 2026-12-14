@@ -1,4 +1,4 @@
-import {syntaxTree} from '@codemirror/language';
+import { syntaxTree } from '@codemirror/language';
 import {
   EditorState,
   RangeSet,
@@ -20,14 +20,14 @@ const AddError = StateEffect.define<{
   to: number;
   tooltip: string;
 }>({
-  map: ({from, to, tooltip}, change) => ({
+  map: ({ from, to, tooltip }, change) => ({
     from: change.mapPos(from),
     to: change.mapPos(to),
     tooltip,
   }),
 });
 
-const UnderlineMark = Decoration.mark({class: 'cm-underline'});
+const UnderlineMark = Decoration.mark({ class: 'cm-underline' });
 const UnderlineTheme = EditorView.baseTheme({
   '.cm-underline': {
     textDecoration: 'var(--ifm-color-danger-dark) wavy underline',
@@ -96,7 +96,7 @@ const TooltipField = StateField.define<RangeSet<TooltipRange>>({
           create: () => {
             const dom = document.createElement('div');
             dom.textContent = value.tooltip;
-            return {dom};
+            return { dom };
           },
         };
         return false;
@@ -108,7 +108,7 @@ const TooltipField = StateField.define<RangeSet<TooltipRange>>({
 function getRange(state: EditorState, position: number) {
   const tree = syntaxTree(state);
   const node = tree.resolveInner(position, 1);
-  return {from: node.from, to: node.to};
+  return { from: node.from, to: node.to };
 }
 
 export function errorExtension() {
@@ -117,7 +117,7 @@ export function errorExtension() {
 
 export function underlineErrors(
   view: EditorView,
-  ranges: {from: number; to: number}[],
+  ranges: { from: number; to: number }[],
   error: string,
 ) {
   const effects: StateEffect<unknown>[] = ranges.map(range => {
@@ -125,13 +125,13 @@ export function underlineErrors(
       range = getRange(view.state, range.from);
     }
 
-    return AddError.of({tooltip: error, ...range});
+    return AddError.of({ tooltip: error, ...range });
   });
 
-  view.dispatch({effects});
+  view.dispatch({ effects });
   return true;
 }
 
 export function clearErrors(view: EditorView) {
-  view.dispatch({effects: [ClearErrors.of(null)]});
+  view.dispatch({ effects: [ClearErrors.of(null)] });
 }

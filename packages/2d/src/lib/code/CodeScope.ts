@@ -1,6 +1,6 @@
-import {SignalValue, unwrap} from '@saranatour1/core';
-import {PossibleCodeFragment} from './CodeFragment.js';
-import {isCodeMetrics} from './CodeMetrics.js';
+import { SignalValue, unwrap } from '@saranatour1/core';
+import { PossibleCodeFragment } from './CodeFragment.js';
+import { isCodeMetrics } from './CodeMetrics.js';
 
 export interface CodeScope {
   progress: SignalValue<number>;

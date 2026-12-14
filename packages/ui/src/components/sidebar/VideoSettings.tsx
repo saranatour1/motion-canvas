@@ -1,14 +1,14 @@
-import {RendererState} from '@saranatour1/core';
-import {useApplication} from '../../contexts';
-import {useRendererState, useStorage} from '../../hooks';
-import {openOutputPath} from '../../utils';
-import {Button, ButtonSelect, Group, Label, Separator} from '../controls';
-import {Expandable} from '../fields';
-import {MetaFieldView} from '../meta';
-import {Pane} from '../tabs';
+import { RendererState } from '@saranatour1/core';
+import { useApplication } from '../../contexts';
+import { useRendererState, useStorage } from '../../hooks';
+import { openOutputPath } from '../../utils';
+import { Button, ButtonSelect, Group, Label, Separator } from '../controls';
+import { Expandable } from '../fields';
+import { MetaFieldView } from '../meta';
+import { Pane } from '../tabs';
 
 export function VideoSettings() {
-  const {meta} = useApplication();
+  const { meta } = useApplication();
   const [processId, setProcess] = useStorage('main-action', 0);
 
   return (
@@ -47,8 +47,8 @@ interface ProcessButtonProps {
   setProcess: (id: number) => void;
 }
 
-function ProcessButton({processId, setProcess}: ProcessButtonProps) {
-  const {renderer, presenter, meta, project} = useApplication();
+function ProcessButton({ processId, setProcess }: ProcessButtonProps) {
+  const { renderer, presenter, meta, project } = useApplication();
   const rendererState = useRendererState();
 
   return rendererState === RendererState.Initial ? (
@@ -76,7 +76,7 @@ function ProcessButton({processId, setProcess}: ProcessButtonProps) {
           value: 0,
           text: 'Render',
         },
-        {value: 1, text: 'Present'},
+        { value: 1, text: 'Present' },
       ]}
     />
   ) : (

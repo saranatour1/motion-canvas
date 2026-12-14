@@ -1,8 +1,8 @@
-import {styleRecording} from '@motion-canvas/editor-react/actions';
-import type {EditorItem} from '@motion-canvas/editor-react';
-import {describe, expect, test} from 'vite-plus/test';
-import {internal} from '../_generated/api';
-import {setup, signIn, type Test} from './test.setup';
+import { styleRecording } from '@motion-canvas/editor-react/actions';
+import type { EditorItem } from '@motion-canvas/editor-react';
+import { describe, expect, test } from 'vite-plus/test';
+import { internal } from '../_generated/api';
+import { setup, signIn, type Test } from './test.setup';
 
 const video: EditorItem = {
   id: 'rec',
@@ -11,7 +11,7 @@ const video: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {src: 'https://example.com/a.mp4', width: 640, x: 300, scale: 2},
+  values: { src: 'https://example.com/a.mp4', width: 640, x: 300, scale: 2 },
 };
 
 const title: EditorItem = {
@@ -24,11 +24,11 @@ const title: EditorItem = {
   values: {},
 };
 
-const context = {newId: () => 'bg', fps: 60};
+const context = { newId: () => 'bg', fps: 60 };
 
 describe('styling a screen recording', () => {
   test('centers and rounds the video, with a shadow and a backdrop behind', () => {
-    const items = styleRecording.apply([title, video], {id: 'rec'}, context);
+    const items = styleRecording.apply([title, video], { id: 'rec' }, context);
     expect(items.map(item => item.id)).toEqual(['bg', 'title', 'rec']);
     expect(items[0]).toMatchObject({
       type: 'backdrop',
@@ -51,7 +51,7 @@ describe('styling a screen recording', () => {
   test('fits a tall video by its height, without a shadow', () => {
     const [, styled] = styleRecording.apply(
       [video],
-      {id: 'rec', aspect: 9 / 16, padding: 0.1, shadow: false, radius: 8},
+      { id: 'rec', aspect: 9 / 16, padding: 0.1, shadow: false, radius: 8 },
       context,
     );
     expect(styled.values.width).toBe(486);
@@ -60,20 +60,20 @@ describe('styling a screen recording', () => {
   });
 
   test('changes the backdrop the scene has instead of adding another', () => {
-    const once = styleRecording.apply([video], {id: 'rec'}, context);
+    const once = styleRecording.apply([video], { id: 'rec' }, context);
     const twice = styleRecording.apply(
       once,
-      {id: 'rec', backdrop: {look: 'color', color: '#111827'}},
-      {...context, newId: () => 'other'},
+      { id: 'rec', backdrop: { look: 'color', color: '#111827' } },
+      { ...context, newId: () => 'other' },
     );
     expect(twice.filter(item => item.type === 'backdrop')).toHaveLength(1);
-    expect(twice[0].values).toEqual({look: 'color', color: '#111827'});
+    expect(twice[0].values).toEqual({ look: 'color', color: '#111827' });
   });
 
   test('only styles videos', () => {
-    expect(() => styleRecording.apply([title], {id: 'title'}, context)).toThrow(
-      'not a video',
-    );
+    expect(() =>
+      styleRecording.apply([title], { id: 'title' }, context),
+    ).toThrow('not a video');
   });
 });
 
@@ -87,26 +87,30 @@ describe('styling a screen recording over MCP', () => {
       type: 'video',
       scene: 'example',
       id: 'rec',
-      values: {src: 'https://example.com/a.mp4'},
+      values: { src: 'https://example.com/a.mp4' },
     });
     const result = await tool(t, key, 'style_recording', {
       project: 'demo',
       id: 'rec',
-      backdrop: {look: 'image', src: 'https://example.com/city.jpg', blur: 12},
+      backdrop: {
+        look: 'image',
+        src: 'https://example.com/city.jpg',
+        blur: 12,
+      },
     });
     expect(result.isError).toBeFalsy();
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items[0]).toMatchObject({
       type: 'backdrop',
-      values: {look: 'image', src: 'https://example.com/city.jpg', blur: 12},
+      values: { look: 'image', src: 'https://example.com/city.jpg', blur: 12 },
     });
-    expect(project.items[1].values).toMatchObject({radius: 20});
+    expect(project.items[1].values).toMatchObject({ radius: 20 });
   });
 });
 
 async function keyFor(t: Test, userId: string) {
-  const {apiKey} = await t.action(internal.model.mcp.createApiKeyForUser, {
+  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
     userId,
   });
   return apiKey;
@@ -130,7 +134,7 @@ async function tool(
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: {name, arguments: args},
+      params: { name, arguments: args },
     }),
   });
   return (await response.json()).result;

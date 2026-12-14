@@ -1,5 +1,5 @@
-import {BBox, Vector2} from '@saranatour1/core';
-import {blur, Img, Rect, type RectProps} from '@saranatour1/2d';
+import { BBox, Vector2 } from '@saranatour1/core';
+import { blur, Img, Rect, type RectProps } from '@saranatour1/2d';
 
 /** How a backdrop is filled. */
 export type BackdropLook = 'color' | 'gradient' | 'image';
@@ -45,7 +45,7 @@ export class Backdrop extends Rect {
     blur: blurAmount,
     ...props
   }: BackdropProps) {
-    super({clip: true, ...props});
+    super({ clip: true, ...props });
     // Always as big as the scene, wherever it is moved.
     this.size(() => this.view().size());
     this.kind = look ?? 'gradient';
@@ -97,7 +97,7 @@ export class Backdrop extends Rect {
       return this;
     }
     if (!this.picture) {
-      const picture = new Img({src: value});
+      const picture = new Img({ src: value });
       // Covers the backdrop like a CSS `background-size: cover`, a little
       // bigger when blurred so the soft edges stay outside.
       picture.size(() => {

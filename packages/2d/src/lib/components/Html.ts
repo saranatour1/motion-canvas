@@ -4,11 +4,11 @@ import {
   SignalValue,
   SimpleSignal,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {drawImage} from '../utils/CanvasUtils.js';
-import {Rect, RectProps} from './Rect.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { drawImage } from '../utils/CanvasUtils.js';
+import { Rect, RectProps } from './Rect.js';
 
 export interface HtmlProps extends RectProps {
   /**
@@ -84,7 +84,7 @@ interface DrawableContext extends CanvasRenderingContext2D {
   ): void;
 }
 interface SafeHtmlTarget {
-  setHTML(html: string, options?: {sanitizer?: object}): void;
+  setHTML(html: string, options?: { sanitizer?: object }): void;
 }
 
 /**
@@ -230,10 +230,10 @@ export class Html extends Rect {
   >;
 
   private stage: Stage | null = null;
-  private image: {svg: string; image: HTMLImageElement} | null = null;
+  private image: { svg: string; image: HTMLImageElement } | null = null;
 
   public constructor(props: HtmlProps) {
-    const {animate, ...rest} = props;
+    const { animate, ...rest } = props;
     super(rest);
     if (animate) this.animate = animate;
   }
@@ -290,7 +290,7 @@ export class Html extends Rect {
       'position:fixed;left:0;top:0;opacity:0;pointer-events:none;z-index:-1;';
     const host = document.createElement('div');
     host.setAttribute('drawable', '');
-    const root = host.attachShadow({mode: 'open'});
+    const root = host.attachShadow({ mode: 'open' });
     const sheet = new CSSStyleSheet();
     root.adoptedStyleSheets = [sheet];
     // The page's own CSS can reach the host element, but not inside it.
@@ -323,7 +323,7 @@ export class Html extends Rect {
     resolution: number,
   ): CanvasImageSource {
     const stage = this.getStage();
-    const {canvas, context, host, box, sheet} = stage;
+    const { canvas, context, host, box, sheet } = stage;
     const animate = this.animateFunction();
     const pixelWidth = Math.ceil(width * resolution);
     const pixelHeight = Math.ceil(height * resolution);
@@ -342,7 +342,7 @@ export class Html extends Rect {
       // An empty configuration keeps every element and attribute that is
       // safe: scripts, event handlers and `javascript:` links are always
       // removed.
-      (box as unknown as SafeHtmlTarget).setHTML(html, {sanitizer: {}});
+      (box as unknown as SafeHtmlTarget).setHTML(html, { sanitizer: {} });
       stage.html = html;
       stage.animate = animate;
       stage.seek = animate?.(box) || null;
@@ -350,7 +350,7 @@ export class Html extends Rect {
 
     // Reading the time only when something moves keeps a still HTML from
     // being painted again on every frame.
-    const animations = box.getAnimations({subtree: true});
+    const animations = box.getAnimations({ subtree: true });
     const moving = animations.length > 0 || stage.seek !== null;
     const time = moving ? this.time() : 0;
     if (moving) {
@@ -387,7 +387,7 @@ export class Html extends Rect {
               clearTimeout(timeout);
               resolve();
             },
-            {once: true},
+            { once: true },
           );
           canvas.requestPaint();
         });
@@ -429,7 +429,7 @@ export class Html extends Rect {
     if (this.image?.svg === svg) return this.image.image;
     const image = new Image();
     image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-    this.image = {svg, image};
+    this.image = { svg, image };
     DependencyContext.collectPromise(
       new Promise<void>(resolve => {
         image.addEventListener('load', () => resolve());

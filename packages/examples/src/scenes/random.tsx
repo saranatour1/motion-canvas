@@ -1,4 +1,4 @@
-import {Layout, Rect, makeScene2D} from '@saranatour1/2d';
+import { Layout, Rect, makeScene2D } from '@saranatour1/2d';
 import {
   all,
   loop,

@@ -32,7 +32,7 @@ type FeatureItem = {
   content: React.JSX.Element;
 };
 
-function Feature({content, children}: FeatureItem) {
+function Feature({ content, children }: FeatureItem) {
   return (
     <div className={styles.feature}>
       <div className={styles.preview}>{content}</div>

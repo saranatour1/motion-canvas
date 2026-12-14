@@ -1,17 +1,17 @@
-import {defineConfig} from 'vite-plus';
+import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   lint: {
-    env: {browser: true, es2021: true},
+    env: { browser: true, es2021: true },
     jsPlugins: [
-      {name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin'},
-      {name: 'tsdoc', specifier: 'eslint-plugin-tsdoc'},
+      { name: 'vite-plus', specifier: 'vite-plus/oxlint-plugin' },
+      { name: 'tsdoc', specifier: 'eslint-plugin-tsdoc' },
     ],
     rules: {
       'vite-plus/prefer-vite-plus-imports': 'error',
       'require-yield': 'off',
       'grouped-accessor-pairs': ['error', 'getBeforeSet'],
-      eqeqeq: ['error', 'always', {null: 'ignore'}],
+      eqeqeq: ['error', 'always', { null: 'ignore' }],
       curly: ['error', 'multi-line'],
       'typescript/explicit-member-accessibility': 'error',
       'typescript/no-explicit-any': 'off',
@@ -150,7 +150,7 @@ export default defineConfig({
     '*': 'vp check --fix',
   },
   fmt: {
-    bracketSpacing: false,
+    bracketSpacing: true,
     singleQuote: true,
     printWidth: 80,
     trailingComma: 'all',

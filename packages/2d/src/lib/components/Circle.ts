@@ -5,13 +5,13 @@ import {
   SignalValue,
   SimpleSignal,
 } from '@saranatour1/core';
-import {CurveProfile} from '../curves/CurveProfile.js';
-import {getCircleProfile} from '../curves/getCircleProfile.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {Curve, CurveProps} from './Curve.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
+import { getCircleProfile } from '../curves/getCircleProfile.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { Curve, CurveProps } from './Curve.js';
 
 export interface CircleProps extends CurveProps {
   /**

@@ -1,8 +1,8 @@
-import {Vector2} from '@saranatour1/core';
-import {CurveProfile} from './CurveProfile.js';
-import {LineSegment} from './LineSegment.js';
-import {getPointAtDistance} from './getPointAtDistance.js';
-import {getPolylineProfile} from './getPolylineProfile.js';
+import { Vector2 } from '@saranatour1/core';
+import { CurveProfile } from './CurveProfile.js';
+import { LineSegment } from './LineSegment.js';
+import { getPointAtDistance } from './getPointAtDistance.js';
+import { getPolylineProfile } from './getPolylineProfile.js';
 
 // Based on kute.js svgMorph plugin
 
@@ -261,7 +261,7 @@ export function calculateLerpDistance(
  */
 
 function rotatePolygon(polygon: PolygonProfile, reference: PolygonProfile) {
-  const {points, closed} = polygon;
+  const { points, closed } = polygon;
   const len = points.length;
 
   if (!closed) {
@@ -315,7 +315,7 @@ function rotatePolygon(polygon: PolygonProfile, reference: PolygonProfile) {
  */
 
 function roundPolygon(
-  {points, ...rest}: PolygonProfile,
+  { points, ...rest }: PolygonProfile,
   round: number,
 ): PolygonProfile {
   const pow = round >= 1 ? 10 ** round : 1;
@@ -415,7 +415,7 @@ function getInterpolationPolygon(
  */
 
 function addCurveToCurve(target: CurveProfile, source: CurveProfile) {
-  const {segments, arcLength, minSin} = source;
+  const { segments, arcLength, minSin } = source;
   target.segments.push(...segments);
   target.arcLength += arcLength;
   target.minSin = Math.min(target.minSin, minSin);
@@ -462,7 +462,7 @@ export function createCurveProfileLerp(a: CurveProfile, b: CurveProfile) {
       arcLength: 0,
       minSin: 1,
     };
-    for (const {from, to} of interpolations) {
+    for (const { from, to } of interpolations) {
       const points = polygonPointsLerp(from.points, to.points, progress);
       addCurveToCurve(curve, getPolylineProfile(points, 0, false));
     }

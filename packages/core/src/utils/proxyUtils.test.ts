@@ -1,5 +1,5 @@
-import {beforeEach, describe, expect, it} from 'vite-plus/test';
-import {getAllowList, isProxyEnabled, viaProxy} from './proxyUtils.js';
+import { beforeEach, describe, expect, it } from 'vite-plus/test';
+import { getAllowList, isProxyEnabled, viaProxy } from './proxyUtils.js';
 
 function proxy(str: string) {
   return '/cors-proxy/' + encodeURIComponent(str);

@@ -1,6 +1,6 @@
 import highlight from 'highlight.js';
-import {SourceMapConsumer} from 'source-map-js';
-import {withLoader} from './withLoader';
+import { SourceMapConsumer } from 'source-map-js';
+import { withLoader } from './withLoader';
 
 declare module 'source-map-js' {
   interface SourceMapConsumer {
@@ -150,13 +150,13 @@ export function getSourceCodeFrame(entry: StackTraceEntry): string | null {
     return null;
   }
 
-  const {line, column} = entry;
+  const { line, column } = entry;
   const lastLine = line + 2;
   const spacing = lastLine.toString().length;
   const language = getExtension(entry.source) ?? 'ts';
 
   const code = highlight
-    .highlight(source, {language})
+    .highlight(source, { language })
     .value.split('\n')
     .slice(line - 1, lastLine);
 

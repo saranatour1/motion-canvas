@@ -1,6 +1,6 @@
-import {LogLevel} from '@saranatour1/core';
+import { LogLevel } from '@saranatour1/core';
 import clsx from 'clsx';
-import {ComponentChildren, Ref} from 'preact';
+import { ComponentChildren, Ref } from 'preact';
 import styles from './Tabs.module.scss';
 
 export interface BadgeInterface {

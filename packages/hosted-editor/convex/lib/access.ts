@@ -1,6 +1,6 @@
-import {getAuthUserId} from '@convex-dev/auth/server';
-import {ConvexError} from 'convex/values';
-import type {QueryCtx} from '../_generated/server';
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError } from 'convex/values';
+import type { QueryCtx } from '../_generated/server';
 
 /** The signed-in person, or an error for anyone else. */
 export async function requireUser(ctx: QueryCtx) {

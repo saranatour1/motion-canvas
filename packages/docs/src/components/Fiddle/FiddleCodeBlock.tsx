@@ -1,6 +1,6 @@
-import Fiddle, {FiddleProps} from '@site/src/components/Fiddle/index';
-import {Props} from '@theme/MDXComponents/Pre';
-import React, {isValidElement} from 'react';
+import Fiddle, { FiddleProps } from '@site/src/components/Fiddle/index';
+import { Props } from '@theme/MDXComponents/Pre';
+import React, { isValidElement } from 'react';
 
 interface CodeProps {
   className?: string;
@@ -24,7 +24,7 @@ function parseMeta(metastring = '') {
 
 export default function FiddleCodeBlock(props: Props) {
   if (isValidElement<CodeProps>(props.children)) {
-    const {className, metastring, children} = props.children.props;
+    const { className, metastring, children } = props.children.props;
     const meta = parseMeta(metastring);
     if (meta.editor) {
       return (

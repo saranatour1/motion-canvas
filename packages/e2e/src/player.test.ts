@@ -1,12 +1,12 @@
 import * as fs from 'fs';
 import * as http from 'http';
-import {toMatchImageSnapshot} from 'jest-image-snapshot';
-import {AddressInfo} from 'net';
+import { toMatchImageSnapshot } from 'jest-image-snapshot';
+import { AddressInfo } from 'net';
 import * as os from 'os';
 import * as path from 'path';
-import type {Browser, Page} from 'playwright';
-import {fileURLToPath} from 'url';
-import {build} from 'vite';
+import type { Browser, Page } from 'playwright';
+import { fileURLToPath } from 'url';
+import { build } from 'vite';
 import {
   afterAll,
   beforeAll,
@@ -15,9 +15,9 @@ import {
   expect,
   test,
 } from 'vite-plus/test';
-import {Browsers, BrowserTypes} from './app';
+import { Browsers, BrowserTypes } from './app';
 
-expect.extend({toMatchImageSnapshot});
+expect.extend({ toMatchImageSnapshot });
 
 const Package = fileURLToPath(new URL('..', import.meta.url));
 const Standalone = path.resolve(Package, '../player/dist/standalone.js');
@@ -54,7 +54,7 @@ describe('Player without a bundler', () => {
         outDir: site,
         emptyOutDir: true,
         // Put the project next to the page, without a hash in its name.
-        rolldownOptions: {output: {entryFileNames: 'project.js'}},
+        rolldownOptions: { output: { entryFileNames: 'project.js' } },
       },
     });
     await fs.promises.copyFile(Standalone, path.join(site, 'standalone.js'));
@@ -70,7 +70,7 @@ describe('Player without a bundler', () => {
     // A plain static file server: it sends the files as they are, without
     // transforming them the way a Vite dev server would.
     server = http.createServer(async (request, response) => {
-      const {pathname} = new URL(request.url, 'http://localhost');
+      const { pathname } = new URL(request.url, 'http://localhost');
       const file = path.join(site, pathname === '/' ? 'index.html' : pathname);
       if (!file.startsWith(site)) {
         response.writeHead(403).end();
@@ -96,7 +96,7 @@ describe('Player without a bundler', () => {
       await new Promise(resolve => server.close(resolve));
     }
     if (site) {
-      await fs.promises.rm(site, {recursive: true, force: true});
+      await fs.promises.rm(site, { recursive: true, force: true });
     }
   });
 
@@ -107,7 +107,7 @@ describe('Player without a bundler', () => {
     const outsideRequests: string[] = [];
 
     beforeAll(async () => {
-      browser = await BrowserTypes[browserName].launch({headless: true});
+      browser = await BrowserTypes[browserName].launch({ headless: true });
     }, HookTimeout);
 
     // Each test gets a page of its own. Navigating away from a playing
@@ -172,13 +172,13 @@ describe('Player without a bundler', () => {
      * The overlay gets the `auto` class in auto mode, where clicks don't pause
      * the animation, and the `playing` class while the animation plays.
      */
-    async function expectPlayer(state: {auto: boolean; playing: boolean}) {
+    async function expectPlayer(state: { auto: boolean; playing: boolean }) {
       const selector =
         'motion-canvas-player .overlay.state-ready' +
         (state.auto ? '.auto' : ':not(.auto)') +
         (state.playing ? '.playing' : ':not(.playing)');
       await page
-        .waitForSelector(selector, {state: 'attached', timeout: 10000})
+        .waitForSelector(selector, { state: 'attached', timeout: 10000 })
         .catch(async error => {
           const actual = await page.evaluate(
             () =>
@@ -208,13 +208,13 @@ describe('Player without a bundler', () => {
 
     test('Shows a play button without the auto attribute', async () => {
       await page.goto(origin);
-      await expectPlayer({auto: false, playing: false});
+      await expectPlayer({ auto: false, playing: false });
       expect(errors).toEqual([]);
     });
 
     test('Plays on a loop with a bare auto attribute', async () => {
       await page.goto(`${origin}/auto.html`);
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
 
       // The project has two scenes. Seeing two different frames on the canvas
       // shows that the animation moves on by itself.
@@ -228,13 +228,13 @@ describe('Player without a bundler', () => {
 
       // Auto mode has no controls: a click doesn't pause it.
       await page.click('motion-canvas-player');
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
       expect(errors).toEqual([]);
     });
 
     test('Takes auto={true} from React as a bare attribute', async () => {
       await page.goto(origin);
-      await expectPlayer({auto: false, playing: false});
+      await expectPlayer({ auto: false, playing: false });
 
       // React 19 assigns a prop to the element's property of the same name
       // when the element has one, and sets the attribute otherwise, with an
@@ -248,45 +248,45 @@ describe('Player without a bundler', () => {
           player.setAttribute('auto', '');
         }
       });
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
       expect(errors).toEqual([]);
     });
 
     test('Keeps the other values of the auto attribute working', async () => {
       await page.goto(`${origin}/auto.html`);
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
 
       // "hover" plays the animation only while the pointer is over the player.
       await setAuto('hover');
       await page.hover('motion-canvas-player');
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
       await moveAway();
-      await expectPlayer({auto: true, playing: false});
+      await expectPlayer({ auto: true, playing: false });
       await page.hover('motion-canvas-player');
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
       await moveAway();
-      await expectPlayer({auto: true, playing: false});
+      await expectPlayer({ auto: true, playing: false });
 
       // "false" turns auto mode off, so the play button works again.
       await setAuto('false');
-      await expectPlayer({auto: false, playing: false});
+      await expectPlayer({ auto: false, playing: false });
       await page.click('motion-canvas-player');
-      await expectPlayer({auto: false, playing: true});
+      await expectPlayer({ auto: false, playing: true });
       await page.click('motion-canvas-player');
-      await expectPlayer({auto: false, playing: false});
+      await expectPlayer({ auto: false, playing: false });
       await moveAway();
 
       // "true", as pages written for earlier versions use it, still loops.
       await setAuto('true');
-      await expectPlayer({auto: true, playing: true});
+      await expectPlayer({ auto: true, playing: true });
 
       // Removing the attribute turns auto mode off and gives the controls back.
       // Like removing `autoplay` from a playing video, it doesn't pause the
       // animation by itself; a click does.
       await setAuto(null);
-      await expectPlayer({auto: false, playing: true});
+      await expectPlayer({ auto: false, playing: true });
       await page.click('motion-canvas-player');
-      await expectPlayer({auto: false, playing: false});
+      await expectPlayer({ auto: false, playing: false });
       expect(errors).toEqual([]);
     });
   });

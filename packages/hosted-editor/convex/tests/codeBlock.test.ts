@@ -1,10 +1,10 @@
-import {defaultItemTypes} from '@motion-canvas/editor-react/item-types';
-import {describe, expect, test} from 'vite-plus/test';
+import { defaultItemTypes } from '@motion-canvas/editor-react/item-types';
+import { describe, expect, test } from 'vite-plus/test';
 
 const code = defaultItemTypes.find(type => type.type === 'code')!;
 
 function selection(lines: string) {
-  return code.toProps?.({...code.defaults, lines}, 0)?.selection;
+  return code.toProps?.({ ...code.defaults, lines }, 0)?.selection;
 }
 
 describe('code block', () => {
@@ -32,7 +32,7 @@ describe('code block', () => {
   });
 
   test('draws plain until the colors have loaded', () => {
-    const props = code.toProps?.({...code.defaults}, 0);
+    const props = code.toProps?.({ ...code.defaults }, 0);
     expect(props?.highlighter).toBeNull();
     expect(props?.fill).toBe('#ffffff');
   });

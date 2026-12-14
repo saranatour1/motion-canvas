@@ -9,10 +9,10 @@ import {
   threadable,
   useLogger,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {initial, parser, signal} from '../decorators/signal.js';
-import {convertTex} from '../utils/mathjax.js';
-import {Node} from './Node.js';
+import { computed } from '../decorators/computed.js';
+import { initial, parser, signal } from '../decorators/signal.js';
+import { convertTex } from '../utils/mathjax.js';
+import { Node } from './Node.js';
 import {
   SVGDocument,
   SVGDocumentData,
@@ -24,7 +24,7 @@ import {
 // MathJax's option type, declared here so that 2d's published types don't
 // import MathJax's. Those don't type-check without skipLibCheck, and projects
 // that resolve modules the way Node 10 did can't find them.
-type OptionList = {[name: string]: any};
+type OptionList = { [name: string]: any };
 
 export interface LatexProps extends Omit<SVGProps, 'svg'> {
   tex?: SignalValue<string[] | string>;
@@ -107,7 +107,7 @@ export class Latex extends SVGNode {
     return this.texToSvg(this.tex());
   }
 
-  private getNodeCharacterId({id}: SVGShapeData) {
+  private getNodeCharacterId({ id }: SVGShapeData) {
     if (!id.includes('-')) return id;
     return id.substring(id.lastIndexOf('-') + 1);
   }

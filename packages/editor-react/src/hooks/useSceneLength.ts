@@ -1,6 +1,6 @@
-import type {Player, Project} from '@saranatour1/core';
-import {useEffect} from 'react';
-import {usePersistentState} from './usePersistentState';
+import type { Player, Project } from '@saranatour1/core';
+import { useEffect } from 'react';
+import { usePersistentState } from './usePersistentState';
 
 /** The shortest scene length, in seconds, the editor sets. */
 export const MIN_SCENE_LENGTH = 0.1;
@@ -40,7 +40,7 @@ export function useSceneLength(
 
   useEffect(() => {
     if (!player || !variable || seconds === null) return;
-    const variables = {...project.variables, [variable]: seconds};
+    const variables = { ...project.variables, [variable]: seconds };
     // Renders read the project's variables, and the player its scenes'.
     project.variables = variables;
     player.setVariables(variables);

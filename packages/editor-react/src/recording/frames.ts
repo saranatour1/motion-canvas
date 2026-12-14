@@ -29,14 +29,14 @@ async function decodeFrames(
   src: string,
   times: number[],
 ): Promise<(ImageBitmap | null)[]> {
-  const {ALL_FORMATS, CanvasSink, Input, UrlSource} =
+  const { ALL_FORMATS, CanvasSink, Input, UrlSource } =
     await import('mediabunny');
-  const input = new Input({source: new UrlSource(src), formats: ALL_FORMATS});
+  const input = new Input({ source: new UrlSource(src), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryVideoTrack();
     if (!track || !(await track.canDecode())) return times.map(() => null);
     const frames: (ImageBitmap | null)[] = [];
-    const sink = new CanvasSink(track, {height: HEIGHT});
+    const sink = new CanvasSink(track, { height: HEIGHT });
     for await (const frame of sink.canvasesAtTimestamps(times)) {
       frames.push(frame ? await createImageBitmap(frame.canvas) : null);
     }

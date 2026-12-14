@@ -9,14 +9,14 @@ import {
   capitalize,
   threadable,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {is} from '../utils/is.js';
-import {Node} from './Node.js';
-import {Shape, ShapeProps} from './Shape.js';
-import {TxtLeaf} from './TxtLeaf.js';
-import {ComponentChildren} from './types.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { is } from '../utils/is.js';
+import { Node } from './Node.js';
+import { Shape, ShapeProps } from './Shape.js';
+import { TxtLeaf } from './TxtLeaf.js';
+import { ComponentChildren } from './types.js';
 
 type TxtChildren = string | Node | (string | Node)[];
 type AnyTxt = Txt | TxtLeaf;
@@ -40,7 +40,7 @@ export class Txt extends Shape {
    * @param props - Additional text properties.
    */
   public static b(props: TxtProps) {
-    return new Txt({...props, fontWeight: 700});
+    return new Txt({ ...props, fontWeight: 700 });
   }
 
   /**
@@ -55,7 +55,7 @@ export class Txt extends Shape {
    * @param props - Additional text properties.
    */
   public static i(props: TxtProps) {
-    return new Txt({...props, fontStyle: 'italic'});
+    return new Txt({ ...props, fontStyle: 'italic' });
   }
 
   @initial('')
@@ -79,7 +79,7 @@ export class Txt extends Shape {
     }
 
     if (leaf === null) {
-      leaf = new TxtLeaf({text: value});
+      leaf = new TxtLeaf({ text: value });
       leaf.parent(this);
     } else {
       leaf.text(value);
@@ -139,7 +139,7 @@ export class Txt extends Shape {
     return true;
   }
 
-  public constructor({children, text, ...props}: TxtProps) {
+  public constructor({ children, text, ...props }: TxtProps) {
     super(props);
     this.children(text ?? children);
   }
@@ -168,7 +168,7 @@ export class Txt extends Shape {
       if (child instanceof Txt || child instanceof TxtLeaf) {
         result.push(child);
       } else if (typeof child === 'string') {
-        result.push(new TxtLeaf({text: child}));
+        result.push(new TxtLeaf({ text: child }));
       }
     }
 

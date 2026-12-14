@@ -1,9 +1,9 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {useDuration} from '../utils/useDuration.js';
-import {LoopCallback} from './loop.js';
-import {loopFor} from './loopFor.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { useDuration } from '../utils/useDuration.js';
+import { LoopCallback } from './loop.js';
+import { loopFor } from './loopFor.js';
 
 decorate(loopUntil, threadable());
 /**

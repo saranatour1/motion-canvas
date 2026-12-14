@@ -1,13 +1,13 @@
-import {withCuesMoved} from './captions';
-import {speedOf} from './sound';
-import type {EditorItem, ItemClip, ItemType} from './types';
+import { withCuesMoved } from './captions';
+import { speedOf } from './sound';
+import type { EditorItem, ItemClip, ItemType } from './types';
 
 /**
  * When an item shows in a scene of some length, in frames counted from the
  * scene's first frame. An item without a clip shows for the whole scene.
  */
 export function clipOf(item: EditorItem, sceneLength: number): ItemClip {
-  return item.clip ?? {start: 0, end: Math.max(sceneLength, 1)};
+  return item.clip ?? { start: 0, end: Math.max(sceneLength, 1) };
 }
 
 export function withSpeedFitted(
@@ -17,7 +17,7 @@ export function withSpeedFitted(
   const from = speedOf(before.values);
   const to = speedOf(after.values);
   if (!after.clip || from === to || from <= 0 || to <= 0) return after;
-  const {start, end} = after.clip;
+  const { start, end } = after.clip;
   return {
     ...after,
     clip: {
@@ -50,7 +50,7 @@ function withFittedClip(
   const start = Math.min(Math.max(Math.round(clip.start), 0), length - 1);
   const end = Math.min(Math.max(Math.round(clip.end), start + 1), length);
   if (start === 0 && end === length) return withoutClip(item);
-  return {...item, clip: {start, end}};
+  return { ...item, clip: { start, end } };
 }
 
 /**
@@ -67,11 +67,11 @@ export function withClipTrimmed(
 ): EditorItem {
   const clip = clipOf(item, sceneLength);
   if (edge === 'end') {
-    return withFittedClip(item, {...clip, end: frame}, sceneLength);
+    return withFittedClip(item, { ...clip, end: frame }, sceneLength);
   }
   const trimmed = withFittedClip(
     item,
-    {...clip, start: Math.min(frame, clip.end - 1)},
+    { ...clip, start: Math.min(frame, clip.end - 1) },
     sceneLength,
   );
   const shift = clipStart(trimmed) - clip.start;
@@ -110,7 +110,7 @@ export function withClipMoved(
         frame: keyframe.frame + shift,
       })),
     },
-    {start: clip.start + shift, end: clip.end + shift},
+    { start: clip.start + shift, end: clip.end + shift },
     length,
   );
 }
@@ -133,14 +133,17 @@ export function splitClip(
   if (at <= clip.start || at >= clip.end) return null;
   const first = withFittedClip(
     withValue(item, 'fadeOut', 0),
-    {start: clip.start, end: at},
+    { start: clip.start, end: at },
     sceneLength,
   );
   const rest = withClipTrimmed(
     {
       ...withValue(item, 'fadeIn', 0),
       id: newId(),
-      keyframes: item.keyframes?.map(keyframe => ({...keyframe, id: newId()})),
+      keyframes: item.keyframes?.map(keyframe => ({
+        ...keyframe,
+        id: newId(),
+      })),
     },
     type,
     'start',
@@ -153,7 +156,7 @@ export function splitClip(
 
 function withValue(item: EditorItem, key: string, value: number): EditorItem {
   return key in item.values
-    ? {...item, values: {...item.values, [key]: value}}
+    ? { ...item, values: { ...item.values, [key]: value } }
     : item;
 }
 
@@ -173,7 +176,7 @@ export function unusedName(items: readonly EditorItem[], name: string) {
 /** The item showing for its whole scene again. */
 export function withoutClip(item: EditorItem): EditorItem {
   if (!item.clip) return item;
-  const whole = {...item};
+  const whole = { ...item };
   delete whole.clip;
   return whole;
 }
@@ -205,7 +208,12 @@ function shifted(item: EditorItem, frames: number): EditorItem {
   return {
     ...item,
     ...(item.clip
-      ? {clip: {start: item.clip.start + frames, end: item.clip.end + frames}}
+      ? {
+          clip: {
+            start: item.clip.start + frames,
+            end: item.clip.end + frames,
+          },
+        }
       : {}),
     keyframes: item.keyframes?.map(keyframe => ({
       ...keyframe,
@@ -341,7 +349,7 @@ export function rippleDelete(
     for (const gap of list) {
       const last = merged.at(-1);
       if (last && gap.start <= last.end) last.end = Math.max(last.end, gap.end);
-      else merged.push({...gap});
+      else merged.push({ ...gap });
     }
     gaps.set(scene, merged);
   }

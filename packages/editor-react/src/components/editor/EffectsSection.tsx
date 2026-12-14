@@ -1,5 +1,5 @@
-import {useId} from 'react';
-import {setEffect} from '../../actions/effects';
+import { useId } from 'react';
+import { setEffect } from '../../actions/effects';
 import {
   EFFECTS,
   effectGroups,
@@ -9,12 +9,12 @@ import {
   paramKey,
   paramValue,
 } from '../../items/effects';
-import type {EditorItem, ItemValue, ItemValues} from '../../items/types';
-import type {ItemsStore} from '../../items/useItems';
-import {cn} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {FieldControl, type KeyState, fieldControl} from './fields';
-import {ArrowDownIcon, ArrowUpIcon, TrashIcon} from './icons';
+import type { EditorItem, ItemValue, ItemValues } from '../../items/types';
+import type { ItemsStore } from '../../items/useItems';
+import { cn } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { FieldControl, type KeyState, fieldControl } from './fields';
+import { ArrowDownIcon, ArrowUpIcon, TrashIcon } from './icons';
 
 /**
  * The item's effects, in the order they are drawn, with their parameters,
@@ -41,7 +41,7 @@ export function EffectsSection({
   const addId = useId();
   const ids = effectIds(values);
   const run = (args: Omit<Parameters<typeof setEffect.apply>[1], 'id'>) =>
-    store.run(setEffect, {id: item.id, ...args}, {fps});
+    store.run(setEffect, { id: item.id, ...args }, { fps });
 
   return (
     <div className="flex flex-col gap-2">
@@ -61,7 +61,7 @@ export function EffectsSection({
               </span>
               <Button
                 aria-label={`Move ${effect.label} up`}
-                onClick={() => run({effect: id, position: index - 1})}
+                onClick={() => run({ effect: id, position: index - 1 })}
                 size="icon-xs"
                 title="Draw earlier"
                 variant="ghost"
@@ -70,7 +70,7 @@ export function EffectsSection({
               </Button>
               <Button
                 aria-label={`Move ${effect.label} down`}
-                onClick={() => run({effect: id, position: index + 1})}
+                onClick={() => run({ effect: id, position: index + 1 })}
                 size="icon-xs"
                 title="Draw later"
                 variant="ghost"
@@ -79,7 +79,7 @@ export function EffectsSection({
               </Button>
               <Button
                 aria-label={`Remove ${effect.label}`}
-                onClick={() => run({effect: id, remove: true})}
+                onClick={() => run({ effect: id, remove: true })}
                 size="icon-xs"
                 title="Remove"
                 variant="ghost"
@@ -113,7 +113,7 @@ export function EffectsSection({
         onChange={event => {
           const effect = event.currentTarget.value;
           event.currentTarget.value = '';
-          if (effect) run({effect});
+          if (effect) run({ effect });
         }}
         value=""
       >

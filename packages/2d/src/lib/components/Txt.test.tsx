@@ -1,9 +1,9 @@
-import {linear, waitFor} from '@saranatour1/core';
-import {describe, expect, it, vi} from 'vite-plus/test';
-import {Txt} from './Txt.js';
-import {TxtLeaf} from './TxtLeaf.js';
-import {generatorTest} from './__tests__/generatorTest.js';
-import {mockScene2D} from './__tests__/mockScene2D.js';
+import { linear, waitFor } from '@saranatour1/core';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import { Txt } from './Txt.js';
+import { TxtLeaf } from './TxtLeaf.js';
+import { generatorTest } from './__tests__/generatorTest.js';
+import { mockScene2D } from './__tests__/mockScene2D.js';
 
 describe('Txt', () => {
   mockScene2D();

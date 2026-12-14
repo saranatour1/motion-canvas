@@ -6,7 +6,7 @@ import {
   withGroup,
   withoutGroup,
 } from '../items/groups';
-import {defineAction} from './types';
+import { defineAction } from './types';
 
 export interface GroupItemsArgs {
   items: string[];
@@ -18,7 +18,7 @@ export const groupItems = defineAction<GroupItemsArgs>({
   title: 'Group items',
   description:
     'Puts items of one scene in a group, which is picked, moved and arranged as one. Name the items by id or name; naming an item of a group takes its whole group in. The items move together to the place of the frontmost one. `name` names the group, such as Logo and title; left out, it is Group 1, Group 2 and so on.',
-  apply(items, {items: refs, name}) {
+  apply(items, { items: refs, name }) {
     const ids = resolveItems(items, refs);
     if (ids.length < 2) throw new Error('A group needs at least two items.');
     const taken = items.some(
@@ -40,7 +40,7 @@ export const ungroupItems = defineAction<UngroupItemsArgs>({
   title: 'Ungroup items',
   description:
     'Takes items out of their groups, so each is its own again. Name groups by their name, or any of their items by id or name.',
-  apply(items, {items: refs}) {
+  apply(items, { items: refs }) {
     return withoutGroup(items, resolveItems(items, refs));
   },
 });
@@ -55,7 +55,7 @@ export const arrangeItems = defineAction<ArrangeItemsArgs>({
   title: 'Arrange items',
   description:
     'Moves items in front of or behind the others in their scene: `front` and `back` all the way, `forward` and `backward` one step past the next item or group. Name items by id or name, or groups by name; a group moves as one.',
-  apply(items, {items: refs, to}, context) {
+  apply(items, { items: refs, to }, context) {
     return arranged(
       items,
       resolveItems(items, refs),

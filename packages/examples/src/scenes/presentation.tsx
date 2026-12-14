@@ -1,4 +1,4 @@
-import {Rect, Txt, makeScene2D} from '@saranatour1/2d';
+import { Rect, Txt, makeScene2D } from '@saranatour1/2d';
 import {
   Color,
   all,

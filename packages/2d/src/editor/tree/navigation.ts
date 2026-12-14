@@ -1,11 +1,11 @@
-import {Node} from '@saranatour1/2d';
-import {useShortcuts} from '@saranatour1/ui';
-import {useComputed} from '@preact/signals';
-import {usePluginState} from '../Provider';
-import {SCENE_GRAPH_SHORTCUTS} from '../shortcuts';
+import { Node } from '@saranatour1/2d';
+import { useShortcuts } from '@saranatour1/ui';
+import { useComputed } from '@preact/signals';
+import { usePluginState } from '../Provider';
+import { SCENE_GRAPH_SHORTCUTS } from '../shortcuts';
 
 export function useKeyboardNavigation() {
-  const {selectedNode, scene, afterRender, openNodes, selectNode} =
+  const { selectedNode, scene, afterRender, openNodes, selectNode } =
     usePluginState();
 
   const detachedNodes = useComputed(() => {

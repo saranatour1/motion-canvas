@@ -1,9 +1,9 @@
-import {all} from '../flow/all.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {Direction, Origin} from '../types/Origin.js';
-import {Vector2} from '../types/Vector.js';
-import {useScene} from '../utils/useScene.js';
-import {useTransition} from './useTransition.js';
+import { all } from '../flow/all.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { Direction, Origin } from '../types/Origin.js';
+import { Vector2 } from '../types/Vector.js';
+import { useScene } from '../utils/useScene.js';
+import { useTransition } from './useTransition.js';
 
 /**
  * Perform a transition that slides the scene in the given direction.

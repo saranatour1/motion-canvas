@@ -1,8 +1,8 @@
-import {createRef, createSignal, range} from '@saranatour1/core';
-import {describe, expect, it} from 'vite-plus/test';
-import {useScene2D} from '../../scenes/index.js';
-import {Node} from '../Node.js';
-import {mockScene2D} from './mockScene2D.js';
+import { createRef, createSignal, range } from '@saranatour1/core';
+import { describe, expect, it } from 'vite-plus/test';
+import { useScene2D } from '../../scenes/index.js';
+import { Node } from '../Node.js';
+import { mockScene2D } from './mockScene2D.js';
 
 describe('children', () => {
   mockScene2D();

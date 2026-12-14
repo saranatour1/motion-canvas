@@ -1,8 +1,8 @@
-import type {Stage} from '@saranatour1/core';
+import type { Stage } from '@saranatour1/core';
 import clsx from 'clsx';
-import {HTMLAttributes, RefObject} from 'preact';
-import {useLayoutEffect, useRef} from 'preact/hooks';
-import {useSharedSettings} from '../../hooks';
+import { HTMLAttributes, RefObject } from 'preact';
+import { useLayoutEffect, useRef } from 'preact/hooks';
+import { useSharedSettings } from '../../hooks';
 import styles from './Viewport.module.scss';
 
 export interface StageViewProps extends HTMLAttributes<HTMLDivElement> {
@@ -17,7 +17,7 @@ export function StageView({
   ...rest
 }: StageViewProps) {
   const localRef = useRef<HTMLDivElement>(null);
-  const {background} = useSharedSettings();
+  const { background } = useSharedSettings();
   const ref = forwardRef ?? localRef;
 
   useLayoutEffect(() => {

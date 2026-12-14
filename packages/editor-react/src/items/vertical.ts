@@ -3,7 +3,7 @@
 // speakers, crop the rest, and lay it out in the taller frame. Pure, so the
 // editor and the server work it out the same way.
 
-import type {CropShares} from './zoom';
+import type { CropShares } from './zoom';
 
 /** A part of a picture, in percent of its width and height from its top left. */
 export interface Region {
@@ -41,7 +41,7 @@ export interface VerticalFrame {
   layout: VerticalLayout;
   pieces: VerticalPiece[];
   /** The center of the captions, in pixels from the frame's center. */
-  captions: {x: number; y: number; maxWidth: number};
+  captions: { x: number; y: number; maxWidth: number };
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -58,7 +58,7 @@ function shares(region: Partial<Region> | undefined) {
   const y = clamp(finite(region?.y, 0), 0, 99) / 100;
   const width = clamp(finite(region?.width, 100) / 100, 0.01, 1 - x);
   const height = clamp(finite(region?.height, 100) / 100, 0.01, 1 - y);
-  return {x, y, width, height};
+  return { x, y, width, height };
 }
 
 type Box = ReturnType<typeof shares>;
@@ -161,7 +161,7 @@ export function verticalFrame({
     return {
       layout: 'split',
       pieces,
-      captions: {x: 0, y: Math.round(-frameHeight / 2 + band), maxWidth},
+      captions: { x: 0, y: Math.round(-frameHeight / 2 + band), maxWidth },
     };
   }
 
@@ -174,7 +174,7 @@ export function verticalFrame({
     const half = box.width / 2;
     const ratio = frameWidth / (frameHeight / 2);
     const pieces = [box.x, box.x + half].map((x, index) => {
-      const shown = windowAround({...box, x, width: half}, ratio, aspect);
+      const shown = windowAround({ ...box, x, width: half }, ratio, aspect);
       return {
         crop: toCrop(shown),
         x: 0,
@@ -184,7 +184,7 @@ export function verticalFrame({
       };
     });
     // On the seam between the two speakers, clear of both faces.
-    return {layout: chosen, pieces, captions: {x: 0, y: 0, maxWidth}};
+    return { layout: chosen, pieces, captions: { x: 0, y: 0, maxWidth } };
   }
 
   if (chosen === 'fit') {
@@ -194,7 +194,7 @@ export function verticalFrame({
     const height = width / ratio;
     return {
       layout: chosen,
-      pieces: [{crop: toCrop(box), x: 0, y: 0, width, height}],
+      pieces: [{ crop: toCrop(box), x: 0, y: 0, width, height }],
       captions: {
         x: 0,
         y: Math.round(height / 2 + frameHeight * 0.06),
@@ -208,8 +208,8 @@ export function verticalFrame({
   const height = (width * shown.height) / (shown.width * aspect);
   return {
     layout: chosen,
-    pieces: [{crop: toCrop(shown), x: 0, y: 0, width, height}],
+    pieces: [{ crop: toCrop(shown), x: 0, y: 0, width, height }],
     // Below the faces and above the apps' buttons along the bottom.
-    captions: {x: 0, y: Math.round(frameHeight * 0.2), maxWidth},
+    captions: { x: 0, y: Math.round(frameHeight * 0.2), maxWidth },
   };
 }

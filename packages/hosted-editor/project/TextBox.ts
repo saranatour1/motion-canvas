@@ -1,5 +1,5 @@
-import {BBox} from '@saranatour1/core';
-import {Txt, type TxtProps} from '@saranatour1/2d';
+import { BBox } from '@saranatour1/core';
+import { Txt, type TxtProps } from '@saranatour1/2d';
 
 export interface TextBoxProps extends TxtProps {
   /** The color of the box behind the text, or an empty string for none. */

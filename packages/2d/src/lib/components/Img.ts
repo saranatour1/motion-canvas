@@ -11,13 +11,13 @@ import {
   useLogger,
   viaProxy,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {drawImage} from '../utils/CanvasUtils.js';
-import {cropBox} from '../utils/crop.js';
-import {Rect, RectProps} from './Rect.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { drawImage } from '../utils/CanvasUtils.js';
+import { cropBox } from '../utils/crop.js';
+import { Rect, RectProps } from './Rect.js';
 import imageWithoutSource from './__logs__/image-without-source.md';
 
 export interface ImgProps extends RectProps {
@@ -90,7 +90,7 @@ export class Img extends Rect {
 
   static {
     if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:assets', ({urls}) => {
+      import.meta.hot.on('motion-canvas:assets', ({ urls }) => {
         for (const url of urls) {
           if (Img.pool[url]) {
             delete Img.pool[url];
@@ -257,7 +257,7 @@ about working with images.`,
   protected imageCanvas(): CanvasRenderingContext2D {
     const canvas = document
       .createElement('canvas')
-      .getContext('2d', {willReadFrequently: true});
+      .getContext('2d', { willReadFrequently: true });
     if (!canvas) {
       throw new Error('Could not create an image canvas');
     }

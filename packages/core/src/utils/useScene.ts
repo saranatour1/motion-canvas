@@ -1,4 +1,4 @@
-import type {Scene} from '../scenes/Scene.js';
+import type { Scene } from '../scenes/Scene.js';
 
 const SceneStack: Scene[] = [];
 

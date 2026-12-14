@@ -1,5 +1,5 @@
-import {describe, expect, it} from 'vite-plus/test';
-import {getAllowList} from './proxyUtils.js';
+import { describe, expect, it } from 'vite-plus/test';
+import { getAllowList } from './proxyUtils.js';
 
 // Without a bundler, for example when lib/ is loaded straight in a browser,
 // import.meta.env is undefined. Each test file runs in its own page, so the

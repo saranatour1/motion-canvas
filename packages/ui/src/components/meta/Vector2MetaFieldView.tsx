@@ -1,13 +1,13 @@
-import {Vector2MetaField} from '@saranatour1/core';
-import {useSubscribableValue} from '../../hooks';
-import {NumberInput} from '../controls';
-import {MetaFieldGroup} from './MetaFieldGroup';
+import { Vector2MetaField } from '@saranatour1/core';
+import { useSubscribableValue } from '../../hooks';
+import { NumberInput } from '../controls';
+import { MetaFieldGroup } from './MetaFieldGroup';
 
 export interface Vector2MetaFieldViewProps {
   field: Vector2MetaField;
 }
 
-export function Vector2MetaFieldView({field}: Vector2MetaFieldViewProps) {
+export function Vector2MetaFieldView({ field }: Vector2MetaFieldViewProps) {
   const value = useSubscribableValue(field.onChanged);
 
   return (

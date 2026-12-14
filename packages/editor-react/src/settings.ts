@@ -1,5 +1,5 @@
-import type {SidebarOpenState} from './components/ui/sidebar';
-import {usePersistentState} from './hooks/usePersistentState';
+import type { SidebarOpenState } from './components/ui/sidebar';
+import { usePersistentState } from './hooks/usePersistentState';
 import {
   defaultTimelineTracks,
   parseTimelineTracks,
@@ -31,7 +31,7 @@ export interface EditorSettings {
 
 export const defaultSettings: EditorSettings = {
   theme: 'system',
-  sidebars: {left: true, right: true},
+  sidebars: { left: true, right: true },
   swapSidebars: false,
   collapseTo: 'icon',
   viewportBackground: 'system',
@@ -47,7 +47,7 @@ const SETTINGS_KEY = 'motion-canvas-editor:settings';
 
 function parseSettings(stored: unknown): EditorSettings | null {
   if (!stored || typeof stored !== 'object') return null;
-  const settings = {...defaultSettings} as Record<string, unknown>;
+  const settings = { ...defaultSettings } as Record<string, unknown>;
   // Keeping only stored values of the right type, so an old or edited entry
   // can't break the editor.
   for (const [key, value] of Object.entries(stored)) {

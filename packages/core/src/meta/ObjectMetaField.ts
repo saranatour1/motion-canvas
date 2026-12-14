@@ -1,5 +1,5 @@
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {MetaField} from './MetaField.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { MetaField } from './MetaField.js';
 
 export type ValueOf<T extends Record<string, any>> = {
   [K in keyof T]: T[K] extends MetaField<any, infer P> ? P : never;
@@ -49,7 +49,7 @@ class ObjectMetaFieldInternal<
     this.event = new ValueDispatcher([...map.values()]);
     this.fields = map;
     for (const [key, field] of this.fields) {
-      Object.defineProperty(this, key, {value: field});
+      Object.defineProperty(this, key, { value: field });
       field.onChanged.subscribe(this.handleChange);
     }
   }

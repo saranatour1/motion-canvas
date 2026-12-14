@@ -1,6 +1,6 @@
-import {useCallback, useMemo, useState} from 'preact/hooks';
-import {useApplication} from '../contexts';
-import {getItem, setItem} from '../utils';
+import { useCallback, useMemo, useState } from 'preact/hooks';
+import { useApplication } from '../contexts';
+import { getItem, setItem } from '../utils';
 
 export function useStorage<T>(
   id: string,

@@ -1,12 +1,12 @@
-import type {MetaField, ObjectMetaField} from '@saranatour1/core';
-import {useSubscribableValue} from '../../hooks';
-import {MetaFieldView} from './MetaFieldView';
+import type { MetaField, ObjectMetaField } from '@saranatour1/core';
+import { useSubscribableValue } from '../../hooks';
+import { MetaFieldView } from './MetaFieldView';
 
 export interface ObjectMetaFieldViewProps {
   field: ObjectMetaField<any>;
 }
 
-export function ObjectMetaFieldView({field}: ObjectMetaFieldViewProps) {
+export function ObjectMetaFieldView({ field }: ObjectMetaFieldViewProps) {
   const fields: MetaField<any>[] = useSubscribableValue(field.onFieldsChanged);
 
   return (

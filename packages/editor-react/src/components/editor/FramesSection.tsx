@@ -1,16 +1,16 @@
-import type {Player, Scene} from '@saranatour1/core';
+import type { Player, Scene } from '@saranatour1/core';
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
-import {useEditorActions} from '../../actions/context';
-import {useSceneFrameView} from '../../hooks/useSceneFrame';
-import {clipOf, showsAt} from '../../items/clips';
-import {fileTime, speedOf} from '../../items/sound';
-import {takeItems} from '../../items/takes';
-import type {EditorItem} from '../../items/types';
-import {cn} from '../../lib/utils';
-import {videoFrames} from '../../recording/frames';
-import {Button} from '../ui/button';
-import {FieldRow, NumberInput} from './fields';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useEditorActions } from '../../actions/context';
+import { useSceneFrameView } from '../../hooks/useSceneFrame';
+import { clipOf, showsAt } from '../../items/clips';
+import { fileTime, speedOf } from '../../items/sound';
+import { takeItems } from '../../items/takes';
+import type { EditorItem } from '../../items/types';
+import { cn } from '../../lib/utils';
+import { videoFrames } from '../../recording/frames';
+import { Button } from '../ui/button';
+import { FieldRow, NumberInput } from './fields';
 
 const THUMBNAILS = 10;
 const DRAG_PIXELS = 3;
@@ -20,7 +20,7 @@ interface Range {
   to: number;
 }
 
-const seconds = new Intl.NumberFormat(undefined, {maximumFractionDigits: 2});
+const seconds = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 
 const playsFile = (item: EditorItem) =>
   item.type === 'video' || item.type === 'audio';
@@ -70,20 +70,22 @@ export function FramesSection({
   const [hold, setHold] = useState(1);
   const pendingSelect = useRef<number | null>(null);
   const strip = useRef<HTMLDivElement>(null);
-  const drag = useRef<{x: number; frame: number; moved: boolean} | null>(null);
+  const drag = useRef<{ x: number; frame: number; moved: boolean } | null>(
+    null,
+  );
   const playhead = useSceneFrameView(player, scene, frame => frame);
 
   useEffect(() => {
     const frame = pendingSelect.current;
     if (frame === null) return;
     pendingSelect.current = null;
-    const part = parts.find(({clip}) => clip.start === frame);
+    const part = parts.find(({ clip }) => clip.start === frame);
     if (part) onSelect(part.part.id);
   });
 
-  const times = Array.from({length: THUMBNAILS}, (_, index) => {
+  const times = Array.from({ length: THUMBNAILS }, (_, index) => {
     const frame = start + ((index + 0.5) * span) / THUMBNAILS;
-    const showing = parts.find(({part}) => showsAt(part, frame)) ?? parts[0];
+    const showing = parts.find(({ part }) => showsAt(part, frame)) ?? parts[0];
     return showing
       ? fileTime(showing.part.values, (frame - showing.clip.start) / fps)
       : 0;
@@ -124,13 +126,13 @@ export function FramesSection({
     const frame = Math.min(frameAt(event.clientX), end - 1);
     setRange(null);
     if (scene) player.requestSeek(scene.firstFrame + frame);
-    const part = parts.find(({part}) => showsAt(part, frame));
+    const part = parts.find(({ part }) => showsAt(part, frame));
     if (part && part.part.id !== item.id) onSelect(part.part.id);
   };
 
   const picked = range && range.to > range.from ? range : null;
-  const target = picked ?? {from: own.start, to: own.end};
-  const takeIds = new Set(parts.map(({part}) => part.id));
+  const target = picked ?? { from: own.start, to: own.end };
+  const takeIds = new Set(parts.map(({ part }) => part.id));
   const along = (from: number) =>
     items
       .filter(
@@ -166,7 +168,7 @@ export function FramesSection({
             <Thumbnail frame={frames[index] ?? null} key={index} />
           ))}
         </div>
-        {parts.map(({part, clip}) => (
+        {parts.map(({ part, clip }) => (
           <div
             className={cn(
               'pointer-events-none absolute inset-y-0 border-white/70 border-l',
@@ -198,7 +200,7 @@ export function FramesSection({
         {playhead >= start && playhead <= end && (
           <div
             className="pointer-events-none absolute inset-y-0 w-0.5 bg-red-500"
-            style={{left: percent(playhead)}}
+            style={{ left: percent(playhead) }}
           />
         )}
       </div>
@@ -254,7 +256,7 @@ export function FramesSection({
             onClick={() =>
               run(
                 'clip.freeze',
-                {items: along(freezeAt), frame: freezeAt, seconds: hold},
+                { items: along(freezeAt), frame: freezeAt, seconds: hold },
                 Math.round(hold * fps),
               )
             }
@@ -316,7 +318,7 @@ function useVideoFrames(src: string, times: number[]) {
     if (!file) return;
     let current = true;
     void videoFrames(file, list.split(',').map(Number)).then(found => {
-      if (current) setFrames({key, list: found});
+      if (current) setFrames({ key, list: found });
     });
     return () => {
       current = false;
@@ -325,7 +327,7 @@ function useVideoFrames(src: string, times: number[]) {
   return frames?.key === key ? frames.list : [];
 }
 
-function Thumbnail({frame}: {frame: ImageBitmap | null}) {
+function Thumbnail({ frame }: { frame: ImageBitmap | null }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const element = canvas.current;

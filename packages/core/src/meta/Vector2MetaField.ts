@@ -1,5 +1,5 @@
-import {PossibleVector2, Vector2} from '../types/Vector.js';
-import {MetaField} from './MetaField.js';
+import { PossibleVector2, Vector2 } from '../types/Vector.js';
+import { MetaField } from './MetaField.js';
 
 /**
  * Represents a two-dimensional vector stored in a meta file.

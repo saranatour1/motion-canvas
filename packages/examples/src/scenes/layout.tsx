@@ -1,5 +1,5 @@
-import {Circle, Layout, Rect, makeScene2D} from '@saranatour1/2d';
-import {all, createRef} from '@saranatour1/core';
+import { Circle, Layout, Rect, makeScene2D } from '@saranatour1/2d';
+import { all, createRef } from '@saranatour1/core';
 
 const RED = '#ff6470';
 

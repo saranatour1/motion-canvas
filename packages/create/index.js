@@ -3,7 +3,7 @@
 import fs from 'fs';
 import kleur from 'kleur';
 import minimist from 'minimist';
-import {fileURLToPath} from 'node:url';
+import { fileURLToPath } from 'node:url';
 import path from 'path';
 import prompts from 'prompts';
 
@@ -220,7 +220,7 @@ function isValidPackageName(projectName) {
 }
 
 function copyDirectory(src, dest) {
-  fs.mkdirSync(dest, {recursive: true});
+  fs.mkdirSync(dest, { recursive: true });
   for (const file of fs.readdirSync(src)) {
     let target = file;
     if (file in FILES_TO_MODIFY) {

@@ -1,20 +1,20 @@
-import {ConvexError, type Infer, v} from 'convex/values';
+import { ConvexError, type Infer, v } from 'convex/values';
 
 type Context = Record<string, string | number | boolean | null | undefined>;
 
 export function logFailure(event: string, context: Context, error?: unknown) {
-  const line = JSON.stringify({event, ...context, ...describe(error)});
+  const line = JSON.stringify({ event, ...context, ...describe(error) });
   if (error instanceof ConvexError) console.warn(line);
   else console.error(line);
 }
 
 function describe(error: unknown) {
   if (error === undefined) return {};
-  if (error instanceof ConvexError) return {error: String(error.data)};
+  if (error instanceof ConvexError) return { error: String(error.data) };
   if (error instanceof Error) {
-    return {error: error.message, name: error.name, stack: error.stack};
+    return { error: error.message, name: error.name, stack: error.stack };
   }
-  return {error: String(error)};
+  return { error: String(error) };
 }
 
 export const vLevel = v.union(
@@ -42,7 +42,13 @@ export const vLog = v.object({
 
 export type LogEntry = Infer<typeof vLogEntry>;
 
-const LIMITS = {event: 100, message: 2000, stack: 8000, data: 4000, path: 500};
+const LIMITS = {
+  event: 100,
+  message: 2000,
+  stack: 8000,
+  data: 4000,
+  path: 500,
+};
 const LEVELS = new Set(['info', 'warn', 'error']);
 
 export function parseEntries(body: unknown, max: number): LogEntry[] {

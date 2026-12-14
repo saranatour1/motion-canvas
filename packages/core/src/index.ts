@@ -7,7 +7,7 @@ export * from './events/index.js';
 export * from './flow/index.js';
 export * from './media/index.js';
 export * from './plugin/index.js';
-export {default as DefaultPlugin} from './plugin/DefaultPlugin.js';
+export { default as DefaultPlugin } from './plugin/DefaultPlugin.js';
 export * from './scenes/index.js';
 export * from './signals/index.js';
 export * from './threading/index.js';

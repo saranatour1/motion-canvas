@@ -1,12 +1,12 @@
-import type {Player} from '@saranatour1/core';
-import type {EditorItem, ItemType} from '../../items/types';
-import {MOD_KEY} from '../../lib/utils';
-import type {EditorSettings} from '../../settings';
-import type {Command} from './CommandPalette';
-import {ITEM_COMMANDS, type ItemCommands, commandKeys} from './ItemMenu';
-import type {LibraryTab} from './ProjectSidebar';
-import {SETTINGS_SECTIONS, type SettingsSection} from './SettingsView';
-import {SHORTCUT_GROUPS} from './Shortcuts';
+import type { Player } from '@saranatour1/core';
+import type { EditorItem, ItemType } from '../../items/types';
+import { MOD_KEY } from '../../lib/utils';
+import type { EditorSettings } from '../../settings';
+import type { Command } from './CommandPalette';
+import { ITEM_COMMANDS, type ItemCommands, commandKeys } from './ItemMenu';
+import type { LibraryTab } from './ProjectSidebar';
+import { SETTINGS_SECTIONS, type SettingsSection } from './SettingsView';
+import { SHORTCUT_GROUPS } from './Shortcuts';
 
 const LIBRARY_TABS: [LibraryTab, string][] = [
   ['media', 'Media'],
@@ -61,7 +61,7 @@ export function editorCommands({
 }): Command[] {
   const toggleSidebar = (side: 'left' | 'right') =>
     onSettingsChange({
-      sidebars: {...settings.sidebars, [side]: !settings.sidebars[side]},
+      sidebars: { ...settings.sidebars, [side]: !settings.sidebars[side] },
     });
   const actions: Omit<Command, 'group'>[] = [
     ...(player
@@ -79,9 +79,9 @@ export function editorCommands({
           },
         ]
       : []),
-    {id: 'undo', title: 'Undo', keys: `${MOD_KEY}+Z`, run: undo},
-    {id: 'redo', title: 'Redo', keys: `${MOD_KEY}+Shift+Z`, run: redo},
-    ...ITEM_COMMANDS.filter(({id}) => itemCommands.available(id)).map(
+    { id: 'undo', title: 'Undo', keys: `${MOD_KEY}+Z`, run: undo },
+    { id: 'redo', title: 'Redo', keys: `${MOD_KEY}+Shift+Z`, run: redo },
+    ...ITEM_COMMANDS.filter(({ id }) => itemCommands.available(id)).map(
       command => ({
         id: `item-${command.id}`,
         title: command.label,
@@ -123,19 +123,19 @@ export function editorCommands({
     {
       id: 'timeline',
       title: settings.showTimeline ? 'Hide the timeline' : 'Show the timeline',
-      run: () => onSettingsChange({showTimeline: !settings.showTimeline}),
+      run: () => onSettingsChange({ showTimeline: !settings.showTimeline }),
     },
     ...THEMES.filter(([theme]) => theme !== settings.theme).map(
       ([theme, label]) => ({
         id: `theme-${theme}`,
         title: `Use the ${label.toLowerCase()} theme`,
         where: 'Appearance',
-        run: () => onSettingsChange({theme}),
+        run: () => onSettingsChange({ theme }),
       }),
     ),
   ];
   return [
-    ...actions.map(command => ({...command, group: 'Actions' as const})),
+    ...actions.map(command => ({ ...command, group: 'Actions' as const })),
     ...items.map(item => ({
       id: `select-${item.id}`,
       group: 'Items' as const,
@@ -143,8 +143,8 @@ export function editorCommands({
       where: 'Layer',
       run: () => onSelect(item.id),
     })),
-    ...SETTINGS_SECTIONS.filter(({id}) => agents || id !== 'AI agents').map(
-      ({id, words}) => ({
+    ...SETTINGS_SECTIONS.filter(({ id }) => agents || id !== 'AI agents').map(
+      ({ id, words }) => ({
         id: `settings-${id}`,
         group: 'Settings' as const,
         title: id,

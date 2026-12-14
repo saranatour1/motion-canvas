@@ -1,4 +1,4 @@
-import {useCallback, useState} from 'react';
+import { useCallback, useState } from 'react';
 
 /**
  * State that is saved in the browser's local storage under the key, and read
@@ -18,7 +18,7 @@ export function usePersistentState<T>(
     value: read(key, parse) ?? initial,
   }));
   if (stored.key !== key) {
-    setStored({key, value: read(key, parse) ?? initial});
+    setStored({ key, value: read(key, parse) ?? initial });
   }
 
   const update = useCallback(
@@ -33,7 +33,7 @@ export function usePersistentState<T>(
         } catch {
           // Storage can be full or unavailable; the state still updates.
         }
-        return {key, value};
+        return { key, value };
       });
     },
     [key],

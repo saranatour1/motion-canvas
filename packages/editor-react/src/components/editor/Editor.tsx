@@ -1,6 +1,6 @@
-import type {Project} from '@saranatour1/core';
+import type { Project } from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Group,
   Panel,
@@ -9,11 +9,11 @@ import {
   useDefaultLayout,
   usePanelRef,
 } from 'react-resizable-panels';
-import {useProjectFonts} from '../../fonts/useFonts';
-import {usePrefersDark} from '../../hooks/useMediaQuery';
-import {usePlayer} from '../../hooks/usePlayer';
-import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
-import {useVideoSize} from '../../hooks/useVideoSize';
+import { useProjectFonts } from '../../fonts/useFonts';
+import { usePrefersDark } from '../../hooks/useMediaQuery';
+import { usePlayer } from '../../hooks/usePlayer';
+import { MIN_SCENE_LENGTH, useSceneLength } from '../../hooks/useSceneLength';
+import { useVideoSize } from '../../hooks/useVideoSize';
 import {
   useClipboardShortcuts,
   useItemCommandShortcuts,
@@ -21,17 +21,17 @@ import {
   usePaletteKey,
   useSettingsKeys,
 } from '../../hooks/useEditorShortcuts';
-import {withGroupMates} from '../../items/groups';
-import {type ItemCommands, ItemMenu} from './ItemMenu';
-import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
-import {useSceneItems} from '../../hooks/useSceneItems';
-import {useScenes} from '../../hooks/useScenes';
-import {useSoundLevels} from '../../hooks/useSoundLevels';
-import {useVideoSound} from '../../hooks/useVideoSound';
-import {sceneFrameOf} from '../../hooks/useSceneFrame';
-import {clipOf, withClipTrimmed} from '../../items/clips';
-import {defaultItemTypes} from '../../items/defaults';
-import {valuesAt} from '../../items/keyframes';
+import { withGroupMates } from '../../items/groups';
+import { type ItemCommands, ItemMenu } from './ItemMenu';
+import { type Voiceover, VoiceRecorder } from './VoiceRecorder';
+import { useSceneItems } from '../../hooks/useSceneItems';
+import { useScenes } from '../../hooks/useScenes';
+import { useSoundLevels } from '../../hooks/useSoundLevels';
+import { useVideoSound } from '../../hooks/useVideoSound';
+import { sceneFrameOf } from '../../hooks/useSceneFrame';
+import { clipOf, withClipTrimmed } from '../../items/clips';
+import { defaultItemTypes } from '../../items/defaults';
+import { valuesAt } from '../../items/keyframes';
 import {
   entriesContext,
   itemUnder,
@@ -39,22 +39,25 @@ import {
   type SceneEntry,
   sceneEntries,
 } from '../../items/graph';
-import {canHoldItems} from '../../items/sceneItems';
-import {freeSpot} from '../../items/placement';
+import { canHoldItems } from '../../items/sceneItems';
+import { freeSpot } from '../../items/placement';
 import type {
   EditorItem,
   ItemType,
   ItemValues,
   NodeLibrary,
 } from '../../items/types';
-import {type ItemsStore, useItems} from '../../items/useItems';
-import {type Account, TopBar} from './TopBar';
-import {type ProjectsMenu, ProjectsView} from './ProjectsView';
-import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
-import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
-import {scribbleWipe} from '../../actions/sketch';
-import {type EditorActions, EditorActionsContext} from '../../actions/context';
-import type {EditorAction} from '../../actions/types';
+import { type ItemsStore, useItems } from '../../items/useItems';
+import { type Account, TopBar } from './TopBar';
+import { type ProjectsMenu, ProjectsView } from './ProjectsView';
+import { builtinActions, rippleDeleteAction } from '../../actions/builtin';
+import { addDiagramShape as addDiagramShapeAction } from '../../actions/diagram';
+import { scribbleWipe } from '../../actions/sketch';
+import {
+  type EditorActions,
+  EditorActionsContext,
+} from '../../actions/context';
+import type { EditorAction } from '../../actions/types';
 import {
   type EditorSettings,
   defaultSettings,
@@ -72,7 +75,7 @@ import {
   type UploadMedia,
   UploadMediaContext,
 } from '../../project/store';
-import type {TimelineTracks} from '../../timelineTracks';
+import type { TimelineTracks } from '../../timelineTracks';
 import {
   SidebarInset,
   SidebarProvider,
@@ -84,10 +87,10 @@ import {
   type NextStep,
   SHAPE_PRESETS,
 } from './DiagramPanel';
-import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
-import {type SettingsSection, SettingsView} from './SettingsView';
-import {CommandPalette} from './CommandPalette';
-import {editorCommands} from './commands';
+import { type InspectorTab, InspectorSidebar } from './InspectorSidebar';
+import { type SettingsSection, SettingsView } from './SettingsView';
+import { CommandPalette } from './CommandPalette';
+import { editorCommands } from './commands';
 import {
   PlaybackBar,
   PlaybackGroup,
@@ -95,15 +98,19 @@ import {
   PlaybackTime,
   PlaybackTransport,
 } from './PlaybackBar';
-import {type LibraryTab, ProjectSidebar, useLibraryTab} from './ProjectSidebar';
+import {
+  type LibraryTab,
+  ProjectSidebar,
+  useLibraryTab,
+} from './ProjectSidebar';
 import {
   EmptySceneHint,
   QuickMediaDropHint,
   QuickMediaStatus,
   useQuickMedia,
 } from './QuickMedia';
-import {Timeline} from './Timeline';
-import {Viewport} from './Viewport';
+import { Timeline } from './Timeline';
+import { Viewport } from './Viewport';
 
 const separator =
   'bg-border transition-colors hover:bg-ring data-[separator=active]:bg-ring';
@@ -191,9 +198,9 @@ const STEP_GAP = 120;
 const CASCADE = 60;
 
 function areaOf(type: ItemType, values: ItemValues) {
-  const bounds = type.bounds?.(values) ?? {width: 200, height: 200};
+  const bounds = type.bounds?.(values) ?? { width: 200, height: 200 };
   const scale = Number(values.scale ?? 1);
-  return {width: bounds.width * scale, height: bounds.height * scale};
+  return { width: bounds.width * scale, height: bounds.height * scale };
 }
 
 /**
@@ -295,7 +302,7 @@ export function Editor({
   }, [actions, runItems, itemTypes, player]);
   useProjectFonts(name);
   const sceneItems = useSceneItems(player, library, store.items, itemTypes);
-  const {scenes, current} = useScenes(player);
+  const { scenes, current } = useScenes(player);
   // The last selected item is the main one, shown in the inspector.
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /** The item the pointer is over in the layers list or the timeline. */
@@ -311,7 +318,7 @@ export function Editor({
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
-      setSettings(previous => ({...previous, ...change})),
+      setSettings(previous => ({ ...previous, ...change })),
     [setSettings],
   );
 
@@ -319,7 +326,7 @@ export function Editor({
     (change: Partial<TimelineTracks>) =>
       setSettings(previous => ({
         ...previous,
-        timelineTracks: {...previous.timelineTracks, ...change},
+        timelineTracks: { ...previous.timelineTracks, ...change },
       })),
     [setSettings],
   );
@@ -344,7 +351,7 @@ export function Editor({
 
   const [keyframeId, setKeyframeId] = useState<string | null>(null);
   // Only a keyframe of the selected item can stay selected.
-  const ownKeyframe = selected?.keyframes?.find(({id}) => id === keyframeId);
+  const ownKeyframe = selected?.keyframes?.find(({ id }) => id === keyframeId);
   const selectedKeyframe = ownKeyframe?.id ?? null;
 
   const selectMany = useCallback((ids: string[]) => {
@@ -410,7 +417,7 @@ export function Editor({
     if (!current) return;
     // A new connector starts from the selected item to the newest other one.
     const ends = type.fields.filter(field => field.type === 'item');
-    const values: ItemValues = {...given};
+    const values: ItemValues = { ...given };
     if (ends.length >= 2 && selected && !joinsItems(selected.type)) {
       const other = sceneItemsHere
         .filter(item => item.id !== selected.id && !joinsItems(item.type))
@@ -439,7 +446,7 @@ export function Editor({
         const box = sceneItems?.itemBox(id);
         if (!box) return null;
         const scale = Math.hypot(box.toScene.a, box.toScene.b);
-        return {width: box.width * scale, height: box.height * scale};
+        return { width: box.width * scale, height: box.height * scale };
       };
       const spot = freeSpot(
         entries.map(entry => ({
@@ -448,8 +455,8 @@ export function Editor({
           ...areaOf(entry.type, entry.values),
           ...shownArea(entry.item.id),
         })),
-        areaOf(type, {...type.defaults, ...values}),
-        {width: frame.x, height: frame.y},
+        areaOf(type, { ...type.defaults, ...values }),
+        { width: frame.x, height: frame.y },
         start,
       ) ?? {
         x: start.x + CASCADE * (entries.length % 8),
@@ -477,7 +484,10 @@ export function Editor({
    */
   const addDiagramShape = (shape: DiagramShapeKind, next: NextStep) => {
     if (!current || !shapeType) return;
-    const values: ItemValues = {...shapeType.defaults, ...SHAPE_PRESETS[shape]};
+    const values: ItemValues = {
+      ...shapeType.defaults,
+      ...SHAPE_PRESETS[shape],
+    };
     const width = Number(values.width);
     const height = Number(values.height);
     const entries = sceneEntries(
@@ -496,7 +506,10 @@ export function Editor({
     let y = next === 'down' ? -canvas.y / 2 + STEP_GAP / 2 + height / 2 : 0;
     if (after) {
       const scale = Math.abs(Number(after.values.scale ?? 1));
-      const bounds = after.type.bounds?.(after.values) ?? {width: 0, height: 0};
+      const bounds = after.type.bounds?.(after.values) ?? {
+        width: 0,
+        height: 0,
+      };
       x = Number(after.values.x ?? 0);
       y = Number(after.values.y ?? 0);
       const down = y + (bounds.height * scale) / 2 + STEP_GAP + height / 2;
@@ -516,9 +529,9 @@ export function Editor({
               y: Number(entry.values.y ?? 0),
               ...areaOf(entry.type, entry.values),
             })),
-          {width, height},
-          {width: canvas.x, height: canvas.y},
-          {x, y: down},
+          { width, height },
+          { width: canvas.x, height: canvas.y },
+          { x, y: down },
         );
         x = spot?.x ?? x;
         y = spot?.y ?? down;
@@ -527,7 +540,7 @@ export function Editor({
     // Step aside from shapes already there, as a branch does.
     for (
       let tries = 0;
-      tries < 12 && itemUnder(entries, {x, y}, entry => entry === after);
+      tries < 12 && itemUnder(entries, { x, y }, entry => entry === after);
       tries++
     ) {
       if (next === 'down') x += width + STEP_GAP / 2;
@@ -539,9 +552,9 @@ export function Editor({
       {
         scene: current.name,
         id,
-        values: {...values, x: Math.round(x), y: Math.round(y)},
+        values: { ...values, x: Math.round(x), y: Math.round(y) },
         layer: settings.newItemLayer,
-        ...(after ? {from: after.item.id} : {}),
+        ...(after ? { from: after.item.id } : {}),
       },
       {
         label: type => itemTypes.find(item => item.type === type)?.label,
@@ -560,7 +573,7 @@ export function Editor({
         : 'image';
     const type = itemTypes.find(other => other.type === kind);
     if (!type) return;
-    const id = addItem(type, {src: file.url});
+    const id = addItem(type, { src: file.url });
     if (id && kind !== 'image') fitSceneToVideo(id, file.url, kind === 'video');
   };
 
@@ -583,7 +596,7 @@ export function Editor({
     growScene(end);
     store.update(id, {
       name: voiceover.name.replace(/\.\w+$/, ''),
-      clip: {start, end},
+      clip: { start, end },
     });
     select(id);
     if (voiceover.transcribe && transcribeHere) {
@@ -619,10 +632,10 @@ export function Editor({
           setSceneSeconds(Math.ceil(seconds * 10) / 10);
         }
         store.update(id, {
-          clip: {start: 0, end: player.status.secondsToFrames(seconds)},
+          clip: { start: 0, end: player.status.secondsToFrames(seconds) },
         });
       },
-      {once: true},
+      { once: true },
     );
     probe.src = src;
   };
@@ -660,9 +673,9 @@ export function Editor({
         time: (across ? length : frame) / fps,
         width: size.x,
         height: size.y,
-        ...(across ? {nextScene: next.name} : {}),
+        ...(across ? { nextScene: next.name } : {}),
       },
-      {fps},
+      { fps },
     );
   };
   const addSketchItem = (values: ItemValues) => {
@@ -674,7 +687,10 @@ export function Editor({
   const connect = (from: string, to: string) => {
     if (!current || !connectorType) return;
     select(
-      store.add(connectorType, current.name, settings.newItemLayer, {from, to}),
+      store.add(connectorType, current.name, settings.newItemLayer, {
+        from,
+        to,
+      }),
     );
   };
 
@@ -740,15 +756,18 @@ export function Editor({
     },
     run: command =>
       command === 'group' || command === 'ungroup'
-        ? editorActions.run(`item.${command}`, {items: selectedHere})
-        : editorActions.run('item.arrange', {items: selectedHere, to: command}),
+        ? editorActions.run(`item.${command}`, { items: selectedHere })
+        : editorActions.run('item.arrange', {
+            items: selectedHere,
+            to: command,
+          }),
   };
   useItemCommandShortcuts(itemCommands);
   usePaletteKey(() => setPaletteOpen(open => !open));
   const openLibraryTab = (tab: LibraryTab) => {
     setLibraryTab(tab);
     const side = settings.swapSidebars ? 'right' : 'left';
-    changeSettings({sidebars: {...settings.sidebars, [side]: true}});
+    changeSettings({ sidebars: { ...settings.sidebars, [side]: true } });
   };
   const commands = paletteOpen
     ? editorCommands({
@@ -831,7 +850,7 @@ export function Editor({
       onConnect={connectorType ? connect : undefined}
       targets={sceneItemsHere
         .filter(item => !joinsItems(item.type))
-        .map(item => ({value: item.id, label: item.name}))}
+        .map(item => ({ value: item.id, label: item.name }))}
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onVideoSizeChange={setVideoSize}
@@ -898,7 +917,7 @@ export function Editor({
       scene={current}
       sceneLength={
         sceneLengthVariable
-          ? {seconds: sceneSeconds, onChange: setSceneSeconds}
+          ? { seconds: sceneSeconds, onChange: setSceneSeconds }
           : undefined
       }
       scenes={scenes}
@@ -907,7 +926,7 @@ export function Editor({
       store={store}
       collapsed={settings.timelineCollapsed}
       onCollapsedChange={timelineCollapsed =>
-        changeSettings({timelineCollapsed})
+        changeSettings({ timelineCollapsed })
       }
       tracks={settings.timelineTracks}
     />
@@ -957,7 +976,7 @@ export function Editor({
       <UploadMediaContext.Provider value={uploadMedia ?? null}>
         <TranscribeContext.Provider value={transcribeHere}>
           <SidebarProvider
-            onOpenChange={sidebars => changeSettings({sidebars})}
+            onOpenChange={sidebars => changeSettings({ sidebars })}
             open={settings.sidebars}
           >
             <div
@@ -988,7 +1007,7 @@ export function Editor({
                     />
                   )
                 }
-                onThemeChange={theme => changeSettings({theme})}
+                onThemeChange={theme => changeSettings({ theme })}
                 theme={settings.theme}
                 itemTypes={itemTypes}
                 library={library}
@@ -1027,7 +1046,7 @@ export function Editor({
                     bottom={timeline}
                     collapsed={settings.timelineCollapsed}
                     onCollapsedChange={timelineCollapsed =>
-                      changeSettings({timelineCollapsed})
+                      changeSettings({ timelineCollapsed })
                     }
                     top={workspace}
                   />
@@ -1110,7 +1129,7 @@ function SidebarPanel({
   collapseTo: EditorSettings['collapseTo'];
   children: React.ReactNode;
 }) {
-  const {open, setOpen} = useSidebar();
+  const { open, setOpen } = useSidebar();
   const panel = usePanelRef();
   const isOpen = open[side];
 
@@ -1216,16 +1235,16 @@ function WorkspaceLayout({
 function useFixedPage() {
   useEffect(() => {
     const roots = [document.documentElement, document.body];
-    const before = roots.map(({style}) => [
+    const before = roots.map(({ style }) => [
       style.overflow,
       style.overscrollBehavior,
     ]);
-    for (const {style} of roots) {
+    for (const { style } of roots) {
       style.overflow = 'hidden';
       style.overscrollBehavior = 'none';
     }
     return () => {
-      roots.forEach(({style}, index) => {
+      roots.forEach(({ style }, index) => {
         [style.overflow, style.overscrollBehavior] = before[index];
       });
     };
@@ -1233,7 +1252,7 @@ function useFixedPage() {
 }
 
 function useHistoryShortcuts(store: ItemsStore) {
-  const {undo, redo} = store;
+  const { undo, redo } = store;
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
@@ -1326,8 +1345,8 @@ function useItemShortcuts({
           // Shift closes the gap: later clips move back to fill it.
           store.run(
             rippleDeleteAction,
-            {items: selectedIds},
-            {fps: trim ? 1 / trim.framesToSeconds(1) : 60},
+            { items: selectedIds },
+            { fps: trim ? 1 / trim.framesToSeconds(1) : 60 },
           );
           select(null);
         } else {

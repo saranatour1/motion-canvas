@@ -1,8 +1,8 @@
-import {act} from 'react';
-import {createRoot} from 'react-dom/client';
-import {afterEach, describe, expect, it, vi} from 'vite-plus/test';
-import type {AgentCheckpoint} from '../../project/store';
-import {ActivityPanel} from './ActivityPanel';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { AgentCheckpoint } from '../../project/store';
+import { ActivityPanel } from './ActivityPanel';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -34,12 +34,12 @@ function mount(list: AgentCheckpoint[]) {
   act(() =>
     root.render(
       <ActivityPanel
-        checkpoints={{list, retry}}
+        checkpoints={{ list, retry }}
         entries={[
-          {rev: 4, by: 'Agent 2', at: 0, items: []},
-          {rev: 3, by: 'Agent 1', at: 0, items: []},
+          { rev: 4, by: 'Agent 2', at: 0, items: [] },
+          { rev: 3, by: 'Agent 1', at: 0, items: [] },
         ]}
-        history={{diff: () => Promise.resolve(null), restore}}
+        history={{ diff: () => Promise.resolve(null), restore }}
         items={[]}
         onSelect={() => {}}
         selectedId={null}
@@ -50,7 +50,7 @@ function mount(list: AgentCheckpoint[]) {
     act(() => root.unmount());
     host.remove();
   });
-  return {host, retry, restore};
+  return { host, retry, restore };
 }
 
 const click = (element: Element | null | undefined) =>
@@ -60,14 +60,14 @@ const button = (host: HTMLElement, text: string) =>
 
 describe('agent checkpoints in the Activity tab', () => {
   it('shows how far the job got and who is on what', () => {
-    const {host} = mount([
+    const { host } = mount([
       checkpoint('1', 'done', {
         claimedBy: 'Agent 1',
         result: '52 cues',
         rev: 3,
       }),
-      checkpoint('2', 'claimed', {claimedBy: 'Agent 2', scene: 'Intro'}),
-      checkpoint('3', 'failed', {result: 'No clear background'}),
+      checkpoint('2', 'claimed', { claimedBy: 'Agent 2', scene: 'Intro' }),
+      checkpoint('3', 'failed', { result: 'No clear background' }),
       checkpoint('4', 'open'),
     ]);
     expect(host.querySelector('h3')?.textContent).toBe(
@@ -81,14 +81,14 @@ describe('agent checkpoints in the Activity tab', () => {
   });
 
   it('retries a failed checkpoint', () => {
-    const {host, retry} = mount([checkpoint('3', 'failed')]);
+    const { host, retry } = mount([checkpoint('3', 'failed')]);
     click(button(host, 'Retry'));
     expect(retry).toHaveBeenCalledWith('3');
   });
 
   it('takes the project back to a finished checkpoint', async () => {
-    const {host, restore} = mount([
-      checkpoint('1', 'done', {claimedBy: 'Agent 1', rev: 3}),
+    const { host, restore } = mount([
+      checkpoint('1', 'done', { claimedBy: 'Agent 1', rev: 3 }),
     ]);
     click(host.querySelector('[aria-expanded="false"]'));
     expect(host.textContent).toContain('Do step 1');

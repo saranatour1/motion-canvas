@@ -1,5 +1,5 @@
-import {connectorPath, containsPoint, isAttached} from './connector';
-import type {EditorItem, ItemContext, ItemType, ItemValues} from './types';
+import { connectorPath, containsPoint, isAttached } from './connector';
+import type { EditorItem, ItemContext, ItemType, ItemValues } from './types';
 
 /** An item of a scene with its type and its values at the current frame. */
 export interface SceneEntry {
@@ -29,7 +29,7 @@ export function sceneEntries(
   for (const item of items) {
     if (item.scene !== scene || item.hidden) continue;
     const type = types.find(other => other.type === item.type);
-    if (type) entries.push({item, type, values: valuesOf(item)});
+    if (type) entries.push({ item, type, values: valuesOf(item) });
   }
   return entries;
 }
@@ -39,15 +39,15 @@ export function entriesContext(entries: SceneEntry[]): ItemContext {
   return {
     item: id => {
       const entry = entries.find(other => other.item.id === id);
-      return entry ? {values: entry.values, type: entry.type} : null;
+      return entry ? { values: entry.values, type: entry.type } : null;
     },
   };
 }
 
 /** The two keys of a connector's end: the item it's on, and its free point. */
 export const endKeys = {
-  start: {item: 'from', x: 'startX', y: 'startY'},
-  end: {item: 'to', x: 'endX', y: 'endY'},
+  start: { item: 'from', x: 'startX', y: 'startY' },
+  end: { item: 'to', x: 'endX', y: 'endY' },
 } as const;
 
 export type EndName = keyof typeof endKeys;
@@ -62,16 +62,16 @@ export function connectorEnds(entry: SceneEntry, context: ItemContext) {
     const other = isAttached(entry.values[keys.item], context)
       ? context.item(String(entry.values[keys.item]))
       : null;
-    if (path.visible && point) return {x: point[0], y: point[1]};
+    if (path.visible && point) return { x: point[0], y: point[1] };
     if (other) {
-      return {x: Number(other.values.x ?? 0), y: Number(other.values.y ?? 0)};
+      return { x: Number(other.values.x ?? 0), y: Number(other.values.y ?? 0) };
     }
     return {
       x: Number(entry.values[keys.x] ?? 0),
       y: Number(entry.values[keys.y] ?? 0),
     };
   };
-  return {start: endOf('start', first), end: endOf('end', last)};
+  return { start: endOf('start', first), end: endOf('end', last) };
 }
 
 /**
@@ -102,12 +102,12 @@ export function moveGroup(
   dx: number,
   dy: number,
   context: ItemContext,
-): {id: string; values: ItemValues}[] {
-  const changes: {id: string; values: ItemValues}[] = [];
+): { id: string; values: ItemValues }[] {
+  const changes: { id: string; values: ItemValues }[] = [];
   const wanted = new Set(ids);
   for (const entry of entries) {
     if (!wanted.has(entry.item.id)) continue;
-    const {values} = entry;
+    const { values } = entry;
     if (joinsItems(entry.type)) {
       const moved: ItemValues = {};
       for (const name of ['start', 'end'] as const) {
@@ -117,12 +117,12 @@ export function moveGroup(
         moved[keys.y] = Number(values[keys.y] ?? 0) + dy;
       }
       if (Object.keys(moved).length > 0) {
-        changes.push({id: entry.item.id, values: moved});
+        changes.push({ id: entry.item.id, values: moved });
       }
     } else if (values.x !== undefined && values.y !== undefined) {
       changes.push({
         id: entry.item.id,
-        values: {x: Number(values.x) + dx, y: Number(values.y) + dy},
+        values: { x: Number(values.x) + dx, y: Number(values.y) + dy },
       });
     }
   }

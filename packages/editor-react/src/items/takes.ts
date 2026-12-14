@@ -1,4 +1,4 @@
-import type {EditorItem} from './types';
+import type { EditorItem } from './types';
 
 const cache = new WeakMap<readonly EditorItem[], Map<string, string>>();
 const shared = new WeakMap<readonly EditorItem[], Map<string, string>>();
@@ -7,7 +7,7 @@ export function takes(items: readonly EditorItem[]): Map<string, string> {
   const known = cache.get(items);
   if (known) return known;
   const firsts = new Map<string, string>();
-  const runs = new Map<string, {first: string; end: number}[]>();
+  const runs = new Map<string, { first: string; end: number }[]>();
   const sorted = items
     .filter(item => typeof item.values.src === 'string' && item.values.src)
     .sort((a, b) => (a.clip?.start ?? 0) - (b.clip?.start ?? 0));
@@ -18,7 +18,7 @@ export function takes(items: readonly EditorItem[]): Map<string, string> {
     const end = item.clip?.end ?? Infinity;
     const run = list.find(other => other.end <= start);
     if (run) run.end = end;
-    else list.push({first: item.id, end});
+    else list.push({ first: item.id, end });
     runs.set(file, list);
     firsts.set(item.id, run?.first ?? item.id);
   }

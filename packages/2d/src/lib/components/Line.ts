@@ -12,16 +12,16 @@ import {
   unwrap,
   useLogger,
 } from '@saranatour1/core';
-import {CurveProfile} from '../curves/CurveProfile.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
 import {
   calculateLerpDistance,
   polygonLength,
   polygonPointsLerp,
 } from '../curves/createCurveProfileLerp.js';
-import {getPolylineProfile} from '../curves/getPolylineProfile.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
+import { getPolylineProfile } from '../curves/getPolylineProfile.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
 import {
   arc,
   drawLine,
@@ -29,8 +29,8 @@ import {
   lineTo,
   moveTo,
 } from '../utils/CanvasUtils.js';
-import {Curve, CurveProps} from './Curve.js';
-import {Layout} from './Layout.js';
+import { Curve, CurveProps } from './Curve.js';
+import { Layout } from './Layout.js';
 import lineWithoutPoints from './__logs__/line-without-points.md';
 
 export interface LineProps extends CurveProps {
@@ -345,7 +345,7 @@ export class Line extends Curve {
     let coefficient = super.lineWidthCoefficient();
 
     if (radius === 0 && join === 'miter') {
-      const {minSin} = this.profile();
+      const { minSin } = this.profile();
       if (minSin > 0) {
         coefficient = Math.max(coefficient, 0.5 / minSin);
       }

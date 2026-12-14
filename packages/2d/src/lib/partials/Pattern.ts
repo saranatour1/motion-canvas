@@ -1,6 +1,6 @@
-import {SimpleSignal} from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {initial, initializeSignals, signal} from '../decorators/signal.js';
+import { SimpleSignal } from '@saranatour1/core';
+import { computed } from '../decorators/computed.js';
+import { initial, initializeSignals, signal } from '../decorators/signal.js';
 
 export type CanvasRepetition =
   | null

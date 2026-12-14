@@ -1,6 +1,6 @@
-import type {ResizeHandle} from './resize';
-import type {ItemValues} from './types';
-import {zoomedCrop} from './zoom';
+import type { ResizeHandle } from './resize';
+import type { ItemValues } from './types';
+import { zoomedCrop } from './zoom';
 
 type Side = 'Top' | 'Right' | 'Bottom' | 'Left';
 type Crop = Record<`crop${Side}`, number>;
@@ -25,7 +25,7 @@ const cropShares = (values: ItemValues): Crop => ({
 });
 
 export function uncroppedBox(
-  box: {width: number; height: number},
+  box: { width: number; height: number },
   values: ItemValues,
 ) {
   const shown = zoomedCrop(cropShares(values), values);
@@ -42,15 +42,15 @@ export function uncroppedBox(
 }
 
 export function cropTo(
-  box: {width: number; height: number},
+  box: { width: number; height: number },
   values: ItemValues,
   handle: ResizeHandle,
-  point: {x: number; y: number},
+  point: { x: number; y: number },
 ) {
   const crop = cropShares(values);
   const whole = uncroppedBox(box, values);
-  const next = {...crop};
-  const inward = {cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0};
+  const next = { ...crop };
+  const inward = { cropTop: 0, cropRight: 0, cropBottom: 0, cropLeft: 0 };
   const axes = [
     {
       at: handle.x,
@@ -67,7 +67,7 @@ export function cropTo(
       sides: ['cropTop', 'cropBottom'] as const,
     },
   ];
-  for (const {at, to, size, span, sides} of axes) {
+  for (const { at, to, size, span, sides } of axes) {
     if (at === 0) continue;
     const [side, other] = at < 0 ? sides : [sides[1], sides[0]];
     const moved = size / 2 + (at < 0 ? to : -to);

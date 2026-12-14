@@ -1,19 +1,19 @@
-import {Logger} from '../app/Logger.js';
-import {PlaybackStatus} from '../app/PlaybackStatus.js';
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {EventDispatcher} from '../events/EventDispatcher.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {DependencyContext} from '../signals/DependencyContext.js';
-import {SignalValue} from '../signals/types.js';
-import {Thread} from '../threading/Thread.js';
-import {ThreadGenerator, isPromisable} from '../threading/ThreadGenerator.js';
-import {isPromise, threads} from '../threading/threads.js';
-import {Vector2} from '../types/Vector.js';
-import {endPlayback, startPlayback} from '../utils/usePlayback.js';
-import {endScene, startScene} from '../utils/useScene.js';
-import {LifecycleEvents} from './LifecycleEvents.js';
-import {Random} from './Random.js';
+import { Logger } from '../app/Logger.js';
+import { PlaybackStatus } from '../app/PlaybackStatus.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { EventDispatcher } from '../events/EventDispatcher.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { DependencyContext } from '../signals/DependencyContext.js';
+import { SignalValue } from '../signals/types.js';
+import { Thread } from '../threading/Thread.js';
+import { ThreadGenerator, isPromisable } from '../threading/ThreadGenerator.js';
+import { isPromise, threads } from '../threading/threads.js';
+import { Vector2 } from '../types/Vector.js';
+import { endPlayback, startPlayback } from '../utils/usePlayback.js';
+import { endScene, startScene } from '../utils/useScene.js';
+import { LifecycleEvents } from './LifecycleEvents.js';
+import { Random } from './Random.js';
 import {
   CachedSceneData,
   FullSceneDescription,
@@ -21,14 +21,14 @@ import {
   SceneDescriptionReload,
   SceneRenderEvent,
 } from './Scene.js';
-import {SceneMetadata} from './SceneMetadata.js';
-import {SceneState} from './SceneState.js';
-import {Shaders} from './Shaders.js';
-import {Slides} from './Slides.js';
-import {Sounds} from './Sounds.js';
-import {Threadable} from './Threadable.js';
-import {Variables} from './Variables.js';
-import {TimeEvents} from './timeEvents/TimeEvents.js';
+import { SceneMetadata } from './SceneMetadata.js';
+import { SceneState } from './SceneState.js';
+import { Shaders } from './Shaders.js';
+import { Slides } from './Slides.js';
+import { Sounds } from './Sounds.js';
+import { Threadable } from './Threadable.js';
+import { Variables } from './Variables.js';
+import { TimeEvents } from './timeEvents/TimeEvents.js';
 
 export interface ThreadGeneratorFactory<T> {
   (view: T): ThreadGenerator;
@@ -212,7 +212,7 @@ export abstract class GeneratorScene<T>
 
     if (this.isCached()) {
       setFrame(cached.lastFrame);
-      this.cache.current = {...cached};
+      this.cache.current = { ...cached };
       return;
     }
 
@@ -238,7 +238,7 @@ export abstract class GeneratorScene<T>
     // Prevent the page from becoming unresponsive.
     await new Promise(resolve => setTimeout(resolve, 0));
     this.cached = true;
-    this.cache.current = {...cached};
+    this.cache.current = { ...cached };
     this.recalculated.dispatch();
   }
 

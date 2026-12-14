@@ -1,14 +1,14 @@
-import {useId, useRef, useState} from 'react';
-import {toFontFamily} from '../../fonts/fontFamily';
+import { useId, useRef, useState } from 'react';
+import { toFontFamily } from '../../fonts/fontFamily';
 import {
   addFontFile,
   addFontUrl,
   listInstalledFonts,
   removeFont,
 } from '../../fonts/fontStore';
-import {useFonts} from '../../fonts/useFonts';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
+import { useFonts } from '../../fonts/useFonts';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 
 /**
  * The fonts added to the project: upload a font file, add a web font by its
@@ -16,7 +16,7 @@ import {Input} from '../ui/input';
  * in this browser with the project and offered in every text's Font field.
  */
 export function FontsSettings() {
-  const {fonts, installed, canListInstalled} = useFonts();
+  const { fonts, installed, canListInstalled } = useFonts();
   const fileInput = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState('');
   const [family, setFamily] = useState('');
@@ -49,7 +49,7 @@ export function FontsSettings() {
               <div className="min-w-0 flex-1">
                 <p
                   className="truncate text-sm"
-                  style={{fontFamily: toFontFamily(font.family)}}
+                  style={{ fontFamily: toFontFamily(font.family) }}
                 >
                   {font.family}
                 </p>

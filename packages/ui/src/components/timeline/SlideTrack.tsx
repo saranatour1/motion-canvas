@@ -1,8 +1,8 @@
-import {Scene} from '@saranatour1/core';
+import { Scene } from '@saranatour1/core';
 import clsx from 'clsx';
-import {useApplication} from '../../contexts';
-import {useSubscribableValue} from '../../hooks';
-import {findAndOpenFirstUserFile} from '../../utils';
+import { useApplication } from '../../contexts';
+import { useSubscribableValue } from '../../hooks';
+import { findAndOpenFirstUserFile } from '../../utils';
 import styles from './Timeline.module.scss';
 
 export interface SlideTrackProps {
@@ -10,8 +10,8 @@ export interface SlideTrackProps {
   duration: number;
 }
 
-export function SlideTrack({scene, duration}: SlideTrackProps) {
-  const {player} = useApplication();
+export function SlideTrack({ scene, duration }: SlideTrackProps) {
+  const { player } = useApplication();
   const slides = useSubscribableValue(scene.slides.onChanged);
 
   return slides.length > 0 ? (
@@ -19,7 +19,7 @@ export function SlideTrack({scene, duration}: SlideTrackProps) {
       {slides[0].time > 0 && (
         <div
           className={clsx(styles.clip, styles.continuation)}
-          style={{left: 0, width: `${(slides[0].time / duration) * 100}%`}}
+          style={{ left: 0, width: `${(slides[0].time / duration) * 100}%` }}
         />
       )}
       {slides.map((slide, index) => (

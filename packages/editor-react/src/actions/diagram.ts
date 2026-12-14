@@ -4,8 +4,8 @@ import {
   layoutDiagram,
   parseDiagram,
 } from '../items/diagram';
-import type {EditorItem, ItemValues, Keyframe} from '../items/types';
-import {defineAction} from './types';
+import type { EditorItem, ItemValues, Keyframe } from '../items/types';
+import { defineAction } from './types';
 
 // Builds a whole diagram from text: a labeled shape for every node and a
 // connector for every link, which follows the shapes when they move. It
@@ -75,9 +75,9 @@ export const addDiagram = defineAction<AddDiagramArgs>({
     const layout = layoutDiagram(
       diagram,
       direction,
-      {fontSize, rankGap: fontSize * 3, nodeGap: fontSize * 1.6},
-      {x: args.x ?? 0, y: args.y ?? 0},
-      {width: args.width ?? 1600, height: args.height ?? 900},
+      { fontSize, rankGap: fontSize * 3, nodeGap: fontSize * 1.6 },
+      { x: args.x ?? 0, y: args.y ?? 0 },
+      { width: args.width ?? 1600, height: args.height ?? 900 },
     );
     const scale = layout.scale;
     const reveal = Math.max(0, args.reveal ?? 0);
@@ -95,13 +95,13 @@ export const addDiagram = defineAction<AddDiagramArgs>({
       {
         id: context.newId(),
         frame: at,
-        values: {[key]: from},
+        values: { [key]: from },
         easing: 'hold',
       },
       {
         id: context.newId(),
         frame: at + Math.max(1, length),
-        values: {[key]: to},
+        values: { [key]: to },
         easing: 'easeOutCubic',
       },
     ];
@@ -109,12 +109,12 @@ export const addDiagram = defineAction<AddDiagramArgs>({
     const added: EditorItem[] = [];
     const ids = new Map<string, string>();
     const ranks = new Map<string, number>();
-    const centers = new Map<string, {x: number; y: number}>();
+    const centers = new Map<string, { x: number; y: number }>();
     for (const node of layout.nodes) {
       const id = context.newId();
       ids.set(node.id, id);
       ranks.set(node.id, node.rank);
-      centers.set(node.id, {x: node.x, y: node.y});
+      centers.set(node.id, { x: node.x, y: node.y });
       const values: ItemValues = {
         x: node.x,
         y: node.y,
@@ -127,7 +127,7 @@ export const addDiagram = defineAction<AddDiagramArgs>({
           : Math.round(16 * scale),
         fontSize: node.fontSize,
         fill: args.fill ?? FIGURE_FILLS[node.figure],
-        ...(args.textColor ? {labelFill: args.textColor} : {}),
+        ...(args.textColor ? { labelFill: args.textColor } : {}),
       };
       added.push({
         id,
@@ -190,7 +190,7 @@ export const addDiagram = defineAction<AddDiagramArgs>({
         layer: 'front',
         values,
         ...(step > 0
-          ? {keyframes: comeIn('end', 0, 1, at, Math.round(step / 2))}
+          ? { keyframes: comeIn('end', 0, 1, at, Math.round(step / 2)) }
           : {}),
       });
       if (!edge.label) return;
@@ -264,7 +264,7 @@ export const addDiagramShape = defineAction<AddDiagramShapeArgs>({
   title: 'Add a diagram shape',
   description:
     'Adds a labeled shape (type `shape`) and, when `from` names an item, a connector from that item to the new shape.',
-  apply(items, {scene, id, values, from, layer = 'front'}, context) {
+  apply(items, { scene, id, values, from, layer = 'front' }, context) {
     const label = context.label?.('shape') ?? 'Shape';
     const count = items.filter(item => item.type === 'shape').length;
     const shape: EditorItem = {
@@ -286,7 +286,7 @@ export const addDiagramShape = defineAction<AddDiagramShapeArgs>({
       scene,
       hidden: false,
       layer,
-      values: {from, to: id},
+      values: { from, to: id },
     };
     // The arrow goes under the shapes, so its ends tuck in neatly.
     return [...items, connector, shape];

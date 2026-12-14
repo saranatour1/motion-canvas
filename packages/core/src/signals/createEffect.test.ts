@@ -1,7 +1,7 @@
-import {describe, expect, test, vi} from 'vite-plus/test';
-import {createSignal} from './createSignal.js';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { createSignal } from './createSignal.js';
 
-import {createEffect} from './createEffect.js';
+import { createEffect } from './createEffect.js';
 
 describe('createEffect()', () => {
   test('Invoked after creation', () => {

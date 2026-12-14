@@ -1,10 +1,10 @@
-import {usePluginState} from '../Provider';
-import {NodeElement} from './NodeElement';
-import {TreeElement} from './TreeElement';
-import {TreeRoot} from './TreeRoot';
+import { usePluginState } from '../Provider';
+import { NodeElement } from './NodeElement';
+import { TreeElement } from './TreeElement';
+import { TreeRoot } from './TreeRoot';
 
 export function DetachedRoot() {
-  const {afterRender, openDetached, scene} = usePluginState();
+  const { afterRender, openDetached, scene } = usePluginState();
   const currentScene = scene.value;
   const children = currentScene ? [...currentScene.getDetachedNodes()] : [];
   afterRender.value;

@@ -1,15 +1,15 @@
-import {BoolMetaField} from '../meta/BoolMetaField.js';
-import {EnumMetaField} from '../meta/EnumMetaField.js';
-import {NumberMetaField} from '../meta/NumberMetaField.js';
-import {ObjectMetaField, ValueOf} from '../meta/ObjectMetaField.js';
-import {clamp} from '../tweening/interpolationFunctions.js';
-import {CanvasOutputMimeType} from '../types/Canvas.js';
-import {useEditorTransport} from './EditorTransport.js';
-import type {Exporter} from './Exporter.js';
-import type {Logger} from './Logger.js';
-import type {Project} from './Project.js';
-import type {RendererSettings} from './Renderer.js';
-import {FileTypes} from './presets.js';
+import { BoolMetaField } from '../meta/BoolMetaField.js';
+import { EnumMetaField } from '../meta/EnumMetaField.js';
+import { NumberMetaField } from '../meta/NumberMetaField.js';
+import { ObjectMetaField, ValueOf } from '../meta/ObjectMetaField.js';
+import { clamp } from '../tweening/interpolationFunctions.js';
+import { CanvasOutputMimeType } from '../types/Canvas.js';
+import { useEditorTransport } from './EditorTransport.js';
+import type { Exporter } from './Exporter.js';
+import type { Logger } from './Logger.js';
+import type { Project } from './Project.js';
+import type { RendererSettings } from './Renderer.js';
+import { FileTypes } from './presets.js';
 
 const EXPORT_FRAME_LIMIT = 256;
 const EXPORT_RETRY_DELAY = 1000;

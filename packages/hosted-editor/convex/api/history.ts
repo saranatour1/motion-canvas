@@ -1,3 +1,3 @@
-import {historyApi} from '../model/history';
+import { historyApi } from '../model/history';
 
-export const {activity, diff, restore} = historyApi;
+export const { activity, diff, restore } = historyApi;

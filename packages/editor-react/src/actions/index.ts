@@ -48,8 +48,8 @@ export {
   groupItems,
   ungroupItems,
 } from './arrange';
-export {arrangeTargets} from '../items/groups';
-export {type SetEffectArgs, effectCatalog, setEffect} from './effects';
+export { arrangeTargets } from '../items/groups';
+export { type SetEffectArgs, effectCatalog, setEffect } from './effects';
 export {
   ORIGINAL_SRC_KEY,
   type RemoveBackgroundArgs,
@@ -90,6 +90,6 @@ export {
   sketchPaces,
   sketchShapes,
 } from './sketch';
-export {type ActionContext, type EditorAction, defineAction} from './types';
-export {findItem} from '../items/find';
-export {verticalLayouts} from '../items/vertical';
+export { type ActionContext, type EditorAction, defineAction } from './types';
+export { findItem } from '../items/find';
+export { verticalLayouts } from '../items/vertical';

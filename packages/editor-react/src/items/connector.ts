@@ -1,4 +1,4 @@
-import type {ItemBounds, ItemContext, ItemType, ItemValues} from './types';
+import type { ItemBounds, ItemContext, ItemType, ItemValues } from './types';
 
 type Point = [number, number];
 
@@ -32,7 +32,7 @@ const FUNCTIONS: Record<string, (...args: number[]) => number> = {
   pow: Math.pow,
 };
 
-const CONSTANTS: Record<string, number> = {pi: Math.PI, e: Math.E};
+const CONSTANTS: Record<string, number> = { pi: Math.PI, e: Math.E };
 
 const formulas = new Map<string, Formula | null>();
 
@@ -161,7 +161,7 @@ function parse(source: string): Formula {
   const formula = sum();
   if (position < tokens.length) throw new Error('Unexpected end of formula.');
   // Check the names now, so a formula that only fails later is refused here.
-  formula({t: 0, len: 1});
+  formula({ t: 0, len: 1 });
   return formula;
 }
 
@@ -340,7 +340,7 @@ function bend(points: Point[], formula: Formula): Point[] {
     const dx = after[0] - before[0];
     const dy = after[1] - before[1];
     const size = Math.hypot(dx, dy) || 1;
-    const offset = formula({t: index / (even.length - 1), len});
+    const offset = formula({ t: index / (even.length - 1), len });
     const amount = Number.isFinite(offset) ? offset : 0;
     // A positive value moves the point to the left of the direction of
     // travel, which is up for a path going right.
@@ -439,5 +439,5 @@ export function connectorPath(
 
   const source = String(values.formula ?? '').trim();
   const formula = source ? compileFormula(source) : null;
-  return {points: formula ? bend(points, formula) : points, visible: true};
+  return { points: formula ? bend(points, formula) : points, visible: true };
 }

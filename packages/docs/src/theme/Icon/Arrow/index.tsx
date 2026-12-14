@@ -1,4 +1,4 @@
-import type {Props} from '@theme/Icon/Arrow';
+import type { Props } from '@theme/Icon/Arrow';
 import React from 'react';
 export default function IconArrow(props: Props) {
   return (

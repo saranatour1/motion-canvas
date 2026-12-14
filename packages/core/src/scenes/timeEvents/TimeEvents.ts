@@ -1,5 +1,5 @@
-import type {SubscribableValueEvent} from '../../events/ValueDispatcher.js';
-import type {TimeEvent} from './TimeEvent.js';
+import type { SubscribableValueEvent } from '../../events/ValueDispatcher.js';
+import type { TimeEvent } from './TimeEvent.js';
 
 /**
  * An interface for classes managing the time events.

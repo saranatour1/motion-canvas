@@ -1,11 +1,11 @@
 'use node';
 
-import {getAuthUserId} from '@convex-dev/auth/server';
-import {ConvexError, v} from 'convex/values';
-import {internal} from '../_generated/api';
-import {type ActionCtx, action, internalAction} from '../_generated/server';
-import {MAX_UPLOAD_SIZE} from '../lib/limits';
-import {mediaPath} from '../lib/media';
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError, v } from 'convex/values';
+import { internal } from '../_generated/api';
+import { type ActionCtx, action, internalAction } from '../_generated/server';
+import { MAX_UPLOAD_SIZE } from '../lib/limits';
+import { mediaPath } from '../lib/media';
 import {
   PART_SIZE,
   abortMultipart,
@@ -33,7 +33,7 @@ async function signedIn(ctx: ActionCtx) {
 
 /** What `begin` tells the browser. */
 type Begun =
-  | {src: string; stored: true}
+  | { src: string; stored: true }
   | {
       src: string;
       stored: false;
@@ -62,11 +62,11 @@ const begin = action({
       ...args,
     });
     const src = mediaPath(reserved.key);
-    if (reserved.stored) return {src, stored: true};
-    const started = {src, stored: false as const, partSize: PART_SIZE};
+    if (reserved.stored) return { src, stored: true };
+    const started = { src, stored: false as const, partSize: PART_SIZE };
     const current = reserved.upload;
     if (current?.state === 'finishing') {
-      return {...started, finishing: true, uploaded: []};
+      return { ...started, finishing: true, uploaded: [] };
     }
     if (current?.state === 'uploading') {
       const parts = await listParts(reserved.key, current.id);
@@ -101,7 +101,7 @@ const begin = action({
         ),
       };
     }
-    return {...started, finishing: false, uploaded: []};
+    return { ...started, finishing: false, uploaded: [] };
   },
 });
 
@@ -112,11 +112,11 @@ function expectedSize(size: number, part: number) {
 
 /** Signed links to put parts of a large file to, numbered from 1. */
 const parts = action({
-  args: {hash: v.string(), parts: v.array(v.number())},
+  args: { hash: v.string(), parts: v.array(v.number()) },
   handler: async (
     ctx,
-    {hash, parts: wanted},
-  ): Promise<{part: number; url: string}[]> => {
+    { hash, parts: wanted },
+  ): Promise<{ part: number; url: string }[]> => {
     const owner = await signedIn(ctx);
     if (wanted.length > MAX_LINKS) {
       throw new ConvexError(`Ask for at most ${MAX_LINKS} parts at once.`);
@@ -127,7 +127,7 @@ const parts = action({
     ) {
       throw new ConvexError('Parts are numbered from 1.');
     }
-    const upload: {key: string; uploadId: string} | null = await ctx.runQuery(
+    const upload: { key: string; uploadId: string } | null = await ctx.runQuery(
       internal.model.uploads.uploading,
       {
         owner,
@@ -141,7 +141,7 @@ const parts = action({
 
 /** Puts the parts together into the file. */
 export const complete = internalAction({
-  args: {id: v.id('media'), uploadId: v.string()},
+  args: { id: v.id('media'), uploadId: v.string() },
   handler: async (ctx, args) => {
     const file = await ctx.runQuery(internal.model.uploads.target, args);
     if (!file) return;
@@ -155,11 +155,11 @@ export const complete = internalAction({
 
 /** Drops the parts of an upload. */
 export const abort = internalAction({
-  args: {id: v.id('media'), uploadId: v.string()},
+  args: { id: v.id('media'), uploadId: v.string() },
   handler: async (ctx, args) => {
     const file = await ctx.runQuery(internal.model.uploads.target, args);
     if (file) await abortMultipart(file.key, args.uploadId);
   },
 });
 
-export const uploadPartsApi = {begin, parts};
+export const uploadPartsApi = { begin, parts };

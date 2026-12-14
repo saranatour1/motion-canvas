@@ -6,41 +6,45 @@ import {
   type ProjectClips,
   type ProjectsMenu,
 } from '@motion-canvas/editor-react';
-import {createFileRoute, useNavigate} from '@tanstack/react-router';
-import {useLiveQuery} from '@tanstack/react-db';
+import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { useLiveQuery } from '@tanstack/react-db';
 import {
   type ConvexReactClient,
   useMutation,
   usePaginatedQuery,
   useQuery,
 } from 'convex/react';
-import {ConvexError} from 'convex/values';
-import {useCallback, useMemo} from 'react';
-import {useAccount} from '../../../auth/Account';
-import {AgentSettings} from '../../../auth/AgentSettings';
+import { ConvexError } from 'convex/values';
+import { useCallback, useMemo } from 'react';
+import { useAccount } from '../../../auth/Account';
+import { AgentSettings } from '../../../auth/AgentSettings';
 import {
   type ProjectBundle,
   loadProjectBundle,
   openInBundle,
 } from '../../../bundle/projectBundle';
-import {Message} from '../../../components/Message';
-import type {Id} from '../../../../convex/_generated/dataModel';
-import {api} from '../../../lib/api';
-import {activityFor, clipsFor, mediaCollection} from '../../../lib/collections';
-import {convex, mcpUrl} from '../../../lib/convex';
-import {appHead} from '../../../seo/site';
-import {convexProjectStore} from '../../../storage/convexProjectStore';
-import {useDrawFrames} from '../../../storage/drawFrames';
-import {createTranscribe} from '../../../storage/transcribe';
-import {createUploadMedia} from '../../../storage/uploadMedia';
+import { Message } from '../../../components/Message';
+import type { Id } from '../../../../convex/_generated/dataModel';
+import { api } from '../../../lib/api';
+import {
+  activityFor,
+  clipsFor,
+  mediaCollection,
+} from '../../../lib/collections';
+import { convex, mcpUrl } from '../../../lib/convex';
+import { appHead } from '../../../seo/site';
+import { convexProjectStore } from '../../../storage/convexProjectStore';
+import { useDrawFrames } from '../../../storage/drawFrames';
+import { createTranscribe } from '../../../storage/transcribe';
+import { createUploadMedia } from '../../../storage/uploadMedia';
 
 const PROJECT_PAGE = 24;
 
 function useProjectPages(deleted: boolean) {
-  const {results, status, loadMore} = usePaginatedQuery(
+  const { results, status, loadMore } = usePaginatedQuery(
     api.projects.list,
-    {deleted},
-    {initialNumItems: PROJECT_PAGE},
+    { deleted },
+    { initialNumItems: PROJECT_PAGE },
   );
   return useMemo(
     () => ({
@@ -53,11 +57,11 @@ function useProjectPages(deleted: boolean) {
 
 export const Route = createFileRoute('/_app/_signedIn/editor')({
   head: () => appHead('Editor'),
-  validateSearch: (search: Record<string, unknown>): {project?: string} =>
+  validateSearch: (search: Record<string, unknown>): { project?: string } =>
     typeof search.project === 'string' && search.project
-      ? {project: search.project}
+      ? { project: search.project }
       : {},
-  beforeLoad: ({search}) => openInBundle(search.project),
+  beforeLoad: ({ search }) => openInBundle(search.project),
   loader: () => loadProjectBundle(),
   staleTime: Infinity,
   pendingComponent: () => <Message>Loading the project</Message>,
@@ -75,14 +79,14 @@ async function withMessage<T>(work: Promise<T>, fallback?: string) {
       error instanceof ConvexError
         ? String(error.data)
         : (fallback ?? "That didn't work. Try again."),
-      {cause: error},
+      { cause: error },
     );
   }
 }
 
 function Home() {
   const bundle = Route.useLoaderData();
-  const {project: projectName} = Route.useSearch();
+  const { project: projectName } = Route.useSearch();
 
   if (!convex) {
     return (
@@ -100,7 +104,7 @@ function Home() {
 
 function SignedInEditor({
   client,
-  bundle: {project, library},
+  bundle: { project, library },
   projectName,
 }: {
   client: ConvexReactClient;
@@ -109,7 +113,8 @@ function SignedInEditor({
 }) {
   const navigate = useNavigate();
   const openProject = useCallback(
-    (name: string) => void navigate({to: '/editor', search: {project: name}}),
+    (name: string) =>
+      void navigate({ to: '/editor', search: { project: name } }),
     [navigate],
   );
 
@@ -124,27 +129,33 @@ function SignedInEditor({
     () => ({
       list: open.list,
       deleted: deleted.list,
-      loadMore: {list: open.more, deleted: deleted.more},
+      loadMore: { list: open.more, deleted: deleted.more },
       onOpen: openProject,
       async onCreate(name) {
         openProject(
-          await withMessage(create({name}), "The project couldn't be started."),
+          await withMessage(
+            create({ name }),
+            "The project couldn't be started.",
+          ),
         );
       },
       onRename: (name, to) =>
-        withMessage(rename({name, to}), "The project couldn't be renamed."),
+        withMessage(rename({ name, to }), "The project couldn't be renamed."),
       onDuplicate: name =>
-        withMessage(duplicate({name}), "The project couldn't be copied."),
+        withMessage(duplicate({ name }), "The project couldn't be copied."),
       onDelete: async (name, deleted) => {
         await withMessage(
-          setDeleted({name, deleted}),
+          setDeleted({ name, deleted }),
           deleted
             ? "The project couldn't be deleted."
             : "The project couldn't be restored.",
         );
       },
       onPurge: async names => {
-        await withMessage(purge({names}), "The projects couldn't be deleted.");
+        await withMessage(
+          purge({ names }),
+          "The projects couldn't be deleted.",
+        );
       },
     }),
     [open, deleted, create, rename, duplicate, setDeleted, purge, openProject],
@@ -156,10 +167,10 @@ function SignedInEditor({
   const transcribe = useMemo(() => createTranscribe(client), [client]);
   useDrawFrames(client, project, library);
 
-  const {data: stored, isReady: mediaReady} = useLiveQuery(q =>
+  const { data: stored, isReady: mediaReady } = useLiveQuery(q =>
     q
-      .from({file: mediaCollection!})
-      .orderBy(({file}) => file.uploadedAt, 'desc'),
+      .from({ file: mediaCollection! })
+      .orderBy(({ file }) => file.uploadedAt, 'desc'),
   );
   const media = useMemo<MediaFile[] | undefined>(
     () =>
@@ -175,35 +186,37 @@ function SignedInEditor({
   );
 
   const name = projectName ?? project.name;
-  const {data: activityRows, isReady: activityReady} = useLiveQuery(q =>
-    q.from({entry: activityFor(name)}).orderBy(({entry}) => entry.rev, 'desc'),
+  const { data: activityRows, isReady: activityReady } = useLiveQuery(q =>
+    q
+      .from({ entry: activityFor(name) })
+      .orderBy(({ entry }) => entry.rev, 'desc'),
   );
   const history = useMemo<ActivityHistory>(
     () => ({
-      diff: rev => client.query(api.history.diff, {project: name, rev}),
+      diff: rev => client.query(api.history.diff, { project: name, rev }),
       restore: rev =>
-        client.mutation(api.history.restore, {project: name, rev}),
+        client.mutation(api.history.restore, { project: name, rev }),
     }),
     [client, name],
   );
-  const checkpointList = useQuery(api.shards.forProject, {project: name});
+  const checkpointList = useQuery(api.shards.forProject, { project: name });
   const retryCheckpoint = useMutation(api.shards.retry);
   const checkpoints = useMemo<AgentCheckpoints>(
     () => ({
       list: checkpointList,
-      retry: id => withMessage(retryCheckpoint({id: id as Id<'jobs'>})),
+      retry: id => withMessage(retryCheckpoint({ id: id as Id<'jobs'> })),
     }),
     [checkpointList, retryCheckpoint],
   );
-  const clipState = useQuery(api.clips.forProject, {project: name});
-  const {data: clipRows} = useLiveQuery(q =>
-    q.from({clip: clipsFor(name)}).orderBy(({clip}) => clip.at, 'desc'),
+  const clipState = useQuery(api.clips.forProject, { project: name });
+  const { data: clipRows } = useLiveQuery(q =>
+    q.from({ clip: clipsFor(name) }).orderBy(({ clip }) => clip.at, 'desc'),
   );
   const reviewClip = useMutation(api.clips.review);
   const clips = useMemo<ProjectClips>(() => {
     const collection = clipsFor(name);
     return {
-      state: clipState && {...clipState, clips: clipRows},
+      state: clipState && { ...clipState, clips: clipRows },
       onOpen(target) {
         const clip = clipRows.find(c => c.project === target);
         const key = (of: string) => `${VIDEO_SIZE_KEY}${of}`;
@@ -227,7 +240,7 @@ function SignedInEditor({
             : reviewClip({
                 project: target,
                 status,
-                ...(feedback === undefined ? {} : {feedback}),
+                ...(feedback === undefined ? {} : { feedback }),
               }),
         ),
       onDelete: target =>

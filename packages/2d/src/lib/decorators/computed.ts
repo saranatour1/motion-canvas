@@ -1,5 +1,5 @@
-import {createComputed} from '@saranatour1/core';
-import {addInitializer} from './initializers.js';
+import { createComputed } from '@saranatour1/core';
+import { addInitializer } from './initializers.js';
 
 /**
  * Create a computed method decorator.

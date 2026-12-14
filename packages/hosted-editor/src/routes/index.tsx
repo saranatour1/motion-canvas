@@ -1,6 +1,6 @@
-import {Link, createFileRoute, redirect} from '@tanstack/react-router';
-import {buttonBase} from '../components/styles';
-import {SITE_DESCRIPTION, SITE_NAME, pageHead, siteOrigin} from '../seo/site';
+import { Link, createFileRoute, redirect } from '@tanstack/react-router';
+import { buttonBase } from '../components/styles';
+import { SITE_DESCRIPTION, SITE_NAME, pageHead, siteOrigin } from '../seo/site';
 
 const TITLE = `${SITE_NAME}: edit videos in the browser with AI agents`;
 
@@ -97,33 +97,33 @@ const jsonLd = (origin: string) =>
           ...SHOWCASE.map(item => `${origin}${screenshot(item.name, 960)}`),
         ],
         featureList: FEATURES,
-        isPartOf: {'@id': `${origin}/#website`},
+        isPartOf: { '@id': `${origin}/#website` },
       },
       {
         '@type': 'FAQPage',
         '@id': `${origin}/#faq`,
-        mainEntity: FAQ.map(({question, answer}) => ({
+        mainEntity: FAQ.map(({ question, answer }) => ({
           '@type': 'Question',
           name: question,
-          acceptedAnswer: {'@type': 'Answer', text: answer},
+          acceptedAnswer: { '@type': 'Answer', text: answer },
         })),
       },
     ],
   }).replace(/</g, '\\u003c');
 
 export const Route = createFileRoute('/')({
-  validateSearch: (search: Record<string, unknown>): {project?: string} =>
+  validateSearch: (search: Record<string, unknown>): { project?: string } =>
     typeof search.project === 'string' && search.project
-      ? {project: search.project}
+      ? { project: search.project }
       : {},
-  beforeLoad: ({search}) => {
+  beforeLoad: ({ search }) => {
     if (search.project) {
-      throw redirect({to: '/editor', search, statusCode: 301});
+      throw redirect({ to: '/editor', search, statusCode: 301 });
     }
   },
   head: () => ({
-    ...pageHead({title: TITLE, description: SITE_DESCRIPTION, path: '/'}),
-    scripts: [{type: 'application/ld+json', children: jsonLd(siteOrigin())}],
+    ...pageHead({ title: TITLE, description: SITE_DESCRIPTION, path: '/' }),
+    scripts: [{ type: 'application/ld+json', children: jsonLd(siteOrigin()) }],
   }),
   component: Landing,
 });
@@ -264,7 +264,7 @@ function Landing() {
             Questions
           </h2>
           <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
-            {FAQ.map(({question, answer}) => (
+            {FAQ.map(({ question, answer }) => (
               <details className="px-5 py-4" key={question}>
                 <summary className="cursor-pointer font-medium">
                   {question}

@@ -31,7 +31,9 @@ const config = {
   themeConfig:
     /** @type {import('@docusaurus/types').ThemeConfig & import('@docusaurus/theme-common').UserThemeConfig & import('@docusaurus/theme-search-algolia').UserThemeConfig} */
     ({
-      metadata: [{name: 'keywords', content: 'typescript, animation, library'}],
+      metadata: [
+        { name: 'keywords', content: 'typescript, animation, library' },
+      ],
       image: 'img/banner.png',
       colorMode: {
         defaultMode: 'dark',
@@ -63,8 +65,8 @@ const config = {
             position: 'left',
             label: 'Docs',
           },
-          {to: '/api/core', label: 'API', position: 'left'},
-          {to: '/blog', label: 'Blog', position: 'left'},
+          { to: '/api/core', label: 'API', position: 'left' },
+          { to: '/blog', label: 'Blog', position: 'left' },
         ],
       },
       footer: {
@@ -129,7 +131,7 @@ const config = {
           {
             className: 'theme-code-block-highlighted-line',
             line: 'highlight-next-line',
-            block: {start: 'highlight-start', end: 'highlight-end'},
+            block: { start: 'highlight-start', end: 'highlight-end' },
           },
           {
             className: 'prettier-ignore',
@@ -174,7 +176,7 @@ const config = {
             'experimental',
           ],
         },
-        editUrl: ({versionDocsDirPath, docPath}) =>
+        editUrl: ({ versionDocsDirPath, docPath }) =>
           `https://github.com/motion-canvas/motion-canvas/blob/main/packages/docs/${versionDocsDirPath}/${docPath}`,
       }),
     ],
@@ -183,7 +185,7 @@ const config = {
       /** @type {import('@docusaurus/plugin-content-blog').Options} */
       ({
         showReadingTime: true,
-        editUrl: ({blogDirPath, blogPath}) =>
+        editUrl: ({ blogDirPath, blogPath }) =>
           `https://github.com/motion-canvas/motion-canvas/blob/main/packages/docs/${blogDirPath}/${blogPath}`,
       }),
     ],

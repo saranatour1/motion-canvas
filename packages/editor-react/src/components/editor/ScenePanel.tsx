@@ -1,14 +1,14 @@
-import type {Player, Project, Scene} from '@saranatour1/core';
-import {useId} from 'react';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
+import type { Player, Project, Scene } from '@saranatour1/core';
+import { useId } from 'react';
+import { useSubscribableValue } from '../../hooks/useSubscribableValue';
 import {
   aspectRatio,
   MIN_VIDEO_SIDE,
   type VideoSize,
   videoSize,
 } from '../../hooks/useVideoSize';
-import {timecode} from '../../lib/utils';
-import {FieldRow, NumberInput, Section} from './fields';
+import { timecode } from '../../lib/utils';
+import { FieldRow, NumberInput, Section } from './fields';
 
 export function ScenePanel({
   project,
@@ -85,7 +85,7 @@ export function ScenePanel({
   );
 }
 
-function ReadOnlyRows({rows}: {rows: [string, string][]}) {
+function ReadOnlyRows({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="grid grid-cols-[minmax(4.5rem,38%)_1fr] gap-x-2 gap-y-1 text-xs">
       {rows.map(([label, value]) => (

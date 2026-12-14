@@ -3,7 +3,7 @@ import Filters from '@site/src/components/Api/Filters';
 import Group from '@site/src/components/Api/Group';
 import CodeBlock from '@theme/CodeBlock';
 import React from 'react';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 
 export default function ModuleItem({
   reflection,

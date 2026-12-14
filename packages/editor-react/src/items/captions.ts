@@ -3,7 +3,7 @@
 // and undone like any other value. Times are in seconds from the start of the
 // item's scene. Everything here is pure, so actions can use it on the server.
 
-import type {EditorItem} from './types';
+import type { EditorItem } from './types';
 
 /** A word of a line, timed, for word-by-word highlighting. */
 export interface CaptionWord {
@@ -23,7 +23,7 @@ export interface Cue {
   words?: CaptionWord[];
 }
 
-const isTimed = (value: unknown): value is {start: number; end: number} =>
+const isTimed = (value: unknown): value is { start: number; end: number } =>
   !!value &&
   typeof value === 'object' &&
   Number.isFinite((value as Cue).start) &&
@@ -39,8 +39,8 @@ export function normalizeCues(cues: readonly Cue[]): Cue[] {
         word => isTimed(word) && typeof word.text === 'string',
       );
       return words?.length
-        ? {start: cue.start, end: cue.end, text, words}
-        : {start: cue.start, end: cue.end, text};
+        ? { start: cue.start, end: cue.end, text, words }
+        : { start: cue.start, end: cue.end, text };
     })
     .sort((a, b) => a.start - b.start || a.end - b.end);
 }
@@ -90,10 +90,10 @@ export function withCuesMoved(
   const cues = parseCues(item.values.cues).map(cue => ({
     ...timed(cue),
     ...(cue.words
-      ? {words: cue.words.map(timed).filter(word => word.end > word.start)}
+      ? { words: cue.words.map(timed).filter(word => word.end > word.start) }
       : {}),
   }));
-  return {...item, values: {...item.values, cues: serializeCues(cues)}};
+  return { ...item, values: { ...item.values, cues: serializeCues(cues) } };
 }
 
 /** The line showing at a time, if any. A later line wins where two overlap. */
@@ -149,7 +149,7 @@ export function parseSubtitles(source: string): Cue[] {
       .join('\n')
       .replace(/<[^>]*>/g, '')
       .trim();
-    if (text) cues.push({start, end, text});
+    if (text) cues.push({ start, end, text });
   }
   return normalizeCues(cues);
 }
@@ -195,7 +195,7 @@ export function timedWords(cue: Cue): CaptionWord[] {
   return texts.map((text, index) => {
     const start = at;
     at += (length * weights[index]) / total;
-    return {start, end: at, text};
+    return { start, end: at, text };
   });
 }
 
@@ -211,7 +211,7 @@ export interface CaptionDisplay {
 
 /** What a captions item shows at a moment. */
 export interface CaptionFrame {
-  words: {text: string; on?: boolean}[];
+  words: { text: string; on?: boolean }[];
   /** When what shows came in, in seconds, for its animation. */
   start: number;
 }
@@ -224,7 +224,7 @@ export interface CaptionFrame {
 export function captionAt(
   cues: readonly Cue[],
   time: number,
-  {display, wordsAtOnce, highlightWord}: CaptionDisplay,
+  { display, wordsAtOnce, highlightWord }: CaptionDisplay,
 ): CaptionFrame | null {
   const cue = cueAt(cues, time);
   if (!cue) return null;
@@ -251,8 +251,8 @@ export function captionAt(
       .slice(from, to)
       .map((word, index) =>
         highlightWord === true && from + index === spoken
-          ? {text: word.text, on: true}
-          : {text: word.text},
+          ? { text: word.text, on: true }
+          : { text: word.text },
       ),
     start,
   };

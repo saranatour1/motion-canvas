@@ -1,8 +1,8 @@
-import type {ExporterClass} from '../app/Exporter.js';
-import type {Project} from '../app/Project.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {EnumMetaField} from './EnumMetaField.js';
-import {MetaField} from './MetaField.js';
+import type { ExporterClass } from '../app/Exporter.js';
+import type { Project } from '../app/Project.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { EnumMetaField } from './EnumMetaField.js';
+import { MetaField } from './MetaField.js';
 
 /**
  * Represents the exporter configuration.
@@ -67,12 +67,12 @@ export class ExporterMetaField extends MetaField<{
     }
   }
 
-  public set(value: {name: string; options: any}) {
+  public set(value: { name: string; options: any }) {
     this.exporterField.set(value.name);
     this.options?.set(value.options ?? {});
   }
 
-  public serialize(): {name: string; options: any} {
+  public serialize(): { name: string; options: any } {
     return {
       name: this.exporterField.serialize(),
       options: this.options?.serialize() ?? null,

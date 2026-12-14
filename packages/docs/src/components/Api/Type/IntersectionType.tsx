@@ -5,7 +5,7 @@ import TokenList, {
   Separator,
 } from '@site/src/components/Api/Code/TokenList';
 import Type from '@site/src/components/Api/Type';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 
 export default function IntersectionType({
   type,

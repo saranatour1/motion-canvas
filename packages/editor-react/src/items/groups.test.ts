@@ -1,24 +1,24 @@
-import {describe, expect, it} from 'vite-plus/test';
-import {arrangeItems, groupItems, ungroupItems} from '../actions/arrange';
-import {ids, item} from '../testing/fixtures';
-import {toggledSelection, withGroupMates} from './groups';
-import type {EditorItem} from './types';
+import { describe, expect, it } from 'vite-plus/test';
+import { arrangeItems, groupItems, ungroupItems } from '../actions/arrange';
+import { ids, item } from '../testing/fixtures';
+import { toggledSelection, withGroupMates } from './groups';
+import type { EditorItem } from './types';
 
 const context = {
   newId: () => 'new',
   fps: 60,
   itemType: (type: string) =>
-    type === 'comment' ? ({annotation: true} as never) : undefined,
+    type === 'comment' ? ({ annotation: true } as never) : undefined,
 };
 
-const inGroup = (id: string, group: string) => ({...item(id), group});
+const inGroup = (id: string, group: string) => ({ ...item(id), group });
 const groups = (items: EditorItem[]) => items.map(each => each.group);
 
 describe('groups', () => {
   it('groups items next to the frontmost one', () => {
     const next = groupItems.apply(
       [item('a'), item('b'), item('c'), item('d')],
-      {items: ['a', 'c']},
+      { items: ['a', 'c'] },
       context,
     );
     expect(ids(next)).toEqual(['b', 'a', 'c', 'd']);
@@ -28,7 +28,7 @@ describe('groups', () => {
   it('takes whole groups in and names the next group', () => {
     const next = groupItems.apply(
       [inGroup('a', 'Group 1'), inGroup('b', 'Group 1'), item('c')],
-      {items: ['a', 'c'], name: 'Card'},
+      { items: ['a', 'c'], name: 'Card' },
       context,
     );
     expect(groups(next)).toEqual(['Card', 'Card', 'Card']);
@@ -36,12 +36,12 @@ describe('groups', () => {
 
   it('refuses one item or items of two scenes', () => {
     expect(() =>
-      groupItems.apply([item('a'), item('b')], {items: ['a']}, context),
+      groupItems.apply([item('a'), item('b')], { items: ['a'] }, context),
     ).toThrow('at least two');
     expect(() =>
       groupItems.apply(
-        [item('a'), {...item('b'), scene: 'other'}],
-        {items: ['a', 'b']},
+        [item('a'), { ...item('b'), scene: 'other' }],
+        { items: ['a', 'b'] },
         context,
       ),
     ).toThrow('same scene');
@@ -50,7 +50,7 @@ describe('groups', () => {
   it('ungroups by the group name', () => {
     const next = ungroupItems.apply(
       [inGroup('a', 'Card'), inGroup('b', 'Card'), item('c')],
-      {items: ['Card']},
+      { items: ['Card'] },
       context,
     );
     expect(groups(next)).toEqual([undefined, undefined, undefined]);
@@ -69,15 +69,15 @@ describe('arrange', () => {
     item('a'),
     inGroup('b', 'G'),
     inGroup('c', 'G'),
-    {...item('note'), type: 'comment'},
+    { ...item('note'), type: 'comment' },
     item('d'),
-    {...item('x'), scene: 'other'},
+    { ...item('x'), scene: 'other' },
     item('e'),
   ];
   const arrange = (
     refs: string[],
     to: 'front' | 'forward' | 'backward' | 'back',
-  ) => ids(arrangeItems.apply(stack, {items: refs, to}, context));
+  ) => ids(arrangeItems.apply(stack, { items: refs, to }, context));
 
   it('moves one step past the next item or group', () => {
     expect(arrange(['a'], 'forward')).toEqual([

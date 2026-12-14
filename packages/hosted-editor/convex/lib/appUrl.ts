@@ -1,4 +1,4 @@
-import {env} from '../_generated/server';
+import { env } from '../_generated/server';
 
 /**
  * The web origins the editor is served from, from `APP_URLS`: a

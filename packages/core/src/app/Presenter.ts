@@ -1,15 +1,15 @@
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import type {Scene} from '../scenes/Scene.js';
-import type {Slide} from '../scenes/Slides.js';
-import {ReadOnlyTimeEvents} from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
-import {Vector2} from '../types/Vector.js';
-import {Semaphore} from '../utils/Semaphore.js';
-import type {Logger} from './Logger.js';
-import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
-import {PlaybackStatus} from './PlaybackStatus.js';
-import type {Project} from './Project.js';
-import {SharedWebGLContext} from './SharedWebGLContext.js';
-import {Stage, StageSettings} from './Stage.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import type { Scene } from '../scenes/Scene.js';
+import type { Slide } from '../scenes/Slides.js';
+import { ReadOnlyTimeEvents } from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
+import { Vector2 } from '../types/Vector.js';
+import { Semaphore } from '../utils/Semaphore.js';
+import type { Logger } from './Logger.js';
+import { PlaybackManager, PlaybackState } from './PlaybackManager.js';
+import { PlaybackStatus } from './PlaybackStatus.js';
+import type { Project } from './Project.js';
+import { SharedWebGLContext } from './SharedWebGLContext.js';
+import { Stage, StageSettings } from './Stage.js';
 
 export interface PresenterSettings extends StageSettings {
   name: string;

@@ -1,7 +1,7 @@
-import {Vector2, lazy} from '@saranatour1/core';
-import {bezierCurveTo} from '../utils/CanvasUtils.js';
-import {Polynomial2D} from './Polynomial2D.js';
-import {PolynomialSegment} from './PolynomialSegment.js';
+import { Vector2, lazy } from '@saranatour1/core';
+import { bezierCurveTo } from '../utils/CanvasUtils.js';
+import { Polynomial2D } from './Polynomial2D.js';
+import { PolynomialSegment } from './PolynomialSegment.js';
 
 /**
  * A spline segment representing a cubic Bézier curve.

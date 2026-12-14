@@ -1,9 +1,9 @@
-import {SimpleSignal} from '../signals/SignalContext.js';
-import {createSignal} from '../signals/createSignal.js';
-import type {Scene} from './Scene.js';
+import { SimpleSignal } from '../signals/SignalContext.js';
+import { createSignal } from '../signals/createSignal.js';
+import type { Scene } from './Scene.js';
 
 export class Variables {
-  private signals: {[key: string]: SimpleSignal<any>} = {};
+  private signals: { [key: string]: SimpleSignal<any> } = {};
   private variables: Record<string, unknown> = {};
 
   public constructor(private readonly scene: Scene) {

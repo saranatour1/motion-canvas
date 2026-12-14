@@ -99,7 +99,7 @@ const PRESETS: Record<AutoZoomSensitivity, Settings> = {
 export function autoZoomSettings(
   sensitivity: AutoZoomSensitivity = 'balanced',
 ): Settings {
-  return {...PRESETS[sensitivity]};
+  return { ...PRESETS[sensitivity] };
 }
 
 interface Moment {
@@ -173,10 +173,10 @@ function steadyCells(samples: readonly MotionSample[], settings: Settings) {
   const first = samples.find(sample => sample.grid)?.grid;
   const span = (samples.at(-1)?.time ?? 0) - (samples[0]?.time ?? 0);
   if (!first || span < STEADY_SPAN) return null;
-  const {cols, rows} = first;
+  const { cols, rows } = first;
   const from = samples[0].time;
   const windows = Math.ceil(span / STEADY_WINDOW);
-  const moved = Array.from({length: cols * rows}, () => new Set<number>());
+  const moved = Array.from({ length: cols * rows }, () => new Set<number>());
   for (const sample of samples) {
     const grid = sample.grid;
     if (!grid || grid.cols !== cols || grid.rows !== rows) continue;
@@ -188,7 +188,7 @@ function steadyCells(samples: readonly MotionSample[], settings: Settings) {
       if (share > settings.cellChange) moved[cell].add(window);
     });
   }
-  const steady = Array.from<boolean>({length: cols * rows}).fill(false);
+  const steady = Array.from<boolean>({ length: cols * rows }).fill(false);
   moved.forEach((stretches, cell) => {
     if (stretches.size / windows <= settings.steadyShare) return;
     for (const next of neighbours(cell, cols, rows, 1)) steady[next] = true;
@@ -203,9 +203,9 @@ function momentOf(
 ): Moment {
   const grid = sample.grid;
   if (!grid) {
-    return {time: sample.time, changed: sample.changed, box: sample.box};
+    return { time: sample.time, changed: sample.changed, box: sample.box };
   }
-  const {cols, rows, cells} = grid;
+  const { cols, rows, cells } = grid;
   const moving = cells.map(
     (share, cell) =>
       share > settings.cellChange && !(steady && steady[cell] === true),
@@ -213,10 +213,10 @@ function momentOf(
   const open = steady ? steady.filter(cell => !cell).length : cells.length;
   const count = moving.filter(Boolean).length;
   if (count === 0 || open === 0) {
-    return {time: sample.time, changed: 0, box: null};
+    return { time: sample.time, changed: 0, box: null };
   }
-  const seen = Array.from<boolean>({length: cells.length}).fill(false);
-  let best: {cells: number[]; weight: number} | null = null;
+  const seen = Array.from<boolean>({ length: cells.length }).fill(false);
+  let best: { cells: number[]; weight: number } | null = null;
   for (let startCell = 0; startCell < cells.length; startCell++) {
     if (!moving[startCell] || seen[startCell]) continue;
     const group: number[] = [];
@@ -234,10 +234,10 @@ function momentOf(
         }
       }
     }
-    if (!best || weight > best.weight) best = {cells: group, weight};
+    if (!best || weight > best.weight) best = { cells: group, weight };
   }
 
-  const group = (best as {cells: number[]}).cells;
+  const group = (best as { cells: number[] }).cells;
   const xs = group.map(cell => cell % cols);
   const ys = group.map(cell => Math.floor(cell / cols));
   const left = Math.min(...xs);
@@ -281,7 +281,7 @@ function segmentsOf(moments: Moment[], settings: Settings) {
           box: union(open.box, box),
           activity: open.activity + moment.changed,
         }
-      : {start: moment.time, end: moment.time, box, activity: moment.changed};
+      : { start: moment.time, end: moment.time, box, activity: moment.changed };
   }
   if (current) segments.push(current);
   return segments;
@@ -323,7 +323,7 @@ export function planZooms(
   samples: readonly MotionSample[],
   given: AutoZoomOptions = {},
 ): PlannedZoom[] {
-  const {sensitivity = 'balanced', ...overrides} = given;
+  const { sensitivity = 'balanced', ...overrides } = given;
   const settings: Settings = {
     ...PRESETS[sensitivity],
     ...Object.fromEntries(
@@ -339,7 +339,7 @@ export function planZooms(
     ),
     settings,
   );
-  const {transition, cooldown, minHold} = settings;
+  const { transition, cooldown, minHold } = settings;
   const kept: PlannedZoom[] = [];
   const ranked = [...segments].sort((a, b) => b.activity - a.activity);
   for (const segment of ranked) {

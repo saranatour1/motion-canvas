@@ -3,7 +3,7 @@ import type {
   Subscribable,
   SubscribableValueEvent,
 } from '@saranatour1/core';
-import {DependencyList, useEffect, useState} from 'react';
+import { DependencyList, useEffect, useState } from 'react';
 
 export function useSubscribable<TValue, THandler extends EventHandler<TValue>>(
   event: Subscribable<TValue, THandler>,

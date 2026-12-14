@@ -1,4 +1,4 @@
-import type {EditorItem} from './types';
+import type { EditorItem } from './types';
 
 /**
  * Finds an item by its id or by its name, the label a person gives it in the

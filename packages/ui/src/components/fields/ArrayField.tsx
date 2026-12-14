@@ -1,11 +1,11 @@
-import {AutoField} from './AutoField';
-import {Field, FieldSet, FieldSurface, FieldValue} from './Layout';
+import { AutoField } from './AutoField';
+import { Field, FieldSet, FieldSurface, FieldValue } from './Layout';
 
 export interface NumberFieldProps {
   value: any[];
 }
 
-export function ArrayField({value}: NumberFieldProps) {
+export function ArrayField({ value }: NumberFieldProps) {
   const header = (
     <Field copy={JSON.stringify(value)}>
       <FieldValue>{JSON.stringify(value)}</FieldValue>

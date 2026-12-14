@@ -1,6 +1,6 @@
-import {Button, ButtonProps} from './Button';
+import { Button, ButtonProps } from './Button';
 import styles from './Controls.module.scss';
-import {Select, SelectProps} from './Select';
+import { Select, SelectProps } from './Select';
 
 export type ButtonSelectProps<T> = Omit<ButtonProps, 'value' | 'onChange'> &
   SelectProps<T>;

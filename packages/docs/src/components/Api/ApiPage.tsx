@@ -1,10 +1,13 @@
-import {DocsVersionProvider} from '@docusaurus/plugin-content-docs/client';
-import {HtmlClassNameProvider, ThemeClassNames} from '@docusaurus/theme-common';
-import {ApiProvider} from '@site/src/contexts/api';
-import {FiltersProvider} from '@site/src/contexts/filters';
+import { DocsVersionProvider } from '@docusaurus/plugin-content-docs/client';
+import {
+  HtmlClassNameProvider,
+  ThemeClassNames,
+} from '@docusaurus/theme-common';
+import { ApiProvider } from '@site/src/contexts/api';
+import { FiltersProvider } from '@site/src/contexts/filters';
 import api from '@site/src/generated/api';
 import sidebar from '@site/src/generated/sidebar';
-import DocRoot, {Props} from '@theme/DocRoot';
+import DocRoot, { Props } from '@theme/DocRoot';
 import Layout from '@theme/Layout';
 import React from 'react';
 

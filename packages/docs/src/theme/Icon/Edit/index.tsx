@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type {Props} from '@theme/Icon/Edit';
+import type { Props } from '@theme/Icon/Edit';
 import clsx from 'clsx';
 import React from 'react';
 

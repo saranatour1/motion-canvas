@@ -1,7 +1,7 @@
-import type {Player} from '@saranatour1/core';
-import {useEffect, useMemo, useState} from 'react';
-import {SceneItems} from '../items/sceneItems';
-import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
+import type { Player } from '@saranatour1/core';
+import { useEffect, useMemo, useState } from 'react';
+import { SceneItems } from '../items/sceneItems';
+import type { EditorItem, ItemType, NodeLibrary } from '../items/types';
 
 /**
  * Keeps the items in the player's scenes. Returns `null` until there is a

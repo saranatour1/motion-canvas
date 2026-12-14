@@ -1,6 +1,6 @@
-import {createContext, useContext} from 'react';
-import type {EditorItem} from '../items/types';
-import type {ItemOperation} from './operations';
+import { createContext, useContext } from 'react';
+import type { EditorItem } from '../items/types';
+import type { ItemOperation } from './operations';
 
 /** A project as a store holds it. */
 export interface StoredProject {
@@ -9,7 +9,7 @@ export interface StoredProject {
   /** Goes up with every change, wherever it was made. */
   rev: number;
   /** The video's size, in pixels, when the store keeps one. */
-  size?: {width: number; height: number};
+  size?: { width: number; height: number };
 }
 
 /**
@@ -31,7 +31,7 @@ export interface ProjectStore {
   apply(
     project: string,
     operations: ItemOperation<EditorItem>[],
-  ): Promise<{rev: number}>;
+  ): Promise<{ rev: number }>;
   /**
    * Calls `onChange` with the saved project whenever it changes, until the
    * returned function is called. Without it, the editor only sees changes
@@ -47,7 +47,7 @@ export interface ProjectStore {
    */
   setSize?(
     project: string,
-    size: {width: number; height: number},
+    size: { width: number; height: number },
   ): Promise<unknown>;
 }
 
@@ -68,7 +68,7 @@ export interface UploadProgress {
  */
 export type UploadMedia = (
   file: File,
-  options?: {onProgress?: (progress: UploadProgress) => void},
+  options?: { onProgress?: (progress: UploadProgress) => void },
 ) => Promise<string>;
 
 export const UploadMediaContext = createContext<UploadMedia | null>(null);
@@ -97,7 +97,7 @@ export interface ActivityEntry {
   /** Who made it, such as `editor` or an agent's name. */
   by: string;
   /** The AI app and tool that made it, when an agent did. */
-  via?: {app: string; tool: string};
+  via?: { app: string; tool: string };
   /** When it was saved, in milliseconds since 1970. */
   at: number;
   /** The ids of the items it changed. */
@@ -197,11 +197,11 @@ export interface ClipSuggestion {
   /** A one-word kind, such as hook, highlight or teaser. */
   kind?: string;
   /** The canvas the clip is meant for, when it isn't the project's. */
-  size?: {width: number; height: number};
+  size?: { width: number; height: number };
   status: ClipStatus;
   /** Who suggested it, and through which AI app. */
   by: string;
-  via?: {app: string; tool: string};
+  via?: { app: string; tool: string };
   /** What the person said when they decided. */
   feedback?: string;
   /** When it was suggested, in milliseconds since 1970. */
@@ -217,7 +217,7 @@ export interface ProjectClips {
   state:
     | {
         clip: ClipSuggestion | null;
-        parent: {name: string} | null;
+        parent: { name: string } | null;
         clips: ClipSuggestion[];
       }
     | null

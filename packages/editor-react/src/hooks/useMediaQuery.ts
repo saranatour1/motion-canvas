@@ -1,4 +1,4 @@
-import {useCallback, useSyncExternalStore} from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 
 /**
  * Whether a CSS media query matches, such as

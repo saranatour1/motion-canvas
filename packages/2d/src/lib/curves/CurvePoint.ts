@@ -1,4 +1,4 @@
-import type {Vector2} from '@saranatour1/core';
+import type { Vector2 } from '@saranatour1/core';
 
 export interface CurvePoint {
   position: Vector2;

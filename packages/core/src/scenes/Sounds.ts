@@ -1,6 +1,6 @@
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {useScene} from '../utils/useScene.js';
-import type {Scene} from './Scene.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { useScene } from '../utils/useScene.js';
+import type { Scene } from './Scene.js';
 
 export interface SoundSettings {
   audio: string;
@@ -24,9 +24,9 @@ export class SoundBuilder {
    */
   public constructor(audio: string | SoundBuilder) {
     if (audio instanceof SoundBuilder) {
-      this.settings = {...audio.settings};
+      this.settings = { ...audio.settings };
     } else {
-      this.settings = {audio};
+      this.settings = { audio };
     }
   }
 

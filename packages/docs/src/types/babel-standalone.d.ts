@@ -12,16 +12,16 @@ declare module '@babel/standalone' {
   }
 
   interface ImportDeclaration extends Node {
-    source: {value: string};
+    source: { value: string };
   }
 
   interface NodePath<T extends Node = Node> {
     node: T;
-    scope: {hasBinding(name: string): boolean};
+    scope: { hasBinding(name: string): boolean };
   }
 
   type Plugin = (babel: {
-    types: {isIdentifier(node: Node): node is Identifier};
+    types: { isIdentifier(node: Node): node is Identifier };
   }) => {
     visitor: {
       ImportDeclaration?(path: NodePath<ImportDeclaration>): void;
@@ -36,5 +36,5 @@ declare module '@babel/standalone' {
       presets: (string | [string, Record<string, unknown>])[];
       plugins: Plugin[];
     },
-  ): {code: string};
+  ): { code: string };
 }

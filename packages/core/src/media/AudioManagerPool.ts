@@ -1,7 +1,7 @@
-import {Logger} from '../app/Logger.js';
-import {Sound} from '../scenes/Sounds.js';
-import {AudioManager} from './AudioManager.js';
-import {AudioResourceManager} from './AudioResourceManager.js';
+import { Logger } from '../app/Logger.js';
+import { Sound } from '../scenes/Sounds.js';
+import { AudioManager } from './AudioManager.js';
+import { AudioResourceManager } from './AudioResourceManager.js';
 
 export class AudioManagerPool {
   private readonly context = new AudioContext();

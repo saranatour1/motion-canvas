@@ -1,7 +1,7 @@
-import {mergeProps} from '@base-ui/react/merge-props';
-import {useRender} from '@base-ui/react/use-render';
+import { mergeProps } from '@base-ui/react/merge-props';
+import { useRender } from '@base-ui/react/use-render';
 import * as React from 'react';
-import {cn} from '../../lib/utils';
+import { cn } from '../../lib/utils';
 
 export type SegmentedControlSize = 'default' | 'lg' | 'sm';
 
@@ -84,7 +84,7 @@ export function SegmentedControlItem({
     ),
     'data-size': resolvedSize,
     'data-slot': 'segmented-control-item',
-    ...(render ? {} : {type: 'button' as const}),
+    ...(render ? {} : { type: 'button' as const }),
   };
 
   return useRender({
@@ -124,7 +124,7 @@ function isSameRect(
   );
 }
 
-function getCssSize(element: HTMLElement): {height: number; width: number} {
+function getCssSize(element: HTMLElement): { height: number; width: number } {
   const style = getComputedStyle(element);
   const width = Number.parseFloat(style.width) || 0;
   const height = Number.parseFloat(style.height) || 0;
@@ -132,13 +132,13 @@ function getCssSize(element: HTMLElement): {height: number; width: number} {
     Math.round(width) !== element.offsetWidth ||
     Math.round(height) !== element.offsetHeight
   ) {
-    return {height: element.offsetHeight, width: element.offsetWidth};
+    return { height: element.offsetHeight, width: element.offsetWidth };
   }
-  return {height, width};
+  return { height, width };
 }
 
 function measureItem(item: HTMLElement, root: HTMLElement): ActiveItemRect {
-  const {width, height} = getCssSize(item);
+  const { width, height } = getCssSize(item);
   const rootSize = getCssSize(root);
   const itemRect = item.getBoundingClientRect();
   const rootRect = root.getBoundingClientRect();
@@ -200,7 +200,7 @@ function SegmentedControlIndicator(): React.ReactElement {
         });
       }
     };
-    mutationObserver.observe(root, {childList: true});
+    mutationObserver.observe(root, { childList: true });
     observeItems();
 
     return () => {

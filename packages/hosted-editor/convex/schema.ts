@@ -1,10 +1,10 @@
-import {defineSchema, defineTable} from 'convex/server';
-import {v} from 'convex/values';
-import {vSound} from './lib/sound';
-import {vProjectDocument} from './lib/projects';
-import {vBefore, vVia} from './lib/changes';
-import {vSuggestion} from './lib/clips';
-import {vLog} from './lib/log';
+import { defineSchema, defineTable } from 'convex/server';
+import { v } from 'convex/values';
+import { vSound } from './lib/sound';
+import { vProjectDocument } from './lib/projects';
+import { vBefore, vVia } from './lib/changes';
+import { vSuggestion } from './lib/clips';
+import { vLog } from './lib/log';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -37,7 +37,7 @@ export default defineSchema({
     updatedAt: v.number(),
     // The video's size, in pixels, which the editor and agents both use.
     // Missing until someone picks one, when the project's own size is used.
-    size: v.optional(v.object({width: v.number(), height: v.number()})),
+    size: v.optional(v.object({ width: v.number(), height: v.number() })),
     // A draft: a copy of this project an agent works on, then merges back
     // or discards. `baseRev` is the project's revision when it was copied.
     draftOf: v.optional(v.id('projects')),
@@ -132,9 +132,9 @@ export default defineSchema({
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner_confirmed', ['owner', 'confirmedAt']),
 
-  documents: defineTable({document: vProjectDocument}),
+  documents: defineTable({ document: vProjectDocument }),
 
-  sounds: defineTable({sound: vSound}),
+  sounds: defineTable({ sound: vSound }),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
   // of edits waiting for the batch worker. A job ends `done`, with its
@@ -156,7 +156,7 @@ export default defineSchema({
     // The item the job works from, such as the video to transcribe.
     item: v.optional(v.string()),
     // A batch's actions, applied together as one change, and who sent it.
-    actions: v.optional(v.array(v.object({name: v.string(), args: v.any()}))),
+    actions: v.optional(v.array(v.object({ name: v.string(), args: v.any() }))),
     by: v.optional(v.string()),
     // When a batch was queued, in commit order, for the batch worker.
     queuedAt: v.optional(v.commitTs()),

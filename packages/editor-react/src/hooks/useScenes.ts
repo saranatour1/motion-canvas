@@ -1,5 +1,5 @@
-import type {Player, Scene} from '@saranatour1/core';
-import {useCallback, useSyncExternalStore} from 'react';
+import type { Player, Scene } from '@saranatour1/core';
+import { useCallback, useSyncExternalStore } from 'react';
 
 const noScenes: Scene[] = [];
 
@@ -28,5 +28,5 @@ export function useScenes(player: Player | null): {
     player ? player.playback.currentScene : null,
   );
 
-  return {scenes, current};
+  return { scenes, current };
 }

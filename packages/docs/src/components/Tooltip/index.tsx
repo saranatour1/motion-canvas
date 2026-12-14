@@ -1,6 +1,6 @@
 import useIsBrowser from '@docusaurus/useIsBrowser';
 import Comment from '@site/src/components/Api/Comment';
-import {useUrlLookup} from '@site/src/contexts/api';
+import { useUrlLookup } from '@site/src/contexts/api';
 import clsx from 'clsx';
 import React, {
   ReactNode,
@@ -9,12 +9,12 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 import styles from './styles.module.css';
 
 const WIDTH = 480 + 16;
 
-export default function Tooltip({children}: {children: ReactNode}) {
+export default function Tooltip({ children }: { children: ReactNode }) {
   const isBrowser = useIsBrowser();
   const urlLookup = useUrlLookup();
 

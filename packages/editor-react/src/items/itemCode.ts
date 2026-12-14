@@ -1,4 +1,4 @@
-import {useSyncExternalStore} from 'react';
+import { useSyncExternalStore } from 'react';
 
 /**
  * An item's own code, made into a function. It runs before every frame the
@@ -43,9 +43,9 @@ export function compileItemCode(id: string, source: string): Compiled {
       'values',
       `"use strict";\n${source}`,
     ) as ItemCode;
-    result = {source, run, error: null};
+    result = { source, run, error: null };
   } catch (error) {
-    result = {source, run: null, error: errorMessage(error)};
+    result = { source, run: null, error: errorMessage(error) };
   }
   compiled.set(id, result);
   return result;

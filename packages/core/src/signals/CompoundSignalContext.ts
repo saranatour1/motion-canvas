@@ -2,9 +2,9 @@ import {
   InterpolationFunction,
   map,
 } from '../tweening/interpolationFunctions.js';
-import {Signal, SignalContext} from './SignalContext.js';
-import {SignalExtensions, SignalValue} from './types.js';
-import {isReactive, modify} from './utils.js';
+import { Signal, SignalContext } from './SignalContext.js';
+import { SignalExtensions, SignalValue } from './types.js';
+import { isReactive, modify } from './utils.js';
 
 export type CompoundSignal<
   TSetterValue,
@@ -59,7 +59,7 @@ export class CompoundSignalContext<
         ).toSignal();
       }
       this.signals.push([key, signal]);
-      Object.defineProperty(this.invokable, key, {value: signal});
+      Object.defineProperty(this.invokable, key, { value: signal });
     }
   }
 

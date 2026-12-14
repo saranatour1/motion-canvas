@@ -9,11 +9,11 @@ import {
   debounceStrategy,
   localOnlyCollectionOptions,
 } from '@tanstack/db';
-import type {EditorItem} from '../items/types';
-import {parseItems, parseProjectDocument} from './document';
-import {type ItemOperation, applyOperations, diffItems} from './operations';
-import type {ProjectStore, StoredProject} from './store';
-import {reportError} from '../report';
+import type { EditorItem } from '../items/types';
+import { parseItems, parseProjectDocument } from './document';
+import { type ItemOperation, applyOperations, diffItems } from './operations';
+import type { ProjectStore, StoredProject } from './store';
+import { reportError } from '../report';
 
 export type SyncStatus =
   | 'local'
@@ -147,7 +147,7 @@ function storedItems(project: StoredProject | null): EditorItem[] | null {
 }
 
 const toRows = (items: EditorItem[]): Row[] =>
-  items.map((item, order) => ({id: item.id, order, item}));
+  items.map((item, order) => ({ id: item.id, order, item }));
 
 function sorted(rows: Iterable<Row>): EditorItem[] {
   return [...rows]
@@ -215,7 +215,7 @@ function writeRows(collection: Collection<Row, string>, next: EditorItem[]) {
   next.forEach((item, index) => {
     const row = current.get(item.id);
     const order = orders[index];
-    if (!row) collection.insert({id: item.id, order, item});
+    if (!row) collection.insert({ id: item.id, order, item });
     else if (row.order !== order || changed.has(item.id)) {
       collection.update(item.id, draft => {
         draft.order = order;
@@ -274,7 +274,7 @@ export function createItemsSource(
       id: `items:${project}`,
       getKey: row => row.id,
       startSync: true,
-      sync: {rowUpdateMode: 'full', sync: params => syncFromStore(params)},
+      sync: { rowUpdateMode: 'full', sync: params => syncFromStore(params) },
     });
 
   let resolveLoaded!: () => void;
@@ -299,7 +299,7 @@ export function createItemsSource(
       const next = new Map(toRows(items).map(row => [row.id, row]));
       begin();
       for (const id of synced.keys()) {
-        if (!next.has(id)) write({type: 'delete', key: id});
+        if (!next.has(id)) write({ type: 'delete', key: id });
       }
       for (const [id, row] of next) {
         const before = synced.get(id);
@@ -378,7 +378,7 @@ export function createItemsSource(
     const operations: ItemOperation<EditorItem>[] = [
       ...mutations
         .filter(mutation => mutation.type === 'delete')
-        .map(mutation => ({op: 'remove' as const, id: mutation.key})),
+        .map(mutation => ({ op: 'remove' as const, id: mutation.key })),
       ...mutations
         .filter(mutation => mutation.type !== 'delete')
         .map(mutation => ({
@@ -407,12 +407,12 @@ export function createItemsSource(
   const save = store
     ? createPacedMutations<EditorItem[], Row>({
         onMutate: next => writeRows(collection, next),
-        mutationFn: ({transaction}) => {
+        mutationFn: ({ transaction }) => {
           const run = sending.then(() => send(transaction.mutations));
           sending = run.catch(() => {});
           return run;
         },
-        strategy: debounceStrategy({wait: SAVE_DELAY}),
+        strategy: debounceStrategy({ wait: SAVE_DELAY }),
       })
     : null;
 
@@ -450,7 +450,7 @@ export function createItemsSource(
     write(next) {
       if (local) {
         const transaction = createTransaction({
-          mutationFn: async ({transaction}) =>
+          mutationFn: async ({ transaction }) =>
             local.utils.acceptMutations(transaction),
         });
         transaction.mutate(() => writeRows(collection, next));
@@ -480,7 +480,7 @@ export function createItemsSource(
       listeners.clear();
       void Promise.allSettled(
         [...open].map(transaction => transaction.when('settled')),
-      ).then(() => collection.cleanup({dependents: true}).catch(() => {}));
+      ).then(() => collection.cleanup({ dependents: true }).catch(() => {}));
     },
   };
   return source;

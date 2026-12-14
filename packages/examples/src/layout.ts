@@ -1,4 +1,4 @@
-import {makeProject} from '@saranatour1/core';
+import { makeProject } from '@saranatour1/core';
 
 import layout from './scenes/layout?scene';
 

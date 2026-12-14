@@ -5,7 +5,7 @@ const MATCH = 256;
 const STEP = 4;
 
 const HANN = Float32Array.from(
-  {length: FRAME},
+  { length: FRAME },
   (_, index) => 0.5 - 0.5 * Math.cos((2 * Math.PI * index) / (FRAME - 1)),
 );
 
@@ -19,7 +19,7 @@ export function stretch(
   const rate = buffer.sampleRate;
   const first = Math.max(0, Math.round(from * rate));
   const outLength = Math.max(1, Math.round(seconds * rate));
-  const inputs = Array.from({length: buffer.numberOfChannels}, (_, channel) =>
+  const inputs = Array.from({ length: buffer.numberOfChannels }, (_, channel) =>
     buffer.getChannelData(channel).subarray(first),
   );
   const guide = inputs[0];

@@ -7,7 +7,7 @@ import {
   type LooseAnchorHTMLAttributes,
   type ButtonHTMLAttributes,
 } from 'preact';
-import {useContext} from 'preact/hooks';
+import { useContext } from 'preact/hooks';
 import styles from './Tabs.module.scss';
 
 interface TabsState {
@@ -20,7 +20,7 @@ const TabsContext = createContext<TabsState>({
   setTab: () => {},
 });
 
-export function Tabs({className, ...props}: HTMLAttributes<HTMLDivElement>) {
+export function Tabs({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={clsx(className, styles.tabs)} {...props} />;
 }
 
@@ -28,7 +28,7 @@ export interface TabGroupProps extends TabsState {
   children: ComponentChildren;
 }
 
-export function TabGroup({children, ...rest}: TabGroupProps) {
+export function TabGroup({ children, ...rest }: TabGroupProps) {
   return <TabsContext.Provider value={rest}>{children}</TabsContext.Provider>;
 }
 
@@ -38,8 +38,8 @@ export interface TabProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   tab: string;
 }
 
-export function Tab({className, tab, forwardRef, ...props}: TabProps) {
-  const {tab: currentTab, setTab} = useContext(TabsContext);
+export function Tab({ className, tab, forwardRef, ...props }: TabProps) {
+  const { tab: currentTab, setTab } = useContext(TabsContext);
   const active = tab === currentTab;
 
   return (
@@ -60,7 +60,7 @@ export interface TabLinkProps extends Omit<
   disabled?: boolean;
 }
 
-export function TabLink({className, href, disabled, ...props}: TabLinkProps) {
+export function TabLink({ className, href, disabled, ...props }: TabLinkProps) {
   return (
     <a
       className={clsx(

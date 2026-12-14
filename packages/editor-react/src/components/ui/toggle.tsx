@@ -1,5 +1,5 @@
-import {Toggle as TogglePrimitive} from '@base-ui/react/toggle';
-import {cn, cva, type VariantProps} from '../../lib/utils';
+import { Toggle as TogglePrimitive } from '@base-ui/react/toggle';
+import { cn, cva, type VariantProps } from '../../lib/utils';
 import type React from 'react';
 
 export const toggleVariants = cva(
@@ -33,11 +33,11 @@ export function Toggle({
   VariantProps<typeof toggleVariants>): React.ReactElement {
   return (
     <TogglePrimitive
-      className={cn(toggleVariants({className, size, variant}))}
+      className={cn(toggleVariants({ className, size, variant }))}
       data-slot="toggle"
       {...props}
     />
   );
 }
 
-export {TogglePrimitive};
+export { TogglePrimitive };

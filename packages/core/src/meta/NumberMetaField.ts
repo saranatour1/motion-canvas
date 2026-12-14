@@ -1,6 +1,6 @@
-import {clamp} from '../tweening/interpolationFunctions.js';
-import {MetaField} from './MetaField.js';
-import {MetaOption} from './MetaOption.js';
+import { clamp } from '../tweening/interpolationFunctions.js';
+import { MetaField } from './MetaField.js';
+import { MetaOption } from './MetaOption.js';
 
 /**
  * Represents a number stored in a meta file.

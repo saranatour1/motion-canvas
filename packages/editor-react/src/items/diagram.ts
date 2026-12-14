@@ -61,18 +61,18 @@ const SHAPES: {
   figure: DiagramFigure;
   rounded: boolean;
 }[] = [
-  {open: '(((', close: ')))', figure: 'ellipse', rounded: false},
-  {open: '((', close: '))', figure: 'ellipse', rounded: false},
-  {open: '([', close: '])', figure: 'rectangle', rounded: true},
-  {open: '[[', close: ']]', figure: 'rectangle', rounded: false},
-  {open: '[(', close: ')]', figure: 'rectangle', rounded: true},
-  {open: '{{', close: '}}', figure: 'diamond', rounded: false},
-  {open: '[/', close: '/]', figure: 'rectangle', rounded: false},
-  {open: '[\\', close: '\\]', figure: 'rectangle', rounded: false},
-  {open: '[', close: ']', figure: 'rectangle', rounded: false},
-  {open: '(', close: ')', figure: 'rectangle', rounded: true},
-  {open: '{', close: '}', figure: 'diamond', rounded: false},
-  {open: '>', close: ']', figure: 'rectangle', rounded: false},
+  { open: '(((', close: ')))', figure: 'ellipse', rounded: false },
+  { open: '((', close: '))', figure: 'ellipse', rounded: false },
+  { open: '([', close: '])', figure: 'rectangle', rounded: true },
+  { open: '[[', close: ']]', figure: 'rectangle', rounded: false },
+  { open: '[(', close: ')]', figure: 'rectangle', rounded: true },
+  { open: '{{', close: '}}', figure: 'diamond', rounded: false },
+  { open: '[/', close: '/]', figure: 'rectangle', rounded: false },
+  { open: '[\\', close: '\\]', figure: 'rectangle', rounded: false },
+  { open: '[', close: ']', figure: 'rectangle', rounded: false },
+  { open: '(', close: ')', figure: 'rectangle', rounded: true },
+  { open: '{', close: '}', figure: 'diamond', rounded: false },
+  { open: '>', close: ']', figure: 'rectangle', rounded: false },
 ];
 
 /**
@@ -102,8 +102,8 @@ function cleanLabel(text: string) {
 /** Splits a statement into node texts and the links between them. */
 function tokenize(line: string) {
   const parts: (
-    | {kind: 'nodes'; text: string}
-    | {kind: 'link'; edge: Omit<DiagramEdge, 'from' | 'to'>}
+    | { kind: 'nodes'; text: string }
+    | { kind: 'link'; edge: Omit<DiagramEdge, 'from' | 'to'> }
   )[] = [];
   let depth = 0;
   let quoted = false;
@@ -133,7 +133,7 @@ function tokenize(line: string) {
             consumed += middle[0].length;
           }
         }
-        parts.push({kind: 'nodes', text: current});
+        parts.push({ kind: 'nodes', text: current });
         parts.push({
           kind: 'link',
           edge: {
@@ -155,7 +155,7 @@ function tokenize(line: string) {
     current += char;
     index++;
   }
-  if (current.trim() !== '') parts.push({kind: 'nodes', text: current});
+  if (current.trim() !== '') parts.push({ kind: 'nodes', text: current });
   return parts;
 }
 
@@ -206,7 +206,7 @@ function readNode(text: string): {
       },
     };
   }
-  return {id: cleanLabel(source)};
+  return { id: cleanLabel(source) };
 }
 
 /**
@@ -219,7 +219,7 @@ export function parseDiagram(text: string): Diagram {
   let direction: DiagramDirection | undefined;
 
   const use = (written: string) => {
-    const {id, node} = readNode(written);
+    const { id, node } = readNode(written);
     if (!id) return null;
     const existing = nodes.get(id);
     if (!existing) {
@@ -261,7 +261,7 @@ export function parseDiagram(text: string): Diagram {
         .filter((id): id is string => id !== null);
       if (link) {
         for (const from of previous) {
-          for (const to of ids) edges.push({from, to, ...link});
+          for (const to of ids) edges.push({ from, to, ...link });
         }
       }
       previous = ids;
@@ -279,7 +279,7 @@ export function parseDiagram(text: string): Diagram {
       `The diagram has ${nodes.size} nodes; it can have up to ${MAX_DIAGRAM_NODES}.`,
     );
   }
-  return {direction, nodes: [...nodes.values()], edges};
+  return { direction, nodes: [...nodes.values()], edges };
 }
 
 /** Sizes a layout is made with, before it's scaled to fit. */
@@ -323,7 +323,7 @@ function nodeSize(node: DiagramNode, fontSize: number) {
     width *= 1.2;
     height *= 1.15;
   }
-  return {width: Math.round(width), height: Math.round(height)};
+  return { width: Math.round(width), height: Math.round(height) };
 }
 
 /**
@@ -336,8 +336,8 @@ export function layoutDiagram(
   diagram: Diagram,
   direction: DiagramDirection,
   style: DiagramStyle,
-  center: {x: number; y: number},
-  area: {width: number; height: number},
+  center: { x: number; y: number },
+  area: { width: number; height: number },
 ): DiagramLayout {
   const ids = diagram.nodes.map(node => node.id);
   const outgoing = new Map(ids.map(id => [id, [] as DiagramEdge[]]));
@@ -376,7 +376,7 @@ export function layoutDiagram(
   }
 
   const rankCount = Math.max(...rank.values()) + 1;
-  const ranks: string[][] = Array.from({length: rankCount}, () => []);
+  const ranks: string[][] = Array.from({ length: rankCount }, () => []);
   for (const id of ids) ranks[rank.get(id)!].push(id);
 
   // Order each rank by where the nodes leading to it are, so lines cross
@@ -397,9 +397,9 @@ export function layoutDiagram(
       return list ? list.reduce((a, b) => a + b, 0) / list.length : fallback;
     };
     ranks[index] = ranks[index]
-      .map((id, written) => ({id, key: weight(id, written), written}))
+      .map((id, written) => ({ id, key: weight(id, written), written }))
       .sort((a, b) => a.key - b.key || a.written - b.written)
-      .map(({id}) => id);
+      .map(({ id }) => id);
     ranks[index].forEach((id, at) => position.set(id, at));
   }
 
@@ -453,5 +453,5 @@ export function layoutDiagram(
     cursor += rankDepth[index] + style.rankGap;
   });
 
-  return {nodes: placed, backEdges, scale};
+  return { nodes: placed, backEdges, scale };
 }

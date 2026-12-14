@@ -1,8 +1,8 @@
-import {Vector2} from '@saranatour1/core';
-import {ArcSegment} from './ArcSegment.js';
-import {CurveProfile} from './CurveProfile.js';
-import {LineSegment} from './LineSegment.js';
-import {Segment} from './Segment.js';
+import { Vector2 } from '@saranatour1/core';
+import { ArcSegment } from './ArcSegment.js';
+import { CurveProfile } from './CurveProfile.js';
+import { LineSegment } from './LineSegment.js';
+import { Segment } from './Segment.js';
 
 export function getCircleProfile(
   size: Vector2,

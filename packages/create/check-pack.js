@@ -1,15 +1,15 @@
 // Fails when the create package would be published without its templates.
 // npm pack reads the "files" globs in package.json the way pnpm publish
 // does, and some patterns silently leave the template directories out.
-import {execFileSync} from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import {fileURLToPath} from 'node:url';
+import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 
 const templates = fs
-  .readdirSync(root, {withFileTypes: true})
+  .readdirSync(root, { withFileTypes: true })
   .filter(entry => entry.isDirectory() && entry.name.startsWith('template-'))
   .map(entry => entry.name);
 

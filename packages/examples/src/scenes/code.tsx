@@ -1,4 +1,4 @@
-import {CODE, Code, lines, makeScene2D, word} from '@saranatour1/2d';
+import { CODE, Code, lines, makeScene2D, word } from '@saranatour1/2d';
 import {
   DEFAULT,
   SimpleSignal,

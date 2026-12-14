@@ -1,15 +1,15 @@
-import {getAuthUserId} from '@convex-dev/auth/server';
-import {v} from 'convex/values';
-import {internal} from '../_generated/api';
-import {httpAction, internalMutation} from '../_generated/server';
-import {appOrigins} from '../lib/appUrl';
+import { getAuthUserId } from '@convex-dev/auth/server';
+import { v } from 'convex/values';
+import { internal } from '../_generated/api';
+import { httpAction, internalMutation } from '../_generated/server';
+import { appOrigins } from '../lib/appUrl';
 import {
   LOG_RETENTION,
   LOG_SWEEP_SIZE,
   MAX_LOG_BODY,
   MAX_LOG_ENTRIES,
 } from '../lib/limits';
-import {clientIp, parseEntries, vLogEntry} from '../lib/log';
+import { clientIp, parseEntries, vLogEntry } from '../lib/log';
 
 export const record = internalMutation({
   args: {
@@ -17,10 +17,10 @@ export const record = internalMutation({
     ip: v.optional(v.string()),
     userAgent: v.optional(v.string()),
   },
-  handler: async (ctx, {entries, ...from}) => {
-    const who = {...from, user: (await getAuthUserId(ctx)) ?? undefined};
+  handler: async (ctx, { entries, ...from }) => {
+    const who = { ...from, user: (await getAuthUserId(ctx)) ?? undefined };
     for (const entry of entries) {
-      await ctx.db.insert('logs', {...entry, ...who});
+      await ctx.db.insert('logs', { ...entry, ...who });
       const line = JSON.stringify({
         ...entry,
         ...who,
@@ -60,7 +60,7 @@ function cors(request: Request): Record<string, string> {
 }
 
 export const preflight = httpAction(async (_, request) => {
-  return new Response(null, {status: 204, headers: cors(request)});
+  return new Response(null, { status: 204, headers: cors(request) });
 });
 
 export const receive = httpAction(async (ctx, request) => {
@@ -69,17 +69,17 @@ export const receive = httpAction(async (ctx, request) => {
     request.headers.get('origin') &&
     !headers['access-control-allow-origin']
   ) {
-    return new Response(null, {status: 403});
+    return new Response(null, { status: 403 });
   }
   const body = await request.text();
   if (body.length > MAX_LOG_BODY) {
-    return new Response(null, {status: 413, headers});
+    return new Response(null, { status: 413, headers });
   }
   let parsed: unknown;
   try {
     parsed = JSON.parse(body);
   } catch {
-    return new Response(null, {status: 400, headers});
+    return new Response(null, { status: 400, headers });
   }
   const entries = parseEntries(parsed, MAX_LOG_ENTRIES);
   if (entries.length > 0) {
@@ -89,5 +89,5 @@ export const receive = httpAction(async (ctx, request) => {
       userAgent: request.headers.get('user-agent')?.slice(0, 500) ?? undefined,
     });
   }
-  return new Response(null, {status: 204, headers});
+  return new Response(null, { status: 204, headers });
 });

@@ -1,10 +1,20 @@
 import type React from 'react';
-import {useCallback, useEffect, useLayoutEffect, useRef, useState} from 'react';
-import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
-import {isTyping} from '../../lib/utils';
-import {reportError} from '../../report';
-import {Button} from '../ui/button';
-import {UploadIcon} from './icons';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import type {
+  MediaFile,
+  UploadMedia,
+  UploadProgress,
+} from '../../project/store';
+import { isTyping } from '../../lib/utils';
+import { reportError } from '../../report';
+import { Button } from '../ui/button';
+import { UploadIcon } from './icons';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
 export const isPlaceable = (type: string) =>
@@ -17,7 +27,7 @@ interface Pending {
   progress?: UploadProgress;
 }
 
-const percent = new Intl.NumberFormat(undefined, {style: 'percent'});
+const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
 
 /** What an upload in a list is doing, such as "Uploading 40%". */
 export function uploadLabel(progress: UploadProgress | undefined) {
@@ -43,7 +53,7 @@ function namePasted(file: File) {
   return new File(
     [file],
     `Pasted ${pastedTime.format(new Date())}.${extension}`,
-    {type: file.type, lastModified: file.lastModified},
+    { type: file.type, lastModified: file.lastModified },
   );
 }
 
@@ -70,28 +80,28 @@ export function useQuickMedia({
   const [pending, setPending] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
   const nextId = useRef(0);
-  const latest = useRef({canAdd, onAdd});
+  const latest = useRef({ canAdd, onAdd });
   useLayoutEffect(() => {
-    latest.current = {canAdd, onAdd};
+    latest.current = { canAdd, onAdd };
   });
 
   const send = useCallback(
     async (file: File) => {
       if (!upload) return;
       const id = nextId.current++;
-      setPending(list => [...list, {id, name: file.name, error: null}]);
+      setPending(list => [...list, { id, name: file.name, error: null }]);
       try {
         const url = await upload(file, {
           onProgress: progress =>
             setPending(list =>
               list.map(entry =>
-                entry.id === id ? {...entry, progress} : entry,
+                entry.id === id ? { ...entry, progress } : entry,
               ),
             ),
         });
-        const {canAdd: placeable, onAdd: place} = latest.current;
+        const { canAdd: placeable, onAdd: place } = latest.current;
         if (placeable === true) {
-          place({url, name: file.name, type: file.type, size: file.size});
+          place({ url, name: file.name, type: file.type, size: file.size });
           setPending(list => list.filter(entry => entry.id !== id));
         } else {
           setPending(list =>
@@ -111,7 +121,7 @@ export function useQuickMedia({
           error instanceof Error ? error.message : 'The upload failed.';
         setPending(list =>
           list.map(entry =>
-            entry.id === id ? {...entry, error: message} : entry,
+            entry.id === id ? { ...entry, error: message } : entry,
           ),
         );
       }
@@ -236,7 +246,7 @@ export function EmptySceneHint({
 }
 
 /** Shown over the editor while files are dragged over it. */
-export function QuickMediaDropHint({canAdd}: {canAdd: true | string}) {
+export function QuickMediaDropHint({ canAdd }: { canAdd: true | string }) {
   return (
     <div className="pointer-events-none absolute inset-0 z-50 flex items-center justify-center bg-background/70 p-6">
       <div className="flex flex-col items-center gap-2 rounded-xl border-2 border-ring border-dashed bg-background px-8 py-6 text-center shadow-lg">

@@ -1,4 +1,4 @@
-import {findItem} from '../items/find';
+import { findItem } from '../items/find';
 import {
   SKETCH_DEFAULTS,
   type SketchPoint,
@@ -11,12 +11,12 @@ import {
   sketchShapes,
   toScene,
 } from '../items/sketch';
-import type {EasingName, EditorItem, ItemValues} from '../items/types';
-import {addItem} from './builtin';
-import {setKeyframes} from './animation';
-import {type ActionContext, defineAction} from './types';
+import type { EasingName, EditorItem, ItemValues } from '../items/types';
+import { addItem } from './builtin';
+import { setKeyframes } from './animation';
+import { type ActionContext, defineAction } from './types';
 
-export {sketchShapes};
+export { sketchShapes };
 export const sketchPaces = ['smooth', 'steady'] as const;
 export const sketchDrawModes = ['on', 'off'] as const;
 
@@ -50,7 +50,7 @@ function sketchOf(items: readonly EditorItem[], id: string) {
 }
 
 function valuesOf(item: EditorItem, context: ActionContext): ItemValues {
-  return {...context.itemType?.(item.type)?.defaults, ...item.values};
+  return { ...context.itemType?.(item.type)?.defaults, ...item.values };
 }
 
 export interface AddSketchArgs {
@@ -87,9 +87,9 @@ export const addSketch = defineAction<AddSketchArgs>({
       shape,
       seed: newSeed(items),
       roughness: args.roughness ?? 1,
-      ...(args.stroke === undefined ? {} : {stroke: args.stroke}),
-      ...(args.lineWidth === undefined ? {} : {lineWidth: args.lineWidth}),
-      ...(args.opacity === undefined ? {} : {opacity: args.opacity}),
+      ...(args.stroke === undefined ? {} : { stroke: args.stroke }),
+      ...(args.lineWidth === undefined ? {} : { lineWidth: args.lineWidth }),
+      ...(args.opacity === undefined ? {} : { opacity: args.opacity }),
     };
     if (isBoxed(shape)) {
       Object.assign(values, {
@@ -109,7 +109,7 @@ export const addSketch = defineAction<AddSketchArgs>({
       if (given.length < 2) {
         throw new Error(`A ${shape} needs at least two points.`);
       }
-      const {center, points} = centered(
+      const { center, points } = centered(
         given.map(([x, y]) => [x, y] as SketchPoint),
       );
       Object.assign(values, {
@@ -126,7 +126,7 @@ export const addSketch = defineAction<AddSketchArgs>({
         scene: args.scene,
         id,
         values,
-        ...(args.name === undefined ? {} : {name: args.name}),
+        ...(args.name === undefined ? {} : { name: args.name }),
       },
       context,
     );
@@ -162,7 +162,7 @@ export const drawSketch = defineAction<DrawSketchArgs>({
   title: 'Draw a sketch on or off',
   description:
     'Animates a sketch like a marker: mode `on` (the default) draws it in from its first point to its last over `duration` seconds (1 by default) starting `time` seconds into its scene; `off` erases it the same way, from its first point. pace is smooth (eases in and out, the default) or steady.',
-  apply(items, {id, mode = 'on', time, duration, pace, fps}, context) {
+  apply(items, { id, mode = 'on', time, duration, pace, fps }, context) {
     sketchOf(items, id);
     const length = seconds(duration, 1, 'duration');
     const key = mode === 'off' ? 'start' : 'end';
@@ -172,8 +172,8 @@ export const drawSketch = defineAction<DrawSketchArgs>({
         id,
         fps,
         keyframes: [
-          {time, values: {[key]: 0}},
-          {time: time + length, values: {[key]: 1}, easing: easingOf(pace)},
+          { time, values: { [key]: 0 } },
+          { time: time + length, values: { [key]: 1 }, easing: easingOf(pace) },
         ],
       },
       context,
@@ -196,7 +196,11 @@ export const followPath = defineAction<FollowPathArgs>({
   title: 'Move along a sketch',
   description:
     "Moves any item, such as a pointer, along a sketch's line, from its first point to its last, over `duration` seconds (1 by default) starting `time` seconds into the scene, by keyframing its x and y. pace is smooth (the default, matching sketch.draw's) or steady. turn: true also turns the item to face the way it goes. Run it with the same time, duration and pace as sketch.draw to make a pointer that draws the line.",
-  apply(items, {id, path, time, duration, pace, turn, fps: givenFps}, context) {
+  apply(
+    items,
+    { id, path, time, duration, pace, turn, fps: givenFps },
+    context,
+  ) {
     const sketch = sketchOf(items, path);
     const mover = items[findItem(items, id)];
     if (mover.id === sketch.id) {
@@ -215,12 +219,12 @@ export const followPath = defineAction<FollowPathArgs>({
         values: {
           x: Math.round(at.x * 10) / 10,
           y: Math.round(at.y * 10) / 10,
-          ...(turn ? {rotation: Math.round(at.angle * 10) / 10} : {}),
+          ...(turn ? { rotation: Math.round(at.angle * 10) / 10 } : {}),
         },
         easing: 'linear' as const,
       });
     }
-    return setKeyframes.apply(items, {id, keyframes, fps}, context);
+    return setKeyframes.apply(items, { id, keyframes, fps }, context);
   },
 });
 
@@ -272,11 +276,11 @@ export const scribbleWipe = defineAction<ScribbleWipeArgs>({
     ): EditorItem[] => {
       const added = addItem.apply(
         list,
-        {type: 'sketch', scene, id, name: label, values},
+        { type: 'sketch', scene, id, name: label, values },
         context,
       );
       return added.map(item =>
-        item.id === id ? {...item, clip: {start, end}} : item,
+        item.id === id ? { ...item, clip: { start, end } } : item,
       );
     };
     const coverId = context.newId();
@@ -294,15 +298,15 @@ export const scribbleWipe = defineAction<ScribbleWipeArgs>({
         id: coverId,
         fps,
         keyframes: [
-          {time: coverFrom, values: {end: 0}},
-          {time: args.time, values: {end: 1}, easing: 'easeInCubic'},
+          { time: coverFrom, values: { end: 0 } },
+          { time: args.time, values: { end: 1 }, easing: 'easeInCubic' },
           ...(across
             ? []
             : [
-                {time: args.time, values: {start: 0}},
+                { time: args.time, values: { start: 0 } },
                 {
                   time: args.time + half,
-                  values: {start: 1},
+                  values: { start: 1 },
                   easing: 'easeOutCubic' as const,
                 },
               ]),
@@ -319,8 +323,8 @@ export const scribbleWipe = defineAction<ScribbleWipeArgs>({
           id: uncoverId,
           fps,
           keyframes: [
-            {time: 0, values: {start: 0}},
-            {time: half, values: {start: 1}, easing: 'easeOutCubic'},
+            { time: 0, values: { start: 0 } },
+            { time: half, values: { start: 1 }, easing: 'easeOutCubic' },
           ],
         },
         context,
@@ -346,13 +350,13 @@ export const pointWithSketch = defineAction<PointWithSketchArgs>({
   name: 'sketch.point',
   title: 'Draw a sketch with a pointer',
   description: `Draws a sketch on, starting \`time\` seconds into its scene over \`duration\` seconds (1 by default), with a pointer at the tip of the line as if it were drawing it. look is ${pointerLooks.join(', ')} (cursor by default). The pointer is a new \`pointer\` item that shows only while it draws, or pass \`pointer\` to move an item you already have.`,
-  apply(items, {id, time, duration, pace, look, pointer, fps}, context) {
+  apply(items, { id, time, duration, pace, look, pointer, fps }, context) {
     const sketch = sketchOf(items, id);
     const length = seconds(duration, 1, 'duration');
     const rate = fps ?? context.fps;
     let next = drawSketch.apply(
       items,
-      {id, mode: 'on', time, duration: length, pace, fps},
+      { id, mode: 'on', time, duration: length, pace, fps },
       context,
     );
     let mover = pointer;
@@ -366,7 +370,7 @@ export const pointWithSketch = defineAction<PointWithSketchArgs>({
             scene: sketch.scene,
             id: mover,
             layer: sketch.layer,
-            values: {look: look ?? 'cursor'},
+            values: { look: look ?? 'cursor' },
           },
           context,
         )
@@ -384,7 +388,7 @@ export const pointWithSketch = defineAction<PointWithSketchArgs>({
     }
     return followPath.apply(
       next,
-      {id: mover, path: id, time, duration: length, pace, fps},
+      { id: mover, path: id, time, duration: length, pace, fps },
       context,
     );
   },

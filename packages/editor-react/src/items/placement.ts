@@ -14,16 +14,16 @@ const overlaps = (a: Area, b: Area) =>
 
 export function freeSpot(
   taken: Area[],
-  size: {width: number; height: number},
-  frame: {width: number; height: number},
-  start = {x: 0, y: 0},
-): {x: number; y: number} | null {
+  size: { width: number; height: number },
+  frame: { width: number; height: number },
+  start = { x: 0, y: 0 },
+): { x: number; y: number } | null {
   const reachX = Math.max((frame.width - size.width) / 2 - GAP, 0);
   const reachY = Math.max((frame.height - size.height) / 2 - GAP, 0);
-  const candidates: {x: number; y: number}[] = [];
+  const candidates: { x: number; y: number }[] = [];
   for (let x = -reachX; x <= reachX; x += STEP) {
     for (let y = -reachY; y <= reachY; y += STEP) {
-      candidates.push({x: Math.round(x), y: Math.round(y)});
+      candidates.push({ x: Math.round(x), y: Math.round(y) });
     }
   }
   candidates.push({
@@ -37,7 +37,7 @@ export function freeSpot(
   );
   return (
     candidates.find(spot =>
-      taken.every(area => !overlaps(area, {...spot, ...size})),
+      taken.every(area => !overlaps(area, { ...spot, ...size })),
     ) ?? null
   );
 }

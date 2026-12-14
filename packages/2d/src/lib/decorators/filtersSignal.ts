@@ -10,9 +10,9 @@ import {
   easeInOutCubic,
   unwrap,
 } from '@saranatour1/core';
-import {FILTERS, Filter, FilterName} from '../partials/Filter.js';
-import {addInitializer} from './initializers.js';
-import {getPropertyMetaOrCreate} from './signal.js';
+import { FILTERS, Filter, FilterName } from '../partials/Filter.js';
+import { addInitializer } from './initializers.js';
+import { getPropertyMetaOrCreate } from './signal.js';
 
 export type FiltersSignal<TOwner> = Signal<
   Filter[],

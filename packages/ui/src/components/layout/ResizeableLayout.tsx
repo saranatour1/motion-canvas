@@ -1,11 +1,11 @@
 import styles from './ResizeableLayout.module.scss';
 
-import {Signal} from '@preact/signals';
+import { Signal } from '@preact/signals';
 import clsx from 'clsx';
-import {ComponentChild} from 'preact';
-import {useRef} from 'preact/hooks';
-import {useStorage} from '../../hooks';
-import {clamp} from '../../utils';
+import { ComponentChild } from 'preact';
+import { useRef } from 'preact/hooks';
+import { useStorage } from '../../hooks';
+import { clamp } from '../../utils';
 
 interface ResizeableLayoutProps {
   id: string;

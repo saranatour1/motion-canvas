@@ -1,6 +1,6 @@
-import {afterEach, describe, expect, test, vi} from 'vite-plus/test';
-import {NumberMetaField} from '../meta/NumberMetaField.js';
-import {MetaFile} from '../meta/MetaFile.js';
+import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
+import { NumberMetaField } from '../meta/NumberMetaField.js';
+import { MetaFile } from '../meta/MetaFile.js';
 import {
   EditorTransport,
   ViteEditorTransport,
@@ -54,7 +54,7 @@ describe('EditorTransport', () => {
   });
 
   test('Keeps meta files in memory when the transport is unavailable', () => {
-    const transport = {...fakeTransport(), available: false};
+    const transport = { ...fakeTransport(), available: false };
     setEditorTransport(transport);
 
     const file = new MetaFile<number>('test', 'test.meta');

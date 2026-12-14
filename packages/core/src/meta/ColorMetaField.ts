@@ -1,5 +1,5 @@
-import {Color, PossibleColor} from '../types/Color.js';
-import {MetaField} from './MetaField.js';
+import { Color, PossibleColor } from '../types/Color.js';
+import { MetaField } from './MetaField.js';
 
 /**
  * Represents a color stored in a meta file.

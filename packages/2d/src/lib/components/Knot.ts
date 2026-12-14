@@ -5,9 +5,9 @@ import {
   Vector2,
   Vector2Signal,
 } from '@saranatour1/core';
-import {KnotInfo} from '../curves/KnotInfo.js';
-import {compound} from '../decorators/compound.js';
-import {computed} from '../decorators/computed.js';
+import { KnotInfo } from '../curves/KnotInfo.js';
+import { compound } from '../decorators/compound.js';
+import { computed } from '../decorators/computed.js';
 import {
   cloneable,
   initial,
@@ -15,7 +15,7 @@ import {
   signal,
   wrapper,
 } from '../decorators/signal.js';
-import {Node, NodeProps} from './Node.js';
+import { Node, NodeProps } from './Node.js';
 
 export interface KnotProps extends NodeProps {
   /**
@@ -34,7 +34,7 @@ export interface KnotProps extends NodeProps {
   endHandleAuto?: SignalValue<number>;
 }
 
-export type KnotAuto = {startHandle: number; endHandle: number};
+export type KnotAuto = { startHandle: number; endHandle: number };
 export type PossibleKnotAuto = KnotAuto | number | [number, number];
 export type KnotAutoSignal<TOwner> = Signal<
   PossibleKnotAuto,
@@ -104,7 +104,7 @@ export class Knot extends Node {
    * @defaultValue 0
    */
   @cloneable(false)
-  @initial(() => ({startHandle: 0, endHandle: 0}))
+  @initial(() => ({ startHandle: 0, endHandle: 0 }))
   @parser((value: PossibleKnotAuto) => {
     if (typeof value === 'object' && !Array.isArray(value)) {
       return value;
@@ -112,9 +112,9 @@ export class Knot extends Node {
     if (typeof value === 'number') {
       value = [value, value];
     }
-    return {startHandle: value[0], endHandle: value[1]};
+    return { startHandle: value[0], endHandle: value[1] };
   })
-  @compound({startHandle: 'startHandleAuto', endHandle: 'endHandleAuto'})
+  @compound({ startHandle: 'startHandleAuto', endHandle: 'endHandleAuto' })
   declare public readonly auto: KnotAutoSignal<this>;
   public get startHandleAuto() {
     return this.auto.startHandle;
@@ -126,7 +126,7 @@ export class Knot extends Node {
   public constructor(props: KnotProps) {
     super(
       props.startHandle === undefined && props.endHandle === undefined
-        ? {auto: 1, ...props}
+        ? { auto: 1, ...props }
         : props,
     );
   }
@@ -142,7 +142,7 @@ export class Knot extends Node {
       position: this.position(),
       startHandle: startHandle.transformAsPoint(this.localToParent()),
       endHandle: endHandle.transformAsPoint(this.localToParent()),
-      auto: {start: this.startHandleAuto(), end: this.endHandleAuto()},
+      auto: { start: this.startHandleAuto(), end: this.endHandleAuto() },
     };
   }
 
