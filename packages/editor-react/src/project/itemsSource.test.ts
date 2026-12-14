@@ -96,6 +96,24 @@ describe('with a store', () => {
     await expect.poll(() => unsent()).toBeNull();
   });
 
+  it('waits until a new item reaches the store', async () => {
+    const remote = memoryStore([item('a')]);
+    const source = open(remote.store);
+    await settled(source);
+    source.write([item('a'), item('voiceover')]);
+    expect(ids(remote.items())).toEqual(['a']);
+    await source.saved();
+    expect(ids(remote.items())).toEqual(['a', 'voiceover']);
+  });
+
+  it('is saved at once when nothing is waiting', async () => {
+    const remote = memoryStore([item('a')]);
+    const source = open(remote.store);
+    await settled(source);
+    await source.saved();
+    expect(remote.applied).toEqual([]);
+  });
+
   it('saves new and moved items at their place', async () => {
     const remote = memoryStore([item('a'), item('b'), item('c')]);
     const source = open(remote.store);

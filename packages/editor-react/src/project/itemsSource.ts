@@ -230,6 +230,7 @@ interface ItemsSource {
   write(next: EditorItem[]): void;
   subscribe(listener: () => void): () => void;
   status(): SyncStatus;
+  saved(): Promise<void>;
   dispose(): void;
 }
 
@@ -473,6 +474,11 @@ export function createItemsSource(
     },
     status: () =>
       unkept && status !== 'saved' && status !== 'loading' ? 'unkept' : status,
+    async saved() {
+      await Promise.allSettled(
+        [...open].map(transaction => transaction.when('settled')),
+      );
+    },
     dispose() {
       disposed = true;
       storeNow();
