@@ -19,6 +19,9 @@ export const SNAPSHOT_CHANGES_LENGTH = 256 * 1024;
 
 export const SNAPSHOT_DROP_BATCH = 4;
 
+/** The most an editor catching up on changes reads before it loads the project again instead. */
+export const SYNC_READ_BUDGET = 4 * 1024 * 1024;
+
 /**
  * The largest file a person can upload. Files go straight to R2, large ones in
  * parts (`lib/multipart.ts`), and are read back through the Worker as a

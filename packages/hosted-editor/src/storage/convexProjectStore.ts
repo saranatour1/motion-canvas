@@ -1,8 +1,14 @@
 import type { ProjectStore, StoredProject } from '@motion-canvas/editor-react';
+import {
+  type ItemOperation,
+  applyOperations,
+} from '@motion-canvas/editor-react/operations';
 import type { ConvexReactClient } from 'convex/react';
 import { api } from '../lib/api';
 
 type Head = { rev: number; size?: { width: number; height: number } } | null;
+type Item = { id: string };
+type Document = { schemaVersion: number; items: Item[] };
 type Listener = (project: StoredProject | null) => void;
 
 const headOf = (project: StoredProject | null): Head =>
@@ -23,8 +29,9 @@ const onlySaved = (from: Head, to: Head, saved: Set<number>) => {
 /**
  * Saves the signed-in person's projects to Convex, and reports changes made
  * elsewhere, such as in another tab or by an agent, as they happen. Each
- * project is watched once however many parts of the editor listen, and its
- * document is downloaded only when someone else changed it.
+ * project is watched once however many parts of the editor listen. When
+ * someone else changed it, only the changes since the copy it has are
+ * downloaded, unless there are too many.
  */
 export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   const saving = new Set<Promise<unknown>>();
@@ -32,6 +39,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   const loading = new Map<string, Promise<StoredProject | null>>();
   const loadedHeads = new Map<string, Head>();
   const watchers = new Map<string, Set<Listener>>();
+  const copies = new Map<string, StoredProject>();
   const savedIn = (project: string) => {
     let revs = savedRevs.get(project);
     if (!revs) {
@@ -47,6 +55,8 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
         stored => {
           loading.delete(project);
           loadedHeads.set(project, headOf(stored));
+          if (stored) copies.set(project, stored);
+          else copies.delete(project);
           return stored;
         },
         error => {
@@ -57,6 +67,33 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
       loading.set(project, run);
     }
     return run;
+  };
+
+  const catchUp = async (project: string) => {
+    const copy = copies.get(project);
+    if (!copy) return load(project);
+    const update = await client.query(api.projects.since, {
+      name: project,
+      rev: copy.rev,
+    });
+    if (!update) {
+      copies.delete(project);
+      return null;
+    }
+    if ('reload' in update) return load(project);
+    const document = copy.document as Document;
+    const items = update.changes.reduce(
+      (current, change) =>
+        applyOperations(current, change.operations as ItemOperation<Item>[]),
+      document.items,
+    );
+    const next: StoredProject = {
+      document: { ...document, items },
+      rev: update.rev,
+      ...(update.size ? { size: update.size } : {}),
+    };
+    copies.set(project, next);
+    return next;
   };
 
   const startWatching = (project: string, listeners: Set<Listener>) => {
@@ -75,7 +112,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
         if (rev <= (head?.rev ?? -1)) saved.delete(rev);
       }
       if (skip) return;
-      const stored = head && (await load(project));
+      const stored = head && (await catchUp(project));
       for (const listener of listeners) listener(stored);
     };
     return watch.onUpdate(() => {
@@ -117,6 +154,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
         shared.delete(onChange);
         if (shared.size > 0) return;
         watchers.delete(project);
+        copies.delete(project);
         stop?.();
       };
     },
