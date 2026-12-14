@@ -243,15 +243,19 @@ export function Editor({
     name,
   );
   const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
+  const [settings, setSettings] = useEditorSettings();
+  const store = useItems(name, projectStore);
+  const itemsSaved = store.saved;
   const transcribeHere = useMemo(
     () =>
       transcribe
-        ? (item: string, fps: number) => transcribe(name, item, fps)
+        ? async (item: string, fps: number) => {
+            await itemsSaved();
+            return transcribe(name, item, fps);
+          }
         : null,
-    [transcribe, name],
+    [transcribe, name, itemsSaved],
   );
-  const [settings, setSettings] = useEditorSettings();
-  const store = useItems(name, projectStore);
   const runItems = store.run;
 
   const fittedProject = useRef<string | null>(null);
