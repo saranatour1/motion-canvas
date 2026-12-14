@@ -991,8 +991,8 @@ export function Timeline({
       className="flex h-full flex-col gap-1 overflow-hidden py-2"
       data-slot="timeline"
     >
-      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
-        <div className="flex min-w-0 items-center gap-2">
+      <div className="@container grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2 overflow-hidden">
           {onCollapsedChange && (
             <Button
               aria-expanded={!collapsed}
@@ -1034,19 +1034,20 @@ export function Timeline({
             tracks={tracks}
           />
           {hiddenCount > 0 && (
-            <span className="text-muted-foreground text-xs">
+            <span className="text-muted-foreground text-xs @max-4xl:hidden">
               {hiddenCount} hidden
             </span>
           )}
           {commentType && scene && (
             <Button
+              aria-label="Comment"
               onClick={addComment}
               size="xs"
               title="Add a comment at the playhead, for you or an agent to act on"
               variant="ghost"
             >
               <CommentIcon />
-              Comment
+              <span className="@max-4xl:hidden">Comment</span>
             </Button>
           )}
           {reviews.length > 0 && (
@@ -1066,7 +1067,7 @@ export function Timeline({
         </div>
         <div className="flex min-w-0 items-center justify-end gap-2">
           <div
-            className="flex items-center gap-0.5"
+            className="flex items-center gap-0.5 @max-xl:hidden"
             title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
           >
             <Button
@@ -1077,7 +1078,7 @@ export function Timeline({
             >
               <MinusIcon />
             </Button>
-            <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
+            <span className="w-10 text-center text-muted-foreground text-xs tabular-nums @max-4xl:hidden">
               {new Intl.NumberFormat(undefined, {
                 maximumFractionDigits: 1,
               }).format(zoom)}
@@ -1092,7 +1093,10 @@ export function Timeline({
               <PlusIcon />
             </Button>
             <Button
-              className={zoom > 1 ? undefined : 'invisible'}
+              className={cn(
+                zoom > 1 ? undefined : 'invisible',
+                '@max-4xl:hidden',
+              )}
               onClick={() => zoomTo(1)}
               size="xs"
               variant="ghost"
@@ -1103,8 +1107,8 @@ export function Timeline({
           {options}
           {lengthSetting && scene && (
             <label className="flex items-center gap-2 text-muted-foreground text-xs">
-              Scene length (s)
-              <span className="w-20">
+              <span className="@max-4xl:sr-only">Scene length (s)</span>
+              <span className="w-20 @max-4xl:w-16" title="Scene length (s)">
                 <NumberInput
                   min={MIN_SCENE_LENGTH}
                   onChange={lengthSetting.onChange}
@@ -1176,9 +1180,12 @@ function TracksMenu({
 }) {
   return (
     <Menu>
-      <MenuTrigger render={<Button size="xs" variant="ghost" />}>
+      <MenuTrigger
+        aria-label="Tracks"
+        render={<Button size="xs" variant="ghost" />}
+      >
         <LayersIcon />
-        Tracks
+        <span className="@max-4xl:hidden">Tracks</span>
       </MenuTrigger>
       <MenuPopup>
         {tracks.order.map(kind => (
