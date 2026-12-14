@@ -21,7 +21,9 @@ import {
   styleRecording,
   zoomRecording,
 } from './recording';
-import { type ActionContext, defineAction } from './types';
+import { rangeTarget } from './range';
+import { closeScriptGapsAction, lineUpScriptAction } from './script';
+import { defineAction } from './types';
 import { speedOf } from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
@@ -243,28 +245,6 @@ export const cutRangeAction = defineAction<CutRangeArgs>({
   },
 });
 
-function rangeTarget(
-  items: readonly EditorItem[],
-  scene: string | undefined,
-  refs: string[] | undefined,
-  context: ActionContext,
-) {
-  const ids = refs?.map(ref => items[findItem(items, ref)].id);
-  const where =
-    scene ?? (ids ? items.find(item => item.id === ids[0])?.scene : undefined);
-  if (where === undefined) {
-    throw new Error('Name a `scene` or some `items` to change.');
-  }
-  return {
-    scene: where,
-    ids,
-    sceneLength: context.sceneLength?.(where) ?? Number.MAX_SAFE_INTEGER,
-    typeOf: (item: EditorItem) => context.itemType?.(item.type),
-    framesToSeconds: (frames: number) => frames / context.fps,
-    newId: () => context.newId(),
-  };
-}
-
 export interface RetimeRangeArgs {
   scene?: string;
   items?: string[];
@@ -469,4 +449,6 @@ export const builtinActions = [
   followPath,
   pointWithSketch,
   scribbleWipe,
+  lineUpScriptAction,
+  closeScriptGapsAction,
 ];

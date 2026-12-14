@@ -404,6 +404,8 @@ export function ProjectSidebar({
     <NotesPanel
       canEdit={canAddItems === true}
       itemTypes={itemTypes}
+      onSelect={onSelect}
+      player={player}
       scene={currentScene}
       store={store}
     />

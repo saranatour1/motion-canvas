@@ -46,7 +46,8 @@ import {
 } from '../../items/graph';
 import { canHoldItems } from '../../items/sceneItems';
 import { freeSpot } from '../../items/placement';
-import { sceneScript } from '../../items/script';
+import { sceneScript, scriptParts } from '../../items/script';
+import { lineUpScriptAction } from '../../actions/script';
 import type {
   EditorItem,
   ItemType,
@@ -586,7 +587,8 @@ export function Editor({
   /**
    * Adds a recorded voiceover as an audio item, from the frame its recording
    * started at, growing the scene to fit it, and transcribes it into captions
-   * when asked. Resolves once the captions are written.
+   * when asked. Resolves once the captions are written and the voiceover is
+   * lined up with the scene's speaker notes.
    */
   const addVoiceover = async (voiceover: Voiceover) => {
     const type = itemTypes.find(other => other.type === 'audio');
@@ -605,9 +607,33 @@ export function Editor({
       clip: { start, end },
     });
     select(id);
+    const scene = current.name;
+    const cuesNow = () =>
+      store
+        .latest()
+        .find(item => item.type === 'captions' && item.scene === scene)?.values
+        .cues;
+    const before = cuesNow();
+    let failed: unknown = null;
     if (voiceover.transcribe && transcribeHere) {
-      await transcribeHere(id, player.status.fps);
+      try {
+        await transcribeHere(id, player.status.fps);
+        for (let waited = 0; cuesNow() === before && waited < 10_000;) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          waited += 250;
+        }
+      } catch (thrown) {
+        failed = thrown;
+      }
     }
+    const notes = sceneScript(store.latest(), scene);
+    if (scriptParts(String(notes?.values.text ?? '')).length > 0) {
+      editorActions.run(lineUpScriptAction.name, {
+        id,
+        marks: voiceover.marks,
+      });
+    }
+    if (failed) throw failed;
   };
 
   const recording = useVoiceRecording({
@@ -984,6 +1010,8 @@ export function Editor({
       <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
       {recording.live && script && (
         <Teleprompter
+          onPartChange={recording.showPart}
+          part={recording.part}
           paused={recording.state === 'paused'}
           text={String(script.values.text ?? '')}
         />
