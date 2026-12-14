@@ -96,6 +96,31 @@ describe('with a store', () => {
     await expect.poll(() => unsent()).toBeNull();
   });
 
+  it('keeps showing its own saved edits when the store only reports others', async () => {
+    const remote = memoryStore([item('a'), item('b')]);
+    const source = open({ ...remote.store, watch: () => () => {} });
+    await settled(source);
+    source.write([item('a', { x: 5 }), item('b')]);
+    source.write([item('a', { x: 9 }), item('b')]);
+    await settled(source);
+    expect(remote.items()).toEqual([item('a', { x: 9 }), item('b')]);
+    expect(source.items()).toEqual([item('a', { x: 9 }), item('b')]);
+  });
+
+  it('saves while edits keep coming', async () => {
+    const remote = memoryStore([item('a')]);
+    const source = open(remote.store);
+    await settled(source);
+    for (let x = 1; x <= 12; x++) {
+      source.write([item('a', { x })]);
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+    expect(remote.applied.length).toBeGreaterThan(0);
+    await settled(source);
+    expect(remote.items()).toEqual([item('a', { x: 12 })]);
+    expect(source.items()).toEqual([item('a', { x: 12 })]);
+  });
+
   it('waits until a new item reaches the store', async () => {
     const remote = memoryStore([item('a')]);
     const source = open(remote.store);
