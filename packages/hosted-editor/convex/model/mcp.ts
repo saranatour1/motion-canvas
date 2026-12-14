@@ -29,7 +29,7 @@ import { appOrigins } from '../lib/appUrl';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
-import { soundInScene } from '../lib/sound';
+import { soundInScene, unpackSound } from '../lib/sound';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
 import { vClip, vSuggestArgs } from './clips';
@@ -803,7 +803,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             "The editor hasn't listened to this video yet. Ask the person to open the project in the editor; it takes a few seconds.",
           );
         }
-        return soundInScene(found.sound, source, levels ?? false);
+        return soundInScene(unpackSound(found.sound), source, levels ?? false);
       },
     }),
     list_effects: tool({

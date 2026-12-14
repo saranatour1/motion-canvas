@@ -16,6 +16,55 @@ export const vSound = v.object({
 
 export type Sound = typeof vSound.type;
 
+export const vPackedSound = v.object({
+  bpm: v.number(),
+  beats: v.bytes(),
+  onsets: v.bytes(),
+  levels: v.bytes(),
+  rate: v.number(),
+  duration: v.number(),
+});
+
+export type PackedSound = typeof vPackedSound.type;
+
+const LEVEL_STEPS = 255;
+
+const levelByte = (level: number) =>
+  Math.round(Math.min(1, Math.max(0, level)) * LEVEL_STEPS);
+
+const roundTime = (time: number) => Math.round(time * 1000) / 1000;
+
+export function packSound(sound: Sound): PackedSound {
+  return {
+    bpm: sound.bpm,
+    beats: Float32Array.from(sound.beats).buffer,
+    onsets: Float32Array.from(sound.onsets).buffer,
+    levels: Uint8Array.from(sound.levels, levelByte).buffer,
+    rate: sound.rate,
+    duration: sound.duration,
+  };
+}
+
+export function unpackSound(packed: PackedSound): Sound {
+  return {
+    bpm: packed.bpm,
+    beats: Array.from(new Float32Array(packed.beats), roundTime),
+    onsets: Array.from(new Float32Array(packed.onsets), roundTime),
+    levels: Array.from(
+      new Uint8Array(packed.levels),
+      byte => Math.round((byte / LEVEL_STEPS) * 1000) / 1000,
+    ),
+    rate: packed.rate,
+    duration: packed.duration,
+  };
+}
+
+export const isPacked = (sound: Sound | PackedSound): sound is PackedSound =>
+  sound.levels instanceof ArrayBuffer;
+
+export const packedSize = (packed: PackedSound) =>
+  packed.beats.byteLength + packed.onsets.byteLength + packed.levels.byteLength;
+
 /** The sound of the part of the file an item plays, timed to its scene. */
 export function soundInScene(
   sound: Sound,
