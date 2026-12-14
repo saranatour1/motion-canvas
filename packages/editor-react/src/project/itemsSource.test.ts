@@ -194,8 +194,8 @@ describe('with a store', () => {
     await settled(first);
     await settled(second);
     remote.control.failApply = true;
-    first.write([item('a', {x: 1}), item('b')]);
-    second.write([item('a'), item('b', {y: 1})]);
+    first.write([item('a', { x: 1 }), item('b')]);
+    second.write([item('a'), item('b', { y: 1 })]);
     await expect
       .poll(() => Object.keys(unsent() ?? {}).sort())
       .toEqual(['a', 'b']);
@@ -204,8 +204,8 @@ describe('with a store', () => {
     remote.control.failApply = false;
     const reopened = open(remote.store);
     await expect
-      .poll(() => remote.items(), {timeout: 3000})
-      .toEqual([item('a', {x: 1}), item('b', {y: 1})]);
+      .poll(() => remote.items(), { timeout: 3000 })
+      .toEqual([item('a', { x: 1 }), item('b', { y: 1 })]);
     await settled(reopened);
     await expect.poll(() => unsent()).toBeNull();
   });
@@ -229,7 +229,7 @@ describe('with a store', () => {
       }
       setItem.call(this, key, value);
     });
-    source.write([item('a', {x: 1})]);
+    source.write([item('a', { x: 1 })]);
     await expect.poll(() => ids(saved())).toEqual(['a']);
     expect(localStorage.getItem('motion-canvas-editor:items:other')).toBeNull();
     await settled(source);
@@ -244,8 +244,8 @@ describe('with a store', () => {
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('full', 'QuotaExceededError');
     });
-    source.write([item('a', {x: 1})]);
-    await expect.poll(() => source.status(), {timeout: 3000}).toBe('unkept');
+    source.write([item('a', { x: 1 })]);
+    await expect.poll(() => source.status(), { timeout: 3000 }).toBe('unkept');
     remote.control.failApply = false;
     await settled(source);
   });

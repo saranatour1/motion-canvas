@@ -103,7 +103,7 @@ function storeNow() {
   storing = undefined;
   const pending = [...unstored];
   unstored.clear();
-  for (const [key, {update, done, keep}] of pending) {
+  for (const [key, { update, done, keep }] of pending) {
     const kept = writeJson(key, update(parseStored(key)), keep);
     done.forEach(report => report(kept));
   }
@@ -115,7 +115,7 @@ function storeSoon(
   {
     done,
     keep = null,
-  }: {done?: (kept: boolean) => void; keep?: string | null} = {},
+  }: { done?: (kept: boolean) => void; keep?: string | null } = {},
 ) {
   const before = unstored.get(key);
   unstored.set(key, {
@@ -303,9 +303,9 @@ export function createItemsSource(
       }
       for (const [id, row] of next) {
         const before = synced.get(id);
-        if (!before) write({type: 'insert', value: row});
+        if (!before) write({ type: 'insert', value: row });
         else if (before.order !== row.order || !same(before.item, row.item)) {
-          write({type: 'update', value: row});
+          write({ type: 'update', value: row });
         }
       }
       commit();
