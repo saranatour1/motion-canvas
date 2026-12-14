@@ -3,7 +3,6 @@ import {
   diffItems,
 } from '@motion-canvas/editor-react/operations';
 import { ConvexError, v } from 'convex/values';
-import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
@@ -22,14 +21,12 @@ import {
   detailedSince,
   diffOf,
   itemsAt,
-  moveChange,
   snapshotAt,
   touched,
   vVia,
   withDetails,
 } from '../lib/changes';
 import { MAX_KEPT_CHANGES } from '../lib/limits';
-import { movePage } from '../lib/moves';
 import { takeSnapshot } from '../lib/snapshots';
 import {
   applyToProject,
@@ -361,15 +358,3 @@ const restore = mutation({
 });
 
 export const historyApi = { activity, diff, restore };
-
-export const moveChanges = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'changes',
-      cursor,
-      moveChange,
-      internal.model.history.moveChanges,
-    ),
-});

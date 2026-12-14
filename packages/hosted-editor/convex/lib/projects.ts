@@ -61,31 +61,10 @@ export const vItemOperation = v.union(
 
 type Item = { id: string };
 
-/** Reads a stored document, including one saved as JSON text. */
-export function readDocument(
-  stored: string | ProjectDocument | undefined,
-): ProjectDocument {
-  if (stored === undefined) {
-    return { schemaVersion: PROJECT_SCHEMA_VERSION, items: [] };
-  }
-  if (typeof stored !== 'string') return stored;
-  const parsed: unknown = JSON.parse(stored);
-  // Before version 1, the editor kept a bare list of items.
-  if (Array.isArray(parsed)) {
-    return { schemaVersion: PROJECT_SCHEMA_VERSION, items: parsed };
-  }
-  return parsed as ProjectDocument;
-}
-
-async function storedDocument(
-  ctx: QueryCtx,
-  project: Doc<'projects'> | null,
-): Promise<ProjectDocument> {
-  const row = project?.documentId
-    ? await ctx.db.get('documents', project.documentId)
-    : null;
-  return row?.document ?? readDocument(project?.document);
-}
+const emptyDocument = (): ProjectDocument => ({
+  schemaVersion: PROJECT_SCHEMA_VERSION,
+  items: [],
+});
 
 /**
  * A project's document: its latest snapshot with the changes since applied,
@@ -93,11 +72,7 @@ async function storedDocument(
  */
 async function stateOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
   if (!project || project.snapshotRev === undefined) {
-    return {
-      document: await storedDocument(ctx, project),
-      changes: 0,
-      length: 0,
-    };
+    return { document: emptyDocument(), changes: 0, length: 0 };
   }
   const snapshot = await readSnapshot(ctx, project._id, project.snapshotRev);
   let items = snapshot?.items ?? [];
@@ -127,10 +102,7 @@ export async function documentOf(
   return (await stateOf(ctx, project)).document;
 }
 
-type ProjectFields = Omit<
-  WithoutSystemFields<Doc<'projects'>>,
-  'document' | 'documentId' | 'snapshotRev'
->;
+type ProjectFields = Omit<WithoutSystemFields<Doc<'projects'>>, 'snapshotRev'>;
 
 export async function insertProject(
   ctx: MutationCtx,
@@ -147,19 +119,10 @@ export async function deleteProject(
   ctx: MutationCtx,
   project: Doc<'projects'>,
 ) {
-  if (project.documentId) {
-    await ctx.db.delete('documents', project.documentId);
-  }
   if (project.snapshotRev !== undefined) {
     await dropSnapshot(ctx, project._id, project.snapshotRev);
   }
   await ctx.db.delete('projects', project._id);
-}
-
-export async function moveDocument(ctx: MutationCtx, project: Doc<'projects'>) {
-  if (project.snapshotRev !== undefined) return;
-  const document = await storedDocument(ctx, project);
-  await takeSnapshot(ctx, project, project.rev ?? 0, document.items);
 }
 
 /**
@@ -368,7 +331,7 @@ export async function createProject(
   from?: string,
 ) {
   const name = await newProjectName(ctx, owner, rawName);
-  let document = readDocument(undefined);
+  let document = emptyDocument();
   if (from !== undefined) {
     const source = await findProject(ctx, owner, from);
     if (!source) throw new ConvexError(`There is no project named ${from}.`);

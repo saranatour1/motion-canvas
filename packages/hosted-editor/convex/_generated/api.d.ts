@@ -33,7 +33,6 @@ import type * as lib_importMedia from "../lib/importMedia.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_log from "../lib/log.js";
 import type * as lib_media from "../lib/media.js";
-import type * as lib_moves from "../lib/moves.js";
 import type * as lib_multipart from "../lib/multipart.js";
 import type * as lib_projects from "../lib/projects.js";
 import type * as lib_shards from "../lib/shards.js";
@@ -90,7 +89,6 @@ declare const fullApi: ApiFromModules<{
   "lib/limits": typeof lib_limits;
   "lib/log": typeof lib_log;
   "lib/media": typeof lib_media;
-  "lib/moves": typeof lib_moves;
   "lib/multipart": typeof lib_multipart;
   "lib/projects": typeof lib_projects;
   "lib/shards": typeof lib_shards;

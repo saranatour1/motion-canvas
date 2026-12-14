@@ -120,8 +120,6 @@ export const MAX_HANDBACK_NOTE = 80;
 /** How many of a project's media links the check looks up. */
 export const MAX_MEDIA_CHECKED = 2000;
 
-export const MOVE_BATCH = 8;
-
 /** The most clips one project can have, so a busy agent can't fill the list. */
 export const MAX_CLIPS = 100;
 
