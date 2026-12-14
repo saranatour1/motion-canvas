@@ -24,7 +24,6 @@ import {
 import { decodeData, download, hashBytes } from '../lib/importMedia';
 import { LINK_LIFETIME, isHash, mediaKey, mediaPath, r2 } from '../lib/media';
 import { logFailure } from '../lib/log';
-import { movePage } from '../lib/moves';
 import {
   type PackedSound,
   isPacked,
@@ -56,9 +55,7 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
 
 export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
   const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
-  if (row?.packed) return row.packed;
-  const sound = row?.sound ?? file.sound;
-  return sound ? packSound(sound) : null;
+  return row?.packed ?? null;
 }
 
 async function saveSound(
@@ -71,7 +68,7 @@ async function saveSound(
     return;
   }
   const soundId = await ctx.db.insert('sounds', { packed });
-  await ctx.db.patch('media', file._id, { soundId, sound: undefined });
+  await ctx.db.patch('media', file._id, { soundId });
 }
 
 /**
@@ -373,7 +370,7 @@ const list = query({
       type: file.type,
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
-      listened: file.soundId !== undefined || file.sound !== undefined,
+      listened: file.soundId !== undefined,
     }));
   },
 });
@@ -440,33 +437,6 @@ export const soundForUser = internalQuery({
     }
     return { sound: await soundOf(ctx, file) };
   },
-});
-
-export const moveSounds = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'media',
-      cursor,
-      async (ctx, file) =>
-        file.sound && saveSound(ctx, file, packSound(file.sound)),
-      internal.model.media.moveSounds,
-    ),
-});
-
-export const packSounds = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'sounds',
-      cursor,
-      async (ctx, row) =>
-        row.sound &&
-        ctx.db.replace('sounds', row._id, { packed: packSound(row.sound) }),
-      internal.model.media.packSounds,
-    ),
 });
 
 export const mediaApi = { reserve, confirm, release, list, link, listen };

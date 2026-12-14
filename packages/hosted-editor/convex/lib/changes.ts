@@ -106,33 +106,21 @@ export async function deleteChange(ctx: MutationCtx, change: Doc<'changes'>) {
   }
 }
 
+export type DetailedChange = Doc<'changes'> & {
+  operations?: Operation[];
+  before?: Before;
+};
+
 export async function withDetails(
   ctx: QueryCtx,
   change: Doc<'changes'>,
-): Promise<Doc<'changes'>> {
+): Promise<DetailedChange> {
   const details = change.detailsId
     ? await ctx.db.get('changeDetails', change.detailsId)
     : null;
   return details
     ? { ...change, operations: details.operations, before: details.before }
     : change;
-}
-
-export async function moveChange(ctx: MutationCtx, change: Doc<'changes'>) {
-  if (change.operations === undefined && change.before === undefined) return;
-  const detailsId =
-    change.operations && change.before
-      ? await ctx.db.insert('changeDetails', {
-          operations: change.operations,
-          before: change.before,
-        })
-      : undefined;
-  await ctx.db.patch('changes', change._id, {
-    items: touched(change),
-    detailsId,
-    operations: undefined,
-    before: undefined,
-  });
 }
 
 /** A project's changes after a revision, oldest first. */
@@ -151,7 +139,7 @@ export async function detailedSince(
   project: Id<'projects'>,
   rev: number,
 ) {
-  const rows: Doc<'changes'>[] = [];
+  const rows: DetailedChange[] = [];
   for await (const row of changesSince(ctx, project, rev).order('desc')) {
     rows.push(await withDetails(ctx, row));
     const { bytesRead } = await ctx.meta.getTransactionMetrics();
@@ -197,7 +185,7 @@ export async function snapshotAt(
  */
 export function itemsAt(
   items: readonly Item[],
-  since: Doc<'changes'>[],
+  since: DetailedChange[],
 ): Item[] | string {
   let current = [...items];
   for (const change of [...since].sort((a, b) => b.rev - a.rev)) {
@@ -218,7 +206,7 @@ export function itemsAt(
 
 /** The ids of the items a change touched. */
 export function touched(change: Doc<'changes'>): string[] {
-  return change.items ?? idsOf(change.operations ?? []);
+  return change.items ?? [];
 }
 
 function idsOf(operations: Operation[]) {
@@ -273,7 +261,7 @@ function changedFields(before: Fields, after: Fields): string[] {
  * What a change did to each item it touched: added, removed, or which fields
  * changed. Empty for a checkpoint, or a change too large to keep.
  */
-export function diffOf(change: Doc<'changes'>): ItemDiff[] {
+export function diffOf(change: DetailedChange): ItemDiff[] {
   const after = new Map<string, Fields | undefined>();
   const moved = new Map<string, number>();
   for (const operation of change.operations ?? []) {

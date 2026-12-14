@@ -20,13 +20,11 @@ import {
   SYNC_READ_BUDGET,
 } from '../lib/limits';
 import { changesSince, deleteChange, withDetails } from '../lib/changes';
-import { movePage } from '../lib/moves';
 import {
   applyToProject,
   createProject,
   findProject,
   loadProject,
-  moveDocument,
   newProjectName,
   purgeProject,
   setProjectSize,
@@ -370,16 +368,4 @@ export const dropSnapshot = internalMutation({
     }
     return null;
   },
-});
-
-export const moveDocuments = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'projects',
-      cursor,
-      moveDocument,
-      internal.model.projects.moveDocuments,
-    ),
 });

@@ -97,14 +97,7 @@ export async function takeSnapshot(
 ) {
   if (project.snapshotRev === rev) return;
   await insertSnapshot(ctx, project._id, rev, items);
-  await ctx.db.patch('projects', project._id, {
-    snapshotRev: rev,
-    document: undefined,
-    documentId: undefined,
-  });
-  if (project.documentId) {
-    await ctx.db.delete('documents', project.documentId);
-  }
+  await ctx.db.patch('projects', project._id, { snapshotRev: rev });
   const previous = project.snapshotRev;
   if (
     previous !== undefined &&
