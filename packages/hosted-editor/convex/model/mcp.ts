@@ -33,7 +33,7 @@ import { soundInScene } from '../lib/sound';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
 import { vClip, vSuggestArgs } from './clips';
-import { vImported } from './media';
+import { importFile, vImported } from './media';
 import { vCanvas, vHandBackNote } from './reviews';
 
 /** The video's size when nobody has picked one: the project's own. */
@@ -414,10 +414,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
       scope: 'projects:edit',
       handler: (ctx, args, user) =>
-        ctx.runAction(internal.model.media.importForUser, {
-          userId: user.userId,
-          ...args,
-        }),
+        importFile(ctx, { userId: user.userId, ...args }),
     }),
     update_item: actionTool(served.updateItem),
     remove_item: actionTool(served.removeItem, true),
@@ -877,7 +874,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
               'Give the cutout once: as `url`, `data` or `cutout`.',
             );
           }
-          const file = await ctx.runAction(internal.model.media.importForUser, {
+          const file = await importFile(ctx, {
             userId: user.userId,
             ...(url === undefined ? {} : { url }),
             ...(data === undefined ? {} : { data }),
