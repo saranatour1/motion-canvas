@@ -61,7 +61,6 @@ export function timecode(seconds: number) {
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 export const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
-/** A ref that focuses its element once, when it mounts. */
 export const focusOnMount = (element: HTMLElement | null) => {
   element?.focus();
 };
