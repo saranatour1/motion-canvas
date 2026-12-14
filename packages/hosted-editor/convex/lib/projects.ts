@@ -246,6 +246,9 @@ export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
   await deleteProject(ctx, project);
   await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
     project: project._id,
+    owner: project.owner,
+    name: project.name,
+    before: Date.now(),
   });
 }
 
