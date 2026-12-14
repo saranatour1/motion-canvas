@@ -1,12 +1,12 @@
-import type {HighlighterCore, LanguageInput, ThemeInput} from 'shiki/core';
-import type {CodeLoaders} from './codeHighlight';
+import type { HighlighterCore, LanguageInput, ThemeInput } from 'shiki/core';
+import type { CodeLoaders } from './codeHighlight';
 
 /**
  * Where Shiki and the code block's languages and themes are loaded from. Only
  * the editor imports this, so that the server doesn't bundle Shiki.
  */
 
-type Loader<T> = () => Promise<{default: T}>;
+type Loader<T> = () => Promise<{ default: T }>;
 
 // Each import is spelled out so that the bundler makes a chunk for each one
 // listed here, and none for Shiki's other languages and themes.
@@ -55,8 +55,8 @@ function loadCore(): Promise<HighlighterCore> {
   core ??= Promise.all([
     import('shiki/core'),
     import('shiki/engine/javascript'),
-  ]).then(([{createHighlighterCore}, {createJavaScriptRegexEngine}]) =>
-    createHighlighterCore({engine: createJavaScriptRegexEngine()}),
+  ]).then(([{ createHighlighterCore }, { createJavaScriptRegexEngine }]) =>
+    createHighlighterCore({ engine: createJavaScriptRegexEngine() }),
   );
   return core;
 }

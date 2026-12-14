@@ -1,5 +1,5 @@
-import {Img, makeScene2D} from '@saranatour1/2d';
-import {all, createRef} from '@saranatour1/core';
+import { Img, makeScene2D } from '@saranatour1/2d';
+import { all, createRef } from '@saranatour1/core';
 
 import logoSvg from '../../assets/logo.svg';
 

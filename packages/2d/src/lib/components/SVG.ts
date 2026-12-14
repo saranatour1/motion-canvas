@@ -18,19 +18,19 @@ import {
   tween,
   useLogger,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {signal} from '../decorators/signal.js';
-import {DesiredLength, PossibleCanvasStyle} from '../partials/types.js';
-import {applyTransformDiff, getTransformDiff} from '../utils/diff.js';
-import {Circle, CircleProps} from './Circle.js';
-import {Img, ImgProps} from './Img.js';
-import {Layout} from './Layout.js';
-import {Line, LineProps} from './Line.js';
-import {Node, NodeProps} from './Node.js';
-import {Path, PathProps} from './Path.js';
-import {Rect, RectProps} from './Rect.js';
-import {Shape, ShapeProps} from './Shape.js';
-import {View2D} from './View2D.js';
+import { computed } from '../decorators/computed.js';
+import { signal } from '../decorators/signal.js';
+import { DesiredLength, PossibleCanvasStyle } from '../partials/types.js';
+import { applyTransformDiff, getTransformDiff } from '../utils/diff.js';
+import { Circle, CircleProps } from './Circle.js';
+import { Img, ImgProps } from './Img.js';
+import { Layout } from './Layout.js';
+import { Line, LineProps } from './Line.js';
+import { Node, NodeProps } from './Node.js';
+import { Path, PathProps } from './Path.js';
+import { Rect, RectProps } from './Rect.js';
+import { Shape, ShapeProps } from './Shape.js';
+import { View2D } from './View2D.js';
 
 /**
  * Represent SVG shape.
@@ -120,7 +120,7 @@ export class SVG extends Shape {
   public getChildrenById(id: string) {
     return this.document()
       .nodes.filter(node => node.id === id)
-      .map(({shape}) => shape);
+      .map(({ shape }) => shape);
   }
 
   protected override desiredSize(): SerializedVector2<DesiredLength> {
@@ -172,7 +172,7 @@ export class SVG extends Shape {
    * Convert `SVGShapeData` to `SVGShape`.
    * @param data - `SVGShapeData` to convert.
    */
-  protected buildShape({id, type, props, children}: SVGShapeData): SVGShape {
+  protected buildShape({ id, type, props, children }: SVGShapeData): SVGShape {
     return {
       id,
       shape: new type({
@@ -248,7 +248,7 @@ export class SVG extends Shape {
     this.lastTweenTargetSrc = newValue;
     this.lastTweenTargetDocument = newSVG;
 
-    applyTransformDiff(currentSVG.nodes, diff, ({shape, ...rest}) => ({
+    applyTransformDiff(currentSVG.nodes, diff, ({ shape, ...rest }) => ({
       ...rest,
       shape: shape.clone(),
     }));
@@ -308,12 +308,12 @@ export class SVG extends Shape {
           0,
           progress,
         );
-        for (const {current} of diff.deleted) {
+        for (const { current } of diff.deleted) {
           current.shape.opacity(deletedOpacity);
         }
 
         const insertedOpacity = clampRemap(ending - overlap, 1, 0, 1, progress);
-        for (const {current} of diff.inserted) {
+        for (const { current } of diff.inserted) {
           current.shape.opacity(insertedOpacity);
         }
       },
@@ -322,8 +322,8 @@ export class SVG extends Shape {
         if (autoWidth) this.width.reset();
         if (autoHeight) this.height.reset();
 
-        for (const {current} of diff.deleted) current.shape.dispose();
-        for (const {from} of diff.transformed) {
+        for (const { current } of diff.deleted) current.shape.dispose();
+        for (const { from } of diff.transformed) {
           from.current.shape.dispose();
         }
         this.wrapper.scale(this.wrapperScale);
@@ -378,7 +378,11 @@ export class SVG extends Shape {
    * @param param - Shape properties.
    * @returns Converted Shape properties.
    */
-  private processElementStyle({fill, stroke, ...rest}: ShapeProps): ShapeProps {
+  private processElementStyle({
+    fill,
+    stroke,
+    ...rest
+  }: ShapeProps): ShapeProps {
     return {
       fill: fill === 'currentColor' ? this.fill : SVG.processSVGColor(fill),
       stroke:
@@ -419,7 +423,7 @@ export class SVG extends Shape {
       svgRoot.hasAttribute('width') || svgRoot.hasAttribute('height');
 
     if (hasViewBox) {
-      const {x, y, width, height} = svgRoot.viewBox.baseVal;
+      const { x, y, width, height } = svgRoot.viewBox.baseVal;
       viewBox = new BBox(x, y, width, height);
 
       if (!hasSize) size = viewBox.size;

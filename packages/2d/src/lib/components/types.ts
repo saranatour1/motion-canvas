@@ -1,5 +1,5 @@
-import type {ReferenceReceiver} from '@saranatour1/core';
-import type {Node} from './Node.js';
+import type { ReferenceReceiver } from '@saranatour1/core';
+import type { Node } from './Node.js';
 
 export type ComponentChild =
   | Node

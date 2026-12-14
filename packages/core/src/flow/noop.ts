@@ -1,6 +1,6 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
 
 decorate(noop, threadable());
 /**

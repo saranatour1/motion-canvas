@@ -8,7 +8,7 @@ import {
   makeScene2D,
   saturate,
 } from '@saranatour1/2d';
-import {createSignal, linear, map, waitFor} from '@saranatour1/core';
+import { createSignal, linear, map, waitFor } from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   view.fontFamily('monospace').fontSize(20).fill('#141414');

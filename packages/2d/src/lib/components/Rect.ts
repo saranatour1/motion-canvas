@@ -6,14 +6,14 @@ import {
   SimpleSignal,
   SpacingSignal,
 } from '@saranatour1/core';
-import {getRectProfile} from '../curves/getRectProfile.js';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {spacingSignal} from '../decorators/spacingSignal.js';
-import {DesiredLength} from '../partials/types.js';
-import {drawRoundRect} from '../utils/CanvasUtils.js';
-import {Curve, CurveProps} from './Curve.js';
+import { getRectProfile } from '../curves/getRectProfile.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { spacingSignal } from '../decorators/spacingSignal.js';
+import { DesiredLength } from '../partials/types.js';
+import { drawRoundRect } from '../utils/CanvasUtils.js';
+import { Curve, CurveProps } from './Curve.js';
 
 export interface RectProps extends CurveProps {
   /**

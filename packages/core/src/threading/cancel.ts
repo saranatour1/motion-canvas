@@ -1,5 +1,5 @@
-import {useThread} from '../utils/useThread.js';
-import {ThreadGenerator} from './ThreadGenerator.js';
+import { useThread } from '../utils/useThread.js';
+import { ThreadGenerator } from './ThreadGenerator.js';
 
 /**
  * Cancel all listed tasks.

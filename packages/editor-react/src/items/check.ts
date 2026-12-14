@@ -1,5 +1,5 @@
-import {EFFECTS_KEY, effectField} from './effects';
-import type {EditorItem, ItemField, ItemType} from './types';
+import { EFFECTS_KEY, effectField } from './effects';
+import type { EditorItem, ItemField, ItemType } from './types';
 
 // Checks what a change does to items against the kinds of items there are,
 // so a value no item has, such as `color` on a rectangle, is refused with the

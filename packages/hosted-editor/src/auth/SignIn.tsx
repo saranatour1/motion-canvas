@@ -2,11 +2,11 @@ import {
   useOauth,
   useSignInWithGithub,
 } from '@convex-dev/auth/methods/github/react';
-import {useSignInWithUsernamePasskey} from '@convex-dev/auth/methods/username-passkey/react';
-import {useState} from 'react';
-import {temporaryUsername} from '../../convex/lib/usernames';
-import {authApi} from '../lib/api';
-import {button, input} from '../components/styles';
+import { useSignInWithUsernamePasskey } from '@convex-dev/auth/methods/username-passkey/react';
+import { useState } from 'react';
+import { temporaryUsername } from '../../convex/lib/usernames';
+import { authApi } from '../lib/api';
+import { button, input } from '../components/styles';
 
 /** What each sign-in error means, for the person signing in. */
 const messages: Record<string, string> = {
@@ -33,7 +33,7 @@ export const describe = (error: string) =>
  */
 export function SignIn() {
   const github = useSignInWithGithub(authApi);
-  const {flowError} = useOauth();
+  const { flowError } = useOauth();
   const passkey = useSignInWithUsernamePasskey(authApi);
   const [username, setUsername] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -48,7 +48,7 @@ export function SignIn() {
   const signInWithPasskey = async (name: string) => {
     if (passkey.pending) return;
     setError(null);
-    const result = await passkey.signIn({username: name});
+    const result = await passkey.signIn({ username: name });
     if (result.status === 'error') setError(describe(result.userError.error));
   };
 

@@ -1,9 +1,9 @@
-import {Scene} from '../scenes/Scene.js';
-import {unwrap} from '../signals/utils.js';
-import {CanvasColorSpace} from '../types/Canvas.js';
-import type {Color} from '../types/Color.js';
-import {Vector2} from '../types/Vector.js';
-import {getContext} from '../utils/getContext.js';
+import { Scene } from '../scenes/Scene.js';
+import { unwrap } from '../signals/utils.js';
+import { CanvasColorSpace } from '../types/Canvas.js';
+import type { Color } from '../types/Color.js';
+import { Vector2 } from '../types/Vector.js';
+import { getContext } from '../utils/getContext.js';
 
 export interface StageSettings {
   size: Vector2;
@@ -42,11 +42,11 @@ export class Stage {
 
     const colorSpace = this.colorSpace;
     this.context = getContext(
-      {colorSpace, willReadFrequently: true},
+      { colorSpace, willReadFrequently: true },
       this.finalBuffer,
     );
-    this.currentContext = getContext({colorSpace}, this.currentBuffer);
-    this.previousContext = getContext({colorSpace}, this.previousBuffer);
+    this.currentContext = getContext({ colorSpace }, this.currentBuffer);
+    this.previousContext = getContext({ colorSpace }, this.previousBuffer);
   }
 
   public configure({
@@ -57,9 +57,9 @@ export class Stage {
   }: Partial<StageSettings>) {
     if (colorSpace !== this.colorSpace) {
       this.colorSpace = colorSpace;
-      this.context = getContext({colorSpace}, this.finalBuffer);
-      this.currentContext = getContext({colorSpace}, this.currentBuffer);
-      this.previousContext = getContext({colorSpace}, this.previousBuffer);
+      this.context = getContext({ colorSpace }, this.finalBuffer);
+      this.currentContext = getContext({ colorSpace }, this.currentBuffer);
+      this.previousContext = getContext({ colorSpace }, this.previousBuffer);
     }
 
     if (

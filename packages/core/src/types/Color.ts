@@ -2,11 +2,11 @@
 // rather than export anything, and only a reference can load them.
 // eslint-disable-next-line @typescript-eslint/triple-slash-reference
 /// <reference path="../../chroma-js.d.ts" preserve="true" />
-import chroma, {type ColorSpace, type InterpolationMode} from 'chroma-js';
-import {Signal, SignalContext} from '../signals/SignalContext.js';
-import {SignalValue} from '../signals/types.js';
-import type {InterpolationFunction} from '../tweening/interpolationFunctions.js';
-import type {Type, WebGLConvertible} from './Type.js';
+import chroma, { type ColorSpace, type InterpolationMode } from 'chroma-js';
+import { Signal, SignalContext } from '../signals/SignalContext.js';
+import { SignalValue } from '../signals/types.js';
+import type { InterpolationFunction } from '../tweening/interpolationFunctions.js';
+import type { Type, WebGLConvertible } from './Type.js';
 
 // The type annotation keeps the emitted declaration readable outside this
 // file.
@@ -19,7 +19,7 @@ export type PossibleColor =
   | SerializedColor
   | number
   | Color
-  | {r: number; g: number; b: number; a: number};
+  | { r: number; g: number; b: number; a: number };
 
 export type ColorSignal<T> = Signal<PossibleColor, Color, T>;
 
@@ -141,4 +141,4 @@ const ExtendedColor: typeof Color = (() => {
   return Color;
 })();
 
-export {ExtendedColor as Color};
+export { ExtendedColor as Color };

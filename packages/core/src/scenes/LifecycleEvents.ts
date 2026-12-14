@@ -1,5 +1,5 @@
-import {EventDispatcher} from '../events/EventDispatcher.js';
-import {Scene, SceneRenderEvent} from './Scene.js';
+import { EventDispatcher } from '../events/EventDispatcher.js';
+import { Scene, SceneRenderEvent } from './Scene.js';
 
 /**
  * Lifecycle events for {@link Scene} that are cleared on every reset.

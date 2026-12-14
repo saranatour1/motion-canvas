@@ -4,9 +4,9 @@ import {
   Vector2,
   Vector2SignalContext,
 } from '@saranatour1/core';
-import type {Length} from '../partials/types.js';
-import {compound} from './compound.js';
-import {wrapper} from './signal.js';
+import type { Length } from '../partials/types.js';
+import { compound } from './compound.js';
+import { wrapper } from './signal.js';
 
 export type Vector2LengthSignal<TOwner> = Signal<
   PossibleVector2<Length>,

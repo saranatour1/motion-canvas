@@ -1,12 +1,12 @@
-import {Color} from '@saranatour1/core';
-import {ColorPreview} from '../controls/ColorPreview';
-import {Field, FieldSet, FieldValue, NumericField} from './Layout';
+import { Color } from '@saranatour1/core';
+import { ColorPreview } from '../controls/ColorPreview';
+import { Field, FieldSet, FieldValue, NumericField } from './Layout';
 
 export interface ColorFieldProps {
   value: Color;
 }
 
-export function ColorField({value}: ColorFieldProps) {
+export function ColorField({ value }: ColorFieldProps) {
   const color = value.serialize();
   return (
     <FieldSet

@@ -1,8 +1,8 @@
-import type {Player, Project, Scene} from '@saranatour1/core';
-import {useMemo, useRef, useState} from 'react';
-import {type EditorActions, useEditorActions} from '../../actions/context';
-import {sceneFrameOf, useSceneFrameView} from '../../hooks/useSceneFrame';
-import {defaultItemTypes} from '../../items/defaults';
+import type { Player, Project, Scene } from '@saranatour1/core';
+import { useMemo, useRef, useState } from 'react';
+import { type EditorActions, useEditorActions } from '../../actions/context';
+import { sceneFrameOf, useSceneFrameView } from '../../hooks/useSceneFrame';
+import { defaultItemTypes } from '../../items/defaults';
 import {
   type Cue,
   cueAt,
@@ -10,15 +10,18 @@ import {
   parseSubtitles,
   toSrt,
 } from '../../items/captions';
-import type {EditorItem, ItemValues} from '../../items/types';
-import {useTranscribe} from '../../project/store';
-import {cn, timecode} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
-import {Switch} from '../ui/switch';
-import {NumberInput} from './fields';
-import {ExportIcon, PlusIcon, TrashIcon} from './icons';
+import type { EditorItem, ItemValues } from '../../items/types';
+import { useTranscribe } from '../../project/store';
+import { cn, timecode } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
+import { Switch } from '../ui/switch';
+import { NumberInput } from './fields';
+import { ExportIcon, PlusIcon, TrashIcon } from './icons';
 
 /** Where captions sit when nobody has moved them. */
 const CAPTIONS_DEFAULT_Y = Number(
@@ -29,7 +32,7 @@ const CAPTIONS_DEFAULT_Y = Number(
 const NEW_LINE_LENGTH = 2;
 
 /** Looks for the captions styles, applied all at once. */
-const STYLES: {label: string; title: string; values: ItemValues}[] = [
+const STYLES: { label: string; title: string; values: ItemValues }[] = [
   {
     label: 'Aa',
     title: 'Clean',
@@ -81,10 +84,10 @@ const WORD_MODES: {
   display: 'line' | 'words';
   count?: number;
 }[] = [
-  {label: 'Line', title: 'Show each whole line', display: 'line'},
-  {label: '1', title: 'One word at a time', display: 'words', count: 1},
-  {label: '2', title: 'Two words at a time', display: 'words', count: 2},
-  {label: '3', title: 'Three words at a time', display: 'words', count: 3},
+  { label: 'Line', title: 'Show each whole line', display: 'line' },
+  { label: '1', title: 'One word at a time', display: 'words', count: 1 },
+  { label: '2', title: 'Two words at a time', display: 'words', count: 2 },
+  { label: '3', title: 'Three words at a time', display: 'words', count: 3 },
 ];
 
 /**
@@ -176,8 +179,8 @@ function CaptionsEditor({
     run(
       'captions.set',
       captions
-        ? {id: captions.id, cues: next}
-        : {scene: scene.name, cues: next},
+        ? { id: captions.id, cues: next }
+        : { scene: scene.name, cues: next },
     );
 
   const seek = (cue: Cue) => {
@@ -198,7 +201,7 @@ function CaptionsEditor({
 
   const download = () => {
     const url = URL.createObjectURL(
-      new Blob([toSrt(cues)], {type: 'application/x-subrip'}),
+      new Blob([toSrt(cues)], { type: 'application/x-subrip' }),
     );
     const link = document.createElement('a');
     link.href = url;
@@ -210,24 +213,27 @@ function CaptionsEditor({
   const addLine = () => {
     const seconds = sceneFrameOf(player, scene) / fps;
     const start = Math.round(seconds * 100) / 100;
-    setCues([...cues, {start, end: start + NEW_LINE_LENGTH, text: 'New line'}]);
+    setCues([
+      ...cues,
+      { start, end: start + NEW_LINE_LENGTH, text: 'New line' },
+    ]);
     // The new line sorts by its start; it is the last one starting by now.
     setEditing(cues.filter(cue => cue.start <= start).length);
   };
 
   const change = (index: number, update: Partial<Cue>) => {
     const next = cues.map((cue, at) =>
-      at === index ? {...cue, ...update} : cue,
+      at === index ? { ...cue, ...update } : cue,
     );
     setCues(next);
   };
 
   const position = (where: Position) => {
     if (!captions) return;
-    const {size} = project.meta.getFullPreviewSettings();
+    const { size } = project.meta.getFullPreviewSettings();
     const offset = size.height / 2 - size.height * 0.15;
     const y = where === 'top' ? -offset : where === 'bottom' ? offset : 0;
-    run('item.update', {id: captions.id, values: {x: 0, y}});
+    run('item.update', { id: captions.id, values: { x: 0, y } });
   };
 
   const currentPosition = (): Position | null => {
@@ -238,8 +244,8 @@ function CaptionsEditor({
   };
 
   const shown = cues
-    .map((cue, index) => ({cue, index}))
-    .filter(({cue}) =>
+    .map((cue, index) => ({ cue, index }))
+    .filter(({ cue }) =>
       cue.text.toLowerCase().includes(query.trim().toLowerCase()),
     );
 
@@ -312,7 +318,10 @@ function CaptionsEditor({
                   className="flex h-10 items-center justify-center rounded-md border bg-neutral-800 text-lg outline-none hover:border-ring focus-visible:ring-2 focus-visible:ring-ring"
                   key={style.title}
                   onClick={() =>
-                    run('item.update', {id: captions.id, values: style.values})
+                    run('item.update', {
+                      id: captions.id,
+                      values: style.values,
+                    })
                   }
                   style={{
                     color: String(style.values.fill),
@@ -371,8 +380,8 @@ function CaptionsEditor({
                         id: captions.id,
                         values:
                           mode.display === 'line'
-                            ? {display: 'line'}
-                            : {display: 'words', wordsAtOnce: mode.count},
+                            ? { display: 'line' }
+                            : { display: 'words', wordsAtOnce: mode.count },
                       })
                     }
                     title={mode.title}
@@ -389,7 +398,7 @@ function CaptionsEditor({
                 onCheckedChange={checked =>
                   run('item.update', {
                     id: captions.id,
-                    values: {highlightWord: checked},
+                    values: { highlightWord: checked },
                   })
                 }
               />
@@ -426,7 +435,7 @@ function CaptionsEditor({
               </p>
             )}
             <ol className="flex flex-col gap-1">
-              {shown.map(({cue, index}) => (
+              {shown.map(({ cue, index }) => (
                 <CueRow
                   active={index === active}
                   cue={cue}
@@ -513,7 +522,7 @@ function CueRow({
         className="w-full resize-none bg-transparent text-sm outline-none"
         onBlur={() => {
           const text = draft.trim();
-          if (text && text !== cue.text) onChange({text});
+          if (text && text !== cue.text) onChange({ text });
           else setDraft(cue.text);
         }}
         onChange={event => setDraft(event.currentTarget.value)}
@@ -534,7 +543,7 @@ function CueRow({
             <NumberInput
               min={0}
               onChange={start =>
-                start < cue.end && onChange({start, words: undefined})
+                start < cue.end && onChange({ start, words: undefined })
               }
               step={0.1}
               value={cue.start}
@@ -545,7 +554,7 @@ function CueRow({
             <NumberInput
               min={0}
               onChange={end =>
-                end > cue.start && onChange({end, words: undefined})
+                end > cue.start && onChange({ end, words: undefined })
               }
               step={0.1}
               value={cue.end}

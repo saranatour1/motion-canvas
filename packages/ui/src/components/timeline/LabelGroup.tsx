@@ -1,14 +1,14 @@
-import type {Scene} from '@saranatour1/core';
-import {useTimelineContext} from '../../contexts';
-import {useSubscribableValue} from '../../hooks';
-import {Label} from './Label';
+import type { Scene } from '@saranatour1/core';
+import { useTimelineContext } from '../../contexts';
+import { useSubscribableValue } from '../../hooks';
+import { Label } from './Label';
 
 interface LabelGroupProps {
   scene: Scene;
 }
 
-export function LabelGroup({scene}: LabelGroupProps) {
-  const {firstVisibleFrame, lastVisibleFrame} = useTimelineContext();
+export function LabelGroup({ scene }: LabelGroupProps) {
+  const { firstVisibleFrame, lastVisibleFrame } = useTimelineContext();
   const events = useSubscribableValue(scene.timeEvents.onChanged);
   const cached = useSubscribableValue(scene.onCacheChanged);
   const isVisible =

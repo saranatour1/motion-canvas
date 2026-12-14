@@ -1,4 +1,4 @@
-import type {Props} from '@theme/Icon/Menu';
+import type { Props } from '@theme/Icon/Menu';
 import React from 'react';
 export default function IconMenu(props: Props) {
   return (

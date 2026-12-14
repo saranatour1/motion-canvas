@@ -1,4 +1,4 @@
-import {makeScene2D} from '@saranatour1/2d';
+import { makeScene2D } from '@saranatour1/2d';
 import {
   CodeBlock,
   edit,
@@ -6,7 +6,7 @@ import {
   lines,
   remove,
 } from '@saranatour1/2d/lib/components/CodeBlock';
-import {all, createRef, waitFor} from '@saranatour1/core';
+import { all, createRef, waitFor } from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const codeRef = createRef<CodeBlock>();

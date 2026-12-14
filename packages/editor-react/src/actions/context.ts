@@ -1,5 +1,5 @@
-import {createContext, useContext} from 'react';
-import type {EditorAction} from './types';
+import { createContext, useContext } from 'react';
+import type { EditorAction } from './types';
 
 /** The actions an editor offers, and a way to run one on the open project. */
 export interface EditorActions {

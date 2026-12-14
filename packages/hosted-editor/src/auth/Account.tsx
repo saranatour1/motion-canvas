@@ -1,9 +1,9 @@
-import {useAuthActions} from '@convex-dev/auth/react';
-import type {Account as EditorAccount} from '@motion-canvas/editor-react';
-import {useQuery} from 'convex/react';
-import {useMemo} from 'react';
-import {api} from '../lib/api';
-import {forgetCollections} from '../lib/collections';
+import { useAuthActions } from '@convex-dev/auth/react';
+import type { Account as EditorAccount } from '@motion-canvas/editor-react';
+import { useQuery } from 'convex/react';
+import { useMemo } from 'react';
+import { api } from '../lib/api';
+import { forgetCollections } from '../lib/collections';
 
 /**
  * Forgets the copies of projects the editor keeps in this browser, so the
@@ -26,7 +26,7 @@ function forgetLocalProjects() {
  */
 export function useAccount(): EditorAccount {
   const me = useQuery(api.users.me);
-  const {signOut} = useAuthActions();
+  const { signOut } = useAuthActions();
   return useMemo(
     () => ({
       name: me?.name ?? undefined,

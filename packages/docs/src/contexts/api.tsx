@@ -1,5 +1,5 @@
-import React, {ReactNode, useContext} from 'react';
-import type {JSONOutput} from 'typedoc';
+import React, { ReactNode, useContext } from 'react';
+import type { JSONOutput } from 'typedoc';
 
 declare module 'typedoc' {
   namespace JSONOutput {
@@ -72,7 +72,9 @@ export function ApiProvider({
   urlLookup: Record<string, ReflectionReference>;
 }) {
   return (
-    <Context.Provider value={{lookup, urlLookup}}>{children}</Context.Provider>
+    <Context.Provider value={{ lookup, urlLookup }}>
+      {children}
+    </Context.Provider>
   );
 }
 
@@ -81,7 +83,7 @@ export function useApiContext(): ApiContext {
 }
 
 export function useApiLookup(id: number): ApiLookup {
-  const {lookup} = useContext(Context);
+  const { lookup } = useContext(Context);
   return lookup[id];
 }
 
@@ -92,7 +94,7 @@ interface ApiFinder {
 }
 
 export function useApiFinder(): ApiFinder {
-  const {lookup} = useContext(Context);
+  const { lookup } = useContext(Context);
   return (value => {
     if (typeof value?.project === 'number') {
       return lookup[value.project][value.id];
@@ -104,7 +106,7 @@ export function useApiFinder(): ApiFinder {
 export function useUrlLookup(): (
   url: string,
 ) => JSONOutput.DeclarationReflection | null {
-  const {urlLookup, lookup} = useContext(Context);
+  const { urlLookup, lookup } = useContext(Context);
 
   return url => {
     const reference = urlLookup[url];

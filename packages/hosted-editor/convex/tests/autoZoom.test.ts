@@ -1,27 +1,27 @@
-import {setZooms, zoomRecording} from '@motion-canvas/editor-react/actions';
-import type {EditorItem} from '@motion-canvas/editor-react';
+import { setZooms, zoomRecording } from '@motion-canvas/editor-react/actions';
+import type { EditorItem } from '@motion-canvas/editor-react';
 import {
   autoZoomSettings,
   type MotionSample,
   planZooms,
 } from '@motion-canvas/editor-react/item-auto-zoom';
-import {describe, expect, test} from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 
 /** Samples every 0.2 s from `from` to `to`, moving in a small box. */
 function moving(
   from: number,
   to: number,
-  box = {x: 0.7, y: 0.6, width: 0.1, height: 0.08},
+  box = { x: 0.7, y: 0.6, width: 0.1, height: 0.08 },
 ): MotionSample[] {
   const samples: MotionSample[] = [];
   for (let time = from; time <= to + 1e-9; time += 0.2) {
-    samples.push({time: Math.round(time * 10) / 10, changed: 0.01, box});
+    samples.push({ time: Math.round(time * 10) / 10, changed: 0.01, box });
   }
   return samples;
 }
 
 const still = (from: number, to: number): MotionSample[] =>
-  moving(from, to).map(sample => ({...sample, changed: 0, box: null}));
+  moving(from, to).map(sample => ({ ...sample, changed: 0, box: null }));
 
 type Patch = [
   left: number,
@@ -32,7 +32,7 @@ type Patch = [
 ];
 
 function gridSample(time: number, patches: Patch[]): MotionSample {
-  const cells = Array.from<number>({length: 32 * 18}).fill(0);
+  const cells = Array.from<number>({ length: 32 * 18 }).fill(0);
   for (const [left, top, right, bottom, share] of patches) {
     for (let y = top; y < bottom; y++) {
       for (let x = left; x < right; x++) cells[y * 32 + x] = share;
@@ -41,8 +41,8 @@ function gridSample(time: number, patches: Patch[]): MotionSample {
   return {
     time,
     changed: 0.05,
-    box: {x: 0, y: 0, width: 1, height: 1},
-    grid: {cols: 32, rows: 18, cells},
+    box: { x: 0, y: 0, width: 1, height: 1 },
+    grid: { cols: 32, rows: 18, cells },
   };
 }
 
@@ -53,11 +53,11 @@ const video: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {src: 'https://example.com/a.mp4'},
+  values: { src: 'https://example.com/a.mp4' },
 };
 
 let next = 0;
-const context = {newId: () => `k${next++}`, fps: 30};
+const context = { newId: () => `k${next++}`, fps: 30 };
 
 describe('auto zoom', () => {
   test('zooms in where the movement is, for as long as it lasts', () => {
@@ -67,7 +67,7 @@ describe('auto zoom', () => {
       ...still(4.2, 8),
     ]);
     expect(zooms).toEqual([
-      {time: 2, hold: 2, focusX: 75, focusY: 64, zoom: 2.2, transition: 0.8},
+      { time: 2, hold: 2, focusX: 75, focusY: 64, zoom: 2.2, transition: 0.8 },
     ]);
   });
 
@@ -77,27 +77,27 @@ describe('auto zoom', () => {
     const scroll = moving(1, 3).map(sample => ({
       ...sample,
       changed: 0.6,
-      box: {x: 0, y: 0, width: 1, height: 1},
+      box: { x: 0, y: 0, width: 1, height: 1 },
     }));
     expect(planZooms(scroll)).toEqual([]);
   });
 
   test('a big region zooms in less', () => {
     const [zoom] = planZooms(
-      moving(1, 3, {x: 0.1, y: 0.1, width: 0.4, height: 0.3}),
+      moving(1, 3, { x: 0.1, y: 0.1, width: 0.4, height: 0.3 }),
     );
     expect(zoom.zoom).toBe(1.5);
-    expect(zoom).toMatchObject({focusX: 30, focusY: 25});
+    expect(zoom).toMatchObject({ focusX: 30, focusY: 25 });
   });
 
   test('movement in two far places zooms twice, with a pause between', () => {
     const zooms = planZooms([
       ...moving(1, 2),
       ...still(2.2, 6.8),
-      ...moving(7, 8.2, {x: 0.05, y: 0.05, width: 0.1, height: 0.1}),
+      ...moving(7, 8.2, { x: 0.05, y: 0.05, width: 0.1, height: 0.1 }),
     ]);
     expect(zooms).toHaveLength(2);
-    const {transition, cooldown} = autoZoomSettings('balanced');
+    const { transition, cooldown } = autoZoomSettings('balanced');
     expect(zooms[1].time - transition).toBeGreaterThanOrEqual(
       zooms[0].time + zooms[0].hold + transition + cooldown - 1e-9,
     );
@@ -107,10 +107,10 @@ describe('auto zoom', () => {
     const zooms = planZooms([
       ...moving(1, 3),
       ...still(3.2, 3.8),
-      ...moving(4, 4.8, {x: 0.05, y: 0.05, width: 0.1, height: 0.1}),
+      ...moving(4, 4.8, { x: 0.05, y: 0.05, width: 0.1, height: 0.1 }),
     ]);
     expect(zooms).toHaveLength(1);
-    expect(zooms[0]).toMatchObject({focusX: 75});
+    expect(zooms[0]).toMatchObject({ focusX: 75 });
   });
 
   test('movement close in time and place stays zoomed in', () => {
@@ -120,7 +120,7 @@ describe('auto zoom', () => {
       ...moving(2.8, 4),
     ]);
     expect(zooms).toHaveLength(1);
-    expect(zooms[0]).toMatchObject({time: 1});
+    expect(zooms[0]).toMatchObject({ time: 1 });
     expect(zooms[0].hold).toBeCloseTo(3);
   });
 
@@ -138,7 +138,7 @@ describe('auto zoom', () => {
     }
     const zooms = planZooms(samples);
     expect(zooms).toHaveLength(1);
-    expect(zooms[0]).toMatchObject({time: 10, focusX: 16, focusY: 19});
+    expect(zooms[0]).toMatchObject({ time: 10, focusX: 16, focusY: 19 });
   });
 
   test('a blip every few seconds never adds up to one long zoom', () => {
@@ -149,7 +149,7 @@ describe('auto zoom', () => {
         time: Math.round(time * 10) / 10,
         changed: blip ? 0.01 : 0,
         box: blip
-          ? {x: 0.8, y: 0.3 + (time % 6) / 20, width: 0.1, height: 0.03}
+          ? { x: 0.8, y: 0.3 + (time % 6) / 20, width: 0.1, height: 0.03 }
           : null,
       });
     }
@@ -177,8 +177,8 @@ describe('auto zoom', () => {
       const busy = start === 19 ? 0.2 : 0.01;
       const box =
         (start - 1) % 12 === 0
-          ? {x: 0.7, y: 0.6, width: 0.1, height: 0.08}
-          : {x: 0.1, y: 0.1, width: 0.1, height: 0.08};
+          ? { x: 0.7, y: 0.6, width: 0.1, height: 0.08 }
+          : { x: 0.1, y: 0.1, width: 0.1, height: 0.08 };
       samples.push(
         ...moving(start, start + 1.2, box).map(sample => ({
           ...sample,
@@ -187,25 +187,28 @@ describe('auto zoom', () => {
         ...still(start + 1.4, start + 5.8),
       );
     }
-    const lively = planZooms(samples, {sensitivity: 'lively'});
-    const capped = planZooms(samples, {sensitivity: 'lively', maxPerMinute: 2});
+    const lively = planZooms(samples, { sensitivity: 'lively' });
+    const capped = planZooms(samples, {
+      sensitivity: 'lively',
+      maxPerMinute: 2,
+    });
     expect(capped.length).toBeLessThanOrEqual(2);
     expect(capped.length).toBeLessThan(lively.length);
     expect(capped.some(zoom => zoom.time === 19)).toBe(true);
-    expect(planZooms(samples, {sensitivity: 'calm'}).length).toBeLessThan(
+    expect(planZooms(samples, { sensitivity: 'calm' }).length).toBeLessThan(
       lively.length,
     );
   });
 
   test('setting zooms replaces the ones there were', () => {
-    const once = zoomRecording.apply([video], {id: 'rec', time: 5}, context);
+    const once = zoomRecording.apply([video], { id: 'rec', time: 5 }, context);
     const [item] = setZooms.apply(
       once,
       {
         id: 'rec',
         zooms: [
-          {time: 1, hold: 1, zoom: 2, focusX: 20, focusY: 30},
-          {time: 4, hold: 1, zoom: 3, focusX: 80, focusY: 70},
+          { time: 1, hold: 1, zoom: 2, focusX: 20, focusY: 30 },
+          { time: 4, hold: 1, zoom: 3, focusX: 80, focusY: 70 },
         ],
       },
       context,
@@ -224,7 +227,7 @@ describe('auto zoom', () => {
       [150, 3],
       [168, 1],
     ]);
-    const [none] = setZooms.apply([item], {id: 'rec', zooms: []}, context);
+    const [none] = setZooms.apply([item], { id: 'rec', zooms: [] }, context);
     expect(none.keyframes ?? []).toEqual([]);
     expect(none.values.zoom).toBe(1);
   });

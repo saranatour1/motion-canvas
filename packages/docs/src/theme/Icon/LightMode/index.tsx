@@ -5,7 +5,7 @@
  * LICENSE file in the root directory of this source tree.
  */
 
-import type {Props} from '@theme/Icon/LightMode';
+import type { Props } from '@theme/Icon/LightMode';
 import React from 'react';
 
 export default function IconLightMode(props: Props): React.JSX.Element {

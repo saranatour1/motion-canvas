@@ -1,12 +1,12 @@
-import {Vector2} from '@saranatour1/core';
-import {useFormattedNumber} from '../../hooks';
-import {Field, FieldSet, FieldValue, NumericField} from './Layout';
+import { Vector2 } from '@saranatour1/core';
+import { useFormattedNumber } from '../../hooks';
+import { Field, FieldSet, FieldValue, NumericField } from './Layout';
 
 export interface Vector2FieldProps {
   value: Vector2;
 }
 
-export function Vector2Field({value}: Vector2FieldProps) {
+export function Vector2Field({ value }: Vector2FieldProps) {
   const x = useFormattedNumber(value.x, 2);
   const y = useFormattedNumber(value.y, 2);
   return (

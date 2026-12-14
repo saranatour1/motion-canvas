@@ -1,8 +1,8 @@
-import type {Player, Project, Scene} from '@saranatour1/core';
+import type { Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
-import {Fragment, useState} from 'react';
-import {usePersistentState} from '../../hooks/usePersistentState';
-import type {ItemsStore} from '../../items/useItems';
+import { Fragment, useState } from 'react';
+import { usePersistentState } from '../../hooks/usePersistentState';
+import type { ItemsStore } from '../../items/useItems';
 import {
   type ActivityEntry,
   type ActivityHistory,
@@ -11,12 +11,12 @@ import {
   type ProjectClips,
   useUploadMedia,
 } from '../../project/store';
-import {toggledSelection} from '../../items/groups';
-import type {EditorItem, ItemType} from '../../items/types';
-import {cn} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
-import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
+import { toggledSelection } from '../../items/groups';
+import type { EditorItem, ItemType } from '../../items/types';
+import { cn } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import {
   Sidebar,
   SidebarContent,
@@ -35,8 +35,8 @@ import {
   useSidebar,
   useSidebarState,
 } from '../ui/sidebar';
-import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
-import {type ItemCommands, ItemMenu} from './ItemMenu';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '../ui/tabs';
+import { type ItemCommands, ItemMenu } from './ItemMenu';
 import {
   EyeIcon,
   EyeOffIcon,
@@ -49,15 +49,15 @@ import {
   TrashIcon,
   ScribbleIcon,
 } from './icons';
-import {ActivityPanel} from './ActivityPanel';
-import {ClipsPanel} from './ClipsPanel';
-import {CaptionsPanel} from './CaptionsPanel';
+import { ActivityPanel } from './ActivityPanel';
+import { ClipsPanel } from './ClipsPanel';
+import { CaptionsPanel } from './CaptionsPanel';
 import {
   type DiagramShapeKind,
   DiagramPanel,
   type NextStep,
 } from './DiagramPanel';
-import {MediaPanel} from './MediaPanel';
+import { MediaPanel } from './MediaPanel';
 
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
 
@@ -163,7 +163,7 @@ export function ProjectSidebar({
   const rename = (id: string, name: string) => {
     setRenaming(null);
     const label = name.trim();
-    if (label !== '') store.update(id, {name: label});
+    if (label !== '') store.update(id, { name: label });
   };
   const typeMap = new Map(itemTypes.map(type => [type.type, type]));
   // The topmost item comes first, as in a layers panel.
@@ -313,7 +313,7 @@ export function ProjectSidebar({
         <SidebarMenuAction
           aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
           className="right-7"
-          onClick={() => store.update(item.id, {hidden: !item.hidden})}
+          onClick={() => store.update(item.id, { hidden: !item.hidden })}
           showOnHover={!item.hidden}
           title={item.hidden ? 'Show' : 'Hide'}
         >
@@ -461,8 +461,8 @@ function LibraryContent({
   /** The suggested clips, or `null` without them. */
   clips: React.ReactNode;
 }) {
-  const {collapsed} = useSidebarState();
-  const {setOpen} = useSidebar();
+  const { collapsed } = useSidebarState();
+  const { setOpen } = useSidebar();
 
   if (collapsed) {
     return (
@@ -562,7 +562,7 @@ function AddItemMenu({
   onAdd: (type: ItemType) => void;
   side: SidebarSide;
 }) {
-  const {collapsed} = useSidebarState();
+  const { collapsed } = useSidebarState();
 
   return (
     <Menu>

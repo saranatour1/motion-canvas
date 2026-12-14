@@ -1,8 +1,8 @@
 import browserTargets from '@motion-canvas/internal/vite/browser-targets';
 import preact from '@preact/preset-vite';
 import * as fs from 'fs';
-import {fileURLToPath} from 'url';
-import {defineConfig, lazyPlugins} from 'vite-plus';
+import { fileURLToPath } from 'url';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 import dts from 'vite-plugin-dts';
 
 export default defineConfig({
@@ -38,7 +38,7 @@ export default defineConfig({
       // `typescript`, the @typescript/typescript6 wrapper, which has no lib
       // files. Without them the roll-up fails on DOM types like Keyframe. Let
       // API Extractor use the lib files of the TypeScript it ships with.
-      rollupOptions: {typescriptCompilerFolder: undefined},
+      rollupOptions: { typescriptCompilerFolder: undefined },
     }),
     {
       name: 'copy-files',

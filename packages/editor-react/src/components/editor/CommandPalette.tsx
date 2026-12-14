@@ -1,7 +1,7 @@
-import {Dialog} from '@base-ui/react/dialog';
-import {useEffect, useId, useRef, useState} from 'react';
-import {cn} from '../../lib/utils';
-import {SearchIcon} from './icons';
+import { Dialog } from '@base-ui/react/dialog';
+import { useEffect, useId, useRef, useState } from 'react';
+import { cn } from '../../lib/utils';
+import { SearchIcon } from './icons';
 
 export const COMMAND_GROUPS = [
   'Actions',
@@ -39,12 +39,12 @@ function search(commands: Command[], text: string) {
     group,
     commands: commands
       .filter(command => command.group === group)
-      .map(command => ({command, rank: query ? rank(command, query) : 0}))
-      .filter(({rank}) => rank >= 0)
+      .map(command => ({ command, rank: query ? rank(command, query) : 0 }))
+      .filter(({ rank }) => rank >= 0)
       .sort((a, b) => a.rank - b.rank)
       .slice(0, limit)
-      .map(({command}) => command),
-  })).filter(({commands}) => commands.length > 0);
+      .map(({ command }) => command),
+  })).filter(({ commands }) => commands.length > 0);
 }
 
 /**
@@ -84,7 +84,7 @@ function Results({
   const [active, setActive] = useState(0);
   const list = useId();
   const groups = search(commands, query);
-  const flat = groups.flatMap(({commands}) => commands);
+  const flat = groups.flatMap(({ commands }) => commands);
   const current = flat[Math.min(active, flat.length - 1)];
   const option = (command: Command) => `${list}-${command.id}`;
   const shown = useRef<HTMLDivElement>(null);
@@ -93,7 +93,7 @@ function Results({
     if (!current) return;
     shown.current
       ?.querySelector(`[id="${option(current)}"]`)
-      ?.scrollIntoView({block: 'nearest'});
+      ?.scrollIntoView({ block: 'nearest' });
   });
 
   const run = (command: Command) => {
@@ -139,7 +139,7 @@ function Results({
         ref={shown}
         role="listbox"
       >
-        {groups.map(({group, commands}) => (
+        {groups.map(({ group, commands }) => (
           <div key={group} role="group" aria-label={group}>
             <div className="px-2 pt-2 pb-1 text-muted-foreground text-xs">
               {group}

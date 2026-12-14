@@ -1,8 +1,8 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {AgentSettings} from '../../../auth/AgentSettings';
-import {Message} from '../../../components/Message';
-import {mcpUrl} from '../../../lib/convex';
-import {appHead} from '../../../seo/site';
+import { createFileRoute } from '@tanstack/react-router';
+import { AgentSettings } from '../../../auth/AgentSettings';
+import { Message } from '../../../components/Message';
+import { mcpUrl } from '../../../lib/convex';
+import { appHead } from '../../../seo/site';
 
 export const Route = createFileRoute('/_app/_signedIn/agents')({
   head: () => appHead('AI agents'),

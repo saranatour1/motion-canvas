@@ -1,13 +1,13 @@
-import {type Cue, serializeCues} from '../items/captions';
-import {cutRange, rippleDelete, splitClip, unusedName} from '../items/clips';
-import {findItem} from '../items/find';
-import {freezeFrame, retimeRange} from '../items/retime';
-import type {EditorItem, ItemValues} from '../items/types';
-import {animate, removeKeyframes, setKeyframes} from './animation';
-import {arrangeItems, groupItems, ungroupItems} from './arrange';
-import {setEffect} from './effects';
-import {removeBackground} from './background';
-import {addDiagram} from './diagram';
+import { type Cue, serializeCues } from '../items/captions';
+import { cutRange, rippleDelete, splitClip, unusedName } from '../items/clips';
+import { findItem } from '../items/find';
+import { freezeFrame, retimeRange } from '../items/retime';
+import type { EditorItem, ItemValues } from '../items/types';
+import { animate, removeKeyframes, setKeyframes } from './animation';
+import { arrangeItems, groupItems, ungroupItems } from './arrange';
+import { setEffect } from './effects';
+import { removeBackground } from './background';
+import { addDiagram } from './diagram';
 import {
   addSketch,
   drawSketch,
@@ -21,8 +21,8 @@ import {
   styleRecording,
   zoomRecording,
 } from './recording';
-import {type ActionContext, defineAction} from './types';
-import {speedOf} from '../items/sound';
+import { type ActionContext, defineAction } from './types';
+import { speedOf } from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
 export type ActionValue = string | number | boolean;
@@ -79,14 +79,14 @@ export const updateItem = defineAction<UpdateItemArgs>({
   title: 'Change an item',
   description:
     "Changes an item's name, whether it is hidden, or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
-  apply(items, {id, name, hidden, values}) {
+  apply(items, { id, name, hidden, values }) {
     const index = findItem(items, id);
     const item = items[index];
     return replaced(items, index, {
       ...item,
-      ...(name === undefined ? {} : {name}),
-      ...(hidden === undefined ? {} : {hidden}),
-      values: {...item.values, ...(values as ItemValues | undefined)},
+      ...(name === undefined ? {} : { name }),
+      ...(hidden === undefined ? {} : { hidden }),
+      values: { ...item.values, ...(values as ItemValues | undefined) },
     });
   },
 });
@@ -99,7 +99,7 @@ export const removeItem = defineAction<RemoveItemArgs>({
   name: 'item.remove',
   title: 'Delete an item',
   description: 'Deletes an item, with its keyframes.',
-  apply(items, {id}) {
+  apply(items, { id }) {
     const index = findItem(items, id);
     return items.filter((_, at) => at !== index);
   },
@@ -118,16 +118,16 @@ export const setClip = defineAction<SetClipArgs>({
   title: 'Set when an item shows',
   description:
     "Sets the frames an item shows between in its scene: from `start` up to, not including, `end`. Frames count from the scene's first frame. Leave both out to show the item for the whole scene.",
-  apply(items, {id, start, end}) {
+  apply(items, { id, start, end }) {
     const index = findItem(items, id);
-    const {clip: _, ...item} = items[index];
+    const { clip: _, ...item } = items[index];
     if (start === undefined && end === undefined) {
       return replaced(items, index, item);
     }
     const from = Math.max(0, Math.round(start ?? 0));
     const to = Math.round(end ?? Number.MAX_SAFE_INTEGER);
     if (!(to > from)) throw new Error('The end must come after the start.');
-    return replaced(items, index, {...item, clip: {start: from, end: to}});
+    return replaced(items, index, { ...item, clip: { start: from, end: to } });
   },
 });
 
@@ -146,7 +146,7 @@ export const trimVideo = defineAction<TrimVideoArgs>({
   title: 'Trim a video',
   description:
     "Plays only part of a video or audio item: from `from` to `to`, in seconds of the file. The item keeps the frame it starts on in its scene, and shows for as long as that part lasts. The file itself is not changed. Pass `fps`, the project's frame rate, when it isn't 60.",
-  apply(items, {id, from, to, fps: givenFps}, context) {
+  apply(items, { id, from, to, fps: givenFps }, context) {
     const fps = givenFps ?? context.fps;
     const index = findItem(items, id);
     const item = items[index];
@@ -163,7 +163,7 @@ export const trimVideo = defineAction<TrimVideoArgs>({
     const speed = speedOf(item.values) || 1;
     return replaced(items, index, {
       ...item,
-      values: {...item.values, start: from},
+      values: { ...item.values, start: from },
       clip: {
         start,
         end: start + Math.max(1, Math.round(((to - from) / speed) * fps)),
@@ -185,7 +185,7 @@ export const splitClipAction = defineAction<SplitClipArgs>({
   title: 'Split a clip',
   description:
     "Cuts an item's clip in two at `frame`, counted from the start of its scene: the item keeps the part before the frame, and a copy, added right after it, gets the rest, named `name` or the item's name with a number, such as Intro (2). A video's copy carries on from the same moment of the file, so playback looks unchanged until you trim or move a part. The frame must be inside the clip. Split twice and remove the middle part to cut a section out.",
-  apply(items, {id, frame, name}, context) {
+  apply(items, { id, frame, name }, context) {
     const index = findItem(items, id);
     const item = items[index];
     const parts = splitClip(
@@ -209,7 +209,7 @@ export const splitClipAction = defineAction<SplitClipArgs>({
     return [
       ...items.slice(0, index),
       first,
-      {...rest, name: name ?? unusedName(items, item.name)},
+      { ...rest, name: name ?? unusedName(items, item.name) },
       ...items.slice(index + 1),
     ];
   },
@@ -233,7 +233,7 @@ export const cutRangeAction = defineAction<CutRangeArgs>({
   title: 'Cut out a range',
   description:
     "Cuts the frames from `from` up to, not including, `to` out of the clips of a scene, or of just the `items` named: a clip inside the range is deleted, one that overlaps it is trimmed, and one that spans it is split in two around it, with the second part named like split_clip names it. A video's later part skips ahead in its file, so the cut part is never played. Items without a clip show for the whole scene and are left alone, unless named in `items`. With `ripple`, every clip after the range moves back by its length, with its keyframes and the scene's caption lines, so no gap is left: the way to cut a section out of a whole edit at once.",
-  apply(items, {scene, items: refs, from, to, ripple}, context) {
+  apply(items, { scene, items: refs, from, to, ripple }, context) {
     return cutRange(items, {
       ...rangeTarget(items, scene, refs, context),
       from,
@@ -278,7 +278,7 @@ export const retimeRangeAction = defineAction<RetimeRangeArgs>({
   title: 'Speed up or slow down a range',
   description:
     "Plays the frames from `from` up to, not including, `to` of a scene `speed` times as fast as they play now: 2 for twice as fast, 0.5 for slow motion. Every video or audio clip in the range, or just the `items` named, is split at the range's edges and its part inside gets its own speed, so its sound follows; other clips in the range, such as titles, stretch or shrink with it, and so do keyframes. Clips after the range move by the time gained or lost, like cut_range with ripple. Each part is an item of its own, so crop, zoom and effects can be set on just that part.",
-  apply(items, {scene, items: refs, from, to, speed}, context) {
+  apply(items, { scene, items: refs, from, to, speed }, context) {
     return retimeRange(items, {
       ...rangeTarget(items, scene, refs, context),
       from,
@@ -301,7 +301,7 @@ export const freezeFrameAction = defineAction<FreezeFrameArgs>({
   title: 'Freeze a frame',
   description:
     "Holds the picture at `frame` of a scene for `seconds`, as a pause: every video or audio clip showing at that frame, or just the `items` named, is split there and gets a still, silent part (speed 0) in between. Other clips showing at the frame last longer by the pause, and everything after the frame moves later by it. Pass `fps`, the project's frame rate, when it isn't 60.",
-  apply(items, {scene, items: refs, frame, seconds, fps}, context) {
+  apply(items, { scene, items: refs, frame, seconds, fps }, context) {
     return freezeFrame(items, {
       ...rangeTarget(items, scene, refs, context),
       frame,
@@ -320,7 +320,7 @@ export const rippleDeleteAction = defineAction<RippleDeleteArgs>({
   title: 'Delete and close the gap',
   description:
     'Deletes items, then moves every clip that starts after one of them back by its length, with its keyframes, so the gap it leaves is closed. Caption lines after the gap move back too, and lines inside it are dropped. Clips that overlap a deleted one, and items without a clip, stay where they are.',
-  apply(items, {items: refs}, context) {
+  apply(items, { items: refs }, context) {
     const ids = refs.map(ref => items[findItem(items, ref)].id);
     return rippleDelete(
       items,
@@ -344,7 +344,7 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
   title: 'Set captions',
   description:
     "Replaces the lines of a captions item. Each cue shows `text` from `start` to `end`, in seconds from the start of the item's scene; `words` optionally times each word for highlighting. Give `id` to change a captions item, or `scene` to change that scene's first captions item, which is added when the scene has none. Pass an empty list to clear the captions.",
-  apply(items, {id, scene, cues}, context) {
+  apply(items, { id, scene, cues }, context) {
     const value = serializeCues(cues);
     if (id !== undefined) {
       const index = findItem(items, id);
@@ -354,7 +354,7 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
       }
       return replaced(items, index, {
         ...item,
-        values: {...item.values, cues: value},
+        values: { ...item.values, cues: value },
       });
     }
     if (scene === undefined) {
@@ -367,7 +367,7 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
       const item = items[index];
       return replaced(items, index, {
         ...item,
-        values: {...item.values, cues: value},
+        values: { ...item.values, cues: value },
       });
     }
     const label = context.label?.('captions') ?? 'Captions';
@@ -381,7 +381,7 @@ export const setCaptions = defineAction<SetCaptionsArgs>({
         scene,
         hidden: false,
         layer: 'front',
-        values: {cues: value},
+        values: { cues: value },
       },
     ];
   },
@@ -421,7 +421,7 @@ export const styleCaptions = defineAction<StyleCaptionsArgs>({
   title: 'Style captions',
   description:
     'Changes how a captions item looks: font size, font, weight (400, 500, 700 or 900), fill and outline colors, outline width, how each line comes in (none, fade or pop), whether it shows whole lines or a few words at a time (display line or words, with wordsAtOnce, such as 1 for word by word), whether the word being spoken is highlighted (highlightWord, in highlightFill), where the lines show (x and y from the center of the canvas), and how wide a line gets before it wraps, still centered (maxWidth in pixels, 0 for no limit). Values left out stay as they are.',
-  apply(items, {id, ...style}) {
+  apply(items, { id, ...style }) {
     const index = findItem(items, id);
     const item = items[index];
     if (item.type !== 'captions') {
@@ -432,7 +432,7 @@ export const styleCaptions = defineAction<StyleCaptionsArgs>({
     ) as ItemValues;
     return replaced(items, index, {
       ...item,
-      values: {...item.values, ...values},
+      values: { ...item.values, ...values },
     });
   },
 });

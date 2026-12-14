@@ -1,4 +1,4 @@
-import type {EditorItem, ItemType} from '../items/types';
+import type { EditorItem, ItemType } from '../items/types';
 
 /** What an action may need beyond the items and its arguments. */
 export interface ActionContext {

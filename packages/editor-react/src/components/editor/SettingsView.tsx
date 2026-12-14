@@ -1,17 +1,20 @@
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
-import {cn} from '../../lib/utils';
-import type {EditorSettings} from '../../settings';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
-import {Switch} from '../ui/switch';
-import {FontsSettings} from './FontsSettings';
-import {NumberInput, SCENE_LAYERS, Select} from './fields';
-import {SHORTCUT_GROUPS, ShortcutsList} from './Shortcuts';
+import { useEffect, useId, useRef, useState } from 'react';
+import { cn } from '../../lib/utils';
+import type { EditorSettings } from '../../settings';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
+import { Switch } from '../ui/switch';
+import { FontsSettings } from './FontsSettings';
+import { NumberInput, SCENE_LAYERS, Select } from './fields';
+import { SHORTCUT_GROUPS, ShortcutsList } from './Shortcuts';
 
 export const SETTINGS_SECTIONS = [
-  {id: 'General', words: ['New items go', 'Reset layout and settings']},
+  { id: 'General', words: ['New items go', 'Reset layout and settings'] },
   {
     id: 'Appearance',
     words: ['Theme', 'Light', 'Dark', 'Closed sidebars', 'Library side'],
@@ -20,9 +23,9 @@ export const SETTINGS_SECTIONS = [
     id: 'Canvas',
     words: ['Backdrop', 'Outline the selection', 'Snap when dragging'],
   },
-  {id: 'Timeline', words: ['Show the timeline']},
-  {id: 'Shortcuts', words: ['Keyboard', 'Keys']},
-  {id: 'Fonts', words: ['Upload a font', 'Web font', 'Installed fonts']},
+  { id: 'Timeline', words: ['Show the timeline'] },
+  { id: 'Shortcuts', words: ['Keyboard', 'Keys'] },
+  { id: 'Fonts', words: ['Upload a font', 'Web font', 'Installed fonts'] },
   {
     id: 'AI agents',
     words: ['Connect', 'MCP', 'Claude', 'Cursor', 'VS Code', 'API keys'],
@@ -77,14 +80,14 @@ export function SettingsView({
   const search = query.trim().toLowerCase();
   const shortcuts = shortcutsMatching(search);
   const shown = SETTINGS_SECTIONS.filter(
-    ({id, words}) =>
+    ({ id, words }) =>
       (id !== 'AI agents' || agents) &&
       (!search ||
         matches(id, search) ||
         words.some(word => matches(word, search)) ||
         (id === 'Shortcuts' && shortcuts.length > 0)),
   );
-  const current = shown.find(({id}) => id === section)?.id ?? shown[0]?.id;
+  const current = shown.find(({ id }) => id === section)?.id ?? shown[0]?.id;
 
   const root = useRef<HTMLDivElement>(null);
   useEffect(() => root.current?.focus(), []);
@@ -112,7 +115,7 @@ export function SettingsView({
           type="search"
           value={query}
         />
-        {shown.map(({id}) => (
+        {shown.map(({ id }) => (
           <button
             aria-current={id === current ? 'page' : undefined}
             className={cn(
@@ -147,7 +150,7 @@ export function SettingsView({
             <Rows>
               <Row label="New items go">
                 <Select
-                  onChange={newItemLayer => onChange({newItemLayer})}
+                  onChange={newItemLayer => onChange({ newItemLayer })}
                   options={SCENE_LAYERS}
                   value={settings.newItemLayer}
                 />
@@ -162,25 +165,27 @@ export function SettingsView({
           {current === 'Appearance' && (
             <>
               <ThemeCards
-                onChange={theme => onChange({theme})}
+                onChange={theme => onChange({ theme })}
                 value={settings.theme}
               />
               <Rows>
                 <Choice
                   label="Closed sidebars"
-                  onChange={collapseTo => onChange({collapseTo})}
+                  onChange={collapseTo => onChange({ collapseTo })}
                   options={[
-                    {value: 'icon', label: 'Show icons'},
-                    {value: 'offcanvas', label: 'Hide fully'},
+                    { value: 'icon', label: 'Show icons' },
+                    { value: 'offcanvas', label: 'Hide fully' },
                   ]}
                   value={settings.collapseTo}
                 />
                 <Choice
                   label="Library side"
-                  onChange={side => onChange({swapSidebars: side === 'right'})}
+                  onChange={side =>
+                    onChange({ swapSidebars: side === 'right' })
+                  }
                   options={[
-                    {value: 'left', label: 'Left'},
-                    {value: 'right', label: 'Right'},
+                    { value: 'left', label: 'Left' },
+                    { value: 'right', label: 'Right' },
                   ]}
                   value={settings.swapSidebars ? 'right' : 'left'}
                 />
@@ -191,25 +196,27 @@ export function SettingsView({
             <Rows>
               <Choice
                 label="Backdrop"
-                onChange={viewportBackground => onChange({viewportBackground})}
+                onChange={viewportBackground =>
+                  onChange({ viewportBackground })
+                }
                 options={[
-                  {value: 'system', label: 'Follow theme'},
-                  {value: 'dark', label: 'Dark'},
-                  {value: 'light', label: 'Light'},
-                  {value: 'checker', label: 'Checkerboard'},
+                  { value: 'system', label: 'Follow theme' },
+                  { value: 'dark', label: 'Dark' },
+                  { value: 'light', label: 'Light' },
+                  { value: 'checker', label: 'Checkerboard' },
                 ]}
                 value={settings.viewportBackground}
               />
               <Toggle
                 checked={settings.showSelection}
                 label="Outline the selection"
-                onChange={showSelection => onChange({showSelection})}
+                onChange={showSelection => onChange({ showSelection })}
               />
               <Row label="Snap when dragging">
                 <span className="w-20">
                   <NumberInput
                     min={0}
-                    onChange={snap => onChange({snap})}
+                    onChange={snap => onChange({ snap })}
                     step={1}
                     value={settings.snap}
                   />
@@ -223,7 +230,7 @@ export function SettingsView({
               <Toggle
                 checked={settings.showTimeline}
                 label="Show the timeline"
-                onChange={showTimeline => onChange({showTimeline})}
+                onChange={showTimeline => onChange({ showTimeline })}
               />
             </Rows>
           )}
@@ -244,7 +251,7 @@ export function SettingsView({
   );
 }
 
-function Rows({children}: {children: React.ReactNode}) {
+function Rows({ children }: { children: React.ReactNode }) {
   return <div className="flex flex-col">{children}</div>;
 }
 
@@ -292,7 +299,7 @@ function Choice<T extends string>({
 }: {
   label: string;
   value: T;
-  options: {value: T; label: string}[];
+  options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) {
   return (
@@ -339,10 +346,10 @@ const LOOKS: Record<'light' | 'dark', Look> = {
   },
 };
 
-const THEMES: {value: EditorSettings['theme']; label: string}[] = [
-  {value: 'system', label: 'System'},
-  {value: 'light', label: 'Light'},
-  {value: 'dark', label: 'Dark'},
+const THEMES: { value: EditorSettings['theme']; label: string }[] = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
 ];
 
 function ThemeCards({
@@ -404,26 +411,26 @@ function ThemeCards({
   );
 }
 
-function Preview({look, className}: {look: Look; className?: string}) {
-  const edge = {background: look.side, borderColor: look.line};
-  const clip = {background: look.clip};
+function Preview({ look, className }: { look: Look; className?: string }) {
+  const edge = { background: look.side, borderColor: look.line };
+  const clip = { background: look.clip };
   return (
     <span
       className={cn('absolute inset-0 flex', className)}
-      style={{background: look.bg}}
+      style={{ background: look.bg }}
     >
       <span className="w-[22%] border-r" style={edge} />
       <span className="flex flex-1 flex-col">
         <span className="h-[18%] border-b" style={edge} />
         <span
           className="flex flex-1 items-center justify-center"
-          style={{background: look.stage}}
+          style={{ background: look.stage }}
         >
           <span className="h-[52%] w-[58%] rounded-sm bg-linear-135 from-slate-800 to-slate-950" />
         </span>
         <span
           className="flex h-[28%] flex-col gap-1 border-t px-2 py-1.5"
-          style={{borderColor: look.line}}
+          style={{ borderColor: look.line }}
         >
           <span className="h-1.5 w-3/5 rounded-full" style={clip} />
           <span className="h-1.5 w-4/5 rounded-full" style={clip} />

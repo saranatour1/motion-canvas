@@ -1,5 +1,5 @@
-import {familyFromFileName} from './fontFamily';
-import {deleteFont, listFonts, saveFont, type StoredFont} from './storage';
+import { familyFromFileName } from './fontFamily';
+import { deleteFont, listFonts, saveFont, type StoredFont } from './storage';
 
 /** A font added to the project, as the editor lists it. */
 interface ProjectFont {
@@ -18,7 +18,7 @@ interface FontsSnapshot {
   canListInstalled: boolean;
 }
 
-type LocalFontData = {family: string};
+type LocalFontData = { family: string };
 type WindowWithLocalFonts = Window & {
   queryLocalFonts?: () => Promise<LocalFontData[]>;
 };
@@ -33,7 +33,7 @@ let snapshot: FontsSnapshot = {
 };
 
 function set(change: Partial<FontsSnapshot>) {
-  snapshot = {...snapshot, ...change};
+  snapshot = { ...snapshot, ...change };
   for (const listener of listeners) listener();
 }
 
@@ -60,7 +60,11 @@ export function getServerFontsSnapshot() {
 }
 
 function toEntry(font: StoredFont): ProjectFont {
-  return {id: font.id, family: font.family, source: font.url ?? font.fileName};
+  return {
+    id: font.id,
+    family: font.family,
+    source: font.url ?? font.fileName,
+  };
 }
 
 /** Registers a stored font with the page, and returns it once it has loaded. */
@@ -106,7 +110,7 @@ export async function loadProjectFonts(project: string) {
       console.warn(`Could not load the font "${font.family}".`, error);
     }
   }
-  if (snapshot.project === project) set({fonts: loaded});
+  if (snapshot.project === project) set({ fonts: loaded });
 }
 
 async function add(font: StoredFont) {
@@ -114,7 +118,7 @@ async function add(font: StoredFont) {
   const face = await register(font);
   await saveFont(font);
   faces.set(font.id, face);
-  set({fonts: [...snapshot.fonts, toEntry(font)]});
+  set({ fonts: [...snapshot.fonts, toEntry(font)] });
 }
 
 const FONT_FILE = /\.(woff2?|ttf|otf)$/i;
@@ -160,7 +164,7 @@ export async function addFontUrl(url: string, family: string) {
 export async function removeFont(id: string) {
   await deleteFont(id);
   unregister(id);
-  set({fonts: snapshot.fonts.filter(font => font.id !== id)});
+  set({ fonts: snapshot.fonts.filter(font => font.id !== id) });
 }
 
 /**
@@ -172,5 +176,5 @@ export async function listInstalledFonts() {
   if (!query) return;
   const fonts = await query();
   const families = new Set(fonts.map(font => font.family));
-  set({installed: [...families].sort((a, b) => a.localeCompare(b))});
+  set({ installed: [...families].sort((a, b) => a.localeCompare(b)) });
 }

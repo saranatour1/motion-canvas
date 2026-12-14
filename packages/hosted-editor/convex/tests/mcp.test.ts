@@ -1,10 +1,10 @@
-import {describe, expect, test} from 'vite-plus/test';
-import {api, internal} from '../_generated/api';
-import {mcp} from '../model/mcp';
-import {setup, signIn, type Test} from './test.setup';
+import { describe, expect, test } from 'vite-plus/test';
+import { api, internal } from '../_generated/api';
+import { mcp } from '../model/mcp';
+import { setup, signIn, type Test } from './test.setup';
 
 async function keyFor(t: Test, userId: string, scopes?: string[]) {
-  const {apiKey} = await t.action(internal.model.mcp.createApiKeyForUser, {
+  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
     userId,
     scopes,
   });
@@ -26,9 +26,9 @@ async function call(
       Accept: 'application/json, text/event-stream',
       'MCP-Protocol-Version': '2025-06-18',
     },
-    body: JSON.stringify({jsonrpc: '2.0', id: 1, method, params}),
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
   });
-  return {status: response.status, body: await response.json()};
+  return { status: response.status, body: await response.json() };
 }
 
 const tool = async (
@@ -36,12 +36,12 @@ const tool = async (
   key: string,
   name: string,
   args: Record<string, unknown>,
-) => (await call(t, key, 'tools/call', {name, arguments: args})).body.result;
+) => (await call(t, key, 'tools/call', { name, arguments: args })).body.result;
 
 async function answerFrame(
   user: Awaited<ReturnType<typeof signIn>>,
   expected: Record<string, unknown>,
-  answer: {image?: string; note?: string; error?: string},
+  answer: { image?: string; note?: string; error?: string },
 ) {
   for (let tries = 0; tries < 100; tries++) {
     const pending = await user.as.query(api.api.frames.pending, {});
@@ -69,7 +69,7 @@ describe('mcp', () => {
     const key = await keyFor(t, alice.userId);
 
     const names = (await call(t, key, 'tools/list')).body.result.tools.map(
-      (tool: {name: string}) => tool.name,
+      (tool: { name: string }) => tool.name,
     );
     expect(names).toEqual(
       expect.arrayContaining([
@@ -88,7 +88,7 @@ describe('mcp', () => {
       type: 'video',
       scene: 'example',
       id: 'clip',
-      values: {src: 'https://example.com/a.mp4'},
+      values: { src: 'https://example.com/a.mp4' },
     });
     const trimmed = await tool(t, key, 'trim_video', {
       project: 'demo',
@@ -99,22 +99,24 @@ describe('mcp', () => {
     // The edit returns the item as it is now, to check.
     expect(trimmed.structuredContent).toMatchObject({
       rev: 2,
-      items: [{id: 'clip', values: {start: 1}, clip: {start: 0, end: 120}}],
+      items: [
+        { id: 'clip', values: { start: 1 }, clip: { start: 0, end: 120 } },
+      ],
     });
 
     expect(
       (await tool(t, key, 'list_projects', {})).structuredContent.projects,
-    ).toMatchObject([{name: 'demo'}]);
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    ).toMatchObject([{ name: 'demo' }]);
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items).toMatchObject([
-      {id: 'clip', values: {start: 1}, clip: {start: 0, end: 120}},
+      { id: 'clip', values: { start: 1 }, clip: { start: 0, end: 120 } },
     ]);
     // The editor sees the agent's change.
     expect(
-      (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.document
+      (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.document
         .items[0].clip,
-    ).toEqual({start: 0, end: 120});
+    ).toEqual({ start: 0, end: 120 });
   });
 
   test('an agent starts a project, empty or as a copy', async () => {
@@ -128,7 +130,7 @@ describe('mcp', () => {
       name: 'Card',
     });
 
-    const empty = await tool(t, key, 'create_project', {project: 'Promo'});
+    const empty = await tool(t, key, 'create_project', { project: 'Promo' });
     expect(empty.structuredContent.project).toBe('Promo');
     const link = new URL(empty.structuredContent.url);
     expect(link.pathname).toBe('/editor');
@@ -139,11 +141,11 @@ describe('mcp', () => {
     });
     expect(copy.isError).toBeFalsy();
     const items = async (project: string) =>
-      (await tool(t, key, 'get_project', {project})).structuredContent.items;
+      (await tool(t, key, 'get_project', { project })).structuredContent.items;
     expect(await items('Promo')).toEqual([]);
-    expect(await items('Promo v2')).toMatchObject([{name: 'Card'}]);
+    expect(await items('Promo v2')).toMatchObject([{ name: 'Card' }]);
 
-    const taken = await tool(t, key, 'create_project', {project: 'demo'});
+    const taken = await tool(t, key, 'create_project', { project: 'demo' });
     expect(taken.isError).toBe(true);
     const missing = await tool(t, key, 'create_project', {
       project: 'Other',
@@ -165,9 +167,9 @@ describe('mcp', () => {
         values,
       });
     const clip = (id: string, start: number, end: number) =>
-      tool(t, key, 'set_clip', {project: 'demo', id, start, end});
+      tool(t, key, 'set_clip', { project: 'demo', id, start, end });
     await add('Background', 'rect');
-    await add('Intro', 'video', {src: 'https://example.com/a.mp4', start: 2});
+    await add('Intro', 'video', { src: 'https://example.com/a.mp4', start: 2 });
     await clip('Intro', 0, 300);
     await add('Title', 'text');
     await clip('Title', 120, 180);
@@ -185,23 +187,23 @@ describe('mcp', () => {
     });
     expect(cut.isError).toBeFalsy();
     expect(cut.structuredContent.removed).toHaveLength(1);
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(
-      project.items.map(({name, clip, values}: any) => ({
+      project.items.map(({ name, clip, values }: any) => ({
         name,
         clip,
-        ...(values.start === undefined ? {} : {start: values.start}),
+        ...(values.start === undefined ? {} : { start: values.start }),
       })),
     ).toEqual([
       // Shows for the whole scene, so it isn't cut.
-      {name: 'Background', clip: undefined},
+      { name: 'Background', clip: undefined },
       // Split around the range; the part after it plays from 1 s later.
-      {name: 'Intro', clip: {start: 0, end: 120}, start: 2},
-      {name: 'Intro (2)', clip: {start: 120, end: 240}, start: 5},
+      { name: 'Intro', clip: { start: 0, end: 120 }, start: 2 },
+      { name: 'Intro (2)', clip: { start: 120, end: 240 }, start: 5 },
       // Starts inside the range: its start is cut off, then it moves back.
-      {name: 'Lower third', clip: {start: 120, end: 180}},
-      {name: 'Outro', clip: {start: 240, end: 300}},
+      { name: 'Lower third', clip: { start: 120, end: 180 } },
+      { name: 'Outro', clip: { start: 240, end: 300 } },
     ]);
 
     // Deleting a clip with ripple_delete moves the clips after it back.
@@ -210,7 +212,7 @@ describe('mcp', () => {
       items: ['Lower third'],
     });
     expect(ripple.structuredContent.items).toMatchObject([
-      {name: 'Outro', clip: {start: 180, end: 240}},
+      { name: 'Outro', clip: { start: 180, end: 240 } },
     ]);
 
     const backwards = await tool(t, key, 'cut_range', {
@@ -240,23 +242,23 @@ describe('mcp', () => {
       name: 'Brand',
     });
     expect(grouped.structuredContent.items).toMatchObject([
-      {name: 'Logo', group: 'Brand'},
-      {name: 'Title', group: 'Brand'},
+      { name: 'Logo', group: 'Brand' },
+      { name: 'Title', group: 'Brand' },
     ]);
     await tool(t, key, 'arrange_items', {
       project: 'demo',
       items: ['Brand'],
       to: 'front',
     });
-    await tool(t, key, 'ungroup_items', {project: 'demo', items: ['Logo']});
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    await tool(t, key, 'ungroup_items', { project: 'demo', items: ['Logo'] });
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
-    expect(project.items.map((item: {name: string}) => item.name)).toEqual([
+    expect(project.items.map((item: { name: string }) => item.name)).toEqual([
       'Card',
       'Logo',
       'Title',
     ]);
-    expect(project.items.some((item: {group?: string}) => item.group)).toBe(
+    expect(project.items.some((item: { group?: string }) => item.group)).toBe(
       false,
     );
   });
@@ -270,7 +272,7 @@ describe('mcp', () => {
       type: 'video',
       scene: 'example',
       name: 'Intro',
-      values: {src: 'https://example.com/a.mp4', start: 2},
+      values: { src: 'https://example.com/a.mp4', start: 2 },
     });
     await tool(t, key, 'set_clip', {
       project: 'demo',
@@ -286,20 +288,28 @@ describe('mcp', () => {
     });
     // The second part goes on from the same moment of the file, 1 s later.
     expect(split.structuredContent.items).toMatchObject([
-      {name: 'Intro', values: {start: 2}, clip: {start: 30, end: 90}},
-      {name: 'Intro (2)', values: {start: 3}, clip: {start: 90, end: 330}},
+      { name: 'Intro', values: { start: 2 }, clip: { start: 30, end: 90 } },
+      {
+        name: 'Intro (2)',
+        values: { start: 3 },
+        clip: { start: 90, end: 330 },
+      },
     ]);
     await tool(t, key, 'split_clip', {
       project: 'demo',
       id: 'Intro (2)',
       frame: 210,
     });
-    await tool(t, key, 'remove_item', {project: 'demo', id: 'Intro (2)'});
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    await tool(t, key, 'remove_item', { project: 'demo', id: 'Intro (2)' });
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items).toMatchObject([
-      {name: 'Intro', values: {start: 2}, clip: {start: 30, end: 90}},
-      {name: 'Intro (3)', values: {start: 5}, clip: {start: 210, end: 330}},
+      { name: 'Intro', values: { start: 2 }, clip: { start: 30, end: 90 } },
+      {
+        name: 'Intro (3)',
+        values: { start: 5 },
+        clip: { start: 210, end: 330 },
+      },
     ]);
 
     const outside = await tool(t, key, 'split_clip', {
@@ -332,10 +342,13 @@ describe('mcp', () => {
     await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
-        {name: 'item.add', args: {type: 'rect', scene: 'example', id: 'r1'}},
-        {name: 'item.update', args: {id: 'r1', name: 'Logo'}},
+        {
+          name: 'item.add',
+          args: { type: 'rect', scene: 'example', id: 'r1' },
+        },
+        { name: 'item.update', args: { id: 'r1', name: 'Logo' } },
         // A later step finds the item by the name an earlier one gave it.
-        {name: 'item.update', args: {id: 'logo', values: {x: 50}}},
+        { name: 'item.update', args: { id: 'logo', values: { x: 50 } } },
       ],
     });
     const animated = await tool(t, key, 'animate', {
@@ -350,10 +363,10 @@ describe('mcp', () => {
       id: ' LOGO ',
     });
     expect(keyframes.structuredContent.keyframes.length).toBeGreaterThan(0);
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items).toMatchObject([
-      {id: 'r1', name: 'Logo', values: {x: 50}},
+      { id: 'r1', name: 'Logo', values: { x: 50 } },
     ]);
 
     // Two items with one name: the agent is asked for an id.
@@ -374,7 +387,8 @@ describe('mcp', () => {
     );
     // An id still wins over a name.
     expect(
-      (await tool(t, key, 'remove_item', {project: 'demo', id: 'c1'})).isError,
+      (await tool(t, key, 'remove_item', { project: 'demo', id: 'c1' }))
+        .isError,
     ).toBeFalsy();
   });
 
@@ -385,15 +399,15 @@ describe('mcp', () => {
     const types = (await tool(t, key, 'get_item_types', {})).structuredContent;
     expect(types.scenes).toEqual(['example']);
     expect(
-      types.types.find((type: {type: string}) => type.type === 'rect'),
-    ).toMatchObject({label: 'Rectangle', defaults: {width: 320}});
+      types.types.find((type: { type: string }) => type.type === 'rect'),
+    ).toMatchObject({ label: 'Rectangle', defaults: { width: 320 } });
 
     const error = async (name: string, args: Record<string, unknown>) =>
-      (await tool(t, key, name, {project: 'demo', ...args})).content[0].text;
+      (await tool(t, key, name, { project: 'demo', ...args })).content[0].text;
     expect(
-      await error('add_item', {type: 'square', scene: 'example'}),
+      await error('add_item', { type: 'square', scene: 'example' }),
     ).toContain('There is no item type `square`. The types are rect, circle');
-    expect(await error('add_item', {type: 'rect', scene: 'intro'})).toBe(
+    expect(await error('add_item', { type: 'rect', scene: 'intro' })).toBe(
       'There is no scene named `intro`. The scenes are example.',
     );
     await tool(t, key, 'add_item', {
@@ -403,15 +417,15 @@ describe('mcp', () => {
       name: 'Logo',
     });
     expect(
-      await error('update_item', {id: 'Logo', values: {color: 'red'}}),
+      await error('update_item', { id: 'Logo', values: { color: 'red' } }),
     ).toContain('Logo (rect) has no field `color`. Its fields are x, y,');
     expect(
-      await error('update_item', {id: 'Logo', values: {width: '300px'}}),
+      await error('update_item', { id: 'Logo', values: { width: '300px' } }),
     ).toBe('Logo\'s `width` must be a number, not "300px".');
     expect(
       await error('set_keyframes', {
         id: 'Logo',
-        keyframes: [{time: 0, values: {colour: 'blue'}}],
+        keyframes: [{ time: 0, values: { colour: 'blue' } }],
       }),
     ).toContain('Logo (rect) has no field `colour` in a keyframe');
     // Effect parameters are fields of every item.
@@ -421,12 +435,12 @@ describe('mcp', () => {
           project: 'demo',
           id: 'Logo',
           effect: 'glow',
-          values: {radius: 30},
+          values: { radius: 30 },
         })
       ).isError,
     ).toBeFalsy();
     expect(
-      await error('update_item', {id: 'Logo', values: {'fx.glow.size': 3}}),
+      await error('update_item', { id: 'Logo', values: { 'fx.glow.size': 3 } }),
     ).toContain('has no field `fx.glow.size`');
     await tool(t, key, 'set_effect', {
       project: 'demo',
@@ -438,12 +452,12 @@ describe('mcp', () => {
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'Logo',
-      values: {fill: '#ff0000', width: 300},
+      values: { fill: '#ff0000', width: 300 },
     });
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items).toHaveLength(1);
-    expect(project.items[0].values).toEqual({fill: '#ff0000', width: 300});
+    expect(project.items[0].values).toEqual({ fill: '#ff0000', width: 300 });
   });
 
   test('an agent reads only what it needs and sees what its edits did', async () => {
@@ -455,37 +469,37 @@ describe('mcp', () => {
       type: 'circle',
       scene: 'example',
       name: 'Ball',
-      values: {fill: '#00ff00'},
+      values: { fill: '#00ff00' },
     });
     expect(added.structuredContent).toMatchObject({
       rev: 1,
-      items: [{name: 'Ball', type: 'circle', values: {fill: '#00ff00'}}],
+      items: [{ name: 'Ball', type: 'circle', values: { fill: '#00ff00' } }],
     });
     await tool(t, key, 'set_captions', {
       project: 'demo',
       scene: 'example',
       cues: [
-        {start: 0, end: 1, text: 'Hello'},
-        {start: 1, end: 2, text: 'there'},
+        { start: 0, end: 1, text: 'Hello' },
+        { start: 1, end: 2, text: 'there' },
       ],
     });
 
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.scenes).toEqual(['example']);
     const captions = project.items.find(
-      (item: {type: string}) => item.type === 'captions',
+      (item: { type: string }) => item.type === 'captions',
     );
     // The lines are counted, not sent.
     expect(captions.lines).toBe(2);
     expect(captions.values.cues).toBeUndefined();
 
     const one = (
-      await tool(t, key, 'get_project', {project: 'demo', items: ['ball']})
+      await tool(t, key, 'get_project', { project: 'demo', items: ['ball'] })
     ).structuredContent;
-    expect(one.items).toMatchObject([{name: 'Ball'}]);
+    expect(one.items).toMatchObject([{ name: 'Ball' }]);
     const none = (
-      await tool(t, key, 'get_project', {project: 'demo', scene: 'outro'})
+      await tool(t, key, 'get_project', { project: 'demo', scene: 'outro' })
     ).structuredContent;
     expect(none.items).toEqual([]);
 
@@ -511,7 +525,7 @@ describe('mcp', () => {
     });
     const bobKey = await keyFor(t, bob.userId);
     expect(
-      (await tool(t, bobKey, 'get_project', {project: 'demo'}))
+      (await tool(t, bobKey, 'get_project', { project: 'demo' }))
         .structuredContent.items,
     ).toEqual([]);
     const removed = await tool(t, bobKey, 'remove_item', {
@@ -520,7 +534,7 @@ describe('mcp', () => {
     });
     expect(removed.isError).toBe(true);
     expect(
-      (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.document
+      (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.document
         .items,
     ).toHaveLength(1);
   });
@@ -539,7 +553,7 @@ describe('mcp', () => {
         type: 'circle',
         scene: 'example',
         id,
-        values: {x, y: 20},
+        values: { x, y: 20 },
       });
     }
 
@@ -554,10 +568,10 @@ describe('mcp', () => {
       stagger: 0.1,
     });
     expect(animated.isError).toBeFalsy();
-    const c = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'c'});
+    const c = await tool(t, key, 'get_keyframes', { project: 'demo', id: 'c' });
     expect(
       c.structuredContent.keyframes.map(
-        ({time, values}: {time: number; values: {y: number}}) => [
+        ({ time, values }: { time: number; values: { y: number } }) => [
           time,
           values.y,
         ],
@@ -571,8 +585,8 @@ describe('mcp', () => {
     ]);
 
     // One item per beat, in turn.
-    await tool(t, key, 'remove_keyframes', {project: 'demo', id: 'a'});
-    await tool(t, key, 'remove_keyframes', {project: 'demo', id: 'b'});
+    await tool(t, key, 'remove_keyframes', { project: 'demo', id: 'a' });
+    await tool(t, key, 'remove_keyframes', { project: 'demo', id: 'b' });
     await tool(t, key, 'animate', {
       project: 'demo',
       ids: ['a', 'b'],
@@ -581,13 +595,13 @@ describe('mcp', () => {
       order: 'sequence',
       duration: 0.5,
     });
-    const a = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'a'});
-    const b = await tool(t, key, 'get_keyframes', {project: 'demo', id: 'b'});
+    const a = await tool(t, key, 'get_keyframes', { project: 'demo', id: 'a' });
+    const b = await tool(t, key, 'get_keyframes', { project: 'demo', id: 'b' });
     expect(a.structuredContent.keyframes).toHaveLength(6);
     expect(b.structuredContent.keyframes).toHaveLength(3);
     expect(b.structuredContent.keyframes[1]).toMatchObject({
       time: 1.2,
-      values: {scale: 1.2},
+      values: { scale: 1.2 },
       easing: 'easeOutCubic',
     });
 
@@ -596,14 +610,14 @@ describe('mcp', () => {
       project: 'demo',
       id: 'b',
       keyframes: [
-        {time: 0, values: {fill: '#ff0000'}},
-        {time: 1, values: {fill: '#0000ff'}, easing: 'linear'},
+        { time: 0, values: { fill: '#ff0000' } },
+        { time: 1, values: { fill: '#0000ff' }, easing: 'linear' },
       ],
     });
     const bad = await tool(t, key, 'set_keyframes', {
       project: 'demo',
       id: 'b',
-      keyframes: [{time: 2, values: {x: 1}, easing: 'wobbly'}],
+      keyframes: [{ time: 2, values: { x: 1 }, easing: 'wobbly' }],
     });
     expect(bad.isError).toBe(true);
     await tool(t, key, 'remove_keyframes', {
@@ -611,11 +625,11 @@ describe('mcp', () => {
       id: 'b',
       fields: ['fill'],
     });
-    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const items = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent.items;
     expect(items[1]).toMatchObject({
       id: 'b',
-      values: {fill: '#0000ff'},
+      values: { fill: '#0000ff' },
       keyframes: 3,
     });
   });
@@ -635,7 +649,7 @@ describe('mcp', () => {
       project: 'demo',
       name: 'before circles',
     });
-    expect(mark.structuredContent).toEqual({rev: 1});
+    expect(mark.structuredContent).toEqual({ rev: 1 });
 
     const batch = await tool(t, key, 'apply_batch', {
       project: 'demo',
@@ -643,28 +657,38 @@ describe('mcp', () => {
       actions: [
         {
           name: 'item.add',
-          args: {type: 'circle', scene: 'example', id: 'a', values: {x: -50}},
+          args: {
+            type: 'circle',
+            scene: 'example',
+            id: 'a',
+            values: { x: -50 },
+          },
         },
         {
           name: 'item.add',
-          args: {type: 'circle', scene: 'example', id: 'b', values: {x: 50}},
+          args: {
+            type: 'circle',
+            scene: 'example',
+            id: 'b',
+            values: { x: 50 },
+          },
         },
         {
           name: 'animation.add',
-          args: {ids: ['a', 'b'], preset: 'bounce', bpm: 120, beats: 2},
+          args: { ids: ['a', 'b'], preset: 'bounce', bpm: 120, beats: 2 },
         },
-        {name: 'item.update', args: {id: 'box', values: {width: 99}}},
+        { name: 'item.update', args: { id: 'box', values: { width: 99 } } },
       ],
     });
     expect(batch.isError, JSON.stringify(batch)).toBeFalsy();
-    expect(batch.structuredContent).toEqual({rev: 2});
+    expect(batch.structuredContent).toEqual({ rev: 2 });
 
     // A batch that fails part way changes nothing.
     const bad = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
-        {name: 'item.remove', args: {id: 'a'}},
-        {name: 'item.remove', args: {id: 'nope'}},
+        { name: 'item.remove', args: { id: 'a' } },
+        { name: 'item.remove', args: { id: 'nope' } },
       ],
     });
     expect(bad.isError).toBe(true);
@@ -672,17 +696,17 @@ describe('mcp', () => {
     // Arguments are checked against the action's own validators.
     const wrong = await tool(t, key, 'apply_batch', {
       project: 'demo',
-      actions: [{name: 'item.remove', args: {nope: 1}}],
+      actions: [{ name: 'item.remove', args: { nope: 1 } }],
     });
     expect(wrong.isError).toBe(true);
 
-    const feed = await tool(t, key, 'get_changes', {project: 'demo'});
+    const feed = await tool(t, key, 'get_changes', { project: 'demo' });
     expect(feed.structuredContent).toMatchObject({
       rev: 2,
       changes: [
-        {rev: 1, by: 'lead', items: ['box']},
-        {rev: 1, checkpoint: 'before circles'},
-        {rev: 2, by: 'subagent 1'},
+        { rev: 1, by: 'lead', items: ['box'] },
+        { rev: 1, checkpoint: 'before circles' },
+        { rev: 2, by: 'subagent 1' },
       ],
     });
     expect(feed.structuredContent.changes[2].items.sort()).toEqual([
@@ -700,11 +724,11 @@ describe('mcp', () => {
       project: 'demo',
       checkpoint: 'before circles',
     });
-    expect(back.structuredContent).toEqual({rev: 3});
-    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+    expect(back.structuredContent).toEqual({ rev: 3 });
+    const items = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent.items;
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({id: 'box'});
+    expect(items[0]).toMatchObject({ id: 'box' });
     expect(items[0].values.width).not.toBe(99);
   });
 
@@ -718,12 +742,12 @@ describe('mcp', () => {
       scene: 'example',
       id: 'box',
     });
-    const {rev} = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const { rev } = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(rev).toBe(1);
 
     const steps = [
-      {name: 'item.update', args: {id: 'box', values: {width: 99}}},
+      { name: 'item.update', args: { id: 'box', values: { width: 99 } } },
     ];
     const dry = await tool(t, key, 'apply_batch', {
       project: 'demo',
@@ -735,16 +759,17 @@ describe('mcp', () => {
     expect(dry.structuredContent).toMatchObject({
       dryRun: true,
       rev: 1,
-      items: [{id: 'box', values: {width: 99}}],
+      items: [{ id: 'box', values: { width: 99 } }],
     });
     // A dry run changes nothing.
     expect(
-      (await tool(t, key, 'get_project', {project: 'demo'})).structuredContent,
-    ).toMatchObject({rev: 1});
+      (await tool(t, key, 'get_project', { project: 'demo' }))
+        .structuredContent,
+    ).toMatchObject({ rev: 1 });
     // And it fails the way the batch would.
     const badDry = await tool(t, key, 'apply_batch', {
       project: 'demo',
-      actions: [{name: 'item.remove', args: {id: 'nope'}}],
+      actions: [{ name: 'item.remove', args: { id: 'nope' } }],
       dryRun: true,
     });
     expect(badDry.isError).toBe(true);
@@ -753,7 +778,7 @@ describe('mcp', () => {
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'box',
-      values: {height: 5},
+      values: { height: 5 },
       agent: 'someone else',
     });
     const stale = await tool(t, key, 'apply_batch', {
@@ -779,7 +804,7 @@ describe('mcp', () => {
       expectedRev: 2,
     });
     expect(fresh.isError, JSON.stringify(fresh)).toBeFalsy();
-    expect(fresh.structuredContent).toEqual({rev: 3});
+    expect(fresh.structuredContent).toEqual({ rev: 3 });
   });
 
   test('an agent works in a draft, then merges it back', async () => {
@@ -804,14 +829,14 @@ describe('mcp', () => {
     await tool(t, key, 'update_item', {
       project: name,
       id: 'a',
-      values: {fill: '#ff0000'},
+      values: { fill: '#ff0000' },
     });
-    await tool(t, key, 'remove_item', {project: name, id: 'b'});
+    await tool(t, key, 'remove_item', { project: name, id: 'b' });
     // Meanwhile, the person changes the project itself.
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'a',
-      values: {fill: '#00ff00'},
+      values: { fill: '#00ff00' },
     });
     await tool(t, key, 'add_item', {
       project: 'demo',
@@ -820,22 +845,22 @@ describe('mcp', () => {
       id: 'c',
     });
 
-    const merged = await tool(t, key, 'merge_draft', {draft: name});
+    const merged = await tool(t, key, 'merge_draft', { draft: name });
     expect(merged.structuredContent).toMatchObject({
       project: 'demo',
       conflicts: ['a'],
     });
-    const items = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const items = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent.items;
-    expect(items.map((item: {id: string}) => item.id)).toEqual(['a', 'c']);
+    expect(items.map((item: { id: string }) => item.id)).toEqual(['a', 'c']);
     expect(items[0].values.fill).toBe('#ff0000');
-    const gone = await tool(t, key, 'get_project', {project: name});
+    const gone = await tool(t, key, 'get_project', { project: name });
     expect(gone.structuredContent.items).toEqual([]);
 
-    await tool(t, key, 'create_draft', {project: 'demo', draft: 'scrap'});
-    await tool(t, key, 'remove_item', {project: 'demo~scrap', id: 'a'});
-    await tool(t, key, 'discard_draft', {draft: 'demo~scrap'});
-    const kept = (await tool(t, key, 'get_project', {project: 'demo'}))
+    await tool(t, key, 'create_draft', { project: 'demo', draft: 'scrap' });
+    await tool(t, key, 'remove_item', { project: 'demo~scrap', id: 'a' });
+    await tool(t, key, 'discard_draft', { draft: 'demo~scrap' });
+    const kept = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent.items;
     expect(kept).toHaveLength(2);
   });
@@ -855,7 +880,14 @@ describe('mcp', () => {
         ] as const
       ).map(([id, scene], index) => ({
         op: 'put' as const,
-        item: {id, type: 'circle', scene, name: id, hidden: false, values: {}},
+        item: {
+          id,
+          type: 'circle',
+          scene,
+          name: id,
+          hidden: false,
+          values: {},
+        },
         index,
       })),
     });
@@ -863,8 +895,13 @@ describe('mcp', () => {
       project: 'demo',
       group: 'dance',
       shards: [
-        {name: 'intro a', task: 'Make a bounce', scene: 'intro', items: ['a']},
-        {name: 'outro', task: 'Make everything pulse', scene: 'outro'},
+        {
+          name: 'intro a',
+          task: 'Make a bounce',
+          scene: 'intro',
+          items: ['a'],
+        },
+        { name: 'outro', task: 'Make everything pulse', scene: 'outro' },
       ],
     });
     expect(made.structuredContent.shards).toHaveLength(2);
@@ -876,7 +913,7 @@ describe('mcp', () => {
         agent: 'sub 1',
       })
     ).structuredContent.shard;
-    expect(first).toMatchObject({name: 'intro a', status: 'claimed'});
+    expect(first).toMatchObject({ name: 'intro a', status: 'claimed' });
     const again = await tool(t, key, 'claim_shard', {
       project: 'demo',
       group: 'dance',
@@ -910,8 +947,8 @@ describe('mcp', () => {
       project: 'demo',
       shard: first.id,
       actions: [
-        {name: 'item.add', args: {type: 'rect', scene: 'intro', id: 'new'}},
-        {name: 'item.update', args: {id: 'new', values: {width: 10}}},
+        { name: 'item.add', args: { type: 'rect', scene: 'intro', id: 'new' } },
+        { name: 'item.update', args: { id: 'new', values: { width: 10 } } },
       ],
     });
     expect(own.isError, JSON.stringify(own)).toBeFalsy();
@@ -920,22 +957,28 @@ describe('mcp', () => {
       project: 'demo',
       shard: first.id,
       id: 'b',
-      values: {x: 1},
+      values: { x: 1 },
     });
     expect(notMine.content[0].text).toContain("isn't one of shard intro a's");
     const otherScene = await tool(t, key, 'apply_batch', {
       project: 'demo',
       shard: second.id,
-      actions: [{name: 'item.remove', args: {id: 'a'}}],
+      actions: [{ name: 'item.remove', args: { id: 'a' } }],
     });
     expect(otherScene.content[0].text).toContain("isn't in scene outro");
 
-    const feed = await tool(t, key, 'get_changes', {project: 'demo', since: 1});
+    const feed = await tool(t, key, 'get_changes', {
+      project: 'demo',
+      since: 1,
+    });
     expect(
-      feed.structuredContent.changes.map((change: {by: string}) => change.by),
+      feed.structuredContent.changes.map((change: { by: string }) => change.by),
     ).toEqual(['sub 1', 'sub 1']);
 
-    await tool(t, key, 'finish_shard', {shard: first.id, result: 'a bounces'});
+    await tool(t, key, 'finish_shard', {
+      shard: first.id,
+      result: 'a bounces',
+    });
     const late = await tool(t, key, 'animate', {
       project: 'demo',
       shard: first.id,
@@ -954,7 +997,7 @@ describe('mcp', () => {
         claimedBy: 'sub 1',
         result: 'a bounces',
       },
-      {name: 'outro', status: 'claimed', claimedBy: 'sub 2'},
+      { name: 'outro', status: 'claimed', claimedBy: 'sub 2' },
     ]);
     expect(list.structuredContent.shards[0].rev).toBe(3);
     expect(list.structuredContent.shards[1].rev).toBeUndefined();
@@ -965,21 +1008,21 @@ describe('mcp', () => {
       failed: true,
     });
     await expect(
-      alice.as.mutation(api.api.shards.retry, {id: first.id}),
+      alice.as.mutation(api.api.shards.retry, { id: first.id }),
     ).rejects.toThrow("didn't fail");
-    await alice.as.mutation(api.api.shards.retry, {id: second.id});
+    await alice.as.mutation(api.api.shards.retry, { id: second.id });
     const shown = await alice.as.query(api.api.shards.forProject, {
       project: 'demo',
     });
     expect(shown).toMatchObject([
-      {name: 'intro a', status: 'done', rev: 3},
-      {name: 'outro', status: 'open'},
+      { name: 'intro a', status: 'done', rev: 3 },
+      { name: 'outro', status: 'open' },
     ]);
     expect(shown[1]).not.toHaveProperty('claimedBy');
     expect(shown[1]).not.toHaveProperty('result');
     const bob = await signIn(t, 'Bob');
     await expect(
-      bob.as.mutation(api.api.shards.retry, {id: second.id}),
+      bob.as.mutation(api.api.shards.retry, { id: second.id }),
     ).rejects.toThrow('gone');
   });
 
@@ -1003,7 +1046,9 @@ describe('mcp', () => {
       type: 'video',
       scene: 'example',
       id: 'song',
-      values: {src: `https://editor.example/api/media/${alice.userId}/${hash}`},
+      values: {
+        src: `https://editor.example/api/media/${alice.userId}/${hash}`,
+      },
     });
     const early = await tool(t, key, 'get_sound', {
       project: 'demo',
@@ -1012,14 +1057,14 @@ describe('mcp', () => {
     expect(early.content[0].text).toContain("hasn't listened");
 
     // Beats every half second, and the editor's report of them.
-    const beats = Array.from({length: 20}, (_, index) => index / 2);
+    const beats = Array.from({ length: 20 }, (_, index) => index / 2);
     await alice.as.mutation(api.api.media.listen, {
       hash,
       sound: {
         bpm: 120,
         beats,
         onsets: beats,
-        levels: Array.from({length: 200}, (_, index) => (index % 10) / 10),
+        levels: Array.from({ length: 200 }, (_, index) => (index % 10) / 10),
         rate: 20,
         duration: 10,
       },
@@ -1081,10 +1126,13 @@ describe('mcp', () => {
       reveal: 0.5,
     });
     expect(added.isError).toBeFalsy();
-    const {items} = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const { items } = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(
-      items.map((item: {type: string; name: string}) => [item.type, item.name]),
+      items.map((item: { type: string; name: string }) => [
+        item.type,
+        item.name,
+      ]),
     ).toEqual([
       ['connector', 'Idea → Worth it?'],
       ['connector', 'Worth it? → Build'],
@@ -1107,7 +1155,7 @@ describe('mcp', () => {
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId, ['projects:read']);
     const names = (await call(t, key, 'tools/list')).body.result.tools.map(
-      (tool: {name: string}) => tool.name,
+      (tool: { name: string }) => tool.name,
     );
     expect(names.sort()).toEqual([
       'check_project',
@@ -1126,9 +1174,9 @@ describe('mcp', () => {
       'list_projects',
       'list_shards',
     ]);
-    const {status} = await call(t, key, 'tools/call', {
+    const { status } = await call(t, key, 'tools/call', {
       name: 'add_item',
-      arguments: {project: 'demo', type: 'rect', scene: 'example'},
+      arguments: { project: 'demo', type: 'rect', scene: 'example' },
     });
     expect(status).toBe(403);
   });
@@ -1154,10 +1202,10 @@ describe('mcp', () => {
       scene: 'example',
       text: '1\n00:00:01,000 --> 00:00:02,500\nHello\n\n2\n00:00:03,000 --> 00:00:04,000\nAgain',
     });
-    expect(imported.structuredContent).toMatchObject({lines: 2});
-    const project = await tool(t, key, 'get_project', {project: 'demo'});
+    expect(imported.structuredContent).toMatchObject({ lines: 2 });
+    const project = await tool(t, key, 'get_project', { project: 'demo' });
     const captions = project.structuredContent.items[0];
-    expect(captions).toMatchObject({type: 'captions', scene: 'example'});
+    expect(captions).toMatchObject({ type: 'captions', scene: 'example' });
 
     const styled = await tool(t, key, 'style_captions', {
       project: 'demo',
@@ -1181,7 +1229,7 @@ describe('mcp', () => {
     expect(vtt.structuredContent.text).toBe(
       'WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nHello\n\n2\n00:00:03.000 --> 00:00:04.000\nAgain\n',
     );
-    const after = await tool(t, key, 'get_project', {project: 'demo'});
+    const after = await tool(t, key, 'get_project', { project: 'demo' });
     expect(after.structuredContent.items[0].values).toMatchObject({
       fontSize: 64,
       animation: 'fade',
@@ -1200,13 +1248,13 @@ describe('mcp', () => {
     const key = await keyFor(t, alice.userId);
     const image = 'data:image/jpeg;base64,AAEC';
 
-    const args = {project: 'demo', scene: 'example', frame: 30, width: 640};
-    const editor = (answer: {image?: string; error?: string}) =>
+    const args = { project: 'demo', scene: 'example', frame: 30, width: 640 };
+    const editor = (answer: { image?: string; error?: string }) =>
       answerFrame(alice, args, answer);
 
     const [seen] = await Promise.all([
       tool(t, key, 'get_frame', args),
-      editor({image}),
+      editor({ image }),
     ]);
     expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
     expect(seen.content[0]).toEqual({
@@ -1219,7 +1267,7 @@ describe('mcp', () => {
 
     const [failed] = await Promise.all([
       tool(t, key, 'get_frame', args),
-      editor({error: 'There is no scene named "example".'}),
+      editor({ error: 'There is no scene named "example".' }),
     ]);
     expect(failed.isError).toBe(true);
     expect(failed.content[0].text).toContain('no scene named');
@@ -1230,15 +1278,15 @@ describe('mcp', () => {
     const key = await keyFor(t, alice.userId);
     const note = 'The whole picture of Stream (1920×1080, aspect 1.778).';
     const [seen] = await Promise.all([
-      tool(t, key, 'get_frame', {project: 'demo', item: 'Stream'}),
+      tool(t, key, 'get_frame', { project: 'demo', item: 'Stream' }),
       answerFrame(
         alice,
-        {item: 'Stream', frame: 0},
-        {image: 'data:image/jpeg;base64,AAEC', note},
+        { item: 'Stream', frame: 0 },
+        { image: 'data:image/jpeg;base64,AAEC', note },
       ),
     ]);
     expect(seen.isError, JSON.stringify(seen)).toBeFalsy();
-    expect(seen.content[1]).toEqual({type: 'text', text: note});
+    expect(seen.content[1]).toEqual({ type: 'text', text: note });
   });
   test('an agent does a comment and hands back what to look at', async () => {
     const t = setup();
@@ -1249,7 +1297,7 @@ describe('mcp', () => {
       type: 'text',
       scene: 'example',
       id: 'title',
-      values: {text: 'Helo'},
+      values: { text: 'Helo' },
     });
     // The person leaves a comment at 2 s, as the timeline's Comment button does.
     await tool(t, key, 'apply_batch', {
@@ -1262,14 +1310,14 @@ describe('mcp', () => {
             type: 'comment',
             scene: 'example',
             id: 'c1',
-            values: {text: 'Fix the typo', author: 'Alice'},
+            values: { text: 'Fix the typo', author: 'Alice' },
           },
         },
-        {name: 'clip.set', args: {id: 'c1', start: 120, end: 240}},
+        { name: 'clip.set', args: { id: 'c1', start: 120, end: 240 } },
       ],
     });
 
-    const read = await tool(t, key, 'get_comments', {project: 'demo'});
+    const read = await tool(t, key, 'get_comments', { project: 'demo' });
     expect(read.structuredContent).toEqual({
       comments: [
         {
@@ -1289,8 +1337,11 @@ describe('mcp', () => {
     const fixed = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
-        {name: 'item.update', args: {id: 'title', values: {text: 'Hello'}}},
-        {name: 'item.remove', args: {id: 'c1'}},
+        {
+          name: 'item.update',
+          args: { id: 'title', values: { text: 'Hello' } },
+        },
+        { name: 'item.remove', args: { id: 'c1' } },
       ],
     });
     expect(fixed.isError, JSON.stringify(fixed)).toBeFalsy();
@@ -1298,43 +1349,43 @@ describe('mcp', () => {
     const handed = await tool(t, key, 'hand_back', {
       project: 'demo',
       notes: [
-        {at: 1.5, name: 'The fixed title'},
-        {at: 3, to: 4, name: 'Keep the pause?', question: true},
+        { at: 1.5, name: 'The fixed title' },
+        { at: 3, to: 4, name: 'Keep the pause?', question: true },
       ],
     });
     expect(handed.isError, JSON.stringify(handed)).toBeFalsy();
     expect(handed.structuredContent.count).toBe(2);
-    const after = (await tool(t, key, 'get_comments', {project: 'demo'}))
+    const after = (await tool(t, key, 'get_comments', { project: 'demo' }))
       .structuredContent;
     expect(after.comments).toEqual([]);
     expect(after.toLookAt).toMatchObject([
-      {frame: 90, at: 1.5, to: 6.5, name: 'The fixed title'},
-      {frame: 180, at: 3, to: 4, name: 'Keep the pause?', question: true},
+      { frame: 90, at: 1.5, to: 6.5, name: 'The fixed title' },
+      { frame: 180, at: 3, to: 4, name: 'Keep the pause?', question: true },
     ]);
 
     // A new hand-back takes the place of the last one.
     await tool(t, key, 'hand_back', {
       project: 'demo',
-      notes: [{at: 0, name: 'Only this'}],
+      notes: [{ at: 0, name: 'Only this' }],
     });
     expect(
-      (await tool(t, key, 'get_comments', {project: 'demo'})).structuredContent
-        .toLookAt,
-    ).toMatchObject([{name: 'Only this'}]);
+      (await tool(t, key, 'get_comments', { project: 'demo' }))
+        .structuredContent.toLookAt,
+    ).toMatchObject([{ name: 'Only this' }]);
 
     // Long names are refused: the person reads them while the place plays.
     const long = await tool(t, key, 'hand_back', {
       project: 'demo',
-      notes: [{at: 0, name: 'x'.repeat(41)}],
+      notes: [{ at: 0, name: 'x'.repeat(41) }],
     });
     expect(long.isError).toBe(true);
   });
   test('the activity log says which AI app and tool made each change', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    const {apiKey: key} = await t.action(
+    const { apiKey: key } = await t.action(
       internal.model.mcp.createApiKeyForUser,
-      {userId: alice.userId, name: 'Claude Code'},
+      { userId: alice.userId, name: 'Claude Code' },
     );
     await tool(t, key, 'add_item', {
       project: 'demo',
@@ -1345,20 +1396,22 @@ describe('mcp', () => {
     });
     await tool(t, key, 'apply_batch', {
       project: 'demo',
-      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+      actions: [
+        { name: 'item.update', args: { id: 'box', values: { width: 9 } } },
+      ],
     });
     // The person's own edit, from the editor.
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
-      operations: [{op: 'remove', id: 'box'}],
+      operations: [{ op: 'remove', id: 'box' }],
     });
 
-    const feed = (await tool(t, key, 'get_changes', {project: 'demo'}))
+    const feed = (await tool(t, key, 'get_changes', { project: 'demo' }))
       .structuredContent.changes;
     expect(feed).toMatchObject([
-      {rev: 1, by: 'layout', via: {app: 'Claude Code', tool: 'item.add'}},
-      {rev: 2, by: 'agent', via: {app: 'Claude Code', tool: 'apply_batch'}},
-      {rev: 3, by: 'editor'},
+      { rev: 1, by: 'layout', via: { app: 'Claude Code', tool: 'item.add' } },
+      { rev: 2, by: 'agent', via: { app: 'Claude Code', tool: 'apply_batch' } },
+      { rev: 3, by: 'editor' },
     ]);
     expect(feed[2].via).toBeUndefined();
 
@@ -1370,7 +1423,7 @@ describe('mcp', () => {
       [2, 'Claude Code'],
       [1, 'Claude Code'],
     ]);
-    expect(log[0]).toMatchObject({items: ['box']});
+    expect(log[0]).toMatchObject({ items: ['box'] });
   });
   test('a change shows what it did, and the editor can go back to it', async () => {
     const t = setup();
@@ -1388,44 +1441,46 @@ describe('mcp', () => {
     });
     await tool(t, key, 'apply_batch', {
       project: 'demo',
-      actions: [{name: 'item.update', args: {id: 'box', values: {width: 9}}}],
+      actions: [
+        { name: 'item.update', args: { id: 'box', values: { width: 9 } } },
+      ],
     });
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
-      operations: [{op: 'remove', id: 'box'}],
+      operations: [{ op: 'remove', id: 'box' }],
     });
 
-    const added = await tool(t, key, 'get_diff', {project: 'demo', rev: 1});
+    const added = await tool(t, key, 'get_diff', { project: 'demo', rev: 1 });
     expect(added.structuredContent).toEqual({
       rev: 1,
       kept: true,
-      items: [{id: 'box', name: 'Box', change: 'added', fields: []}],
+      items: [{ id: 'box', name: 'Box', change: 'added', fields: [] }],
     });
     expect(
-      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 2}),
+      await alice.as.query(api.api.history.diff, { project: 'demo', rev: 2 }),
     ).toMatchObject({
-      items: [{id: 'box', change: 'changed', fields: ['values.width']}],
+      items: [{ id: 'box', change: 'changed', fields: ['values.width'] }],
     });
     expect(
-      await alice.as.query(api.api.history.diff, {project: 'demo', rev: 3}),
-    ).toMatchObject({items: [{id: 'box', name: 'Box', change: 'removed'}]});
+      await alice.as.query(api.api.history.diff, { project: 'demo', rev: 3 }),
+    ).toMatchObject({ items: [{ id: 'box', name: 'Box', change: 'removed' }] });
     expect(
-      (await tool(t, key, 'get_diff', {project: 'demo', rev: 9})).isError,
+      (await tool(t, key, 'get_diff', { project: 'demo', rev: 9 })).isError,
     ).toBe(true);
 
     // Back to right after the width changed: the box returns, 9 wide.
-    const {rev} = await alice.as.mutation(api.api.history.restore, {
+    const { rev } = await alice.as.mutation(api.api.history.restore, {
       project: 'demo',
       rev: 2,
     });
     expect(rev).toBe(4);
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
-    expect(project.items).toMatchObject([{id: 'box', values: {width: 9}}]);
+    expect(project.items).toMatchObject([{ id: 'box', values: { width: 9 } }]);
     const log = await alice.as.query(api.api.history.activity, {
       project: 'demo',
     });
-    expect(log[0]).toMatchObject({rev: 4, by: 'editor', items: ['box']});
+    expect(log[0]).toMatchObject({ rev: 4, by: 'editor', items: ['box'] });
   });
   test('the check finds what the person would catch, and hand_back waits for it', async () => {
     const t = setup();
@@ -1447,7 +1502,7 @@ describe('mcp', () => {
             scene: 'example',
             hidden: false,
             layer: 'front',
-            values: {x: 3000, y: 0, width: 100, height: 100},
+            values: { x: 3000, y: 0, width: 100, height: 100 },
           },
         },
         {
@@ -1460,8 +1515,8 @@ describe('mcp', () => {
             scene: 'example',
             hidden: false,
             layer: 'front',
-            values: {src: '/api/media/' + 'a'.repeat(64)},
-            clip: {start: 10, end: 10},
+            values: { src: '/api/media/' + 'a'.repeat(64) },
+            clip: { start: 10, end: 10 },
           },
         },
         {
@@ -1474,8 +1529,8 @@ describe('mcp', () => {
             scene: 'example',
             hidden: false,
             layer: 'front',
-            values: {text: 'cut here', author: 'Alice'},
-            clip: {start: 0, end: 60},
+            values: { text: 'cut here', author: 'Alice' },
+            clip: { start: 0, end: 60 },
           },
         },
         {
@@ -1488,15 +1543,16 @@ describe('mcp', () => {
             scene: 'example',
             hidden: false,
             layer: 'front',
-            values: {x: 900, y: 0, width: 300, height: 100},
+            values: { x: 900, y: 0, width: 300, height: 100 },
           },
         },
       ],
     });
 
-    const {problems} = (await tool(t, key, 'check_project', {project: 'demo'}))
-      .structuredContent;
-    expect(problems.map((p: {id: string}) => p.id).sort()).toEqual([
+    const { problems } = (
+      await tool(t, key, 'check_project', { project: 'demo' })
+    ).structuredContent;
+    expect(problems.map((p: { id: string }) => p.id).sort()).toEqual([
       'missing-media:pic',
       'off-canvas:far',
       'open-comment:note',
@@ -1506,14 +1562,14 @@ describe('mcp', () => {
     const wide = (
       await tool(t, key, 'check_project', {
         project: 'demo',
-        canvas: {width: 7000, height: 1080},
+        canvas: { width: 7000, height: 1080 },
       })
     ).structuredContent.problems;
-    expect(wide.some((p: {id: string}) => p.id === 'off-canvas:far')).toBe(
+    expect(wide.some((p: { id: string }) => p.id === 'off-canvas:far')).toBe(
       false,
     );
 
-    const note = {at: 1, name: 'The new photo'};
+    const note = { at: 1, name: 'The new photo' };
     const refused = await tool(t, key, 'hand_back', {
       project: 'demo',
       notes: [note],
@@ -1531,6 +1587,6 @@ describe('mcp', () => {
         'short-clip:pic',
       ],
     });
-    expect(handed.structuredContent).toMatchObject({count: 1});
+    expect(handed.structuredContent).toMatchObject({ count: 1 });
   });
 });

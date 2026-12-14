@@ -1,6 +1,6 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
-import {parser as javascript} from '@lezer/javascript';
-import type {View2D} from '@saranatour1/2d';
+import { parser as javascript } from '@lezer/javascript';
+import type { View2D } from '@saranatour1/2d';
 import type {
   FullSceneDescription,
   Player as PlayerType,
@@ -127,7 +127,7 @@ export async function borrowPlayer(
       ValueDispatcher,
       DefaultPlugin,
     } = await import(/* webpackIgnore: true */ '@saranatour1/core');
-    const {makeScene2D, Code, LezerHighlighter} = await import(
+    const { makeScene2D, Code, LezerHighlighter } = await import(
       /* webpackIgnore: true */ '@saranatour1/2d'
     );
     Code.defaultHighlighter = new LezerHighlighter(

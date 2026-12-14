@@ -2,16 +2,16 @@ import {
   CompoundSignal,
   CompoundSignalContext,
 } from '../signals/CompoundSignalContext.js';
-import {SignalValue} from '../signals/types.js';
-import {arcLerp} from '../tweening/arcLerp.js';
+import { SignalValue } from '../signals/types.js';
+import { arcLerp } from '../tweening/arcLerp.js';
 import {
   InterpolationFunction,
   map,
 } from '../tweening/interpolationFunctions.js';
-import {PossibleMatrix2D} from './Matrix2D.js';
-import {PossibleSpacing, Spacing} from './Spacing.js';
-import {Type, WebGLConvertible} from './Type.js';
-import {PossibleVector2, Vector2} from './Vector.js';
+import { PossibleMatrix2D } from './Matrix2D.js';
+import { PossibleSpacing, Spacing } from './Spacing.js';
+import { Type, WebGLConvertible } from './Type.js';
+import { PossibleVector2, Vector2 } from './Vector.js';
 
 export type SerializedBBox = {
   x: number;
@@ -390,6 +390,6 @@ export class BBox implements Type, WebGLConvertible {
   }
 
   public serialize(): SerializedBBox {
-    return {x: this.x, y: this.y, width: this.width, height: this.height};
+    return { x: this.x, y: this.y, width: this.width, height: this.height };
   }
 }

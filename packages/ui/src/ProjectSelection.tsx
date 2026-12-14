@@ -1,4 +1,4 @@
-import {Header} from './components/layout';
+import { Header } from './components/layout';
 import styles from './Index.module.scss';
 
 export interface ProjectData {
@@ -12,7 +12,7 @@ export interface ProjectSelectionProps {
   projects: ProjectData[];
 }
 
-export function ProjectSelection({projects}: ProjectSelectionProps) {
+export function ProjectSelection({ projects }: ProjectSelectionProps) {
   return (
     <div className={styles.root}>
       <Header className={styles.header}>Projects</Header>

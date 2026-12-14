@@ -1,5 +1,5 @@
-import {Vector2} from '../types/Vector.js';
-import {clamp, map} from './interpolationFunctions.js';
+import { Vector2 } from '../types/Vector.js';
+import { clamp, map } from './interpolationFunctions.js';
 
 // Kept apart from interpolationFunctions.ts, which the signals import: this is
 // the only interpolation function that needs Vector2, and Vector2 imports the

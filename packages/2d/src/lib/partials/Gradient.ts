@@ -7,9 +7,9 @@ import {
   Vector2Signal,
   unwrap,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {initial, initializeSignals, signal} from '../decorators/signal.js';
-import {vector2Signal} from '../decorators/vector2Signal.js';
+import { computed } from '../decorators/computed.js';
+import { initial, initializeSignals, signal } from '../decorators/signal.js';
+import { vector2Signal } from '../decorators/vector2Signal.js';
 
 export type GradientType = 'linear' | 'conic' | 'radial';
 
@@ -91,7 +91,7 @@ export class Gradient {
         break;
     }
 
-    for (const {offset, color} of this.stops()) {
+    for (const { offset, color } of this.stops()) {
       gradient.addColorStop(
         unwrap(offset),
         new Color(unwrap(color)).serialize(),

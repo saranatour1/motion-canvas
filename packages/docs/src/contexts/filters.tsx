@@ -1,6 +1,6 @@
 import useIsBrowser from '@docusaurus/useIsBrowser';
-import React, {ReactNode, useContext, useEffect, useState} from 'react';
-import type {JSONOutput} from 'typedoc';
+import React, { ReactNode, useContext, useEffect, useState } from 'react';
+import type { JSONOutput } from 'typedoc';
 
 export interface Filters {
   private: boolean;
@@ -27,7 +27,7 @@ const Context = React.createContext<FiltersContext>([
   },
 ]);
 
-export function FiltersProvider({children}: {children: ReactNode}) {
+export function FiltersProvider({ children }: { children: ReactNode }) {
   const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
   const isBrowser = useIsBrowser();
   useEffect(() => {

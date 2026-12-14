@@ -1,7 +1,7 @@
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
-import type {MotionCanvasPlayerProps} from '@saranatour1/player';
+import type { MotionCanvasPlayerProps } from '@saranatour1/player';
 import clsx from 'clsx';
-import React, {ComponentProps} from 'react';
+import React, { ComponentProps } from 'react';
 import AnimationLink from './AnimationLink';
 import styles from './styles.module.css';
 
@@ -15,7 +15,7 @@ declare module 'react' {
   namespace JSX {
     interface IntrinsicElements {
       'motion-canvas-player': MotionCanvasPlayerProps &
-        ComponentProps<'div'> & {class?: string};
+        ComponentProps<'div'> & { class?: string };
     }
   }
 }

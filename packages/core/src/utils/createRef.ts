@@ -35,7 +35,7 @@ export type RefsProperty<TValue> = TValue extends (config: {
   : never;
 
 export function makeRefs<
-  T extends (config: {refs?: any}) => void,
+  T extends (config: { refs?: any }) => void,
 >(): RefsProperty<T> {
   return {} as RefsProperty<T>;
 }

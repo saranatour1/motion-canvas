@@ -1,13 +1,13 @@
 import styles from './Console.module.scss';
 
 import clsx from 'clsx';
-import {openFileInEditor, StackTraceEntry} from '../../utils';
+import { openFileInEditor, StackTraceEntry } from '../../utils';
 
 export interface StackTraceProps {
   entries: StackTraceEntry[];
 }
 
-export function StackTrace({entries}: StackTraceProps) {
+export function StackTrace({ entries }: StackTraceProps) {
   return (
     <div className={styles.stack}>
       {entries.map(entry => (

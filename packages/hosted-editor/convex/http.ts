@@ -1,8 +1,8 @@
-import {httpRouter} from 'convex/server';
-import {httpAction} from './_generated/server';
-import {LINK_LIFETIME, isMediaKey, r2} from './lib/media';
-import {preflight, receive} from './model/logs';
-import {mcp} from './model/mcp';
+import { httpRouter } from 'convex/server';
+import { httpAction } from './_generated/server';
+import { LINK_LIFETIME, isMediaKey, r2 } from './lib/media';
+import { preflight, receive } from './model/logs';
+import { mcp } from './model/mcp';
 
 // The MCP endpoint (`/mcp`), its OAuth routes and `/.well-known` discovery,
 // and `/media/<key>` for uploaded files. Sign-in's own routes come from its
@@ -18,8 +18,8 @@ http.route({
   method: 'GET',
   handler: httpAction(async (_, request) => {
     const key = new URL(request.url).pathname.slice('/media/'.length);
-    if (!isMediaKey(key)) return new Response('Not found', {status: 404});
-    const url = await r2.getUrl(key, {expiresIn: LINK_LIFETIME});
+    if (!isMediaKey(key)) return new Response('Not found', { status: 404 });
+    const url = await r2.getUrl(key, { expiresIn: LINK_LIFETIME });
     return new Response(null, {
       status: 302,
       headers: {
@@ -32,7 +32,7 @@ http.route({
   }),
 });
 
-http.route({path: '/log', method: 'POST', handler: receive});
-http.route({path: '/log', method: 'OPTIONS', handler: preflight});
+http.route({ path: '/log', method: 'POST', handler: receive });
+http.route({ path: '/log', method: 'OPTIONS', handler: preflight });
 
 export default http;

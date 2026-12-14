@@ -1,5 +1,5 @@
-import {Video, makeScene2D} from '@saranatour1/2d';
-import {createRef} from '@saranatour1/core';
+import { Video, makeScene2D } from '@saranatour1/2d';
+import { createRef } from '@saranatour1/core';
 
 import exampleMp4 from '../../assets/example.mp4';
 

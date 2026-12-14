@@ -18,8 +18,8 @@ difference is that we're now using the `makeEditorPlugin` function imported from
 `@saranatour1/ui` to define it:
 
 ```ts title="src/plugin.ts"
-import {makeEditorPlugin} from '@saranatour1/ui';
-import {CustomTabConfig} from './CustomTabConfig';
+import { makeEditorPlugin } from '@saranatour1/ui';
+import { CustomTabConfig } from './CustomTabConfig';
 
 export default makeEditorPlugin({
   name: 'editor-test',
@@ -46,7 +46,7 @@ import {
   Tab,
 } from '@saranatour1/ui';
 
-function TabComponent({tab}: PluginTabProps) {
+function TabComponent({ tab }: PluginTabProps) {
   return (
     <Tab title="My Tab" id="custom-tab" tab={tab}>
       <PhotoCamera />
@@ -87,7 +87,7 @@ in the navigation bar on the left. We use the `Tab` component from
 the `PhotoCamera` icon and put it inside:
 
 ```tsx
-function TabComponent({tab}: PluginTabProps) {
+function TabComponent({ tab }: PluginTabProps) {
   return (
     <Tab title="My Tab" id="custom-tab" tab={tab}>
       <PhotoCamera />

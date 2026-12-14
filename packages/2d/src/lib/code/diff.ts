@@ -42,7 +42,7 @@ export function patienceDiff(
    * @returns A map of the unique lines to their index
    */
   function findUnique(lines: string[], start: number, end: number) {
-    const lineMap = new Map<string, {count: number; index: number}>();
+    const lineMap = new Map<string, { count: number; index: number }>();
     for (let i = start; i <= end; i++) {
       const line = lines[i];
       const data = lineMap.get(line);
@@ -50,7 +50,7 @@ export function patienceDiff(
         data.count++;
         data.index = i;
       } else {
-        lineMap.set(line, {count: 1, index: i});
+        lineMap.set(line, { count: 1, index: i });
       }
     }
 

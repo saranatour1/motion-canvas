@@ -1,12 +1,12 @@
-import {InterpolationFunction} from '../tweening/interpolationFunctions.js';
-import {TimingFunction} from '../tweening/timingFunctions.js';
-import {PossibleVector2, Vector2} from '../types/Vector.js';
+import { InterpolationFunction } from '../tweening/interpolationFunctions.js';
+import { TimingFunction } from '../tweening/timingFunctions.js';
+import { PossibleVector2, Vector2 } from '../types/Vector.js';
 import {
   CompoundSignal,
   CompoundSignalContext,
 } from './CompoundSignalContext.js';
-import {Signal} from './SignalContext.js';
-import {SignalExtensions, SignalGenerator, SignalValue} from './types.js';
+import { Signal } from './SignalContext.js';
+import { SignalExtensions, SignalGenerator, SignalValue } from './types.js';
 
 export interface Vector2Edit<TOwner> {
   (callback: (current: Vector2) => SignalValue<PossibleVector2>): TOwner;

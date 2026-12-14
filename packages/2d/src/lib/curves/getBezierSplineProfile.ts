@@ -1,9 +1,9 @@
-import {Vector2, clamp} from '@saranatour1/core';
-import {CubicBezierSegment} from './CubicBezierSegment.js';
-import {CurveProfile} from './CurveProfile.js';
-import {KnotInfo} from './KnotInfo.js';
-import {PolynomialSegment} from './PolynomialSegment.js';
-import {QuadBezierSegment} from './QuadBezierSegment.js';
+import { Vector2, clamp } from '@saranatour1/core';
+import { CubicBezierSegment } from './CubicBezierSegment.js';
+import { CurveProfile } from './CurveProfile.js';
+import { KnotInfo } from './KnotInfo.js';
+import { PolynomialSegment } from './PolynomialSegment.js';
+import { QuadBezierSegment } from './QuadBezierSegment.js';
 
 function isCubicSegment(
   segment: PolynomialSegment,

@@ -28,10 +28,10 @@ export type VariantProps<T> = T extends (
  */
 export function cva<V extends VariantConfig>(
   base: string,
-  config: {variants: V; defaultVariants: {[K in keyof V]: keyof V[K]}},
+  config: { variants: V; defaultVariants: { [K in keyof V]: keyof V[K] } },
 ) {
   return (
-    props: {[K in keyof V]?: keyof V[K] | null} & {className?: unknown},
+    props: { [K in keyof V]?: keyof V[K] | null } & { className?: unknown },
   ): string => {
     const classes = [base];
     for (const name of Object.keys(config.variants) as (keyof V)[]) {
@@ -42,12 +42,20 @@ export function cva<V extends VariantConfig>(
   };
 }
 
-/** A time in seconds as m:ss.cc, such as 0:04.25. */
+const clock = new Intl.DurationFormat(undefined, {
+  style: 'digital',
+  hoursDisplay: 'auto',
+  fractionalDigits: 2,
+});
+
+/** A time in seconds as mm:ss.cc, such as 00:04.25. */
 export function timecode(seconds: number) {
   const hundredths = Math.round(seconds * 100);
-  const minutes = Math.floor(hundredths / 6000);
-  const rest = (hundredths % 6000) / 100;
-  return `${minutes}:${rest.toFixed(2).padStart(5, '0')}`;
+  return clock.format({
+    minutes: Math.floor(hundredths / 6000),
+    seconds: Math.floor(hundredths / 100) % 60,
+    milliseconds: (hundredths % 100) * 10,
+  });
 }
 
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;

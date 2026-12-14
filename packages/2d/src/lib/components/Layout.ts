@@ -21,10 +21,10 @@ import {
   threadable,
   tween,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {defaultStyle} from '../decorators/defaultStyle.js';
-import {addInitializer} from '../decorators/initializers.js';
-import {nodeName} from '../decorators/nodeName.js';
+import { computed } from '../decorators/computed.js';
+import { defaultStyle } from '../decorators/defaultStyle.js';
+import { addInitializer } from '../decorators/initializers.js';
+import { nodeName } from '../decorators/nodeName.js';
 import {
   cloneable,
   getPropertyMeta,
@@ -32,7 +32,7 @@ import {
   interpolation,
   signal,
 } from '../decorators/signal.js';
-import {spacingSignal} from '../decorators/spacingSignal.js';
+import { spacingSignal } from '../decorators/spacingSignal.js';
 import {
   Vector2LengthSignal,
   vector2Signal,
@@ -49,9 +49,9 @@ import {
   LengthLimit,
   TextWrap,
 } from '../partials/types.js';
-import {drawLine, drawPivot} from '../utils/CanvasUtils.js';
-import {is} from '../utils/is.js';
-import {Node, NodeProps} from './Node.js';
+import { drawLine, drawPivot } from '../utils/CanvasUtils.js';
+import { is } from '../utils/is.js';
+import { Node, NodeProps } from './Node.js';
 
 export interface LayoutProps extends NodeProps {
   layout?: LayoutMode;
@@ -249,7 +249,7 @@ export class Layout extends Node {
   @signal()
   declare public readonly alignSelf: SimpleSignal<FlexItems, this>;
   @initial(0)
-  @vector2Signal({x: 'columnGap', y: 'rowGap'})
+  @vector2Signal({ x: 'columnGap', y: 'rowGap' })
   declare public readonly gap: Vector2LengthSignal<this>;
   public get columnGap(): Signal<Length, number, this> {
     return this.gap.x;
@@ -358,8 +358,8 @@ export class Layout extends Node {
    * node.size.x(() => '50%');
    * ```
    */
-  @initial({x: null, y: null})
-  @vector2Signal({x: 'width', y: 'height'})
+  @initial({ x: null, y: null })
+  @vector2Signal({ x: 'width', y: 'height' })
   declare public readonly size: Vector2LengthSignal<this>;
   public get width(): Signal<Length, number, this> {
     return this.size.x;

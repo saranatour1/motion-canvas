@@ -1,7 +1,7 @@
-import {waitFor} from '../flow/scheduling.js';
-import {SignalValue} from '../signals/types.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {useTransition} from './useTransition.js';
+import { waitFor } from '../flow/scheduling.js';
+import { SignalValue } from '../signals/types.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { useTransition } from './useTransition.js';
 
 /**
  * Perform a transition that doesn't do anything.

@@ -1,4 +1,4 @@
-import type {ItemBounds, ItemValues} from './types';
+import type { ItemBounds, ItemValues } from './types';
 
 export type SketchPoint = [number, number];
 
@@ -14,14 +14,14 @@ export const sketchShapes = [
 
 export type SketchShape = (typeof sketchShapes)[number];
 
-export const sketchShapeOptions: {value: SketchShape; label: string}[] = [
-  {value: 'pen', label: 'Pen'},
-  {value: 'highlighter', label: 'Highlighter'},
-  {value: 'line', label: 'Line'},
-  {value: 'arrow', label: 'Arrow'},
-  {value: 'ellipse', label: 'Circle'},
-  {value: 'rectangle', label: 'Box'},
-  {value: 'scribble', label: 'Scribble'},
+export const sketchShapeOptions: { value: SketchShape; label: string }[] = [
+  { value: 'pen', label: 'Pen' },
+  { value: 'highlighter', label: 'Highlighter' },
+  { value: 'line', label: 'Line' },
+  { value: 'arrow', label: 'Arrow' },
+  { value: 'ellipse', label: 'Circle' },
+  { value: 'rectangle', label: 'Box' },
+  { value: 'scribble', label: 'Scribble' },
 ];
 
 const BOXED: readonly SketchShape[] = ['ellipse', 'rectangle', 'scribble'];
@@ -221,7 +221,7 @@ export function sketchBounds(values: ItemValues): ItemBounds {
     };
   }
   const points = parsePoints(values.points);
-  if (points.length === 0) return {width, height: width};
+  if (points.length === 0) return { width, height: width };
   const xs = points.map(([x]) => Math.abs(x));
   const ys = points.map(([, y]) => Math.abs(y));
   return {
@@ -232,7 +232,7 @@ export function sketchBounds(values: ItemValues): ItemBounds {
 
 export function resizeSketch(
   values: ItemValues,
-  factor: {x: number; y: number},
+  factor: { x: number; y: number },
 ): ItemValues {
   if (isBoxed(values.shape)) {
     return {
@@ -299,19 +299,19 @@ export function pointAlong(points: SketchPoint[], share: number) {
 }
 
 export const SKETCH_DEFAULTS: Record<SketchShape, ItemValues> = {
-  pen: {lineWidth: 8, opacity: 1},
-  highlighter: {lineWidth: 36, opacity: 0.45},
-  line: {lineWidth: 8, opacity: 1},
-  arrow: {lineWidth: 8, opacity: 1},
-  ellipse: {lineWidth: 8, opacity: 1},
-  rectangle: {lineWidth: 8, opacity: 1},
-  scribble: {lineWidth: 240, opacity: 1},
+  pen: { lineWidth: 8, opacity: 1 },
+  highlighter: { lineWidth: 36, opacity: 0.45 },
+  line: { lineWidth: 8, opacity: 1 },
+  arrow: { lineWidth: 8, opacity: 1 },
+  ellipse: { lineWidth: 8, opacity: 1 },
+  rectangle: { lineWidth: 8, opacity: 1 },
+  scribble: { lineWidth: 240, opacity: 1 },
 };
 
 export const pointerLookOptions = [
-  {value: 'cursor', label: 'Cursor'},
-  {value: 'dot', label: 'Dot'},
-  {value: 'ring', label: 'Ring'},
+  { value: 'cursor', label: 'Cursor' },
+  { value: 'dot', label: 'Dot' },
+  { value: 'ring', label: 'Ring' },
 ];
 
 const CURSOR: SketchPoint[] = [
@@ -342,6 +342,6 @@ export function pointerPath(values: ItemValues) {
 export function pointerBounds(values: ItemValues): ItemBounds {
   const size = Number(values.size ?? 48) || 0;
   return values.look === 'dot' || values.look === 'ring'
-    ? {width: size, height: size, round: true}
-    : {width: size * 1.3, height: size * 2};
+    ? { width: size, height: size, round: true }
+    : { width: size * 1.3, height: size * 2 };
 }

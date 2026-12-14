@@ -1,5 +1,5 @@
-import {Rect, Txt, makeScene2D} from '@saranatour1/2d';
-import {waitFor} from '@saranatour1/core';
+import { Rect, Txt, makeScene2D } from '@saranatour1/2d';
+import { waitFor } from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   view.add(

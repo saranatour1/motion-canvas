@@ -10,10 +10,10 @@ import {
   startPlayback,
   startScene,
 } from '@saranatour1/core';
-import {ReadOnlyTimeEvents} from '@saranatour1/core/lib/scenes/timeEvents';
-import {afterAll, beforeAll, beforeEach} from 'vite-plus/test';
-import {Scene2D, makeScene2D} from '../../scenes/index.js';
-import {View2D} from '../View2D.js';
+import { ReadOnlyTimeEvents } from '@saranatour1/core/lib/scenes/timeEvents';
+import { afterAll, beforeAll, beforeEach } from 'vite-plus/test';
+import { Scene2D, makeScene2D } from '../../scenes/index.js';
+import { View2D } from '../View2D.js';
 
 /**
  * Set up the test environment to support creating nodes.

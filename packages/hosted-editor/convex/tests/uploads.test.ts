@@ -6,17 +6,17 @@ import {
   test,
   vi,
 } from 'vite-plus/test';
-import {api} from '../_generated/api';
-import {UPLOAD_EXPIRY} from '../lib/limits';
-import {setup, signIn, type Test} from './test.setup';
+import { api } from '../_generated/api';
+import { UPLOAD_EXPIRY } from '../lib/limits';
+import { setup, signIn, type Test } from './test.setup';
 
 // R2 isn't reachable in tests. Stand-ins keep each multipart upload's parts,
 // and the bucket's objects with what R2 would report about them.
 const r2 = vi.hoisted(() => ({
-  objects: new Map<string, {size: number; contentType: string}>(),
+  objects: new Map<string, { size: number; contentType: string }>(),
   uploads: new Map<
     string,
-    {key: string; type: string; parts: Map<number, number>}
+    { key: string; type: string; parts: Map<number, number> }
   >(),
   next: 0,
 }));
@@ -27,7 +27,7 @@ vi.mock('../lib/media', async original => ({
     syncMetadata: async () => {},
     getMetadata: async (_: unknown, key: string) => {
       const object = r2.objects.get(key);
-      return object ? {key, ...object} : null;
+      return object ? { key, ...object } : null;
     },
     deleteObject: async (_: unknown, key: string) => {
       r2.objects.delete(key);
@@ -39,7 +39,7 @@ vi.mock('../lib/multipart', async original => ({
   ...(await original<typeof import('../lib/multipart')>()),
   createMultipart: async (key: string, type: string) => {
     const id = `upload-${r2.next++}`;
-    r2.uploads.set(id, {key, type, parts: new Map()});
+    r2.uploads.set(id, { key, type, parts: new Map() });
     return id;
   },
   partUrls: async (key: string, uploadId: string, parts: number[]) =>
@@ -50,7 +50,7 @@ vi.mock('../lib/multipart', async original => ({
   listParts: async (_: string, uploadId: string) => {
     const upload = r2.uploads.get(uploadId);
     return upload
-      ? [...upload.parts].map(([PartNumber, Size]) => ({PartNumber, Size}))
+      ? [...upload.parts].map(([PartNumber, Size]) => ({ PartNumber, Size }))
       : null;
   },
   completeMultipart: async (
@@ -62,7 +62,7 @@ vi.mock('../lib/multipart', async original => ({
     if (!upload) return;
     if (upload.parts.size !== expected) throw new Error('Parts are missing.');
     const size = [...upload.parts.values()].reduce((a, b) => a + b, 0);
-    r2.objects.set(key, {size, contentType: upload.type});
+    r2.objects.set(key, { size, contentType: upload.type });
     r2.uploads.delete(uploadId);
   },
   abortMultipart: async (_: string, uploadId: string) => {
@@ -102,7 +102,7 @@ describe('uploads in parts', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const size = 40 * MiB;
-    const file = {hash, type: 'video/mp4', size, name: 'talk.mp4'};
+    const file = { hash, type: 'video/mp4', size, name: 'talk.mp4' };
 
     const begun = await alice.as.action(api.api.uploadParts.begin, file);
     expect(begun).toMatchObject({
@@ -121,17 +121,19 @@ describe('uploads in parts', () => {
     // Two parts go up, then the tab closes. Beginning again lists them.
     put(size, [1, 2]);
     const again = await alice.as.action(api.api.uploadParts.begin, file);
-    expect(again).toMatchObject({stored: false, uploaded: [1, 2]});
+    expect(again).toMatchObject({ stored: false, uploaded: [1, 2] });
     expect(r2.uploads.size).toBe(1);
 
     put(size, [3]);
-    await alice.as.mutation(api.api.uploads.finish, {hash});
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toMatchObject({
-      state: 'finishing',
-    });
+    await alice.as.mutation(api.api.uploads.finish, { hash });
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toMatchObject(
+      {
+        state: 'finishing',
+      },
+    );
     await settle(t);
 
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toEqual({
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toEqual({
       state: 'stored',
       src: `/api/media/${alice.userId}/${hash}`,
     });
@@ -152,25 +154,27 @@ describe('uploads in parts', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const size = 40 * MiB;
-    const file = {hash, type: 'video/mp4', size};
+    const file = { hash, type: 'video/mp4', size };
     await alice.as.action(api.api.uploadParts.begin, file);
     put(size, [1, 2]);
-    await alice.as.mutation(api.api.uploads.finish, {hash});
+    await alice.as.mutation(api.api.uploads.finish, { hash });
     await settle(t);
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toEqual({
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toEqual({
       state: 'failed',
       error: "The file couldn't be put together. Upload it again.",
     });
     expect(r2.uploads.size).toBe(0);
 
     const again = await alice.as.action(api.api.uploadParts.begin, file);
-    expect(again).toMatchObject({stored: false, uploaded: []});
+    expect(again).toMatchObject({ stored: false, uploaded: [] });
     put(size, [1, 2, 3]);
-    await alice.as.mutation(api.api.uploads.finish, {hash});
+    await alice.as.mutation(api.api.uploads.finish, { hash });
     await settle(t);
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toMatchObject({
-      state: 'stored',
-    });
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toMatchObject(
+      {
+        state: 'stored',
+      },
+    );
   });
 
   test('drops an upload that was never finished', async () => {
@@ -184,7 +188,7 @@ describe('uploads in parts', () => {
     put(40 * MiB, [1]);
     await settle(t, UPLOAD_EXPIRY);
     await settle(t);
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toEqual({
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toEqual({
       state: 'failed',
       error: "The upload wasn't finished in time. Upload the file again.",
     });
@@ -192,7 +196,7 @@ describe('uploads in parts', () => {
     // R2 drops the parts, and the record goes once a failed upload expires too.
     expect(r2.uploads.size).toBe(0);
     expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
-    expect(await alice.as.query(api.api.uploads.state, {hash})).toBeNull();
+    expect(await alice.as.query(api.api.uploads.state, { hash })).toBeNull();
   });
 
   test('checks limits and who asks', async () => {
@@ -220,13 +224,13 @@ describe('uploads in parts', () => {
     });
     // Bob has no upload of that file.
     await expect(
-      bob.as.action(api.api.uploadParts.parts, {hash, parts: [1]}),
+      bob.as.action(api.api.uploadParts.parts, { hash, parts: [1] }),
     ).rejects.toThrow(/Start the upload first/);
     await expect(
-      bob.as.mutation(api.api.uploads.finish, {hash}),
+      bob.as.mutation(api.api.uploads.finish, { hash }),
     ).rejects.toThrow(/Start the upload first/);
     await expect(
-      t.action(api.api.uploadParts.parts, {hash, parts: [1]}),
+      t.action(api.api.uploadParts.parts, { hash, parts: [1] }),
     ).rejects.toThrow(/Sign in first/);
   });
 });

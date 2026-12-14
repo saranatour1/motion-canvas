@@ -1,5 +1,5 @@
-import {findItem} from './find';
-import type {EditorItem} from './types';
+import { findItem } from './find';
+import type { EditorItem } from './types';
 
 /** Where arranging moves items: one step or all the way, up or down. */
 export type ArrangeTo = 'front' | 'forward' | 'backward' | 'back';
@@ -85,7 +85,9 @@ export function withGroup(
     ...items.flatMap((item, index) => (members.has(item.id) ? [index] : [])),
   );
   return items.flatMap((item, index) => {
-    if (index === top) return picked.map(member => ({...member, group: name}));
+    if (index === top) {
+      return picked.map(member => ({ ...member, group: name }));
+    }
     return members.has(item.id) ? [] : [item];
   });
 }
@@ -97,7 +99,7 @@ export function withoutGroup(
 ): EditorItem[] {
   return items.map(item => {
     if (!item.group || !ids.includes(item.id)) return item;
-    const {group: _, ...rest} = item;
+    const { group: _, ...rest } = item;
     return rest;
   });
 }
@@ -115,9 +117,9 @@ export function inNewGroups(
     if (!name) {
       name = unusedGroupName(known);
       names.set(copy.group, name);
-      known.push({...copy, group: name});
+      known.push({ ...copy, group: name });
     }
-    return {...copy, group: name};
+    return { ...copy, group: name };
   });
 }
 

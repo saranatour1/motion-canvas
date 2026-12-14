@@ -41,7 +41,7 @@ export function videoElement(
           if (element.currentTime === 0) element.currentTime = startAt;
           element.preload = 'auto';
         },
-        {once: true},
+        { once: true },
       );
     }
     video.src = src;

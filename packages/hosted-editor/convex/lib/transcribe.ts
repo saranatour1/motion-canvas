@@ -1,9 +1,9 @@
-import type {Cue} from '@motion-canvas/editor-react/captions';
-import {findItem} from '@motion-canvas/editor-react/actions';
-import {getServiceToken, getServiceUrl} from 'convex/server';
-import {MAX_TRANSCRIBE_SIZE, TRANSCRIBE_TIMEOUT} from './limits';
-import type {ProjectDocument} from './projects';
-import {keyFromSrc, r2} from './media';
+import type { Cue } from '@motion-canvas/editor-react/captions';
+import { findItem } from '@motion-canvas/editor-react/actions';
+import { getServiceToken, getServiceUrl } from 'convex/server';
+import { MAX_TRANSCRIBE_SIZE, TRANSCRIBE_TIMEOUT } from './limits';
+import type { ProjectDocument } from './projects';
+import { keyFromSrc, r2 } from './media';
 
 // Transcribing a video item into captions through the Convex AI Gateway,
 // which holds the provider keys: https://docs.convex.dev/ai-gateway/voice.
@@ -15,7 +15,7 @@ const MODEL = 'openai/whisper-large-v3-turbo';
 export const DEFAULT_FPS = 60;
 
 /** Where a video's file is. */
-export type MediaFile = {key: string} | {url: string};
+export type MediaFile = { key: string } | { url: string };
 
 /** The part of a video file a video item plays, and where in its scene. */
 export interface Source {
@@ -76,7 +76,7 @@ export function findSource(
  */
 export function mediaFile(src: string): MediaFile | null {
   const key = keyFromSrc(src);
-  if (key) return {key};
+  if (key) return { key };
   let url: URL;
   try {
     url = new URL(src);
@@ -87,7 +87,7 @@ export function mediaFile(src: string): MediaFile | null {
     url.hostname === 'localhost' ||
     url.hostname.endsWith('.localhost') ||
     /^(127\.|10\.|192\.168\.|0\.|\[)/.test(url.hostname);
-  return url.protocol === 'https:' && !local ? {url: url.href} : null;
+  return url.protocol === 'https:' && !local ? { url: url.href } : null;
 }
 
 /** The gateway's name for a file's encoding, from its content type. */
@@ -148,7 +148,7 @@ export function toCues(
             word.end <= segment.end,
         )
         .map(place);
-      return {...place(segment), ...(own.length ? {words: own} : {})};
+      return { ...place(segment), ...(own.length ? { words: own } : {}) };
     });
 }
 
@@ -192,10 +192,10 @@ export async function transcribe(
       },
       body: JSON.stringify({
         model: MODEL,
-        input_audio: {data: toBase64(bytes), format},
+        input_audio: { data: toBase64(bytes), format },
         response_format: 'verbose_json',
         timestamp_granularities: ['segment', 'word'],
-        ...(language ? {language} : {}),
+        ...(language ? { language } : {}),
       }),
       signal: AbortSignal.timeout(TRANSCRIBE_TIMEOUT),
     },
@@ -208,10 +208,10 @@ export async function transcribe(
     throw error;
   });
   const body = (await response.json().catch(() => null)) as {
-    segments?: {start: number; end: number; text: string}[];
-    words?: {start: number; end: number; word?: string; text?: string}[];
-    usage?: {cost?: number};
-    error?: {message?: string};
+    segments?: { start: number; end: number; text: string }[];
+    words?: { start: number; end: number; word?: string; text?: string }[];
+    usage?: { cost?: number };
+    error?: { message?: string };
   } | null;
   if (!response.ok || !body) {
     throw new Error(
@@ -219,7 +219,7 @@ export async function transcribe(
     );
   }
   return {
-    segments: (body.segments ?? []).map(({start, end, text}) => ({
+    segments: (body.segments ?? []).map(({ start, end, text }) => ({
       start,
       end,
       text,

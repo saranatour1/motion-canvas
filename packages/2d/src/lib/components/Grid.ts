@@ -5,10 +5,10 @@ import {
   Vector2Signal,
   map,
 } from '@saranatour1/core';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {vector2Signal} from '../decorators/vector2Signal.js';
-import {Shape, ShapeProps} from './Shape.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { vector2Signal } from '../decorators/vector2Signal.js';
+import { Shape, ShapeProps } from './Shape.js';
 
 export interface GridProps extends ShapeProps {
   /**

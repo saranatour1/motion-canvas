@@ -1,5 +1,5 @@
-import type {NodeLibrary} from '@motion-canvas/editor-react';
-import type {Project} from '@saranatour1/core';
+import type { NodeLibrary } from '@motion-canvas/editor-react';
+import type { Project } from '@saranatour1/core';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
@@ -15,7 +15,7 @@ let defaults: {
   size: ReturnType<Project['meta']['shared']['size']['get']>;
   variables: Project['variables'];
 } | null = null;
-let opened: {name?: string} | null = null;
+let opened: { name?: string } | null = null;
 
 export function loadProjectBundle(): Promise<ProjectBundle> {
   loading ??= Promise.all([
@@ -32,9 +32,9 @@ export function loadProjectBundle(): Promise<ProjectBundle> {
       defaults = {
         project,
         size: project.meta.shared.size.get(),
-        variables: {...project.variables},
+        variables: { ...project.variables },
       };
-      return {project, library: library ?? undefined};
+      return { project, library: library ?? undefined };
     },
     error => {
       loading = null;
@@ -46,10 +46,10 @@ export function loadProjectBundle(): Promise<ProjectBundle> {
 
 export function openInBundle(name: string | undefined) {
   const last = opened;
-  opened = {name};
+  opened = { name };
   if (!last || !defaults) return;
   const own = defaults.project.name;
   if ((last.name ?? own) === (name ?? own)) return;
   defaults.project.meta.shared.size.set(defaults.size);
-  defaults.project.variables = {...defaults.variables};
+  defaults.project.variables = { ...defaults.variables };
 }

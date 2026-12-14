@@ -1,6 +1,6 @@
-import {describe, expect, test, vi} from 'vite-plus/test';
-import {api, internal} from '../_generated/api';
-import {projectList, setup, signIn} from './test.setup';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { api, internal } from '../_generated/api';
+import { projectList, setup, signIn } from './test.setup';
 
 const item = (id: string, name = id) => ({
   id,
@@ -17,24 +17,24 @@ describe('projects', () => {
     const bob = await signIn(t, 'Bob');
 
     expect(
-      await alice.as.mutation(api.api.projects.create, {name: '  Promo  '}),
+      await alice.as.mutation(api.api.projects.create, { name: '  Promo  ' }),
     ).toBe('Promo');
     await alice.as.mutation(api.api.projects.apply, {
       name: 'Teaser',
-      operations: [{op: 'put', item: item('a'), index: 0}],
+      operations: [{ op: 'put', item: item('a'), index: 0 }],
     });
     // Both, newest change first; created in the same moment, either order.
     expect(
       (await projectList(alice)).map(project => project.name).sort(),
     ).toEqual(['Promo', 'Teaser']);
     expect(
-      await alice.as.query(api.api.projects.load, {name: 'Promo'}),
-    ).toEqual({document: {schemaVersion: 1, items: []}, rev: 0});
+      await alice.as.query(api.api.projects.load, { name: 'Promo' }),
+    ).toEqual({ document: { schemaVersion: 1, items: [] }, rev: 0 });
     expect(await projectList(bob)).toEqual([]);
 
     for (const name of ['Promo', ' ', 'a~b', 'x'.repeat(81)]) {
       await expect(
-        alice.as.mutation(api.api.projects.create, {name}),
+        alice.as.mutation(api.api.projects.create, { name }),
       ).rejects.toThrow();
     }
   });
@@ -44,26 +44,26 @@ describe('projects', () => {
     const alice = await signIn(t, 'Alice');
     const bob = await signIn(t, 'Bob');
 
-    expect(await alice.as.query(api.api.projects.load, {name: 'demo'})).toBe(
+    expect(await alice.as.query(api.api.projects.load, { name: 'demo' })).toBe(
       null,
     );
     expect(
       await alice.as.mutation(api.api.projects.apply, {
         name: 'demo',
         operations: [
-          {op: 'put', item: item('a'), index: 0},
-          {op: 'put', item: item('b'), index: 1},
+          { op: 'put', item: item('a'), index: 0 },
+          { op: 'put', item: item('b'), index: 1 },
         ],
       }),
-    ).toEqual({rev: 1});
-    expect(await alice.as.query(api.api.projects.load, {name: 'demo'})).toEqual(
-      {
-        document: {schemaVersion: 1, items: [item('a'), item('b')]},
-        rev: 1,
-      },
-    );
+    ).toEqual({ rev: 1 });
+    expect(
+      await alice.as.query(api.api.projects.load, { name: 'demo' }),
+    ).toEqual({
+      document: { schemaVersion: 1, items: [item('a'), item('b')] },
+      rev: 1,
+    });
     // Bob has his own project of the same name.
-    expect(await bob.as.query(api.api.projects.load, {name: 'demo'})).toBe(
+    expect(await bob.as.query(api.api.projects.load, { name: 'demo' })).toBe(
       null,
     );
   });
@@ -72,20 +72,20 @@ describe('projects', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const apply = (operations: any[]) =>
-      alice.as.mutation(api.api.projects.apply, {name: 'demo', operations});
+      alice.as.mutation(api.api.projects.apply, { name: 'demo', operations });
     await apply([
-      {op: 'put', item: item('a'), index: 0},
-      {op: 'put', item: item('b'), index: 1},
-      {op: 'put', item: item('c'), index: 2},
+      { op: 'put', item: item('a'), index: 0 },
+      { op: 'put', item: item('b'), index: 1 },
+      { op: 'put', item: item('c'), index: 2 },
     ]);
     // Two editors change different items: both changes stay.
-    await apply([{op: 'put', item: item('a', 'renamed'), index: 0}]);
+    await apply([{ op: 'put', item: item('a', 'renamed'), index: 0 }]);
     await apply([
-      {op: 'remove', id: 'b'},
-      {op: 'put', item: item('c'), index: 0},
+      { op: 'remove', id: 'b' },
+      { op: 'put', item: item('c'), index: 0 },
     ]);
     // Removing an item twice changes nothing.
-    expect(await apply([{op: 'remove', id: 'b'}])).toEqual({rev: 3});
+    expect(await apply([{ op: 'remove', id: 'b' }])).toEqual({ rev: 3 });
     expect(await t.run(ctx => ctx.db.query('changes').collect())).toHaveLength(
       3,
     );
@@ -98,10 +98,10 @@ describe('projects', () => {
   test('keeps change details apart from change rows', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    const apply = (operations: {op: 'put'; item: unknown; index: number}[]) =>
-      alice.as.mutation(api.api.projects.apply, {name: 'demo', operations});
-    await apply([{op: 'put', item: item('a'), index: 0}]);
-    await apply([{op: 'put', item: item('a', 'renamed'), index: 0}]);
+    const apply = (operations: { op: 'put'; item: unknown; index: number }[]) =>
+      alice.as.mutation(api.api.projects.apply, { name: 'demo', operations });
+    await apply([{ op: 'put', item: item('a'), index: 0 }]);
+    await apply([{ op: 'put', item: item('a', 'renamed'), index: 0 }]);
     const diff = await alice.as.query(api.api.history.diff, {
       project: 'demo',
       rev: 2,
@@ -109,7 +109,9 @@ describe('projects', () => {
     expect(diff).toEqual({
       rev: 2,
       kept: true,
-      items: [{id: 'a', name: 'renamed', change: 'changed', fields: ['name']}],
+      items: [
+        { id: 'a', name: 'renamed', change: 'changed', fields: ['name'] },
+      ],
     });
     const rows = await t.run(ctx => ctx.db.query('changes').collect());
     expect(rows.map(row => row.items)).toEqual([['a'], ['a']]);
@@ -119,21 +121,21 @@ describe('projects', () => {
   test('head tells the revision and size without the document', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    expect(await alice.as.query(api.api.projects.head, {name: 'demo'})).toBe(
+    expect(await alice.as.query(api.api.projects.head, { name: 'demo' })).toBe(
       null,
     );
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
-      operations: [{op: 'put', item: item('a'), index: 0}],
+      operations: [{ op: 'put', item: item('a'), index: 0 }],
     });
     await alice.as.mutation(api.api.projects.setSize, {
       name: 'demo',
       width: 1080,
       height: 1920,
     });
-    expect(await alice.as.query(api.api.projects.head, {name: 'demo'})).toEqual(
-      {rev: 1, size: {width: 1080, height: 1920}},
-    );
+    expect(
+      await alice.as.query(api.api.projects.head, { name: 'demo' }),
+    ).toEqual({ rev: 1, size: { width: 1080, height: 1920 } });
   });
 
   test('renames, duplicates, deletes, restores and purges projects', async () => {
@@ -142,11 +144,11 @@ describe('projects', () => {
     const alice = await signIn(t, 'Alice');
     const names = async () =>
       [...(await projectList(alice)), ...(await projectList(alice, true))].map(
-        ({name, deletedAt}) => `${name}${deletedAt ? ' (deleted)' : ''}`,
+        ({ name, deletedAt }) => `${name}${deletedAt ? ' (deleted)' : ''}`,
       );
     await alice.as.mutation(api.api.projects.apply, {
       name: 'Promo',
-      operations: [{op: 'put', item: item('a'), index: 0}],
+      operations: [{ op: 'put', item: item('a'), index: 0 }],
     });
 
     expect(
@@ -156,14 +158,14 @@ describe('projects', () => {
       }),
     ).toBe('Launch');
     expect(
-      await alice.as.mutation(api.api.projects.duplicate, {name: 'Launch'}),
+      await alice.as.mutation(api.api.projects.duplicate, { name: 'Launch' }),
     ).toBe('Launch copy');
     expect(
-      await alice.as.mutation(api.api.projects.duplicate, {name: 'Launch'}),
+      await alice.as.mutation(api.api.projects.duplicate, { name: 'Launch' }),
     ).toBe('Launch copy 2');
     expect(
-      await alice.as.query(api.api.projects.load, {name: 'Launch copy'}),
-    ).toMatchObject({document: {items: [{id: 'a'}]}});
+      await alice.as.query(api.api.projects.load, { name: 'Launch copy' }),
+    ).toMatchObject({ document: { items: [{ id: 'a' }] } });
 
     await alice.as.mutation(api.api.projects.setDeleted, {
       name: 'Launch copy',
@@ -180,10 +182,10 @@ describe('projects', () => {
       }),
     ).toHaveLength(2);
     await expect(
-      alice.as.mutation(api.api.projects.create, {name: 'Launch copy'}),
+      alice.as.mutation(api.api.projects.create, { name: 'Launch copy' }),
     ).rejects.toThrow('Recently deleted');
     await expect(
-      alice.as.mutation(api.api.projects.purge, {names: ['Launch']}),
+      alice.as.mutation(api.api.projects.purge, { names: ['Launch'] }),
     ).rejects.toThrow();
 
     await alice.as.mutation(api.api.projects.setDeleted, {
@@ -211,7 +213,7 @@ describe('projects', () => {
     const alice = await signIn(t, 'Alice');
     for (const name of ['One', 'Two', 'Three', 'Gone']) {
       vi.advanceTimersByTime(1000);
-      await alice.as.mutation(api.api.projects.create, {name});
+      await alice.as.mutation(api.api.projects.create, { name });
     }
     await alice.as.mutation(api.api.projects.setDeleted, {
       name: 'Gone',
@@ -232,14 +234,14 @@ describe('projects', () => {
       });
     });
     const first = await alice.as.query(api.api.projects.list, {
-      paginationOpts: {numItems: 2, cursor: null},
+      paginationOpts: { numItems: 2, cursor: null },
     });
-    expect(first.page.map(({name}) => name)).toEqual(['Three', 'Two']);
+    expect(first.page.map(({ name }) => name)).toEqual(['Three', 'Two']);
     const second = await alice.as.query(api.api.projects.list, {
-      paginationOpts: {numItems: 2, cursor: first.continueCursor},
+      paginationOpts: { numItems: 2, cursor: first.continueCursor },
     });
-    expect(second.page.map(({name}) => name)).toEqual(['One']);
-    expect((await projectList(alice, true)).map(({name}) => name)).toEqual([
+    expect(second.page.map(({ name }) => name)).toEqual(['One']);
+    expect((await projectList(alice, true)).map(({ name }) => name)).toEqual([
       'Gone',
     ]);
     vi.useRealTimers();
@@ -252,20 +254,20 @@ describe('projects', () => {
     for (let i = 0; i < 150; i++) {
       await alice.as.mutation(api.api.projects.apply, {
         name: 'Long',
-        operations: [{op: 'put', item: item(`i${i}`), index: 0}],
+        operations: [{ op: 'put', item: item(`i${i}`), index: 0 }],
       });
     }
     await alice.as.mutation(api.api.projects.setDeleted, {
       name: 'Long',
       deleted: true,
     });
-    await alice.as.mutation(api.api.projects.purge, {names: ['Long']});
+    await alice.as.mutation(api.api.projects.purge, { names: ['Long'] });
     await t.finishAllScheduledFunctions(vi.runAllTimers);
     const left = await t.run(async ctx => ({
       changes: (await ctx.db.query('changes').collect()).length,
       details: (await ctx.db.query('changeDetails').collect()).length,
     }));
-    expect(left).toEqual({changes: 0, details: 0});
+    expect(left).toEqual({ changes: 0, details: 0 });
     vi.useRealTimers();
   });
 
@@ -274,7 +276,7 @@ describe('projects', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     for (const name of ['Old', 'New']) {
-      await alice.as.mutation(api.api.projects.create, {name});
+      await alice.as.mutation(api.api.projects.create, { name });
     }
     await alice.as.mutation(api.api.projects.setDeleted, {
       name: 'Old',
@@ -287,7 +289,7 @@ describe('projects', () => {
     });
     vi.advanceTimersByTime(11 * 24 * 60 * 60 * 1000);
     await t.mutation(internal.model.projects.sweepDeleted, {});
-    expect((await projectList(alice, true)).map(({name}) => name)).toEqual([
+    expect((await projectList(alice, true)).map(({ name }) => name)).toEqual([
       'New',
     ]);
     vi.useRealTimers();
@@ -298,26 +300,26 @@ describe('projects', () => {
     const alice = await signIn(t, 'Alice');
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
-      operations: [{op: 'put', item: item('a'), index: 0}],
+      operations: [{ op: 'put', item: item('a'), index: 0 }],
     });
     expect(
       await t.query(internal.model.projects.loadForUser, {
         userId: alice.userId,
         name: 'demo',
       }),
-    ).toMatchObject({rev: 1});
+    ).toMatchObject({ rev: 1 });
   });
 
   test('refuses anyone signed out, items without ids and huge projects', async () => {
     const t = setup();
     await expect(
-      t.query(api.api.projects.load, {name: 'demo'}),
+      t.query(api.api.projects.load, { name: 'demo' }),
     ).rejects.toThrow('Sign in first.');
     const alice = await signIn(t, 'Alice');
     await expect(
       alice.as.mutation(api.api.projects.apply, {
         name: 'demo',
-        operations: [{op: 'put', item: {name: 'no id'}, index: 0}],
+        operations: [{ op: 'put', item: { name: 'no id' }, index: 0 }],
       }),
     ).rejects.toThrow('string id');
     await expect(
@@ -326,7 +328,7 @@ describe('projects', () => {
         operations: [
           {
             op: 'put',
-            item: {...item('a'), code: 'x'.repeat(900_001)},
+            item: { ...item('a'), code: 'x'.repeat(900_001) },
             index: 0,
           },
         ],

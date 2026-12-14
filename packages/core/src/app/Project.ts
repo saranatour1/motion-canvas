@@ -1,8 +1,8 @@
-import type {Plugin} from '../plugin/Plugin.js';
-import {FullSceneDescription} from '../scenes/Scene.js';
-import {Logger} from './Logger.js';
-import type {ProjectMetadata} from './ProjectMetadata.js';
-import {SettingsMetadata} from './SettingsMetadata.js';
+import type { Plugin } from '../plugin/Plugin.js';
+import { FullSceneDescription } from '../scenes/Scene.js';
+import { Logger } from './Logger.js';
+import type { ProjectMetadata } from './ProjectMetadata.js';
+import { SettingsMetadata } from './SettingsMetadata.js';
 
 export interface ProjectSettings {
   /**

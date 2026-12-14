@@ -1,7 +1,7 @@
-import type {LooseInputHTMLAttributes} from 'preact';
+import type { LooseInputHTMLAttributes } from 'preact';
 import styles from './Controls.module.scss';
-import {NumberInput} from './NumberInput';
-import {Select, SelectProps} from './Select';
+import { NumberInput } from './NumberInput';
+import { Select, SelectProps } from './Select';
 
 export type NumberInputSelectProps = Omit<
   LooseInputHTMLAttributes<HTMLInputElement>,

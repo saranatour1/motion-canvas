@@ -1,10 +1,14 @@
-import {useEffect, useId, useMemo, useRef, useState} from 'react';
-import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
-import {cn} from '../../lib/utils';
-import {reportError} from '../../report';
-import {Button} from '../ui/button';
-import {ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon} from './icons';
-import {isPlaceable, uploadLabel} from './QuickMedia';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type {
+  MediaFile,
+  UploadMedia,
+  UploadProgress,
+} from '../../project/store';
+import { cn } from '../../lib/utils';
+import { reportError } from '../../report';
+import { Button } from '../ui/button';
+import { ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon } from './icons';
+import { isPlaceable, uploadLabel } from './QuickMedia';
 
 /** The kinds of files the media library takes and can add to a scene. */
 const ACCEPT = 'image/*,video/*,audio/*';
@@ -61,16 +65,18 @@ export function MediaPanel({
   const send = async (file: File) => {
     if (!upload) return;
     const id = nextId.current++;
-    setPending(list => [...list, {id, name: file.name, error: null}]);
+    setPending(list => [...list, { id, name: file.name, error: null }]);
     try {
       const url = await upload(file, {
         onProgress: progress =>
           setPending(list =>
-            list.map(entry => (entry.id === id ? {...entry, progress} : entry)),
+            list.map(entry =>
+              entry.id === id ? { ...entry, progress } : entry,
+            ),
           ),
       });
       setRecent(list => [
-        {url, name: file.name, type: file.type, size: file.size},
+        { url, name: file.name, type: file.type, size: file.size },
         ...list,
       ]);
       setPending(list => list.filter(entry => entry.id !== id));
@@ -80,7 +86,7 @@ export function MediaPanel({
         error instanceof Error ? error.message : 'The upload failed.';
       setPending(list =>
         list.map(entry =>
-          entry.id === id ? {...entry, error: message} : entry,
+          entry.id === id ? { ...entry, error: message } : entry,
         ),
       );
     }
@@ -213,7 +219,7 @@ export function MediaPanel({
         </>
       ) : files === undefined && upload ? (
         <ul aria-label="Loading media" className="grid grid-cols-2 gap-2">
-          {Array.from({length: 4}, (_, index) => (
+          {Array.from({ length: 4 }, (_, index) => (
             <li
               className="aspect-video animate-pulse rounded-md bg-muted"
               key={index}
@@ -291,7 +297,7 @@ function MediaTile({
  * A video tile's first frame, loaded only once the tile scrolls into view,
  * so a long library doesn't fetch every video at once.
  */
-function LazyVideo({url}: {url: string}) {
+function LazyVideo({ url }: { url: string }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [seen, setSeen] = useState(false);
   useEffect(() => {

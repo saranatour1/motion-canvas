@@ -3,13 +3,13 @@ import {
   applyOperations,
   diffItems,
 } from '@motion-canvas/editor-react/operations';
-import {ConvexError, type Infer, v} from 'convex/values';
-import type {Doc, Id} from '../_generated/dataModel';
-import {internal} from '../_generated/api';
-import type {WithoutSystemFields} from 'convex/server';
-import type {MutationCtx, QueryCtx} from '../_generated/server';
-import {EDITOR, type Via, recordChange} from './changes';
-import {MAX_PROJECT_LENGTH} from './limits';
+import { ConvexError, type Infer, v } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
+import { internal } from '../_generated/api';
+import type { WithoutSystemFields } from 'convex/server';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
+import { EDITOR, type Via, recordChange } from './changes';
+import { MAX_PROJECT_LENGTH } from './limits';
 
 // The project document and the operations that change it. The operations are
 // the editor's own (`@motion-canvas/editor-react/operations`), so a change
@@ -37,11 +37,11 @@ export type ProjectDocument = Infer<typeof vProjectDocument>;
 
 /** One change to the items: the editor's `ItemOperation`. */
 export const vItemOperation = v.union(
-  v.object({op: v.literal('put'), item: v.any(), index: v.number()}),
-  v.object({op: v.literal('remove'), id: v.string()}),
+  v.object({ op: v.literal('put'), item: v.any(), index: v.number() }),
+  v.object({ op: v.literal('remove'), id: v.string() }),
 );
 
-type Item = {id: string};
+type Item = { id: string };
 
 const emptyDocument = (): ProjectDocument => ({
   schemaVersion: PROJECT_SCHEMA_VERSION,
@@ -64,10 +64,10 @@ async function saveDocument(
   document: ProjectDocument,
 ) {
   if (project.documentId) {
-    await ctx.db.replace('documents', project.documentId, {document});
+    await ctx.db.replace('documents', project.documentId, { document });
     return {};
   }
-  return {documentId: await ctx.db.insert('documents', {document})};
+  return { documentId: await ctx.db.insert('documents', { document }) };
 }
 
 type ProjectFields = Omit<WithoutSystemFields<Doc<'projects'>>, 'documentId'>;
@@ -77,8 +77,8 @@ export async function insertProject(
   fields: ProjectFields,
   document: ProjectDocument,
 ) {
-  const documentId = await ctx.db.insert('documents', {document});
-  return ctx.db.insert('projects', {...fields, documentId});
+  const documentId = await ctx.db.insert('documents', { document });
+  return ctx.db.insert('projects', { ...fields, documentId });
 }
 
 export async function deleteProject(
@@ -113,7 +113,7 @@ export function applyToDocument(
     document.items as Item[],
     operations as ItemOperation<Item>[],
   );
-  const next = {schemaVersion: PROJECT_SCHEMA_VERSION, items};
+  const next = { schemaVersion: PROJECT_SCHEMA_VERSION, items };
   if (JSON.stringify(next).length > MAX_PROJECT_LENGTH) {
     throw new ConvexError('The project is too large to save.');
   }
@@ -139,7 +139,7 @@ export async function loadProject(
   return {
     document: await documentOf(ctx, project),
     rev: project.rev ?? 0,
-    ...(project.size ? {size: project.size} : {}),
+    ...(project.size ? { size: project.size } : {}),
   };
 }
 
@@ -155,7 +155,7 @@ export async function setProjectSize(
   ctx: MutationCtx,
   owner: Id<'users'>,
   name: string,
-  size: {width: number; height: number},
+  size: { width: number; height: number },
 ) {
   const side = (value: number) => {
     if (!Number.isFinite(value)) {
@@ -166,7 +166,7 @@ export async function setProjectSize(
       MAX_VIDEO_SIDE,
     );
   };
-  const fitted = {width: side(size.width), height: side(size.height)};
+  const fitted = { width: side(size.width), height: side(size.height) };
   let project = await findProject(ctx, owner, name);
   if (!project) {
     await createProject(ctx, owner, name);
@@ -198,7 +198,7 @@ export async function applyToProject(
   const items = current.items as Item[];
   const document = applyToDocument(current, operations);
   if (project && diffItems(items, document.items as Item[]).length === 0) {
-    return {rev: project.rev ?? 0};
+    return { rev: project.rev ?? 0 };
   }
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
@@ -211,9 +211,9 @@ export async function applyToProject(
   }
   const id =
     project?._id ??
-    (await insertProject(ctx, {owner, name, rev, updatedAt}, document));
-  await recordChange(ctx, {project: id, rev, by, via, items, operations});
-  return {rev};
+    (await insertProject(ctx, { owner, name, rev, updatedAt }, document));
+  await recordChange(ctx, { project: id, rev, by, via, items, operations });
+  return { rev };
 }
 
 /** Deletes a project for good, with its history and the clips cut from it. */
@@ -276,7 +276,7 @@ export async function createProject(
   }
   await insertProject(
     ctx,
-    {owner, name, rev: 0, updatedAt: Date.now()},
+    { owner, name, rev: 0, updatedAt: Date.now() },
     document,
   );
   return name;

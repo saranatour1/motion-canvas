@@ -1,8 +1,8 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {useLogger} from '../utils/useScene.js';
-import {useThread} from '../utils/useThread.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { useLogger } from '../utils/useScene.js';
+import { useThread } from '../utils/useThread.js';
 
 type ProgressFunction = (value: number, time: number) => void;
 

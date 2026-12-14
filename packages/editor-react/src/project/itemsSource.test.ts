@@ -1,6 +1,13 @@
-import {afterEach, beforeEach, describe, expect, it, vi} from 'vite-plus/test';
-import {ids, item, memoryStore} from '../testing/fixtures';
-import {createItemsSource} from './itemsSource';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
+import { ids, item, memoryStore } from '../testing/fixtures';
+import { createItemsSource } from './itemsSource';
 
 let count = 0;
 let project = '';
@@ -20,8 +27,8 @@ const unsent = (name = project) =>
   JSON.parse(
     localStorage.getItem(`motion-canvas-editor:unsaved:${name}`) ?? 'null',
   );
-const settled = (source: {status(): string}) =>
-  expect.poll(() => source.status(), {timeout: 3000}).toBe('saved');
+const settled = (source: { status(): string }) =>
+  expect.poll(() => source.status(), { timeout: 3000 }).toBe('saved');
 
 beforeEach(() => {
   localStorage.clear();
@@ -50,8 +57,8 @@ describe('without a store', () => {
     disposers.splice(0).forEach(dispose => dispose());
     const reopened = open();
     expect(ids(reopened.items())).toEqual(['a', 'b']);
-    reopened.write([item('b'), item('a', {x: 1})]);
-    expect(reopened.items()).toEqual([item('b'), item('a', {x: 1})]);
+    reopened.write([item('b'), item('a', { x: 1 })]);
+    expect(reopened.items()).toEqual([item('b'), item('a', { x: 1 })]);
   });
 });
 
@@ -74,18 +81,18 @@ describe('with a store', () => {
     const remote = memoryStore([item('a'), item('b'), item('c')]);
     const source = open(remote.store);
     await settled(source);
-    source.write([item('a', {x: 1}), item('b'), item('c')]);
-    source.write([item('a', {x: 2}), item('c')]);
+    source.write([item('a', { x: 1 }), item('b'), item('c')]);
+    source.write([item('a', { x: 2 }), item('c')]);
     expect(source.status()).toBe('saving');
     await expect.poll(() => Object.keys(unsent() ?? {})).toEqual(['a', 'b']);
     await settled(source);
     expect(remote.applied).toEqual([
       [
-        {op: 'remove', id: 'b'},
-        {op: 'put', item: item('a', {x: 2}), index: 0},
+        { op: 'remove', id: 'b' },
+        { op: 'put', item: item('a', { x: 2 }), index: 0 },
       ],
     ]);
-    expect(remote.items()).toEqual([item('a', {x: 2}), item('c')]);
+    expect(remote.items()).toEqual([item('a', { x: 2 }), item('c')]);
     await expect.poll(() => unsent()).toBeNull();
   });
 
@@ -121,7 +128,10 @@ describe('with a store', () => {
     await settled(source);
     remote.publish([item('a'), item('agent')]);
     expect(ids(source.items())).toEqual(['a', 'agent']);
-    remote.send({document: {schemaVersion: 1, items: [item('old')]}, rev: 0});
+    remote.send({
+      document: { schemaVersion: 1, items: [item('old')] },
+      rev: 0,
+    });
     expect(ids(source.items())).toEqual(['a', 'agent']);
   });
 
@@ -129,12 +139,12 @@ describe('with a store', () => {
     const remote = memoryStore([item('a'), item('b')]);
     const source = open(remote.store);
     await settled(source);
-    source.write([item('a', {x: 1}), item('b')]);
-    remote.publish([item('a'), item('b', {y: 1})]);
-    expect(source.items()).toEqual([item('a', {x: 1}), item('b', {y: 1})]);
+    source.write([item('a', { x: 1 }), item('b')]);
+    remote.publish([item('a'), item('b', { y: 1 })]);
+    expect(source.items()).toEqual([item('a', { x: 1 }), item('b', { y: 1 })]);
     await settled(source);
-    expect(remote.items()).toEqual([item('a', {x: 1}), item('b', {y: 1})]);
-    expect(source.items()).toEqual([item('a', {x: 1}), item('b', {y: 1})]);
+    expect(remote.items()).toEqual([item('a', { x: 1 }), item('b', { y: 1 })]);
+    expect(source.items()).toEqual([item('a', { x: 1 }), item('b', { y: 1 })]);
   });
 
   it('keeps showing an edit the store refused and saves it later', async () => {
@@ -143,14 +153,14 @@ describe('with a store', () => {
     const source = open(remote.store);
     await settled(source);
     remote.control.failApply = true;
-    source.write([item('a', {x: 1})]);
-    await expect.poll(() => source.status(), {timeout: 3000}).toBe('error');
-    expect(source.items()).toEqual([item('a', {x: 1})]);
+    source.write([item('a', { x: 1 })]);
+    await expect.poll(() => source.status(), { timeout: 3000 }).toBe('error');
+    expect(source.items()).toEqual([item('a', { x: 1 })]);
     await expect.poll(() => Object.keys(unsent() ?? {})).toEqual(['b', 'a']);
     remote.control.failApply = false;
     await settled(source);
-    expect(remote.items()).toEqual([item('a', {x: 1})]);
-    expect(source.items()).toEqual([item('a', {x: 1})]);
+    expect(remote.items()).toEqual([item('a', { x: 1 })]);
+    expect(source.items()).toEqual([item('a', { x: 1 })]);
     await expect.poll(() => unsent()).toBeNull();
     expect(errors).toHaveBeenCalled();
   });
@@ -161,18 +171,18 @@ describe('with a store', () => {
     const first = open(remote.store);
     await settled(first);
     remote.control.failApply = true;
-    first.write([item('a', {x: 1})]);
-    await expect.poll(() => first.status(), {timeout: 3000}).toBe('error');
+    first.write([item('a', { x: 1 })]);
+    await expect.poll(() => first.status(), { timeout: 3000 }).toBe('error');
     disposers.splice(0).forEach(dispose => dispose());
 
     remote.control.failApply = false;
     remote.publish([item('a'), item('b'), item('c')]);
     const second = open(remote.store);
     await expect
-      .poll(() => remote.items(), {timeout: 3000})
-      .toEqual([item('a', {x: 1}), item('c')]);
+      .poll(() => remote.items(), { timeout: 3000 })
+      .toEqual([item('a', { x: 1 }), item('c')]);
     await settled(second);
-    expect(second.items()).toEqual([item('a', {x: 1}), item('c')]);
+    expect(second.items()).toEqual([item('a', { x: 1 }), item('c')]);
     await expect.poll(() => unsent()).toBeNull();
   });
 
@@ -180,7 +190,7 @@ describe('with a store', () => {
     const remote = memoryStore();
     remote.control.loading = Promise.resolve();
     remote.store.load = async () => ({
-      document: {schemaVersion: 99, items: []},
+      document: { schemaVersion: 99, items: [] },
       rev: 3,
     });
     const apply = vi.spyOn(remote.store, 'apply');

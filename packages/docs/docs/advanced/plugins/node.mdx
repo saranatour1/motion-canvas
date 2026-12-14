@@ -43,7 +43,7 @@ runtime plugin:
 </div>
 
 ```ts title="myVitePlugin.ts"
-import {Plugin, PLUGIN_OPTIONS} from '@saranatour1/vite-plugin';
+import { Plugin, PLUGIN_OPTIONS } from '@saranatour1/vite-plugin';
 
 export default function myVitePlugin(): Plugin {
   return {
@@ -67,7 +67,7 @@ export default function myVitePlugin(): Plugin {
 Here's how we would import such plugin in our `vite.config.ts` file:
 
 ```ts title="vite.config.ts"
-import {defineConfig} from 'vite';
+import { defineConfig } from 'vite';
 import motionCanvas from '@saranatour1/vite-plugin';
 // highlight-next-line
 import myVitePlugin from './myVitePlugin';
@@ -112,7 +112,7 @@ A Node.js plugin has the ability to pass options to the runtime plugin. We can
 do that using the `runtimeConfig` property:
 
 ```ts title="myVitePlugin.ts"
-import {Plugin, PLUGIN_OPTIONS} from '@saranatour1/vite-plugin';
+import { Plugin, PLUGIN_OPTIONS } from '@saranatour1/vite-plugin';
 
 export default function myVitePlugin(): Plugin {
   return {
@@ -133,7 +133,7 @@ export default function myVitePlugin(): Plugin {
 We can then update the runtime plugin to receive these options:
 
 ```ts title="src/plugin.ts"
-import {makePlugin} from '@saranatour1/core';
+import { makePlugin } from '@saranatour1/core';
 
 // highlight-start
 interface MyPluginOptions {

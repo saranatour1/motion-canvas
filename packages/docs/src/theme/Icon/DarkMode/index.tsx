@@ -1,4 +1,4 @@
-import type {Props} from '@theme/Icon/DarkMode';
+import type { Props } from '@theme/Icon/DarkMode';
 import React from 'react';
 export default function IconDarkMode(props: Props) {
   return (

@@ -1,11 +1,11 @@
-import {PossibleVector2, SignalValue, Vector2Signal} from '@saranatour1/core';
-import {PolynomialSegment} from '../curves/PolynomialSegment.js';
-import {QuadBezierSegment} from '../curves/QuadBezierSegment.js';
-import {computed} from '../decorators/computed.js';
-import {vector2Signal} from '../decorators/vector2Signal.js';
-import {lineTo, moveTo, quadraticCurveTo} from '../utils/CanvasUtils.js';
-import {Bezier, BezierOverlayInfo} from './Bezier.js';
-import {CurveProps} from './Curve.js';
+import { PossibleVector2, SignalValue, Vector2Signal } from '@saranatour1/core';
+import { PolynomialSegment } from '../curves/PolynomialSegment.js';
+import { QuadBezierSegment } from '../curves/QuadBezierSegment.js';
+import { computed } from '../decorators/computed.js';
+import { vector2Signal } from '../decorators/vector2Signal.js';
+import { lineTo, moveTo, quadraticCurveTo } from '../utils/CanvasUtils.js';
+import { Bezier, BezierOverlayInfo } from './Bezier.js';
+import { CurveProps } from './Curve.js';
 
 export interface QuadBezierProps extends CurveProps {
   p0?: SignalValue<PossibleVector2>;

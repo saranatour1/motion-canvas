@@ -27,11 +27,11 @@ import {
   parse,
   ready,
 } from 'code-fns';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, parser, signal} from '../decorators/signal.js';
-import {DesiredLength} from '../partials/types.js';
-import {Shape, ShapeProps} from './Shape.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, parser, signal } from '../decorators/signal.js';
+import { DesiredLength } from '../partials/types.js';
+import { Shape, ShapeProps } from './Shape.js';
 
 type CodePoint = [number, number];
 type CodeRange = [CodePoint, CodePoint];
@@ -144,10 +144,10 @@ export class CodeBlock extends Shape {
       return [];
     }
 
-    return parse(this.code(), {codeStyle: this.theme()});
+    return parse(this.code(), { codeStyle: this.theme() });
   }
 
-  public constructor({children, ...rest}: CodeProps) {
+  public constructor({ children, ...rest }: CodeProps) {
     super({
       fontFamily: 'monospace',
       ...rest,
@@ -203,7 +203,7 @@ export class CodeBlock extends Shape {
       maxWidth = width;
     }
 
-    return {x: maxWidth, y: height};
+    return { x: maxWidth, y: height };
   }
 
   protected override collectAsyncResources(): void {
@@ -298,8 +298,8 @@ export class CodeBlock extends Shape {
     if (typeof code === 'function') throw new Error();
     if (!CodeBlock.initialized()) return;
 
-    const currentParsedCode = parse(this.code(), {codeStyle: this.theme()});
-    const newParsedCode = parse(code, {codeStyle: this.theme()});
+    const currentParsedCode = parse(this.code(), { codeStyle: this.theme() });
+    const newParsedCode = parse(code, { codeStyle: this.theme() });
     this.currentLineCount = this.getLineCountOfTokenArray(currentParsedCode);
     this.newLineCount = this.getLineCountOfTokenArray(newParsedCode);
 
@@ -312,7 +312,7 @@ export class CodeBlock extends Shape {
     const ending = 0.8;
 
     this.codeProgress(0);
-    this.diffed = diff(this.code(), code, {codeStyle: this.theme()});
+    this.diffed = diff(this.code(), code, { codeStyle: this.theme() });
     yield* tween(
       time,
       value => {
@@ -379,7 +379,7 @@ export class CodeBlock extends Shape {
     context.translate(size.x / -2, size.y / -2);
     if (progress == null) {
       const parsed = this.parsed();
-      const position = {x: 0, y: 0};
+      const position = { x: 0, y: 0 };
       for (const token of parsed) {
         context.save();
         context.fillStyle = token.color ?? '#c9d1d9';
@@ -398,13 +398,13 @@ export class CodeBlock extends Shape {
         if (token.morph === 'delete') {
           drawToken(
             token.code,
-            {x: token.from![0], y: token.from![1]},
+            { x: token.from![0], y: token.from![1] },
             clampRemap(0, beginning + overlap, 1, 0, progress),
           );
         } else if (token.morph === 'create') {
           drawToken(
             token.code,
-            {x: token.to![0], y: token.to![1]},
+            { x: token.to![0], y: token.to![1] },
             clampRemap(ending - overlap, 1, 0, 1, progress),
           );
         } else if (token.morph === 'retain') {
@@ -524,7 +524,7 @@ export function remove(content: Code): CodeModification {
  * @param to - The code to change to.
  */
 export function edit(from: Code, to: Code): CodeModification {
-  return {from, to};
+  return { from, to };
 }
 
 /**

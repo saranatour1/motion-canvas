@@ -1,13 +1,13 @@
-import type {EditorItem} from '@motion-canvas/editor-react';
+import type { EditorItem } from '@motion-canvas/editor-react';
 import {
   cutRangeAction,
   freezeFrameAction,
   retimeRangeAction,
   rippleDeleteAction,
 } from '@motion-canvas/editor-react/actions';
-import {defaultItemTypes} from '@motion-canvas/editor-react/item-types';
-import {stretch} from '@motion-canvas/editor-react/sound-stretch';
-import {describe, expect, test} from 'vite-plus/test';
+import { defaultItemTypes } from '@motion-canvas/editor-react/item-types';
+import { stretch } from '@motion-canvas/editor-react/sound-stretch';
+import { describe, expect, test } from 'vite-plus/test';
 
 let ids = 0;
 const context = {
@@ -30,7 +30,7 @@ const video: EditorItem = {
     fadeIn: 1,
     fadeOut: 1,
   },
-  clip: {start: 0, end: 100},
+  clip: { start: 0, end: 100 },
 };
 const title: EditorItem = {
   id: 'title',
@@ -39,20 +39,20 @@ const title: EditorItem = {
   scene: 'main',
   hidden: false,
   layer: 'front',
-  values: {text: 'Hi'},
-  clip: {start: 30, end: 50},
-  keyframes: [{id: 'k', frame: 40, values: {opacity: 1}, easing: 'linear'}],
+  values: { text: 'Hi' },
+  clip: { start: 30, end: 50 },
+  keyframes: [{ id: 'k', frame: 40, values: { opacity: 1 }, easing: 'linear' }],
 };
 const outro: EditorItem = {
   ...title,
   id: 'outro',
   name: 'Outro',
-  clip: {start: 100, end: 120},
+  clip: { start: 100, end: 120 },
   keyframes: [],
 };
 
 const shape = (items: EditorItem[]) =>
-  items.map(({name, clip, values}) => ({
+  items.map(({ name, clip, values }) => ({
     name,
     clip,
     start: values.start,
@@ -63,22 +63,22 @@ describe('retiming part of a video', () => {
   test('speeds up a range, so the rest of the edit comes sooner', () => {
     const items = retimeRangeAction.apply(
       [video, title, outro],
-      {scene: 'main', from: 20, to: 60, speed: 2},
+      { scene: 'main', from: 20, to: 60, speed: 2 },
       context,
     );
     expect(shape(items)).toEqual([
-      {name: 'Talk', clip: {start: 0, end: 20}, start: 1, speed: 1},
-      {name: 'Talk (2)', clip: {start: 20, end: 40}, start: 3, speed: 2},
-      {name: 'Talk (3)', clip: {start: 40, end: 80}, start: 7, speed: 1},
+      { name: 'Talk', clip: { start: 0, end: 20 }, start: 1, speed: 1 },
+      { name: 'Talk (2)', clip: { start: 20, end: 40 }, start: 3, speed: 2 },
+      { name: 'Talk (3)', clip: { start: 40, end: 80 }, start: 7, speed: 1 },
       {
         name: 'Title',
-        clip: {start: 25, end: 35},
+        clip: { start: 25, end: 35 },
         start: undefined,
         speed: undefined,
       },
       {
         name: 'Outro',
-        clip: {start: 80, end: 100},
+        clip: { start: 80, end: 100 },
         start: undefined,
         speed: undefined,
       },
@@ -89,30 +89,30 @@ describe('retiming part of a video', () => {
   test('a sound fades only where the whole clip starts and ends', () => {
     const [first, middle, last] = retimeRangeAction.apply(
       [video],
-      {items: ['Talk'], from: 20, to: 60, speed: 0.5},
+      { items: ['Talk'], from: 20, to: 60, speed: 0.5 },
       context,
     );
     expect([first.values.fadeIn, first.values.fadeOut]).toEqual([1, 0]);
     expect([middle.values.fadeIn, middle.values.fadeOut]).toEqual([0, 0]);
     expect([last.values.fadeIn, last.values.fadeOut]).toEqual([0, 1]);
-    expect(middle.clip).toEqual({start: 20, end: 100});
+    expect(middle.clip).toEqual({ start: 20, end: 100 });
     expect(middle.values.speed).toBe(0.5);
   });
 
   test('speeds up a video that shows for the whole scene', () => {
-    const whole = {...video, clip: undefined};
+    const whole = { ...video, clip: undefined };
     const items = retimeRangeAction.apply(
       [whole],
-      {items: ['video'], from: 0, to: 100, speed: 2},
-      {...context, sceneLength: () => 100},
+      { items: ['video'], from: 0, to: 100, speed: 2 },
+      { ...context, sceneLength: () => 100 },
     );
     expect(shape(items)).toEqual([
-      {name: 'Talk', clip: {start: 0, end: 50}, start: 1, speed: 2},
+      { name: 'Talk', clip: { start: 0, end: 50 }, start: 1, speed: 2 },
     ]);
     expect(
       retimeRangeAction.apply(
         [whole],
-        {items: ['video'], from: 0, to: 100, speed: 2},
+        { items: ['video'], from: 0, to: 100, speed: 2 },
         context,
       ),
     ).toEqual([whole]);
@@ -122,7 +122,7 @@ describe('retiming part of a video', () => {
     expect(() =>
       retimeRangeAction.apply(
         [video],
-        {scene: 'main', from: 0, to: 10, speed: 0},
+        { scene: 'main', from: 0, to: 10, speed: 0 },
         context,
       ),
     ).toThrow('Freeze a frame instead');
@@ -133,22 +133,22 @@ describe('freezing a frame', () => {
   test('holds the picture, then plays on from the same moment', () => {
     const items = freezeFrameAction.apply(
       [video, title, outro],
-      {scene: 'main', frame: 40, seconds: 1},
+      { scene: 'main', frame: 40, seconds: 1 },
       context,
     );
     expect(shape(items)).toEqual([
-      {name: 'Talk', clip: {start: 0, end: 40}, start: 1, speed: 1},
-      {name: 'Talk (2)', clip: {start: 40, end: 50}, start: 5, speed: 0},
-      {name: 'Talk (3)', clip: {start: 50, end: 110}, start: 5, speed: 1},
+      { name: 'Talk', clip: { start: 0, end: 40 }, start: 1, speed: 1 },
+      { name: 'Talk (2)', clip: { start: 40, end: 50 }, start: 5, speed: 0 },
+      { name: 'Talk (3)', clip: { start: 50, end: 110 }, start: 5, speed: 1 },
       {
         name: 'Title',
-        clip: {start: 30, end: 60},
+        clip: { start: 30, end: 60 },
         start: undefined,
         speed: undefined,
       },
       {
         name: 'Outro',
-        clip: {start: 110, end: 130},
+        clip: { start: 110, end: 130 },
         start: undefined,
         speed: undefined,
       },
@@ -158,12 +158,12 @@ describe('freezing a frame', () => {
   test('leaves clips that end at the frame where they are', () => {
     const kept = freezeFrameAction
       .apply(
-        [video, {...title, clip: {start: 30, end: 40}}],
-        {scene: 'main', frame: 40, seconds: 1},
+        [video, { ...title, clip: { start: 30, end: 40 } }],
+        { scene: 'main', frame: 40, seconds: 1 },
         context,
       )
       .find(item => item.name === 'Title')!;
-    expect(kept.clip).toEqual({start: 30, end: 40});
+    expect(kept.clip).toEqual({ start: 30, end: 40 });
   });
 });
 
@@ -181,9 +181,9 @@ describe('captions follow the retime', () => {
           start: 1,
           end: 3,
           text: 'one',
-          words: [{start: 1, end: 3, text: 'one'}],
+          words: [{ start: 1, end: 3, text: 'one' }],
         },
-        {start: 7, end: 8, text: 'two'},
+        { start: 7, end: 8, text: 'two' },
       ]),
     },
   };
@@ -194,7 +194,7 @@ describe('captions follow the retime', () => {
     const [one, two] = cuesOf(
       retimeRangeAction.apply(
         [video, captions],
-        {items: ['Talk'], from: 20, to: 60, speed: 2},
+        { items: ['Talk'], from: 20, to: 60, speed: 2 },
         context,
       ),
     );
@@ -206,7 +206,7 @@ describe('captions follow the retime', () => {
     const [one, two] = cuesOf(
       freezeFrameAction.apply(
         [video, captions],
-        {scene: 'main', frame: 20, seconds: 1},
+        { scene: 'main', frame: 20, seconds: 1 },
         context,
       ),
     );
@@ -218,7 +218,7 @@ describe('captions follow the retime', () => {
     const [one, two] = cuesOf(
       cutRangeAction.apply(
         [video, captions],
-        {items: ['Talk'], from: 20, to: 60, ripple: true},
+        { items: ['Talk'], from: 20, to: 60, ripple: true },
         context,
       ),
     );
@@ -231,8 +231,8 @@ describe('captions follow the retime', () => {
       ...captions,
       values: {
         cues: JSON.stringify([
-          {start: 7, end: 8, text: 'two'},
-          {start: 11, end: 12, text: 'three'},
+          { start: 7, end: 8, text: 'two' },
+          { start: 11, end: 12, text: 'three' },
         ]),
       },
     };
@@ -240,17 +240,17 @@ describe('captions follow the retime', () => {
       cuesOf(
         rippleDeleteAction.apply(
           [video, outro, later],
-          {items: ['Talk']},
+          { items: ['Talk'] },
           context,
         ),
       ),
-    ).toEqual([{start: 1, end: 2, text: 'three'}]);
+    ).toEqual([{ start: 1, end: 2, text: 'three' }]);
   });
 });
 
 describe('sped-up sound keeps its pitch', () => {
   const rate = 8000;
-  const tone = Float32Array.from({length: rate * 2}, (_, index) =>
+  const tone = Float32Array.from({ length: rate * 2 }, (_, index) =>
     Math.sin((2 * Math.PI * 200 * index) / rate),
   );
   const fakeBuffer = (channels: Float32Array[]) =>
@@ -262,7 +262,7 @@ describe('sped-up sound keeps its pitch', () => {
     }) as unknown as AudioBuffer;
   const fakeContext = {
     createBuffer: (count: number, length: number) =>
-      fakeBuffer(Array.from({length: count}, () => new Float32Array(length))),
+      fakeBuffer(Array.from({ length: count }, () => new Float32Array(length))),
   } as unknown as BaseAudioContext;
   const crossings = (data: Float32Array) =>
     data.slice(1).filter((value, index) => value >= 0 && data[index] < 0)

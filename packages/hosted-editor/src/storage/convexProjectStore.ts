@@ -1,14 +1,14 @@
-import type {ProjectStore, StoredProject} from '@motion-canvas/editor-react';
-import type {ConvexReactClient} from 'convex/react';
-import {api} from '../lib/api';
+import type { ProjectStore, StoredProject } from '@motion-canvas/editor-react';
+import type { ConvexReactClient } from 'convex/react';
+import { api } from '../lib/api';
 
-type Head = {rev: number; size?: {width: number; height: number}} | null;
+type Head = { rev: number; size?: { width: number; height: number } } | null;
 type Listener = (project: StoredProject | null) => void;
 
 const headOf = (project: StoredProject | null): Head =>
   project && {
     rev: project.rev ?? 0,
-    ...(project.size ? {size: project.size} : {}),
+    ...(project.size ? { size: project.size } : {}),
   };
 
 const onlySaved = (from: Head, to: Head, saved: Set<number>) => {
@@ -43,7 +43,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   const load = (project: string) => {
     let run = loading.get(project);
     if (!run) {
-      run = client.query(api.projects.load, {name: project}).then(
+      run = client.query(api.projects.load, { name: project }).then(
         stored => {
           loading.delete(project);
           loadedHeads.set(project, headOf(stored));
@@ -60,7 +60,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
   };
 
   const startWatching = (project: string, listeners: Set<Listener>) => {
-    const watch = client.watchQuery(api.projects.head, {name: project});
+    const watch = client.watchQuery(api.projects.head, { name: project });
     let known: Head | undefined;
     let queue = Promise.resolve();
     const check = async () => {
@@ -89,7 +89,7 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
     load,
     apply: (project, operations) => {
       const run = client
-        .mutation(api.projects.apply, {name: project, operations})
+        .mutation(api.projects.apply, { name: project, operations })
         .then(result => {
           savedIn(project).add(result.rev);
           return result;
@@ -101,8 +101,8 @@ export function convexProjectStore(client: ConvexReactClient): ProjectStore {
       );
       return run;
     },
-    setSize: (project, {width, height}) =>
-      client.mutation(api.projects.setSize, {name: project, width, height}),
+    setSize: (project, { width, height }) =>
+      client.mutation(api.projects.setSize, { name: project, width, height }),
     watch(project, onChange) {
       let listeners = watchers.get(project);
       let stop: (() => void) | undefined;

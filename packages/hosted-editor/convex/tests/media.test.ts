@@ -1,13 +1,13 @@
-import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {api, internal} from '../_generated/api';
-import {hashBytes} from '../lib/importMedia';
-import {MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES} from '../lib/limits';
-import {setup, signIn} from './test.setup';
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
+import { api, internal } from '../_generated/api';
+import { hashBytes } from '../lib/importMedia';
+import { MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES } from '../lib/limits';
+import { setup, signIn } from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys to what R2 would report stands
 // in for the bucket.
 const bucket = vi.hoisted(
-  () => new Map<string, {size: number; contentType: string}>(),
+  () => new Map<string, { size: number; contentType: string }>(),
 );
 vi.mock('../lib/media', async original => ({
   ...(await original<typeof import('../lib/media')>()),
@@ -20,7 +20,7 @@ vi.mock('../lib/media', async original => ({
     syncMetadata: async () => {},
     getMetadata: async (_: unknown, key: string) => {
       const object = bucket.get(key);
-      return object ? {key, ...object} : null;
+      return object ? { key, ...object } : null;
     },
     deleteObject: async (_: unknown, key: string) => {
       bucket.delete(key);
@@ -28,9 +28,9 @@ vi.mock('../lib/media', async original => ({
     store: async (
       _: unknown,
       bytes: Uint8Array,
-      {key, type}: {key: string; type: string},
+      { key, type }: { key: string; type: string },
     ) => {
-      bucket.set(key, {size: bytes.byteLength, contentType: type});
+      bucket.set(key, { size: bytes.byteLength, contentType: type });
       return key;
     },
   },
@@ -40,7 +40,7 @@ beforeEach(() => bucket.clear());
 
 /** Puts a file in the stand-in bucket, as the browser would. */
 const put = (key: string, size = 10, contentType = 'image/png') =>
-  bucket.set(key, {size, contentType});
+  bucket.set(key, { size, contentType });
 
 const hash = 'a'.repeat(64);
 
@@ -60,7 +60,7 @@ describe('media', () => {
       size: 10,
     });
     put(`${alice.userId}/${hash}`);
-    expect(await alice.as.action(api.api.media.confirm, {hash})).toBe(
+    expect(await alice.as.action(api.api.media.confirm, { hash })).toBe(
       `/api/media/${alice.userId}/${hash}`,
     );
     // Once stored, reserving it again needs no upload.
@@ -70,14 +70,14 @@ describe('media', () => {
         type: 'image/png',
         size: 10,
       }),
-    ).toEqual({src: `/api/media/${alice.userId}/${hash}`, uploadUrl: null});
+    ).toEqual({ src: `/api/media/${alice.userId}/${hash}`, uploadUrl: null });
     let rows = await t.run(ctx => ctx.db.query('media').collect());
     expect(rows).toHaveLength(1);
     expect(rows[0].owner).toBe(alice.userId);
     expect(rows[0].confirmedAt).toBeTypeOf('number');
 
     // A confirmed upload isn't released.
-    await alice.as.mutation(api.api.media.release, {hash});
+    await alice.as.mutation(api.api.media.release, { hash });
     rows = await t.run(ctx => ctx.db.query('media').collect());
     expect(rows).toHaveLength(1);
 
@@ -87,7 +87,7 @@ describe('media', () => {
       type: 'video/mp4',
       size: 10,
     });
-    await alice.as.mutation(api.api.media.release, {hash: other});
+    await alice.as.mutation(api.api.media.release, { hash: other });
     rows = await t.run(ctx => ctx.db.query('media').collect());
     expect(rows.map(row => row.hash)).toEqual([hash]);
   });
@@ -95,19 +95,19 @@ describe('media', () => {
   test('refuses uploads that break the rules', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    const reserve = (args: {hash: string; type: string; size: number}) =>
+    const reserve = (args: { hash: string; type: string; size: number }) =>
       alice.as.mutation(api.api.media.reserve, args);
     await expect(
-      reserve({hash: 'abc', type: 'image/png', size: 1}),
+      reserve({ hash: 'abc', type: 'image/png', size: 1 }),
     ).rejects.toThrow('SHA-256');
-    await expect(reserve({hash, type: 'text/html', size: 1})).rejects.toThrow(
+    await expect(reserve({ hash, type: 'text/html', size: 1 })).rejects.toThrow(
       'Only images',
     );
     await expect(
-      reserve({hash, type: 'image/png', size: MAX_UPLOAD_SIZE + 1}),
+      reserve({ hash, type: 'image/png', size: MAX_UPLOAD_SIZE + 1 }),
     ).rejects.toThrow('5 GB');
     await expect(
-      t.mutation(api.api.media.reserve, {hash, type: 'image/png', size: 1}),
+      t.mutation(api.api.media.reserve, { hash, type: 'image/png', size: 1 }),
     ).rejects.toThrow('Sign in first.');
   });
 
@@ -149,7 +149,7 @@ describe('media', () => {
       });
       if (confirm) {
         put(`${who.userId}/${file}`);
-        await who.as.action(api.api.media.confirm, {hash: file});
+        await who.as.action(api.api.media.confirm, { hash: file });
       }
     };
     await upload(alice, 'a'.repeat(64), 'first.png');
@@ -180,7 +180,7 @@ describe('media', () => {
       size: 10,
     });
     await expect(
-      alice.as.action(api.api.media.confirm, {hash}),
+      alice.as.action(api.api.media.confirm, { hash }),
     ).rejects.toThrow("didn't reach storage");
 
     await alice.as.mutation(api.api.media.reserve, {
@@ -190,7 +190,7 @@ describe('media', () => {
     });
     put(key, MAX_UPLOAD_SIZE + 1, 'video/mp4');
     await expect(
-      alice.as.action(api.api.media.confirm, {hash}),
+      alice.as.action(api.api.media.confirm, { hash }),
     ).rejects.toThrow('5 GB');
     expect(bucket.has(key)).toBe(false);
     expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
@@ -239,7 +239,7 @@ describe('media', () => {
       });
       const listed = await alice.as.query(api.api.media.list, {});
       expect(listed).toHaveLength(1);
-      expect(listed[0]).toMatchObject({name: 'Logo', type: 'image/png'});
+      expect(listed[0]).toMatchObject({ name: 'Logo', type: 'image/png' });
     });
 
     test('downloads a file from a link', async () => {
@@ -248,14 +248,14 @@ describe('media', () => {
       const fetched = vi
         .spyOn(globalThis, 'fetch')
         .mockResolvedValueOnce(
-          new Response(png, {headers: {'Content-Type': 'image/png'}}),
+          new Response(png, { headers: { 'Content-Type': 'image/png' } }),
         );
       const added = await t.action(internal.model.media.importForUser, {
         userId: alice.userId,
         url: 'https://example.com/pics/cat%20photo.png?size=large',
       });
       fetched.mockRestore();
-      expect(added).toMatchObject({type: 'image/png', name: 'cat photo.png'});
+      expect(added).toMatchObject({ type: 'image/png', name: 'cat photo.png' });
       expect(bucket.get(added.src.replace('/api/media/', ''))).toEqual({
         size: png.byteLength,
         contentType: 'image/png',
@@ -265,24 +265,24 @@ describe('media', () => {
     test('refuses pages, other links and unclear data', async () => {
       const t = setup();
       const alice = await signIn(t, 'Alice');
-      const add = (args: {url?: string; data?: string; type?: string}) =>
+      const add = (args: { url?: string; data?: string; type?: string }) =>
         t.action(internal.model.media.importForUser, {
           userId: alice.userId,
           ...args,
         });
       const fetched = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
         new Response('<html></html>', {
-          headers: {'Content-Type': 'text/html; charset=utf-8'},
+          headers: { 'Content-Type': 'text/html; charset=utf-8' },
         }),
       );
-      await expect(add({url: 'https://example.com/gallery'})).rejects.toThrow(
+      await expect(add({ url: 'https://example.com/gallery' })).rejects.toThrow(
         /not to a page/,
       );
       fetched.mockRestore();
-      await expect(add({url: 'file:///etc/passwd'})).rejects.toThrow(
+      await expect(add({ url: 'file:///etc/passwd' })).rejects.toThrow(
         /Only http and https/,
       );
-      await expect(add({data: base64})).rejects.toThrow(/type/);
+      await expect(add({ data: base64 })).rejects.toThrow(/type/);
       await expect(add({})).rejects.toThrow(/either/);
       expect(await alice.as.query(api.api.media.list, {})).toEqual([]);
     });

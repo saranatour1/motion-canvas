@@ -1,5 +1,5 @@
 import Link from '@docusaurus/Link';
-import type {ThemeConfig} from '@docusaurus/theme-common';
+import type { ThemeConfig } from '@docusaurus/theme-common';
 import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import ThemedImage from '@theme/ThemedImage';
 import clsx from 'clsx';
@@ -7,7 +7,7 @@ import React from 'react';
 import styles from './styles.module.css';
 
 export default function HomepageHeader() {
-  const {siteConfig} = useDocusaurusContext();
+  const { siteConfig } = useDocusaurusContext();
   // docusaurus.config.js sets the logo.
   const logo = (siteConfig.themeConfig as ThemeConfig).navbar.logo!;
 

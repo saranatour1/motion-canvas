@@ -1,7 +1,7 @@
-import {Computed, ComputedContext} from './ComputedContext.js';
-import {PromiseHandle} from './DependencyContext.js';
-import {createComputed} from './createComputed.js';
-import {createSignal} from './createSignal.js';
+import { Computed, ComputedContext } from './ComputedContext.js';
+import { PromiseHandle } from './DependencyContext.js';
+import { createComputed } from './createComputed.js';
+import { createSignal } from './createSignal.js';
 
 export function createComputedAsync<T>(
   factory: () => Promise<T>,

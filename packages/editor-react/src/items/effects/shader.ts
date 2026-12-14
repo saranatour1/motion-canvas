@@ -1,4 +1,4 @@
-import type {EffectDef} from './catalog';
+import type { EffectDef } from './catalog';
 
 /**
  * Joins effects into one fragment shader for Motion Canvas's `shaders` prop.

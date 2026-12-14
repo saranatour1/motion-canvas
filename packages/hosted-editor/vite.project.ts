@@ -1,6 +1,6 @@
 import motionCanvas from '@saranatour1/vite-plugin';
-import {fileURLToPath} from 'url';
-import {defineConfig} from 'vite-plus';
+import { fileURLToPath } from 'url';
+import { defineConfig } from 'vite-plus';
 
 const path = (relative: string) =>
   fileURLToPath(new URL(relative, import.meta.url));

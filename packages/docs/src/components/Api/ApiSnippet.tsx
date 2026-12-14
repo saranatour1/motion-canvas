@@ -1,8 +1,8 @@
 import Item from '@site/src/components/Api/Item';
-import {useUrlLookup} from '@site/src/contexts/api';
+import { useUrlLookup } from '@site/src/contexts/api';
 import React from 'react';
 
-export default function ApiSnippet({url}: {url: string}) {
+export default function ApiSnippet({ url }: { url: string }) {
   const reflection = useUrlLookup()(url);
   if (!reflection) {
     throw new Error(`No API reflection found for: ${url}`);

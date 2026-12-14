@@ -1,12 +1,12 @@
-import type {Project} from '@saranatour1/core';
+import type { Project } from '@saranatour1/core';
 import {
   type EditorItem,
   type NodeLibrary,
   defaultItemTypes,
 } from '@motion-canvas/editor-react';
-import {type ConvexReactClient, useQuery} from 'convex/react';
-import {useEffect, useRef} from 'react';
-import {api} from '../lib/api';
+import { type ConvexReactClient, useQuery } from 'convex/react';
+import { useEffect, useRef } from 'react';
+import { api } from '../lib/api';
 
 /**
  * Draws the frames agents ask to see, one at a time, while the editor is
@@ -38,17 +38,17 @@ export function useDrawFrames(
         throw new Error(`There is no project named ${next.project}.`);
       }
       const items = stored.document.items as EditorItem[];
-      const {renderSourceFrame, renderStill} =
+      const { renderSourceFrame, renderStill } =
         await import('@motion-canvas/editor-react/render');
       if (next.item !== undefined) {
-        const {image, note} = await renderSourceFrame({
+        const { image, note } = await renderSourceFrame({
           items,
           item: next.item,
           frame: next.frame,
           fps: project.meta.getFullPreviewSettings().fps,
           width: next.width,
         });
-        return {image: await dataUrl(image), note};
+        return { image: await dataUrl(image), note };
       }
       const blob = await renderStill({
         project,
@@ -59,11 +59,11 @@ export function useDrawFrames(
         frame: next.frame,
         width: next.width,
       });
-      return {image: await dataUrl(blob)};
+      return { image: await dataUrl(blob) };
     };
     draw()
       .then(
-        drawn => client.mutation(api.frames.finish, {id: next.id, ...drawn}),
+        drawn => client.mutation(api.frames.finish, { id: next.id, ...drawn }),
         (error: unknown) =>
           client.mutation(api.frames.finish, {
             id: next.id,

@@ -1,5 +1,5 @@
-import type {ItemField} from '../types';
-import {type EffectDef, type EffectParam, effectsById} from './catalog';
+import type { ItemField } from '../types';
+import { type EffectDef, type EffectParam, effectsById } from './catalog';
 
 /** The value that holds one parameter of an effect. */
 export function paramKey(effect: string, param: string) {
@@ -9,7 +9,7 @@ export function paramKey(effect: string, param: string) {
 /** An effect's parameter as an inspector field. */
 export function paramField(effect: EffectDef, param: EffectParam): ItemField {
   const key = paramKey(effect.id, param.key);
-  const base = {key, label: param.label, group: effect.label};
+  const base = { key, label: param.label, group: effect.label };
   switch (param.type) {
     case 'number':
       return {
@@ -20,9 +20,9 @@ export function paramField(effect: EffectDef, param: EffectParam): ItemField {
         step: param.step,
       };
     case 'color':
-      return {...base, type: 'color'};
+      return { ...base, type: 'color' };
     case 'select':
-      return {...base, type: 'select', options: param.options};
+      return { ...base, type: 'select', options: param.options };
   }
 }
 

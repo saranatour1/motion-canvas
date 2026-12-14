@@ -1,9 +1,9 @@
-import {PlaybackState, SimpleSignal, lazy} from '@saranatour1/core';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, signal} from '../decorators/signal.js';
-import {useScene2D} from '../scenes/useScene2D.js';
-import type {Node} from './Node.js';
-import {Rect, RectProps} from './Rect.js';
+import { PlaybackState, SimpleSignal, lazy } from '@saranatour1/core';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, signal } from '../decorators/signal.js';
+import { useScene2D } from '../scenes/useScene2D.js';
+import type { Node } from './Node.js';
+import { Rect, RectProps } from './Rect.js';
 
 export interface View2DProps extends RectProps {
   assetHash: string;
@@ -25,7 +25,7 @@ export class View2D extends Rect {
       frame.style.overflow = 'hidden';
       document.body.prepend(frame);
     }
-    return frame.shadowRoot ?? frame.attachShadow({mode: 'open'});
+    return frame.shadowRoot ?? frame.attachShadow({ mode: 'open' });
   })
   public static shadowRoot: ShadowRoot;
 

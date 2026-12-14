@@ -1,9 +1,9 @@
 import type React from 'react';
-import {useState} from 'react';
-import type {ActivityEntry, ActivityHistory} from '../../project/store';
-import {Button} from '../ui/button';
+import { useState } from 'react';
+import type { ActivityEntry, ActivityHistory } from '../../project/store';
+import { Button } from '../ui/button';
 
-export function DetailsBox({children}: {children: React.ReactNode}) {
+export function DetailsBox({ children }: { children: React.ReactNode }) {
   return (
     <div className="mx-2 mb-2 flex flex-col gap-2 rounded-md border bg-background p-2 text-xs">
       {children}

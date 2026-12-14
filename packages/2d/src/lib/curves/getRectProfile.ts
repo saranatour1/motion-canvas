@@ -1,10 +1,10 @@
-import {BBox, Spacing, Vector2} from '@saranatour1/core';
-import {adjustRectRadius} from '../utils/CanvasUtils.js';
-import {CircleSegment} from './CircleSegment.js';
-import {CubicBezierSegment} from './CubicBezierSegment.js';
-import {CurveProfile} from './CurveProfile.js';
-import {LineSegment} from './LineSegment.js';
-import {Segment} from './Segment.js';
+import { BBox, Spacing, Vector2 } from '@saranatour1/core';
+import { adjustRectRadius } from '../utils/CanvasUtils.js';
+import { CircleSegment } from './CircleSegment.js';
+import { CubicBezierSegment } from './CubicBezierSegment.js';
+import { CurveProfile } from './CurveProfile.js';
+import { LineSegment } from './LineSegment.js';
+import { Segment } from './Segment.js';
 
 export function getRectProfile(
   rect: BBox,

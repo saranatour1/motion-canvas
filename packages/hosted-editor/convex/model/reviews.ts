@@ -1,14 +1,14 @@
-import {ConvexError, v} from 'convex/values';
-import type {Id} from '../_generated/dataModel';
+import { ConvexError, v } from 'convex/values';
+import type { Id } from '../_generated/dataModel';
 import {
   type QueryCtx,
   internalMutation,
   internalQuery,
 } from '../_generated/server';
-import {type Step, actions, runActions} from '../lib/actions';
-import {vVia} from '../lib/changes';
-import {type Problem, checkItems} from '../lib/check';
-import {PROJECT_SCENES, documentOf, findProject} from '../lib/projects';
+import { type Step, actions, runActions } from '../lib/actions';
+import { vVia } from '../lib/changes';
+import { type Problem, checkItems } from '../lib/check';
+import { PROJECT_SCENES, documentOf, findProject } from '../lib/projects';
 import {
   MAX_HANDBACK_NAME,
   MAX_HANDBACK_NOTE,
@@ -23,8 +23,8 @@ import {
 // which the editor plays one after another.
 
 /** The canvas the check measures against, 1920×1080 when left out. */
-export const vCanvas = v.object({width: v.number(), height: v.number()});
-const DEFAULT_CANVAS = {width: 1920, height: 1080};
+export const vCanvas = v.object({ width: v.number(), height: v.number() });
+const DEFAULT_CANVAS = { width: 1920, height: 1080 };
 
 /** The problems in a project, from its items and the person's media. */
 async function checkProject(
@@ -50,7 +50,7 @@ export const checkForUser = internalQuery({
     project: v.string(),
     canvas: v.optional(vCanvas),
   },
-  handler: async (ctx, {userId, project, canvas}) => ({
+  handler: async (ctx, { userId, project, canvas }) => ({
     problems: await checkProject(ctx, userId, project, canvas),
   }),
 });
@@ -86,7 +86,7 @@ export const handBackForUser = internalMutation({
   },
   handler: async (
     ctx,
-    {userId, project, notes, fps = 60, by, via, accept, canvas},
+    { userId, project, notes, fps = 60, by, via, accept, canvas },
   ) => {
     if (notes.length > MAX_HANDBACK_NOTES) {
       throw new ConvexError(
@@ -127,14 +127,14 @@ export const handBackForUser = internalMutation({
     }
     const stored = await findProject(ctx, userId, project);
     const reviews = (await documentOf(ctx, stored)).items.filter(
-      (item: {type?: unknown}) => item.type === 'review',
-    ) as {id: string}[];
+      (item: { type?: unknown }) => item.type === 'review',
+    ) as { id: string }[];
     const step = (name: string, args: Record<string, unknown>): Step => ({
       action: actions.get(name)!,
       args,
     });
     const steps: Step[] = reviews.map(item =>
-      step('item.remove', {id: item.id}),
+      step('item.remove', { id: item.id }),
     );
     notes.forEach((note, index) => {
       const id = crypto.randomUUID();
@@ -155,11 +155,11 @@ export const handBackForUser = internalMutation({
             question: note.question ?? false,
           },
         }),
-        step('clip.set', {id, start, end}),
+        step('clip.set', { id, start, end }),
       );
     });
-    if (steps.length === 0) return {rev: stored?.rev ?? 0, count: 0};
-    const {rev} = await runActions(
+    if (steps.length === 0) return { rev: stored?.rev ?? 0, count: 0 };
+    const { rev } = await runActions(
       ctx,
       userId,
       project,
@@ -169,6 +169,6 @@ export const handBackForUser = internalMutation({
       undefined,
       via,
     );
-    return {rev, count: notes.length};
+    return { rev, count: notes.length };
   },
 });

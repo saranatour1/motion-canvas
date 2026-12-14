@@ -1,9 +1,12 @@
-import type {Player} from '@saranatour1/core';
-import {useEffect, useEffectEvent} from 'react';
-import {ITEM_COMMANDS, type ItemCommands} from '../components/editor/ItemMenu';
-import type {EditorItem} from '../items/types';
-import type {ItemsStore} from '../items/useItems';
-import {isTyping} from '../lib/utils';
+import type { Player } from '@saranatour1/core';
+import { useEffect, useEffectEvent } from 'react';
+import {
+  ITEM_COMMANDS,
+  type ItemCommands,
+} from '../components/editor/ItemMenu';
+import type { EditorItem } from '../items/types';
+import type { ItemsStore } from '../items/useItems';
+import { isTyping } from '../lib/utils';
 
 const ITEMS_TYPE = 'application/x-motion-canvas-items';
 
@@ -52,7 +55,7 @@ export function useClipboardShortcuts({
 
   useEffect(() => {
     const selectedItems = () => {
-      const {store, selectedIds} = latest();
+      const { store, selectedIds } = latest();
       return store.items.filter(item => selectedIds.includes(item.id));
     };
     const ownsEvent = (event: Event) =>
@@ -76,7 +79,7 @@ export function useClipboardShortcuts({
     };
 
     const paste = (event: ClipboardEvent) => {
-      const {store, scene, selectMany} = latest();
+      const { store, scene, selectMany } = latest();
       const data = event.clipboardData?.getData(ITEMS_TYPE);
       if (!ownsEvent(event) || !data || !scene) return;
       event.preventDefault();
@@ -84,7 +87,7 @@ export function useClipboardShortcuts({
     };
 
     const duplicate = (event: KeyboardEvent) => {
-      const {store, selectedIds, selectMany} = latest();
+      const { store, selectedIds, selectMany } = latest();
       if (
         event.key.toLowerCase() !== 'd' ||
         !(event.metaKey || event.ctrlKey) ||
@@ -152,7 +155,7 @@ export function useItemCommandShortcuts(commands: ItemCommands) {
       if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
       if (isTyping(event.target)) return;
       const command = ITEM_COMMANDS.find(
-        ({code, shift}) => code === event.code && shift === event.shiftKey,
+        ({ code, shift }) => code === event.code && shift === event.shiftKey,
       );
       if (!command || !latest().available(command.id)) return;
       event.preventDefault();

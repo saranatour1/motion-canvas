@@ -1,4 +1,4 @@
-import type {LabelHTMLAttributes} from 'preact';
+import type { LabelHTMLAttributes } from 'preact';
 import styles from './Controls.module.scss';
 
 type LabelProps = LabelHTMLAttributes<HTMLLabelElement>;

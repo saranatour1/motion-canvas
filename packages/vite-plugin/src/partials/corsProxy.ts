@@ -1,6 +1,6 @@
 import followRedirects from 'follow-redirects';
-import {IncomingMessage, ServerResponse} from 'http';
-import type {Connect, Plugin} from 'vite';
+import { IncomingMessage, ServerResponse } from 'http';
+import type { Connect, Plugin } from 'vite';
 
 /**
  * Configuration used by the Proxy plugin
@@ -257,7 +257,7 @@ async function tryGetResource(
         if (err.code && err.code === 'ENOTFOUND') {
           // This is a bit hacky, but this basically returns as a
           // 404 instead of crashing the Node Server with ENOTFOUND
-          res({statusCode: 404} as any);
+          res({ statusCode: 404 } as any);
         } else {
           rej(err);
         }

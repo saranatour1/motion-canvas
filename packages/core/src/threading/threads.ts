@@ -1,9 +1,9 @@
-import {decorate} from '../decorators/decorate.js';
-import {threadable} from '../decorators/threadable.js';
-import {usePlayback} from '../utils/usePlayback.js';
-import {Thread} from './Thread.js';
-import {ThreadGenerator, isThreadGenerator} from './ThreadGenerator.js';
-import {setTaskName} from './names.js';
+import { decorate } from '../decorators/decorate.js';
+import { threadable } from '../decorators/threadable.js';
+import { usePlayback } from '../utils/usePlayback.js';
+import { Thread } from './Thread.js';
+import { ThreadGenerator, isThreadGenerator } from './ThreadGenerator.js';
+import { setTaskName } from './names.js';
 
 /**
  * Check if the given value is a [Promise][promise].

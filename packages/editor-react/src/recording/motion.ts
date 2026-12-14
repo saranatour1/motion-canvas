@@ -2,7 +2,7 @@
 // video to evenly spaced times, draws each frame small, and compares it with
 // the one before. `planZooms` turns the result into zooms.
 
-import type {MotionBox, MotionGrid, MotionSample} from '../items/autoZoom';
+import type { MotionBox, MotionGrid, MotionSample } from '../items/autoZoom';
 
 interface SampleMotionOptions {
   /** The first second of the file to look at. */
@@ -25,11 +25,11 @@ interface SampleMotionOptions {
 function loaded(video: HTMLVideoElement) {
   return new Promise<void>((resolve, reject) => {
     if (video.readyState >= 2) return resolve();
-    video.addEventListener('loadeddata', () => resolve(), {once: true});
+    video.addEventListener('loadeddata', () => resolve(), { once: true });
     video.addEventListener(
       'error',
       () => reject(new Error('The video could not be loaded.')),
-      {once: true},
+      { once: true },
     );
   });
 }
@@ -40,7 +40,7 @@ function seek(video: HTMLVideoElement, time: number) {
       resolve();
       return;
     }
-    video.addEventListener('seeked', () => resolve(), {once: true});
+    video.addEventListener('seeked', () => resolve(), { once: true });
     video.currentTime = time;
   });
 }
@@ -84,7 +84,7 @@ export async function sampleMotion(
     width = 320,
     threshold = 24,
     cols = 32,
-    region = {x: 0, y: 0, width: 1, height: 1},
+    region = { x: 0, y: 0, width: 1, height: 1 },
     onProgress,
     signal,
   }: SampleMotionOptions,
@@ -112,7 +112,7 @@ export async function sampleMotion(
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const context = canvas.getContext('2d', {willReadFrequently: true});
+    const context = canvas.getContext('2d', { willReadFrequently: true });
     if (!context) throw new Error('The browser cannot read video frames.');
 
     const samples: MotionSample[] = [];
@@ -143,7 +143,7 @@ export async function sampleMotion(
       if (previous) {
         const xs: number[] = [];
         const ys: number[] = [];
-        const counts = Array.from<number>({length: cols * rows}).fill(0);
+        const counts = Array.from<number>({ length: cols * rows }).fill(0);
         for (let i = 0; i < brightness.length; i++) {
           if (Math.abs(brightness[i] - previous[i]) > threshold) {
             const x = i % width;

@@ -1,14 +1,14 @@
 import clsx from 'clsx';
-import {useEffect, useState} from 'preact/hooks';
-import {useApplication} from '../../contexts';
-import {compareVersions} from '../../utils';
+import { useEffect, useState } from 'preact/hooks';
+import { useApplication } from '../../contexts';
+import { compareVersions } from '../../utils';
 import styles from './Versions.module.scss';
 
 export function Versions() {
-  const {project} = useApplication();
+  const { project } = useApplication();
   const versions = {
     core: '0.0.0',
-    ...(project.versions ?? {}),
+    ...project.versions,
   };
   const [newVersion, setNewVersion] = useState(versions.core);
   const isOld = compareVersions(versions.core, newVersion) < 0;

@@ -1,5 +1,5 @@
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {clamp} from '../tweening/interpolationFunctions.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { clamp } from '../tweening/interpolationFunctions.js';
 
 /**
  * An estimate of the time remaining until the process is finished.
@@ -52,7 +52,7 @@ export class TimeEstimator {
       eta = elapsed / this.nextCompletion - elapsed;
     }
 
-    return {completion, elapsed, eta};
+    return { completion, elapsed, eta };
   }
 
   /**

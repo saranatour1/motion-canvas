@@ -1,8 +1,8 @@
-import {ValueDispatcher} from '../../events/ValueDispatcher.js';
-import type {Scene} from '../Scene.js';
-import type {SerializedTimeEvent} from './SerializedTimeEvent.js';
-import type {TimeEvent} from './TimeEvent.js';
-import type {TimeEvents} from './TimeEvents.js';
+import { ValueDispatcher } from '../../events/ValueDispatcher.js';
+import type { Scene } from '../Scene.js';
+import type { SerializedTimeEvent } from './SerializedTimeEvent.js';
+import type { TimeEvent } from './TimeEvent.js';
+import type { TimeEvents } from './TimeEvents.js';
 
 /**
  * Manages time events during editing.
@@ -71,7 +71,7 @@ export class EditableTimeEvents implements TimeEvents {
       this.lookup.set(name, event);
     } else {
       let changed = false;
-      const newEvent = {...event};
+      const newEvent = { ...event };
 
       const stack = new Error().stack;
       if (newEvent.stack !== stack) {

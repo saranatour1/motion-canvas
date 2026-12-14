@@ -1,7 +1,7 @@
-import {useEditorTransport} from '../app/EditorTransport.js';
-import {Semaphore} from '../utils/Semaphore.js';
-import {useLogger} from '../utils/useScene.js';
-import type {MetaField} from './MetaField.js';
+import { useEditorTransport } from '../app/EditorTransport.js';
+import { Semaphore } from '../utils/Semaphore.js';
+import { useLogger } from '../utils/useScene.js';
+import type { MetaField } from './MetaField.js';
 
 /**
  * Represents the meta file of a given entity.

@@ -89,7 +89,7 @@ The preferred way of using the `ref` property is in conjunction with the
 example, we can rewrite it as:
 
 ```tsx
-import {createRef} from '@saranatour1/core';
+import { createRef } from '@saranatour1/core';
 
 // ...
 
@@ -126,7 +126,7 @@ instance to a property of some object. In the following example, we assign our
 circle to `circle.instance` (We'll talk about why this may be useful in a bit):
 
 ```tsx
-const circle = {instance: null as Circle};
+const circle = { instance: null as Circle };
 view.add(
   <Circle
     // highlight-start
@@ -142,11 +142,11 @@ We can use the [`makeRef()`](/api/core/utils#makeRef) function to simplify this
 process:
 
 ```tsx
-import {makeRef} from '@saranatour1/core';
+import { makeRef } from '@saranatour1/core';
 
 // ...
 
-const circle = {instance: null as Circle};
+const circle = { instance: null as Circle };
 view.add(
   // highlight-next-line
   <Circle ref={makeRef(circle, 'instance')} />,
@@ -179,7 +179,7 @@ You can also use the [`createRefArray()`](/api/core/utils#createRefArray) helper
 function to achieve the same result:
 
 ```tsx
-import {createRefArray, range} from '@saranatour1/core';
+import { createRefArray, range } from '@saranatour1/core';
 
 // ...
 
@@ -213,7 +213,7 @@ function Label({
   refs,
   children,
 }: {
-  refs: {rect: Rect; text: Txt};
+  refs: { rect: Rect; text: Txt };
   children: string;
 }) {
   return (
@@ -225,7 +225,7 @@ function Label({
   );
 }
 
-const label = {rect: null as Rect, text: null as Txt};
+const label = { rect: null as Rect, text: null as Txt };
 view.add(<Label refs={label}>HELLO</Label>);
 
 // we can now animate both the Rect and the Text of our label:
@@ -245,7 +245,7 @@ tedious. The [`createRefMap()`](/api/core/utils#createRefMap) helper function
 lets us group references together based on the type of the node:
 
 ```tsx
-import {createRefMap} from '@saranatour1/core';
+import { createRefMap } from '@saranatour1/core';
 
 // ...
 
@@ -302,7 +302,7 @@ function Label({
   children,
 }: {
   // highlight-next-line
-  refs: {rect: Rect; text: Txt};
+  refs: { rect: Rect; text: Txt };
   children: string;
 }) {
   return (
@@ -313,7 +313,7 @@ function Label({
 }
 
 // highlight-next-line
-const label = {rect: null as Rect, text: null as Txt};
+const label = { rect: null as Rect, text: null as Txt };
 view.add(<Label refs={label}>HELLO</Label>);
 ```
 
@@ -322,7 +322,7 @@ redundancy. It can extract the type from the `Label` declaration and create an
 empty object matching it:
 
 ```tsx
-import {makeRef, makeRefs} from '@saranatour1/core';
+import { makeRef, makeRefs } from '@saranatour1/core';
 
 // ...
 
@@ -331,7 +331,7 @@ function Label({
   children,
 }: {
   // highlight-next-line
-  refs: {rect: Rect; text: Txt};
+  refs: { rect: Rect; text: Txt };
   children: string;
 }) {
   return (

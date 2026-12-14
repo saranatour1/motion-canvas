@@ -1,6 +1,6 @@
 import markdownLiterals from '@motion-canvas/internal/vite/markdown-literals';
-import {defineConfig} from 'vite-plus';
-import {playwright} from 'vite-plus/test/browser-playwright';
+import { defineConfig } from 'vite-plus';
+import { playwright } from 'vite-plus/test/browser-playwright';
 
 export default defineConfig({
   plugins: [markdownLiterals()],
@@ -11,7 +11,7 @@ export default defineConfig({
       enabled: true,
       provider: playwright(),
       headless: true,
-      instances: [{browser: 'chromium'}],
+      instances: [{ browser: 'chromium' }],
     },
   },
   pack: [
@@ -28,21 +28,21 @@ export default defineConfig({
       sourcemap: true,
       // TypeScript 5.4 drops declaration maps when emitting declarations
       // this way. 5.5 and later keep them.
-      dts: {sourcemap: false},
+      dts: { sourcemap: false },
       plugins: [markdownLiterals()],
     },
     {
       // One minified file with its dependencies, which the docs load in the
       // browser for their live examples.
       name: 'bundle',
-      entry: {index: 'src/index.ts'},
+      entry: { index: 'src/index.ts' },
       outDir: 'dist',
       platform: 'browser',
       target: 'es2020',
       minify: true,
       sourcemap: true,
       dts: false,
-      deps: {alwaysBundle: ['chroma-js'], onlyBundle: ['chroma-js']},
+      deps: { alwaysBundle: ['chroma-js'], onlyBundle: ['chroma-js'] },
       plugins: [markdownLiterals()],
     },
   ],

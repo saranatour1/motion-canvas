@@ -1,23 +1,23 @@
-import type {RangeMetaField} from '@saranatour1/core';
-import {useApplication} from '../../contexts';
+import type { RangeMetaField } from '@saranatour1/core';
+import { useApplication } from '../../contexts';
 import {
   useDuration,
   usePreviewSettings,
   useSubscribableValue,
 } from '../../hooks';
-import {NumberInput} from '../controls';
-import {MetaFieldGroup} from './MetaFieldGroup';
+import { NumberInput } from '../controls';
+import { MetaFieldGroup } from './MetaFieldGroup';
 
 export interface RangeMetaFieldViewProps {
   field: RangeMetaField;
 }
 
-export function RangeMetaFieldView({field}: RangeMetaFieldViewProps) {
-  const {player} = useApplication();
+export function RangeMetaFieldView({ field }: RangeMetaFieldViewProps) {
+  const { player } = useApplication();
   const duration = useDuration();
   const range = useSubscribableValue(field.onChanged);
   // We use the preview framerate for all editing purposes.
-  const {fps} = usePreviewSettings();
+  const { fps } = usePreviewSettings();
 
   const startFrame = player.status.secondsToFrames(range[0]);
   const endFrame = player.status.secondsToFrames(range[1]);

@@ -1,11 +1,11 @@
 import styles from './Timeline.module.scss';
 
-import type {Scene} from '@saranatour1/core';
-import {useMemo} from 'preact/hooks';
-import {useApplication, useTimelineContext} from '../../contexts';
-import {useScenes, useSubscribableValue} from '../../hooks';
-import {findAndOpenFirstUserFile} from '../../utils';
-import {SlideTrack} from './SlideTrack';
+import type { Scene } from '@saranatour1/core';
+import { useMemo } from 'preact/hooks';
+import { useApplication, useTimelineContext } from '../../contexts';
+import { useScenes, useSubscribableValue } from '../../hooks';
+import { findAndOpenFirstUserFile } from '../../utils';
+import { SlideTrack } from './SlideTrack';
 
 export function SceneTrack() {
   const scenes = useScenes();
@@ -23,15 +23,15 @@ interface SceneClipProps {
   scene: Scene;
 }
 
-function SceneClip({scene}: SceneClipProps) {
-  const {player, meta} = useApplication();
-  const {framesToPercents, framesToPixels, offset} = useTimelineContext();
+function SceneClip({ scene }: SceneClipProps) {
+  const { player, meta } = useApplication();
+  const { framesToPercents, framesToPixels, offset } = useTimelineContext();
   const cachedData = useSubscribableValue(scene.onCacheChanged);
 
   const nameStyle = useMemo(() => {
     const sceneOffset = framesToPixels(cachedData.firstFrame);
     return offset > sceneOffset
-      ? {paddingLeft: `${offset - sceneOffset}px`}
+      ? { paddingLeft: `${offset - sceneOffset}px` }
       : {};
   }, [offset, cachedData.firstFrame, framesToPixels]);
 

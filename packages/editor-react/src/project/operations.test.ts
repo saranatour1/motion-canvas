@@ -1,4 +1,4 @@
-import {describe, expect, it} from 'vite-plus/test';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   anchorOperations,
   applyAnchored,
@@ -6,8 +6,8 @@ import {
   diffItems,
 } from './operations';
 
-type Thing = {id: string; v: number};
-const thing = (id: string, v = 0): Thing => ({id, v});
+type Thing = { id: string; v: number };
+const thing = (id: string, v = 0): Thing => ({ id, v });
 
 function random(seed: number) {
   let state = seed;
@@ -31,9 +31,9 @@ describe('applyOperations', () => {
     const items = [thing('a'), thing('b'), thing('c')];
     expect(
       applyOperations(items, [
-        {op: 'put', item: thing('d'), index: 1},
-        {op: 'put', item: thing('a', 5), index: 3},
-        {op: 'remove', id: 'b'},
+        { op: 'put', item: thing('d'), index: 1 },
+        { op: 'put', item: thing('a', 5), index: 3 },
+        { op: 'remove', id: 'b' },
       ]),
     ).toEqual([thing('d'), thing('c'), thing('a', 5)]);
   });
@@ -42,9 +42,9 @@ describe('applyOperations', () => {
     const items = [thing('a')];
     expect(
       applyOperations(items, [
-        {op: 'put', item: thing('b'), index: 99},
-        {op: 'put', item: thing('c'), index: -4},
-        {op: 'remove', id: 'zz'},
+        { op: 'put', item: thing('b'), index: 99 },
+        { op: 'put', item: thing('c'), index: -4 },
+        { op: 'remove', id: 'zz' },
       ]),
     ).toEqual([thing('c'), thing('a'), thing('b')]);
   });
@@ -52,8 +52,8 @@ describe('applyOperations', () => {
   it('does not change its input and can be applied twice', () => {
     const items = [thing('a'), thing('b')];
     const operations = [
-      {op: 'put' as const, item: thing('b', 1), index: 0},
-      {op: 'remove' as const, id: 'a'},
+      { op: 'put' as const, item: thing('b', 1), index: 0 },
+      { op: 'remove' as const, id: 'a' },
     ];
     const once = applyOperations(items, operations);
     expect(items).toEqual([thing('a'), thing('b')]);
@@ -75,8 +75,8 @@ describe('diffItems', () => {
         [thing('a', 1), thing('c')],
       ),
     ).toEqual([
-      {op: 'remove', id: 'b'},
-      {op: 'put', item: thing('a', 1), index: 0},
+      { op: 'remove', id: 'b' },
+      { op: 'put', item: thing('a', 1), index: 0 },
     ]);
   });
 

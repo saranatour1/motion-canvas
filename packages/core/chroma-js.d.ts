@@ -234,7 +234,7 @@ declare module 'chroma-js' {
     | W3CX11ColorName
     | AnyOther<string>
     | number
-    | {[key: string]: number}
+    | { [key: string]: number }
     | Color;
 
   export interface ColorFormats {
@@ -313,7 +313,7 @@ declare module 'chroma-js' {
     /**
      * Create a color from an object with attributes corresponding to a color format.
      */
-    (colorObject: {[key: string]: number}): Color;
+    (colorObject: { [key: string]: number }): Color;
 
     /**
      * Test if a color argument can be correctly parsed as color by chroma.js
@@ -619,7 +619,7 @@ declare module 'chroma-js' {
      * between colors in Lab space. The input range of the function is [0..1].
      * You can convert a bezier interpolator into a chroma.scale instance.
      */
-    bezier(colors: string[]): {(t: number): Color; scale(): Scale};
+    bezier(colors: string[]): { (t: number): Color; scale(): Scale };
 
     cubehelix(): Cubehelix;
   }
@@ -996,7 +996,7 @@ declare module 'chroma-js' {
      * chroma.hcl(50, 40, 100)._rgb._unclipped // [322.65,235.24,196.7,1]
      * ```
      */
-    _rgb: {_unclipped: [number, number, number, number]};
+    _rgb: { _unclipped: [number, number, number, number] };
   }
 
   export interface Scale<OutType = Color> {

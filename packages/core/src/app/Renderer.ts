@@ -1,19 +1,19 @@
-import {EventDispatcher} from '../events/EventDispatcher.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import type {Scene} from '../scenes/Scene.js';
-import type {Sound} from '../scenes/Sounds.js';
-import {ReadOnlyTimeEvents} from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
-import {clampRemap} from '../tweening/interpolationFunctions.js';
-import {Vector2} from '../types/Vector.js';
-import {Semaphore} from '../utils/Semaphore.js';
-import {useEditorTransport} from './EditorTransport.js';
-import type {Exporter} from './Exporter.js';
-import {PlaybackManager, PlaybackState} from './PlaybackManager.js';
-import {PlaybackStatus} from './PlaybackStatus.js';
-import type {Project} from './Project.js';
-import {SharedWebGLContext} from './SharedWebGLContext.js';
-import {Stage, StageSettings} from './Stage.js';
-import {TimeEstimator} from './TimeEstimator.js';
+import { EventDispatcher } from '../events/EventDispatcher.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import type { Scene } from '../scenes/Scene.js';
+import type { Sound } from '../scenes/Sounds.js';
+import { ReadOnlyTimeEvents } from '../scenes/timeEvents/ReadOnlyTimeEvents.js';
+import { clampRemap } from '../tweening/interpolationFunctions.js';
+import { Vector2 } from '../types/Vector.js';
+import { Semaphore } from '../utils/Semaphore.js';
+import { useEditorTransport } from './EditorTransport.js';
+import type { Exporter } from './Exporter.js';
+import { PlaybackManager, PlaybackState } from './PlaybackManager.js';
+import { PlaybackStatus } from './PlaybackStatus.js';
+import type { Project } from './Project.js';
+import { SharedWebGLContext } from './SharedWebGLContext.js';
+import { Stage, StageSettings } from './Stage.js';
+import { TimeEstimator } from './TimeEstimator.js';
 
 export interface RendererSettings extends StageSettings {
   name: string;

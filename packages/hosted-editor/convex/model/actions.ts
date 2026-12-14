@@ -1,9 +1,9 @@
-import {ConvexError, type PropertyValidators, v} from 'convex/values';
-import {internalMutation, mutation} from '../_generated/server';
-import {openShard} from '../lib/shards';
-import {requireUser} from '../lib/access';
-import {vVia} from '../lib/changes';
-import {type ServedAction, actions, runAction, served} from '../lib/actions';
+import { ConvexError, type PropertyValidators, v } from 'convex/values';
+import { internalMutation, mutation } from '../_generated/server';
+import { openShard } from '../lib/shards';
+import { requireUser } from '../lib/access';
+import { vVia } from '../lib/changes';
+import { type ServedAction, actions, runAction, served } from '../lib/actions';
 
 // One mutation per editor action, so Convex checks each one's arguments and
 // lists them with their types. `project` names the project to change.
@@ -13,16 +13,16 @@ function actionMutation<Args extends PropertyValidators>({
   args: validators,
 }: ServedAction<Args>) {
   return mutation({
-    args: {project: v.string(), ...validators},
-    handler: async (ctx, {project, ...args}) => {
-      const {rev} = await runAction(
+    args: { project: v.string(), ...validators },
+    handler: async (ctx, { project, ...args }) => {
+      const { rev } = await runAction(
         ctx,
         await requireUser(ctx),
         project,
         action,
         args,
       );
-      return {rev};
+      return { rev };
     },
   });
 }
@@ -68,7 +68,7 @@ export const runForUser = internalMutation({
     shard: v.optional(v.id('jobs')),
     via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project, name, args, by, shard, via}) => {
+  handler: async (ctx, { userId, project, name, args, by, shard, via }) => {
     const action = actions.get(name);
     if (!action) throw new ConvexError(`There is no action named ${name}.`);
     const scope = shard && (await openShard(ctx, userId, project, shard));

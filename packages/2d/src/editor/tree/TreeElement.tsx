@@ -1,6 +1,6 @@
-import {Toggle} from '@saranatour1/ui';
-import {clsx} from 'clsx';
-import {ComponentChildren, HTMLAttributes, Ref} from 'preact';
+import { Toggle } from '@saranatour1/ui';
+import { clsx } from 'clsx';
+import { ComponentChildren, HTMLAttributes, Ref } from 'preact';
 import styles from './index.module.scss';
 
 const DEPTH_VAR = '--depth';
@@ -46,7 +46,7 @@ export function TreeElement({
           }
         }}
         {...props}
-        style={{[DEPTH_VAR]: `${depth}`}}
+        style={{ [DEPTH_VAR]: `${depth}` }}
       >
         <div ref={forwardRef} className={styles.label}>
           {hasChildren && (

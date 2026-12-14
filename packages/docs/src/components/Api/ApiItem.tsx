@@ -1,16 +1,16 @@
-import {TOCItem} from '@docusaurus/mdx-loader';
-import type {PropDocContent} from '@docusaurus/plugin-content-docs';
-import {DocProvider} from '@docusaurus/plugin-content-docs/client';
+import { TOCItem } from '@docusaurus/mdx-loader';
+import type { PropDocContent } from '@docusaurus/plugin-content-docs';
+import { DocProvider } from '@docusaurus/plugin-content-docs/client';
 import Item from '@site/src/components/Api/Item';
 import Tooltip from '@site/src/components/Tooltip';
-import {useApiLookup} from '@site/src/contexts/api';
-import {ThemeDictProvider} from '@site/src/contexts/codeTheme';
-import {matchFilters, useFilters} from '@site/src/contexts/filters';
+import { useApiLookup } from '@site/src/contexts/api';
+import { ThemeDictProvider } from '@site/src/contexts/codeTheme';
+import { matchFilters, useFilters } from '@site/src/contexts/filters';
 import DocItemLayout from '@theme/DocItem/Layout';
 import DocItemMetadata from '@theme/DocItem/Metadata';
-import React, {useMemo} from 'react';
-import type {JSONOutput} from 'typedoc';
-import {ReflectionKind} from './ReflectionKind';
+import React, { useMemo } from 'react';
+import type { JSONOutput } from 'typedoc';
+import { ReflectionKind } from './ReflectionKind';
 
 const ExperimentalIcon = `
 <svg 
@@ -29,7 +29,7 @@ interface ApiItemProps {
   };
 }
 
-export default function ApiItem({route}: ApiItemProps): React.JSX.Element {
+export default function ApiItem({ route }: ApiItemProps): React.JSX.Element {
   const lookup = useApiLookup(route.projectId);
   const reflection: JSONOutput.DeclarationReflection =
     lookup[route.reflectionId];

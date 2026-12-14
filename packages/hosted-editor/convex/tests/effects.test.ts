@@ -1,14 +1,14 @@
-import {setEffect} from '@motion-canvas/editor-react/actions';
-import type {EditorItem} from '@motion-canvas/editor-react';
+import { setEffect } from '@motion-canvas/editor-react/actions';
+import type { EditorItem } from '@motion-canvas/editor-react';
 import {
   EFFECTS,
   effectProps,
   withEffect,
   withoutEffect,
 } from '@motion-canvas/editor-react/effects';
-import {describe, expect, test} from 'vite-plus/test';
-import {internal} from '../_generated/api';
-import {setup, signIn, type Test} from './test.setup';
+import { describe, expect, test } from 'vite-plus/test';
+import { internal } from '../_generated/api';
+import { setup, signIn, type Test } from './test.setup';
 
 const rect: EditorItem = {
   id: 'box',
@@ -17,10 +17,10 @@ const rect: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {width: 200},
+  values: { width: 200 },
 };
 
-const context = {newId: () => 'k', fps: 60};
+const context = { newId: () => 'k', fps: 60 };
 
 describe('effects', () => {
   test('every effect has a unique id and a way to draw', () => {
@@ -37,12 +37,12 @@ describe('effects', () => {
   test('a new effect starts at its defaults, last in the list', () => {
     const [item] = setEffect.apply(
       [rect],
-      {id: 'box', effect: 'glow'},
+      { id: 'box', effect: 'glow' },
       context,
     );
     const [next] = setEffect.apply(
       [item],
-      {id: 'box', effect: 'vignette', values: {amount: 0.8}},
+      { id: 'box', effect: 'vignette', values: { amount: 0.8 } },
       context,
     );
     expect(next.values).toMatchObject({
@@ -65,7 +65,7 @@ describe('effects', () => {
     );
     [item] = setEffect.apply(
       [item],
-      {id: 'box', effect: 'blur', position: 0, values: {radius: 3}},
+      { id: 'box', effect: 'blur', position: 0, values: { radius: 3 } },
       context,
     );
     expect(item.values.effects).toBe('blur,glow');
@@ -77,36 +77,41 @@ describe('effects', () => {
         {
           id: 'a',
           frame: 0,
-          values: {'fx.glow.radius': 0, x: 0},
+          values: { 'fx.glow.radius': 0, x: 0 },
           easing: 'linear',
         },
-        {id: 'b', frame: 30, values: {'fx.glow.radius': 50}, easing: 'linear'},
+        {
+          id: 'b',
+          frame: 30,
+          values: { 'fx.glow.radius': 50 },
+          easing: 'linear',
+        },
       ],
     };
     const off = withoutEffect(item, 'glow');
     expect(off.values.effects).toBe('blur');
     expect(Object.keys(off.values)).not.toContain('fx.glow.radius');
     expect(off.keyframes).toEqual([
-      {id: 'a', frame: 0, values: {x: 0}, easing: 'linear'},
+      { id: 'a', frame: 0, values: { x: 0 }, easing: 'linear' },
     ]);
     expect(withoutEffect(off, 'blur').values).not.toHaveProperty('effects');
   });
 
   test('wrong names and values are refused with what would work', () => {
     expect(() =>
-      setEffect.apply([rect], {id: 'box', effect: 'sparkle'}, context),
+      setEffect.apply([rect], { id: 'box', effect: 'sparkle' }, context),
     ).toThrow(/no effect named sparkle.*glow/);
     expect(() =>
       setEffect.apply(
         [rect],
-        {id: 'box', effect: 'glow', values: {size: 3}},
+        { id: 'box', effect: 'glow', values: { size: 3 } },
         context,
       ),
     ).toThrow(/no parameter size.*radius/);
     expect(() =>
       setEffect.apply(
         [rect],
-        {id: 'box', effect: 'glow', values: {color: 'red'}},
+        { id: 'box', effect: 'glow', values: { color: 'red' } },
         context,
       ),
     ).toThrow(/hex color/);
@@ -144,7 +149,7 @@ describe('effects', () => {
 });
 
 async function keyFor(t: Test, userId: string) {
-  const {apiKey} = await t.action(internal.model.mcp.createApiKeyForUser, {
+  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
     userId,
   });
   return apiKey;
@@ -168,7 +173,7 @@ async function tool(
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: {name, arguments: args},
+      params: { name, arguments: args },
     }),
   });
   return (await response.json()).result;
@@ -180,9 +185,11 @@ describe('effects over MCP', () => {
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId);
 
-    const reveal = (await tool(t, key, 'list_effects', {group: 'reveal'}))
+    const reveal = (await tool(t, key, 'list_effects', { group: 'reveal' }))
       .structuredContent.effects;
-    expect(reveal.map((effect: {id: string}) => effect.id)).toContain('evolve');
+    expect(reveal.map((effect: { id: string }) => effect.id)).toContain(
+      'evolve',
+    );
 
     await tool(t, key, 'add_item', {
       project: 'demo',
@@ -194,21 +201,21 @@ describe('effects over MCP', () => {
       project: 'demo',
       id: 'box',
       effect: 'evolve',
-      values: {angle: 90},
+      values: { angle: 90 },
     });
     expect(added.isError).toBeFalsy();
     await tool(t, key, 'set_keyframes', {
       project: 'demo',
       id: 'box',
       keyframes: [
-        {time: 0, values: {'fx.evolve.progress': 0}},
-        {time: 1, values: {'fx.evolve.progress': 1}},
+        { time: 0, values: { 'fx.evolve.progress': 0 } },
+        { time: 1, values: { 'fx.evolve.progress': 1 } },
       ],
     });
-    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+    const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items[0]).toMatchObject({
-      values: {effects: 'evolve', 'fx.evolve.angle': 90},
+      values: { effects: 'evolve', 'fx.evolve.angle': 90 },
       keyframes: 2,
     });
 

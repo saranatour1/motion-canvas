@@ -9,13 +9,13 @@ import {
   threadable,
   tween,
 } from '@saranatour1/core';
-import {CurveProfile} from '../curves/CurveProfile.js';
-import {createCurveProfileLerp} from '../curves/createCurveProfileLerp.js';
-import {getPathProfile} from '../curves/getPathProfile.js';
-import {computed} from '../decorators/computed.js';
-import {signal} from '../decorators/signal.js';
-import {drawLine, drawPivot} from '../utils/CanvasUtils.js';
-import {Curve, CurveProps} from './Curve.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
+import { createCurveProfileLerp } from '../curves/createCurveProfileLerp.js';
+import { getPathProfile } from '../curves/getPathProfile.js';
+import { computed } from '../decorators/computed.js';
+import { signal } from '../decorators/signal.js';
+import { drawLine, drawPivot } from '../utils/CanvasUtils.js';
+import { Curve, CurveProps } from './Curve.js';
 
 export interface PathProps extends CurveProps {
   data: SignalValue<string>;
@@ -47,7 +47,7 @@ export class Path extends Curve {
     let coefficient = super.lineWidthCoefficient();
 
     if (join === 'miter') {
-      const {minSin} = this.profile();
+      const { minSin } = this.profile();
       if (minSin > 0) {
         coefficient = Math.max(coefficient, 0.5 / minSin);
       }

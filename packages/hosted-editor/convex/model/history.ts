@@ -2,8 +2,8 @@ import {
   applyOperations,
   diffItems,
 } from '@motion-canvas/editor-react/operations';
-import {ConvexError, v} from 'convex/values';
-import type {Doc, Id} from '../_generated/dataModel';
+import { ConvexError, v } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
   type QueryCtx,
@@ -12,7 +12,7 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
+import { requireUser } from '../lib/access';
 import {
   EDITOR,
   type Via,
@@ -25,7 +25,7 @@ import {
   vVia,
   withDetails,
 } from '../lib/changes';
-import {MAX_KEPT_CHANGES} from '../lib/limits';
+import { MAX_KEPT_CHANGES } from '../lib/limits';
 import {
   applyToProject,
   deleteProject,
@@ -38,7 +38,7 @@ import {
 // to, and drafts, which are copies an agent works on and then merges back or
 // discards. All of it reads the `changes` rows that every edit writes.
 
-type Item = {id: string};
+type Item = { id: string };
 
 async function requireProject(
   ctx: QueryCtx,
@@ -58,7 +58,7 @@ export const changesForUser = internalQuery({
     since: v.optional(v.number()),
     limit: v.optional(v.number()),
   },
-  handler: async (ctx, {userId, project: name, since, limit}) => {
+  handler: async (ctx, { userId, project: name, since, limit }) => {
     const project = await requireProject(ctx, userId, name);
     const rows = await changesSince(ctx, project._id, since ?? 0).take(
       Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES),
@@ -70,15 +70,15 @@ export const changesForUser = internalQuery({
     return {
       rev: project.rev ?? 0,
       // Changes before this one are forgotten.
-      ...(oldest ? {oldest: oldest.rev} : {}),
+      ...(oldest ? { oldest: oldest.rev } : {}),
       changes: rows.map(row => ({
         rev: row.rev,
         by: row.by,
-        ...(row.via ? {via: row.via} : {}),
+        ...(row.via ? { via: row.via } : {}),
         at: row.at,
         ...(row.checkpoint === undefined
-          ? {items: [...new Set(touched(row))]}
-          : {checkpoint: row.checkpoint}),
+          ? { items: [...new Set(touched(row))] }
+          : { checkpoint: row.checkpoint }),
       })),
     };
   },
@@ -92,7 +92,7 @@ export const checkpointForUser = internalMutation({
     name: v.string(),
     by: v.optional(v.string()),
   },
-  handler: async (ctx, {userId, project: projectName, name, by}) => {
+  handler: async (ctx, { userId, project: projectName, name, by }) => {
     const project = await requireProject(ctx, userId, projectName);
     const old = await ctx.db
       .query('changes')
@@ -109,7 +109,7 @@ export const checkpointForUser = internalMutation({
       checkpoint: name,
       at: Date.now(),
     });
-    return {rev};
+    return { rev };
   },
 });
 
@@ -139,7 +139,7 @@ async function restoreTo(
   const before = itemsAt(items, since);
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
-  if (operations.length === 0) return {rev: project.rev ?? 0};
+  if (operations.length === 0) return { rev: project.rev ?? 0 };
   return applyToProject(ctx, userId, project.name, operations, by, via);
 }
 
@@ -153,7 +153,7 @@ export const restoreForUser = internalMutation({
     by: v.optional(v.string()),
     via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, project: name, checkpoint, rev, by, via}) => {
+  handler: async (ctx, { userId, project: name, checkpoint, rev, by, via }) => {
     const project = await requireProject(ctx, userId, name);
     let target = rev;
     if (checkpoint !== undefined) {
@@ -180,8 +180,8 @@ const draftName = (project: string, draft: string) => `${project}~${draft}`;
 
 /** Copies a project into a draft, which tools edit by its name. */
 export const draftForUser = internalMutation({
-  args: {userId: v.id('users'), project: v.string(), draft: v.string()},
-  handler: async (ctx, {userId, project: name, draft}) => {
+  args: { userId: v.id('users'), project: v.string(), draft: v.string() },
+  handler: async (ctx, { userId, project: name, draft }) => {
     const project = await requireProject(ctx, userId, name);
     if (project.draftOf) throw new ConvexError(`${name} is already a draft.`);
     const copy = draftName(name, draft);
@@ -200,7 +200,7 @@ export const draftForUser = internalMutation({
       },
       await documentOf(ctx, project),
     );
-    return {project: copy};
+    return { project: copy };
   },
 });
 
@@ -208,7 +208,7 @@ async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   const draft = await requireProject(ctx, owner, name);
   const base = draft.draftOf && (await ctx.db.get('projects', draft.draftOf));
   if (!base) throw new ConvexError(`${name} isn't a draft of a project.`);
-  return {draft, base};
+  return { draft, base };
 }
 
 async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
@@ -229,8 +229,8 @@ export const mergeDraftForUser = internalMutation({
     by: v.optional(v.string()),
     via: v.optional(vVia),
   },
-  handler: async (ctx, {userId, draft: name, by, via}) => {
-    const {draft, base} = await requireDraft(ctx, userId, name);
+  handler: async (ctx, { userId, draft: name, by, via }) => {
+    const { draft, base } = await requireDraft(ctx, userId, name);
     const edits = await detailedSince(ctx, draft._id, 0);
     const items = (await documentOf(ctx, base)).items as Item[];
     let merged = items;
@@ -251,7 +251,7 @@ export const mergeDraftForUser = internalMutation({
     const conflicts = [...new Set(edits.flatMap(touched))].filter(id =>
       theirs.has(id),
     );
-    const {rev} = await applyToProject(
+    const { rev } = await applyToProject(
       ctx,
       userId,
       base.name,
@@ -260,15 +260,15 @@ export const mergeDraftForUser = internalMutation({
       via,
     );
     await drop(ctx, draft);
-    return {project: base.name, rev, conflicts};
+    return { project: base.name, rev, conflicts };
   },
 });
 
 /** Deletes a draft without changing its project. */
 export const discardDraftForUser = internalMutation({
-  args: {userId: v.id('users'), draft: v.string()},
-  handler: async (ctx, {userId, draft: name}) => {
-    const {draft} = await requireDraft(ctx, userId, name);
+  args: { userId: v.id('users'), draft: v.string() },
+  handler: async (ctx, { userId, draft: name }) => {
+    const { draft } = await requireDraft(ctx, userId, name);
     await drop(ctx, draft);
     return null;
   },
@@ -279,8 +279,8 @@ export const discardDraftForUser = internalMutation({
  * change, through which AI app and tool, when, and the items it touched.
  */
 const activity = query({
-  args: {project: v.string(), limit: v.optional(v.number())},
-  handler: async (ctx, {project: name, limit}) => {
+  args: { project: v.string(), limit: v.optional(v.number()) },
+  handler: async (ctx, { project: name, limit }) => {
     const owner = await requireUser(ctx);
     const project = await findProject(ctx, owner, name);
     if (!project) return [];
@@ -292,11 +292,11 @@ const activity = query({
     return rows.map(row => ({
       rev: row.rev,
       by: row.by,
-      ...(row.via ? {via: row.via} : {}),
+      ...(row.via ? { via: row.via } : {}),
       at: row.at,
       ...(row.checkpoint === undefined
-        ? {items: [...new Set(touched(row))]}
-        : {checkpoint: row.checkpoint}),
+        ? { items: [...new Set(touched(row))] }
+        : { checkpoint: row.checkpoint }),
     }));
   },
 });
@@ -312,13 +312,13 @@ async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
   const found = rows.find(row => row.checkpoint === undefined);
   if (!found) return null;
   const row = await withDetails(ctx, found);
-  return {rev, kept: row.operations !== undefined, items: diffOf(row)};
+  return { rev, kept: row.operations !== undefined, items: diffOf(row) };
 }
 
 /** What a revision changed, for agents. */
 export const diffForUser = internalQuery({
-  args: {userId: v.id('users'), project: v.string(), rev: v.number()},
-  handler: async (ctx, {userId, project: name, rev}) => {
+  args: { userId: v.id('users'), project: v.string(), rev: v.number() },
+  handler: async (ctx, { userId, project: name, rev }) => {
     const project = await requireProject(ctx, userId, name);
     const diff = await diffAt(ctx, project, rev);
     if (!diff) {
@@ -332,8 +332,8 @@ export const diffForUser = internalQuery({
 
 /** What a revision changed, for the activity log. */
 const diff = query({
-  args: {project: v.string(), rev: v.number()},
-  handler: async (ctx, {project: name, rev}) => {
+  args: { project: v.string(), rev: v.number() },
+  handler: async (ctx, { project: name, rev }) => {
     const owner = await requireUser(ctx);
     const project = await findProject(ctx, owner, name);
     return project ? diffAt(ctx, project, rev) : null;
@@ -342,12 +342,12 @@ const diff = query({
 
 /** Takes the project back to right after a revision, from the editor. */
 const restore = mutation({
-  args: {project: v.string(), rev: v.number()},
-  handler: async (ctx, {project: name, rev}) => {
+  args: { project: v.string(), rev: v.number() },
+  handler: async (ctx, { project: name, rev }) => {
     const owner = await requireUser(ctx);
     const project = await requireProject(ctx, owner, name);
     return restoreTo(ctx, owner, project, rev, EDITOR);
   },
 });
 
-export const historyApi = {activity, diff, restore};
+export const historyApi = { activity, diff, restore };

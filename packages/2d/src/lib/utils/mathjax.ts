@@ -1,9 +1,9 @@
 // Sets up MathJax for the Latex node. No index re-exports this module, so 2d's
 // published types never import MathJax's (see OptionList in Latex.ts).
-import {MathJaxTexFont} from '@mathjax/mathjax-tex-font/js/svg.js';
-import {liteAdaptor} from '@mathjax/src/js/adaptors/liteAdaptor.js';
-import {RegisterHTMLHandler} from '@mathjax/src/js/handlers/html.js';
-import {TeX} from '@mathjax/src/js/input/tex.js';
+import { MathJaxTexFont } from '@mathjax/mathjax-tex-font/js/svg.js';
+import { liteAdaptor } from '@mathjax/src/js/adaptors/liteAdaptor.js';
+import { RegisterHTMLHandler } from '@mathjax/src/js/handlers/html.js';
+import { TeX } from '@mathjax/src/js/input/tex.js';
 import '@mathjax/src/js/input/tex/action/ActionConfiguration.js';
 import '@mathjax/src/js/input/tex/ams/AmsConfiguration.js';
 import '@mathjax/src/js/input/tex/amscd/AmsCdConfiguration.js';
@@ -34,8 +34,8 @@ import '@mathjax/src/js/input/tex/textmacros/TextMacrosConfiguration.js';
 import '@mathjax/src/js/input/tex/unicode/UnicodeConfiguration.js';
 import '@mathjax/src/js/input/tex/upgreek/UpgreekConfiguration.js';
 import '@mathjax/src/js/input/tex/verb/VerbConfiguration.js';
-import {mathjax} from '@mathjax/src/js/mathjax.js';
-import {SVG} from '@mathjax/src/js/output/svg.js';
+import { mathjax } from '@mathjax/src/js/mathjax.js';
+import { SVG } from '@mathjax/src/js/output/svg.js';
 
 // The packages that MathJax 3's AllPackages enabled. MathJax 4 dropped that
 // list, so each package's configuration is imported above.
@@ -76,11 +76,11 @@ const Adaptor = liteAdaptor();
 RegisterHTMLHandler(Adaptor);
 
 const JaxDocument = mathjax.document('', {
-  InputJax: new TeX({packages: TexPackages}),
+  InputJax: new TeX({ packages: TexPackages }),
   // The TeX font keeps equations looking as they did with MathJax 3. MathJax
   // 4's default font loads some characters on demand, which the synchronous
   // convertTex() below can't wait for.
-  OutputJax: new SVG({fontCache: 'local', fontData: MathJaxTexFont}),
+  OutputJax: new SVG({ fontCache: 'local', fontData: MathJaxTexFont }),
 });
 
 /**
@@ -89,6 +89,6 @@ const JaxDocument = mathjax.document('', {
  * @param tex - The TeX to convert.
  * @param options - MathJax's conversion options.
  */
-export function convertTex(tex: string, options: {[name: string]: any}) {
+export function convertTex(tex: string, options: { [name: string]: any }) {
   return Adaptor.innerHTML(JaxDocument.convert(tex, options));
 }

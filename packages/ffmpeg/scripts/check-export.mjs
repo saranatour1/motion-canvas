@@ -4,13 +4,13 @@
 // It uses the built exporter, so build the package and its dependencies first:
 // `vp run --filter "@saranatour1/ffmpeg..." build`.
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import {Readable} from 'node:stream';
-import {ffmpegPath, ffprobePath} from 'ffmpeg-ffprobe-static';
-import {FFmpegExporterServer} from '../lib/server/FFmpegExporterServer.js';
+import { Readable } from 'node:stream';
+import { ffmpegPath, ffprobePath } from 'ffmpeg-ffprobe-static';
+import { FFmpegExporterServer } from '../lib/server/FFmpegExporterServer.js';
 
 const width = 64;
 const height = 48;
@@ -21,7 +21,7 @@ const sampleRate = 48000;
 const success = 0;
 
 function run(file, args) {
-  const result = spawnSync(file, args, {encoding: 'utf8'});
+  const result = spawnSync(file, args, { encoding: 'utf8' });
   assert.equal(result.status, 0, `${file} failed:\n${result.stderr}`);
   return result.stdout;
 }
@@ -32,11 +32,11 @@ async function render(name, settings) {
       name,
       range: [0, frames],
       fps,
-      size: {x: width, y: height},
+      size: { x: width, y: height },
       resolutionScale: 1,
       colorSpace: 'srgb',
       background: null,
-      exporter: {name: '@motion-canvas/ffmpeg', options: {}},
+      exporter: { name: '@motion-canvas/ffmpeg', options: {} },
       sounds: [],
       duration: frames,
       fastStart: true,
@@ -44,7 +44,7 @@ async function render(name, settings) {
       audioSampleRate: sampleRate,
       ...settings,
     },
-    {output: 'output'},
+    { output: 'output' },
   );
   await exporter.start();
   for (let i = 0; i < frames; i++) {
@@ -140,5 +140,5 @@ try {
   );
 } finally {
   process.chdir(cwd);
-  fs.rmSync(dir, {recursive: true, force: true});
+  fs.rmSync(dir, { recursive: true, force: true });
 }

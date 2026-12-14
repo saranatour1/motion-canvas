@@ -1,8 +1,8 @@
-import {useMutation} from 'convex/react';
-import {useState} from 'react';
-import {api} from '../lib/api';
-import {button, input} from '../components/styles';
-import {describe} from './SignIn';
+import { useMutation } from 'convex/react';
+import { useState } from 'react';
+import { api } from '../lib/api';
+import { button, input } from '../components/styles';
+import { describe } from './SignIn';
 
 /**
  * Asked once, right after a passkey account is made: the name the person
@@ -24,7 +24,7 @@ export function PickUsername() {
           setPending(true);
           setError(null);
           try {
-            const result = await setUsername({username: username.trim()});
+            const result = await setUsername({ username: username.trim() });
             if (!result.success) setError(describe(result.userError.error));
           } catch {
             setError("The username couldn't be saved. Try again.");

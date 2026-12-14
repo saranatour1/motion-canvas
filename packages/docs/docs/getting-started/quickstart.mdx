@@ -79,8 +79,8 @@ animations. Open `example.tsx` in a text editor, and replace all code in the
 file with the following snippet.
 
 ```tsx editor
-import {makeScene2D, Circle} from '@saranatour1/2d';
-import {all, createRef} from '@saranatour1/core';
+import { makeScene2D, Circle } from '@saranatour1/2d';
+import { all, createRef } from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const myCircle = createRef<Circle>();
@@ -115,7 +115,7 @@ Each video in Motion Canvas is represented by a project configuration object. In
 our example, this configuration is declared in `src/project.ts`:
 
 ```ts title="src/project.ts"
-import {makeProject} from '@saranatour1/core';
+import { makeProject } from '@saranatour1/core';
 
 import example from './scenes/example?scene';
 
@@ -137,7 +137,7 @@ A scene is a set of elements displayed on the screen and an animation that
 governs them. The most basic scene looks as follows:
 
 ```tsx
-import {makeScene2D} from '@saranatour1/2d';
+import { makeScene2D } from '@saranatour1/2d';
 
 export default makeScene2D(function* (view) {
   // animation

@@ -1,6 +1,6 @@
-import {usePrismTheme} from '@docusaurus/theme-common';
-import {Language, PrismTheme} from 'prism-react-renderer';
-import React, {ReactNode, useContext, useMemo} from 'react';
+import { usePrismTheme } from '@docusaurus/theme-common';
+import { Language, PrismTheme } from 'prism-react-renderer';
+import React, { ReactNode, useContext, useMemo } from 'react';
 
 export type StyleObj = {
   [key: string]: string | number | void;
@@ -13,31 +13,31 @@ export type ThemeDict = {
 };
 
 export function themeToDict(theme: PrismTheme, language: Language): ThemeDict {
-  const {plain} = theme;
+  const { plain } = theme;
   const base: ThemeDict = Object.create(null);
 
   const themeDict = theme.styles.reduce((acc, themeEntry) => {
-    const {languages, style} = themeEntry;
+    const { languages, style } = themeEntry;
     if (languages && !languages.includes(language)) {
       return acc;
     }
 
     themeEntry.types.forEach(type => {
-      acc[type] = {...acc[type], ...style};
+      acc[type] = { ...acc[type], ...style };
     });
 
     return acc;
   }, base);
 
   themeDict.root = plain;
-  themeDict.plain = {...plain, backgroundColor: undefined};
+  themeDict.plain = { ...plain, backgroundColor: undefined };
 
   return themeDict;
 }
 
 const Context = React.createContext<ThemeDict | null>(null);
 
-export function ThemeDictProvider({children}: {children: ReactNode}) {
+export function ThemeDictProvider({ children }: { children: ReactNode }) {
   const theme = usePrismTheme();
   const dictionary = useMemo(() => themeToDict(theme, 'typescript'), [theme]);
 

@@ -1,7 +1,7 @@
-import {BBox, Color, Spacing, Vector2} from '@saranatour1/core';
-import {Gradient} from '../partials/Gradient.js';
-import {Pattern} from '../partials/Pattern.js';
-import {CanvasStyle, PossibleCanvasStyle} from '../partials/types.js';
+import { BBox, Color, Spacing, Vector2 } from '@saranatour1/core';
+import { Gradient } from '../partials/Gradient.js';
+import { Pattern } from '../partials/Pattern.js';
+import { CanvasStyle, PossibleCanvasStyle } from '../partials/types.js';
 
 export function canvasStyleParser(style: PossibleCanvasStyle): CanvasStyle {
   if (style === null) {

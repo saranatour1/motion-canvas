@@ -4,12 +4,12 @@ import {
   SignalValue,
   Vector2Signal,
 } from '@saranatour1/core';
-import {CurveProfile} from '../curves/CurveProfile.js';
-import {LineSegment} from '../curves/LineSegment.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {vector2Signal} from '../decorators/vector2Signal.js';
-import {arc, drawLine, drawPivot} from '../utils/CanvasUtils.js';
-import {Curve, CurveProps} from './Curve.js';
+import { CurveProfile } from '../curves/CurveProfile.js';
+import { LineSegment } from '../curves/LineSegment.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { vector2Signal } from '../decorators/vector2Signal.js';
+import { arc, drawLine, drawPivot } from '../utils/CanvasUtils.js';
+import { Curve, CurveProps } from './Curve.js';
 
 export interface RayProps extends CurveProps {
   /**

@@ -1,6 +1,6 @@
-import type {Player, Scene} from '@saranatour1/core';
-import {useCallback, useSyncExternalStore} from 'react';
-import {useSubscribableValue} from './useSubscribableValue';
+import type { Player, Scene } from '@saranatour1/core';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useSubscribableValue } from './useSubscribableValue';
 
 /** The frame a scene is on, counted from its own first frame. */
 export function sceneFrameOf(player: Player, scene: Scene | null): number {

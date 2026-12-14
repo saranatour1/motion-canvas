@@ -7,7 +7,7 @@ import Comment from '@site/src/components/Api/Comment';
 import PropertyPreview from '@site/src/components/Api/Preview/PropertyPreview';
 import ReferenceType from '@site/src/components/Api/Type/ReferenceType';
 import Heading from '@theme/Heading';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 
 export default function PropertyItem({
   reflection,
