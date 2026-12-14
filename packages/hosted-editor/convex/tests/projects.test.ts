@@ -118,11 +118,9 @@ describe('projects', () => {
     });
     const [row] = await t.run(ctx => ctx.db.query('projects').collect());
     expect(row.document).toBeUndefined();
-    const stored = await t.run(ctx => ctx.db.get('documents', row.documentId!));
-    expect(stored?.document).toEqual({
-      schemaVersion: 1,
-      items: [item('a'), item('b')],
-    });
+    expect(row.snapshotRev).toBe(1);
+    const parts = await t.run(ctx => ctx.db.query('snapshots').collect());
+    expect(parts.flatMap(part => part.items)).toEqual([item('a'), item('b')]);
   });
 
   test('moves documents saved on project rows into their own table', async () => {

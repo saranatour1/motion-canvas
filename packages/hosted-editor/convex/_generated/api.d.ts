@@ -37,6 +37,7 @@ import type * as lib_moves from "../lib/moves.js";
 import type * as lib_multipart from "../lib/multipart.js";
 import type * as lib_projects from "../lib/projects.js";
 import type * as lib_shards from "../lib/shards.js";
+import type * as lib_snapshots from "../lib/snapshots.js";
 import type * as lib_sound from "../lib/sound.js";
 import type * as lib_transcribe from "../lib/transcribe.js";
 import type * as lib_usernames from "../lib/usernames.js";
@@ -93,6 +94,7 @@ declare const fullApi: ApiFromModules<{
   "lib/multipart": typeof lib_multipart;
   "lib/projects": typeof lib_projects;
   "lib/shards": typeof lib_shards;
+  "lib/snapshots": typeof lib_snapshots;
   "lib/sound": typeof lib_sound;
   "lib/transcribe": typeof lib_transcribe;
   "lib/usernames": typeof lib_usernames;

@@ -25,12 +25,13 @@ export default defineSchema({
     owner: v.id('users'),
     // The project's name, which the editor keys its saves by.
     name: v.string(),
-    // The project document, in `documents`, so lists of projects don't
-    // read it. Changes arrive as item operations (`model/projects.ts`).
-    // `document` is where projects saved before kept it, as an object or
-    // JSON text, until `model/projects:moveDocuments` moves it.
+    // The project's items are its latest snapshot, at `snapshotRev`, with
+    // the changes after it applied. Changes arrive as item operations
+    // (`model/projects.ts`). `document` and `documentId` are where projects
+    // saved before kept them, until `model/projects:moveDocuments` moves them.
     document: v.optional(v.union(v.string(), vProjectDocument)),
     documentId: v.optional(v.id('documents')),
+    snapshotRev: v.optional(v.number()),
     // Goes up with every change, so an open editor can tell a change made
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
@@ -133,6 +134,13 @@ export default defineSchema({
     .index('by_owner_confirmed', ['owner', 'confirmedAt']),
 
   documents: defineTable({ document: vProjectDocument }),
+
+  snapshots: defineTable({
+    project: v.id('projects'),
+    rev: v.number(),
+    part: v.number(),
+    items: v.array(v.any()),
+  }).index('by_project_rev_part', ['project', 'rev', 'part']),
 
   sounds: defineTable({
     packed: v.optional(vPackedSound),
