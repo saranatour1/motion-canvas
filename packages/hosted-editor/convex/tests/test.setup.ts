@@ -5,6 +5,7 @@ import passkey from '@convex-dev/auth/components/passkey/test';
 import username from '@convex-dev/auth/components/username/test';
 import batchWorker from '@convex-dev/batch-worker/test';
 import mcpTest from '@convex-dev/mcp/test';
+import rateLimiterTest from '@convex-dev/rate-limiter/test';
 import workflowTest from '@convex-dev/workflow/test';
 import { convexTest } from 'convex-test';
 import { api, components } from '../_generated/api';
@@ -26,6 +27,7 @@ export function setup() {
   mcpTest.register(t);
   batchWorker.register(t);
   workflowTest.register(t);
+  rateLimiterTest.register(t);
   return t;
 }
 

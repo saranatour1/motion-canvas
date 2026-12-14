@@ -5,6 +5,7 @@ import authUsername from '@convex-dev/auth/components/username/convex.config.js'
 import batchWorker from '@convex-dev/batch-worker/convex.config.js';
 import mcp from '@convex-dev/mcp/convex.config.js';
 import r2 from '@convex-dev/r2/convex.config.js';
+import rateLimiter from '@convex-dev/rate-limiter/convex.config.js';
 import workflow from '@convex-dev/workflow/convex.config.js';
 import { defineApp } from 'convex/server';
 import { v } from 'convex/values';
@@ -56,5 +57,6 @@ app.use(batchWorker);
 // Finishes large uploads sent in parts (`model/uploads.ts`): waits for the
 // browser, puts the parts together and checks the file, retrying each step.
 app.use(workflow);
+app.use(rateLimiter);
 
 export default app;

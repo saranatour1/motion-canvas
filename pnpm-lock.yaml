@@ -593,6 +593,9 @@ importers:
       '@convex-dev/r2':
         specifier: 0.11.1
         version: 0.11.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.51.2(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      '@convex-dev/rate-limiter':
+        specifier: 0.4.3
+        version: 0.4.3(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.51.2(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
       '@convex-dev/workflow':
         specifier: 0.5.1
         version: 0.5.1(@convex-dev/workpool@0.5.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.51.2(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.2(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.51.2(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.51.2(react@19.3.1))
