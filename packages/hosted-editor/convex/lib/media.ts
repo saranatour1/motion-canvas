@@ -1,6 +1,9 @@
+import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { R2 } from '@convex-dev/r2';
 import type { Id } from '../_generated/dataModel';
 import { components } from '../_generated/api';
+import { UPLOAD_LINK_LIFETIME } from './limits';
 
 // Uploaded media lives in R2, through the R2 component. Each upload is stored
 // under its uploader and the SHA-256 hash of its contents, `<user>/<hash>`, so
@@ -19,6 +22,21 @@ export const isHash = (hash: string) => HASH.test(hash);
 /** Where a user's upload with this hash is stored. */
 export const mediaKey = (owner: Id<'users'>, hash: string) =>
   `${owner}/${hash}`;
+
+export const uploadUrl = (key: string, size: number, type: string) =>
+  getSignedUrl(
+    r2.client,
+    new PutObjectCommand({
+      Bucket: r2.config.bucket,
+      Key: key,
+      ContentLength: size,
+      ContentType: type,
+    }),
+    {
+      expiresIn: UPLOAD_LINK_LIFETIME,
+      signableHeaders: new Set(['content-length', 'content-type']),
+    },
+  );
 
 /** The path the editor uses for a stored file. */
 export const mediaPath = (key: string) => `/api/media/${key}`;

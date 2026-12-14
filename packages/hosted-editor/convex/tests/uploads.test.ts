@@ -155,7 +155,10 @@ describe('uploads in parts', () => {
     const alice = await signIn(t, 'Alice');
     const size = 40 * MiB;
     const file = { hash, type: 'video/mp4', size };
+    const used = async () =>
+      (await t.run(ctx => ctx.db.get('users', alice.userId)))?.uploadedBytes;
     await alice.as.action(api.api.uploadParts.begin, file);
+    expect(await used()).toBe(size);
     put(size, [1, 2]);
     await alice.as.mutation(api.api.uploads.finish, { hash });
     await settle(t);
@@ -164,9 +167,11 @@ describe('uploads in parts', () => {
       error: "The file couldn't be put together. Upload it again.",
     });
     expect(r2.uploads.size).toBe(0);
+    expect(await used()).toBe(0);
 
     const again = await alice.as.action(api.api.uploadParts.begin, file);
     expect(again).toMatchObject({ stored: false, uploaded: [] });
+    expect(await used()).toBe(size);
     put(size, [1, 2, 3]);
     await alice.as.mutation(api.api.uploads.finish, { hash });
     await settle(t);
@@ -175,6 +180,7 @@ describe('uploads in parts', () => {
         state: 'stored',
       },
     );
+    expect(await used()).toBe(size);
   });
 
   test('drops an upload that was never finished', async () => {
