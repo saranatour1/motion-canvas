@@ -9,7 +9,7 @@ import { internal } from '../_generated/api';
 import type { WithoutSystemFields } from 'convex/server';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { EDITOR, type Via, recordChange } from './changes';
-import { MAX_PROJECT_LENGTH } from './limits';
+import { MAX_PROJECT_ITEMS, MAX_PROJECT_LENGTH } from './limits';
 
 // The project document and the operations that change it. The operations are
 // the editor's own (`@motion-canvas/editor-react/operations`), so a change
@@ -139,6 +139,11 @@ export function applyToDocument(
     operations as ItemOperation<Item>[],
   );
   const next = { schemaVersion: PROJECT_SCHEMA_VERSION, items };
+  if (items.length > MAX_PROJECT_ITEMS) {
+    throw new ConvexError(
+      `A project can have at most ${MAX_PROJECT_ITEMS} items.`,
+    );
+  }
   if (JSON.stringify(next).length > MAX_PROJECT_LENGTH) {
     throw new ConvexError('The project is too large to save.');
   }
@@ -236,7 +241,11 @@ export async function applyToProject(
   }
   const id =
     project?._id ??
-    (await insertProject(ctx, { owner, name, rev, updatedAt }, document));
+    (await insertProject(
+      ctx,
+      { owner, name: await newProjectName(ctx, owner, name), rev, updatedAt },
+      document,
+    ));
   await recordChange(ctx, { project: id, rev, by, via, items, operations });
   return { rev };
 }
