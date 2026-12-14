@@ -176,6 +176,70 @@ describe('with a store', () => {
     await expect.poll(() => unsent()).toBeNull();
   });
 
+  it('keeps the unsent edits of two tabs on the same project', async () => {
+    const remote = memoryStore([item('a'), item('b')]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const first = open(remote.store);
+    const second = open(remote.store);
+    await settled(first);
+    await settled(second);
+    remote.control.failApply = true;
+    first.write([item('a', {x: 1}), item('b')]);
+    second.write([item('a'), item('b', {y: 1})]);
+    await expect
+      .poll(() => Object.keys(unsent() ?? {}).sort())
+      .toEqual(['a', 'b']);
+    disposers.splice(0).forEach(dispose => dispose());
+
+    remote.control.failApply = false;
+    const reopened = open(remote.store);
+    await expect
+      .poll(() => remote.items(), {timeout: 3000})
+      .toEqual([item('a', {x: 1}), item('b', {y: 1})]);
+    await settled(reopened);
+    await expect.poll(() => unsent()).toBeNull();
+  });
+
+  it('makes room by dropping copies of other projects', async () => {
+    localStorage.setItem(
+      'motion-canvas-editor:items:other',
+      JSON.stringify([item('x')]),
+    );
+    const remote = memoryStore([item('a')]);
+    const source = open(remote.store);
+    await settled(source);
+    const setItem = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      key,
+      value,
+    ) {
+      if (localStorage.getItem('motion-canvas-editor:items:other') !== null) {
+        throw new DOMException('full', 'QuotaExceededError');
+      }
+      setItem.call(this, key, value);
+    });
+    source.write([item('a', {x: 1})]);
+    await expect.poll(() => ids(saved())).toEqual(['a']);
+    expect(localStorage.getItem('motion-canvas-editor:items:other')).toBeNull();
+    await settled(source);
+  });
+
+  it('says so when the browser has no room for unsent edits', async () => {
+    const remote = memoryStore([item('a')]);
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const source = open(remote.store);
+    await settled(source);
+    remote.control.failApply = true;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    source.write([item('a', {x: 1})]);
+    await expect.poll(() => source.status(), {timeout: 3000}).toBe('unkept');
+    remote.control.failApply = false;
+    await settled(source);
+  });
+
   it('reports a saved copy it cannot read and never saves over it', async () => {
     const remote = memoryStore();
     remote.control.loading = Promise.resolve();

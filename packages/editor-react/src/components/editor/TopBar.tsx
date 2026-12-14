@@ -395,27 +395,30 @@ const syncLabels: Record<SyncStatus, string | null> = {
   loading: 'Opening…',
   saving: 'Saving…',
   saved: 'Saved',
+  unkept: 'Browser full',
   error: 'Not saved',
+};
+
+const syncHints: Partial<Record<SyncStatus, string>> = {
+  unkept:
+    'This browser is out of room, so changes are only in this tab until they are saved. Keep it open.',
+  error:
+    'Changes are kept in this browser, and are saved again after the next change or when the editor opens.',
 };
 
 /** Whether the project has reached the project store. */
 function SyncLabel({status}: {status: SyncStatus}) {
   const label = syncLabels[status];
+  const hint = syncHints[status];
   if (!label) return null;
   return (
     <span
       aria-live="polite"
       className={cn(
         'ms-1 hidden shrink-0 items-center gap-1 text-xs sm:inline-flex',
-        status === 'error'
-          ? 'text-destructive-foreground'
-          : 'text-muted-foreground',
+        hint ? 'text-destructive-foreground' : 'text-muted-foreground',
       )}
-      title={
-        status === 'error'
-          ? 'Changes are kept in this browser, and are saved again after the next change or when the editor opens.'
-          : undefined
-      }
+      title={hint}
     >
       {status === 'saved' && <CheckIcon className="size-3.5" />}
       {label}
