@@ -1,8 +1,8 @@
 import styles from './Timeline.module.scss';
 
-import {useSignal, useSignalEffect} from '@preact/signals';
+import { useSignal, useSignalEffect } from '@preact/signals';
 import clsx from 'clsx';
-import {useLayoutEffect, useMemo, useRef} from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef } from 'preact/hooks';
 import {
   TIMELINE_SHORTCUTS,
   TimelineContextProvider,
@@ -21,15 +21,15 @@ import {
   useStateChange,
   useStorage,
 } from '../../hooks';
-import {labelClipDraggingLeftSignal} from '../../signals';
-import {MouseButton, MouseMask, clamp} from '../../utils';
-import {borderHighlight} from '../animations';
-import {AudioTrack} from './AudioTrack';
-import {LabelTrack} from './LabelTrack';
-import {Playhead} from './Playhead';
-import {RangeSelector} from './RangeSelector';
-import {SceneTrack} from './SceneTrack';
-import {Timestamps} from './Timestamps';
+import { labelClipDraggingLeftSignal } from '../../signals';
+import { MouseButton, MouseMask, clamp } from '../../utils';
+import { borderHighlight } from '../animations';
+import { AudioTrack } from './AudioTrack';
+import { LabelTrack } from './LabelTrack';
+import { Playhead } from './Playhead';
+import { RangeSelector } from './RangeSelector';
+import { SceneTrack } from './SceneTrack';
+import { Timestamps } from './Timestamps';
 
 const ZOOM_SPEED = 0.1;
 const ZOOM_MIN = 0.5;
@@ -39,13 +39,13 @@ const MAX_FRAME_SIZE = 128;
 
 export function Timeline() {
   const shortcutRef = useSurfaceShortcuts<HTMLDivElement>(TIMELINE_SHORTCUTS);
-  const {player, meta} = useApplication();
-  const {range} = useSharedSettings();
+  const { player, meta } = useApplication();
+  const { range } = useSharedSettings();
   const containerRef = useRef<HTMLDivElement>(null);
   const playheadRef = useRef<HTMLDivElement>(null);
   const rangeRef = useRef<HTMLDivElement>(null);
   const duration = useDuration();
-  const {fps} = usePreviewSettings();
+  const { fps } = usePreviewSettings();
   const rect = useSize(containerRef);
   const [offset, setOffset] = useStorage('timeline-offset', 0);
   const [scale, setScale] = useStorage('timeline-scale', 1);
@@ -54,7 +54,7 @@ export function Timeline() {
   const warnedAboutRange = useRef(false);
   const isReady = duration > 0;
 
-  const {durationTime} = usePlayerTime();
+  const { durationTime } = usePlayerTime();
 
   useLayoutEffect(() => {
     containerRef.current.scrollLeft = offset;
@@ -300,7 +300,7 @@ export function Timeline() {
         >
           <div
             className={styles.timeline}
-            style={{width: `${sizes.fullLength}px`}}
+            style={{ width: `${sizes.fullLength}px` }}
           >
             <div
               className={styles.timelineContent}

@@ -1,13 +1,13 @@
-import {HTMLAttributes, Ref} from 'preact';
+import { HTMLAttributes, Ref } from 'preact';
 
-import {Color} from '@saranatour1/core';
-import {hsv} from 'chroma-js';
-import {forwardRef} from 'preact/compat';
-import {useEffect, useRef, useState} from 'preact/hooks';
-import {useSize} from '../../hooks';
-import {MouseButton, clamp} from '../../utils';
+import { Color } from '@saranatour1/core';
+import { hsv } from 'chroma-js';
+import { forwardRef } from 'preact/compat';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { useSize } from '../../hooks';
+import { MouseButton, clamp } from '../../utils';
 import styles from './Controls.module.scss';
-import {NumberInput} from './NumberInput';
+import { NumberInput } from './NumberInput';
 
 type ColorPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
   color: Color;
@@ -15,7 +15,7 @@ type ColorPickerProps = Omit<HTMLAttributes<HTMLDivElement>, 'onChange'> & {
 };
 
 function ColorPickerInternal(
-  {color, onChange, ...props}: ColorPickerProps,
+  { color, onChange, ...props }: ColorPickerProps,
   ref: Ref<HTMLDivElement>,
 ) {
   const saturationRef = useRef<HTMLDivElement>(null);
@@ -43,7 +43,7 @@ function ColorPickerInternal(
       <div
         ref={saturationRef}
         className={styles.saturation}
-        style={{backgroundColor: hsv(hue * 360, 1, 1).hex()}}
+        style={{ backgroundColor: hsv(hue * 360, 1, 1).hex() }}
         onPointerDown={event => {
           if (event.button === MouseButton.Left) {
             event.preventDefault();

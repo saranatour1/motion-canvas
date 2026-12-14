@@ -1,6 +1,6 @@
-import {Vector2} from '@saranatour1/core';
+import { Vector2 } from '@saranatour1/core';
 
-export type KnotAutoHandles = {start: number; end: number};
+export type KnotAutoHandles = { start: number; end: number };
 
 export interface KnotInfo {
   position: Vector2;

@@ -9,14 +9,14 @@ export interface ResizeHandle {
 
 /** The handles on an item's corners and the middles of its edges. */
 export const RESIZE_HANDLES: ResizeHandle[] = [
-  {x: -1, y: -1},
-  {x: 0, y: -1},
-  {x: 1, y: -1},
-  {x: 1, y: 0},
-  {x: 1, y: 1},
-  {x: 0, y: 1},
-  {x: -1, y: 1},
-  {x: -1, y: 0},
+  { x: -1, y: -1 },
+  { x: 0, y: -1 },
+  { x: 1, y: -1 },
+  { x: 1, y: 0 },
+  { x: 1, y: 1 },
+  { x: 0, y: 1 },
+  { x: -1, y: 1 },
+  { x: -1, y: 0 },
 ];
 
 /** An item's size and where it sits, as its node has them. */
@@ -33,7 +33,7 @@ export interface ItemBox {
 
 /** Where a handle is, in the item's own coordinates. */
 export function handlePoint(box: ItemBox, handle: ResizeHandle) {
-  return {x: (handle.x * box.width) / 2, y: (handle.y * box.height) / 2};
+  return { x: (handle.x * box.width) / 2, y: (handle.y * box.height) / 2 };
 }
 
 /**
@@ -46,13 +46,13 @@ export function handlePoint(box: ItemBox, handle: ResizeHandle) {
 export function resizeTo(
   box: ItemBox,
   handle: ResizeHandle,
-  point: {x: number; y: number},
+  point: { x: number; y: number },
   keep: boolean,
 ) {
-  const {width, height} = box;
+  const { width, height } = box;
   // The point that stays put: the opposite corner or edge.
-  const anchor = {x: (-handle.x * width) / 2, y: (-handle.y * height) / 2};
-  const factor = {x: 1, y: 1};
+  const anchor = { x: (-handle.x * width) / 2, y: (-handle.y * height) / 2 };
+  const factor = { x: 1, y: 1 };
   if (handle.x !== 0 && width > 0) {
     factor.x = (handle.x * (point.x - anchor.x)) / width;
   }
@@ -95,7 +95,7 @@ export function resizeTo(
     x: handle.x === 0 ? 0 : anchor.x + (handle.x * width * factor.x) / 2,
     y: handle.y === 0 ? 0 : anchor.y + (handle.y * height * factor.y) / 2,
   };
-  return {factor, center};
+  return { factor, center };
 }
 
 /** The cursor for dragging a handle, by which way it points on screen. */

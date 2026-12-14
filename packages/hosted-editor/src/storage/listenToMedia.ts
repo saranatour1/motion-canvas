@@ -3,9 +3,9 @@ import {
   analyzeSound,
   peaksOf,
 } from '@motion-canvas/editor-react/sound';
-import type {ConvexReactClient} from 'convex/react';
-import {useEffect, useRef} from 'react';
-import {api} from '../lib/api';
+import type { ConvexReactClient } from 'convex/react';
+import { useEffect, useRef } from 'react';
+import { api } from '../lib/api';
 
 /** Decodes a file's sound in the browser and listens to it. */
 async function listenTo(src: string): Promise<SoundAnalysis> {
@@ -15,7 +15,7 @@ async function listenTo(src: string): Promise<SoundAnalysis> {
   try {
     const decoded = await context.decodeAudioData(await response.arrayBuffer());
     const channels = Array.from(
-      {length: decoded.numberOfChannels},
+      { length: decoded.numberOfChannels },
       (_, index) => decoded.getChannelData(index),
     );
     return analyzeSound(peaksOf(channels), decoded.duration);
@@ -63,10 +63,10 @@ export function useListenToMedia(
     tried.current.add(next.hash);
     busy.current = true;
     client
-      .action(api.media.link, {hash: next.hash})
+      .action(api.media.link, { hash: next.hash })
       .then(listenTo)
       .then(sound =>
-        client.mutation(api.media.listen, {hash: next.hash, sound}),
+        client.mutation(api.media.listen, { hash: next.hash, sound }),
       )
       .catch(() => {})
       .finally(() => {

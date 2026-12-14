@@ -1,10 +1,10 @@
-import {useId, useState} from 'react';
-import {drawSketch, followPath, pointWithSketch} from '../../actions/sketch';
-import type {EditorAction} from '../../actions/types';
-import type {EditorItem} from '../../items/types';
-import type {ItemsStore} from '../../items/useItems';
-import {Button} from '../ui/button';
-import {FieldRow, NumberInput, Select} from './fields';
+import { useId, useState } from 'react';
+import { drawSketch, followPath, pointWithSketch } from '../../actions/sketch';
+import type { EditorAction } from '../../actions/types';
+import type { EditorItem } from '../../items/types';
+import type { ItemsStore } from '../../items/useItems';
+import { Button } from '../ui/button';
+import { FieldRow, NumberInput, Select } from './fields';
 
 export function SketchSection({
   item,
@@ -17,7 +17,7 @@ export function SketchSection({
   store: ItemsStore;
   fps: number;
   now: () => number;
-  targets: {value: string; label: string}[];
+  targets: { value: string; label: string }[];
 }) {
   const durationId = useId();
   const [duration, setDuration] = useState(1);
@@ -26,7 +26,7 @@ export function SketchSection({
     label: (type: string) => (type === 'pointer' ? 'Pointer' : undefined),
   };
   const run = (action: EditorAction, args: Record<string, unknown>) =>
-    store.run(action, {time: now(), duration, ...args}, context);
+    store.run(action, { time: now(), duration, ...args }, context);
   const movers = targets.filter(target => target.value !== item.id);
 
   return (
@@ -42,14 +42,14 @@ export function SketchSection({
       </FieldRow>
       <div className="grid grid-cols-2 gap-1.5">
         <Button
-          onClick={() => run(drawSketch, {id: item.id, mode: 'on'})}
+          onClick={() => run(drawSketch, { id: item.id, mode: 'on' })}
           size="sm"
           variant="outline"
         >
           Draw on
         </Button>
         <Button
-          onClick={() => run(drawSketch, {id: item.id, mode: 'off'})}
+          onClick={() => run(drawSketch, { id: item.id, mode: 'off' })}
           size="sm"
           variant="outline"
         >
@@ -57,7 +57,7 @@ export function SketchSection({
         </Button>
       </div>
       <Button
-        onClick={() => run(pointWithSketch, {id: item.id})}
+        onClick={() => run(pointWithSketch, { id: item.id })}
         size="sm"
         variant="outline"
       >
@@ -67,9 +67,9 @@ export function SketchSection({
         <FieldRow label="Move along it">
           <Select
             onChange={mover => {
-              if (mover) run(followPath, {id: mover, path: item.id});
+              if (mover) run(followPath, { id: mover, path: item.id });
             }}
-            options={[{value: '', label: 'Pick an item'}, ...movers]}
+            options={[{ value: '', label: 'Pick an item' }, ...movers]}
             value=""
           />
         </FieldRow>

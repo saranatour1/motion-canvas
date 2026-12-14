@@ -10,15 +10,15 @@ import {
   findAndOpenFirstUserFile,
   useApplication,
 } from '@saranatour1/ui';
-import {useComputed} from '@preact/signals';
-import {NodeInspectorKey, usePluginState} from './Provider';
+import { useComputed } from '@preact/signals';
+import { NodeInspectorKey, usePluginState } from './Provider';
 
 function Component() {
-  const {inspection} = useApplication();
-  const {scene, afterRender} = usePluginState();
+  const { inspection } = useApplication();
+  const { scene, afterRender } = usePluginState();
   const node = useComputed(() => {
     afterRender.value;
-    const {payload} = inspection.value;
+    const { payload } = inspection.value;
     return scene.value?.getNode(payload as string);
   });
 
@@ -28,7 +28,7 @@ function Component() {
     const attributes: [string, unknown][] = [];
 
     if (currentNode) {
-      for (const {key, meta, signal} of currentNode) {
+      for (const { key, meta, signal } of currentNode) {
         if (!meta.inspectable) continue;
         attributes.push([key, signal()]);
       }

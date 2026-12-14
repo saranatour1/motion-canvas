@@ -1,13 +1,13 @@
-import {run} from '../flow/run.js';
-import {waitFor} from '../flow/scheduling.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {InterpolationFunction} from '../tweening/interpolationFunctions.js';
-import {TimingFunction, easeInOutCubic} from '../tweening/timingFunctions.js';
-import {tween} from '../tweening/tween.js';
-import {errorToLog} from '../utils/errorToLog.js';
-import {useLogger} from '../utils/useScene.js';
-import {DependencyContext} from './DependencyContext.js';
-import {DEFAULT} from './symbols.js';
+import { run } from '../flow/run.js';
+import { waitFor } from '../flow/scheduling.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { InterpolationFunction } from '../tweening/interpolationFunctions.js';
+import { TimingFunction, easeInOutCubic } from '../tweening/timingFunctions.js';
+import { tween } from '../tweening/tween.js';
+import { errorToLog } from '../utils/errorToLog.js';
+import { useLogger } from '../utils/useScene.js';
+import { DependencyContext } from './DependencyContext.js';
+import { DEFAULT } from './symbols.js';
 import {
   SignalExtensions,
   SignalGenerator,
@@ -16,7 +16,7 @@ import {
   SignalTween,
   SignalValue,
 } from './types.js';
-import {isReactive, unwrap} from './utils.js';
+import { isReactive, unwrap } from './utils.js';
 
 export type SimpleSignal<TValue, TReturn = void> = Signal<
   TValue,

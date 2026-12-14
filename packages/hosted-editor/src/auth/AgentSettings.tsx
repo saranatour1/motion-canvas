@@ -1,8 +1,8 @@
-import {useAction} from 'convex/react';
-import {useId, useState} from 'react';
-import {input} from '../components/styles';
-import {api} from '../lib/api';
-import {useConnections} from './useConnections';
+import { useAction } from 'convex/react';
+import { useId, useState } from 'react';
+import { input } from '../components/styles';
+import { api } from '../lib/api';
+import { useConnections } from './useConnections';
 
 /** The name agents list the editor's MCP server under. */
 const SERVER_NAME = 'motion-canvas';
@@ -17,14 +17,14 @@ const dates = new Intl.DateTimeFormat(undefined, {
 
 /** Cursor's link that adds an MCP server, with its settings in base64. */
 function cursorLink(url: string) {
-  const config = btoa(JSON.stringify({url}));
+  const config = btoa(JSON.stringify({ url }));
   return `cursor://anysphere.cursor-deeplink/mcp/install?name=${SERVER_NAME}&config=${encodeURIComponent(config)}`;
 }
 
 /** VS Code's link that adds an MCP server, with its settings as JSON. */
 function vsCodeLink(url: string) {
   return `vscode:mcp/install?${encodeURIComponent(
-    JSON.stringify({name: SERVER_NAME, type: 'http', url}),
+    JSON.stringify({ name: SERVER_NAME, type: 'http', url }),
   )}`;
 }
 
@@ -34,8 +34,8 @@ function vsCodeLink(url: string) {
  * paste, the agents already connected with a way to disconnect them, and API
  * keys for agents that can't open a sign-in page.
  */
-export function AgentSettings({url}: {url: string}) {
-  const {connections, revoke} = useConnections();
+export function AgentSettings({ url }: { url: string }) {
+  const { connections, revoke } = useConnections();
   const [copied, setCopied] = useState<string | null>(null);
 
   const copy = (what: string, text: string) => {
@@ -168,7 +168,7 @@ export function AgentSettings({url}: {url: string}) {
   );
 }
 
-function ApiKeys({url}: {url: string}) {
+function ApiKeys({ url }: { url: string }) {
   const createApiKey = useAction(api.mcp.createApiKey);
   const [name, setName] = useState('Claude Code');
   const [readOnly, setReadOnly] = useState(false);

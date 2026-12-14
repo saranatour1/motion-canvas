@@ -1,21 +1,21 @@
-import {beforeEach, describe, expect, test, vi} from 'vite-plus/test';
-import {LogLevel, Logger} from '../app/index.js';
-import {Scene} from '../scenes/index.js';
-import {BBox, Vector2} from '../types/index.js';
-import {debug, startScene, useLogger} from '../utils/index.js';
+import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
+import { LogLevel, Logger } from '../app/index.js';
+import { Scene } from '../scenes/index.js';
+import { BBox, Vector2 } from '../types/index.js';
+import { debug, startScene, useLogger } from '../utils/index.js';
 
 describe('debug()', () => {
   beforeEach(() => {
-    startScene({logger: new Logger()} as Scene);
+    startScene({ logger: new Logger() } as Scene);
   });
 
   test.each([
-    ['Strings', 'test', {message: 'test'}],
-    ['Numbers', 5, {message: '5'}],
-    ['Null', null, {message: 'null'}],
-    ['Undefined', undefined, {message: 'undefined'}],
-    ['NaN', NaN, {message: 'NaN'}],
-    ['Vector2', Vector2.one, {message: '{"x":1,"y":1}', object: Vector2.one}],
+    ['Strings', 'test', { message: 'test' }],
+    ['Numbers', 5, { message: '5' }],
+    ['Null', null, { message: 'null' }],
+    ['Undefined', undefined, { message: 'undefined' }],
+    ['NaN', NaN, { message: 'NaN' }],
+    ['Vector2', Vector2.one, { message: '{"x":1,"y":1}', object: Vector2.one }],
     [
       'BBox',
       new BBox([10, 20, 30, 40]),
@@ -27,15 +27,18 @@ describe('debug()', () => {
     [
       'Arrays',
       [5, 'test', Vector2.one],
-      {message: '[5,"test",{"x":1,"y":1}]', object: [5, 'test', Vector2.one]},
+      { message: '[5,"test",{"x":1,"y":1}]', object: [5, 'test', Vector2.one] },
     ],
-    ['Empty Array', [], {message: '[]', object: []}],
+    ['Empty Array', [], { message: '[]', object: [] }],
     [
       'Objects',
-      {foo: 'bar', baz: 'qux'},
-      {message: '{"foo":"bar","baz":"qux"}', object: {foo: 'bar', baz: 'qux'}},
+      { foo: 'bar', baz: 'qux' },
+      {
+        message: '{"foo":"bar","baz":"qux"}',
+        object: { foo: 'bar', baz: 'qux' },
+      },
     ],
-    ['Empty Objects', {}, {message: '{}', object: {}}],
+    ['Empty Objects', {}, { message: '{}', object: {} }],
   ])('log: %s', (_, payload, expected) => {
     const spy = vi.fn();
     (useLogger() as Logger).onLogged.subscribe(spy);

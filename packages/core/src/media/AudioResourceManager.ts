@@ -1,7 +1,7 @@
-import {useEditorTransport} from '../app/EditorTransport.js';
-import {Logger} from '../app/Logger.js';
-import {ValueDispatcher} from '../events/ValueDispatcher.js';
-import {AudioData, EMPTY_AUDIO_DATA} from './AudioData.js';
+import { useEditorTransport } from '../app/EditorTransport.js';
+import { Logger } from '../app/Logger.js';
+import { ValueDispatcher } from '../events/ValueDispatcher.js';
+import { AudioData, EMPTY_AUDIO_DATA } from './AudioData.js';
 
 export class AudioResourceManager {
   private readonly context = new AudioContext();
@@ -59,7 +59,7 @@ export class AudioResource {
   private async loadData(signal: AbortSignal): Promise<AudioData | void> {
     let response: Response;
     try {
-      response = await fetch(this.source, {signal});
+      response = await fetch(this.source, { signal });
     } catch (e: any) {
       if (e.name !== 'AbortError') {
         this.logger.error(e);

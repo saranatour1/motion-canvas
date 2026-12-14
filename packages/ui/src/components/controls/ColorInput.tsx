@@ -1,23 +1,23 @@
-import {Color} from '@saranatour1/core';
-import {valid} from 'chroma-js';
-import {useRef, useState} from 'preact/hooks';
-import {useReducedMotion} from '../../hooks';
-import {useClickOutside} from '../../hooks/useClickOutside';
-import {shake} from '../animations';
+import { Color } from '@saranatour1/core';
+import { valid } from 'chroma-js';
+import { useRef, useState } from 'preact/hooks';
+import { useReducedMotion } from '../../hooks';
+import { useClickOutside } from '../../hooks/useClickOutside';
+import { shake } from '../animations';
 import tabsStyles from '../tabs/Tabs.module.scss';
-import {ColorPicker} from './ColorPicker';
-import {ColorPreview} from './ColorPreview';
+import { ColorPicker } from './ColorPicker';
+import { ColorPreview } from './ColorPreview';
 import styles from './Controls.module.scss';
-import {Input} from './Input';
+import { Input } from './Input';
 
 export interface ColorInputProps {
   value: Color | null;
   onChange: (value: string) => void;
 }
 
-export function ColorInput({value, onChange}: ColorInputProps) {
+export function ColorInput({ value, onChange }: ColorInputProps) {
   const pickerRef = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{x: number; y: number}>(null);
+  const [position, setPosition] = useState<{ x: number; y: number }>(null);
   const reducedMotion = useReducedMotion();
 
   useClickOutside(pickerRef, () => {

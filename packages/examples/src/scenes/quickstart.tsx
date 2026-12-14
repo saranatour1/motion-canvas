@@ -1,5 +1,5 @@
-import {Circle, makeScene2D} from '@saranatour1/2d';
-import {all, createRef} from '@saranatour1/core';
+import { Circle, makeScene2D } from '@saranatour1/2d';
+import { all, createRef } from '@saranatour1/core';
 
 export default makeScene2D(function* (view) {
   const myCircle = createRef<Circle>();

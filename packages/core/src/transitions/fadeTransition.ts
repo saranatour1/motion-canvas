@@ -1,6 +1,6 @@
-import {createSignal} from '../signals/createSignal.js';
-import {ThreadGenerator} from '../threading/ThreadGenerator.js';
-import {useTransition} from './useTransition.js';
+import { createSignal } from '../signals/createSignal.js';
+import { ThreadGenerator } from '../threading/ThreadGenerator.js';
+import { useTransition } from './useTransition.js';
 
 /**
  * Perform a transition that fades between the scenes.

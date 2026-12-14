@@ -90,8 +90,8 @@ function inlineMarkdown(code, file) {
   }
 
   let result = code;
-  for (const {start, end, text} of edits.sort((a, b) => b.start - a.start)) {
+  for (const { start, end, text } of edits.sort((a, b) => b.start - a.start)) {
     result = result.slice(0, start) + text + result.slice(end);
   }
-  return {code: result, map: null};
+  return { code: result, map: null };
 }

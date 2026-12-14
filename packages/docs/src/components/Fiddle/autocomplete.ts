@@ -2,18 +2,18 @@ import {
   javascriptLanguage,
   localCompletionSource,
 } from '@codemirror/lang-javascript';
-import {syntaxTree} from '@codemirror/language';
+import { syntaxTree } from '@codemirror/language';
 import ExecutionEnvironment from '@docusaurus/ExecutionEnvironment';
 
 // `@codemirror/autocomplete` isn't a dependency of the docs, so the type comes
 // from a function that takes it.
 type CompletionContext = Parameters<typeof localCompletionSource>[0];
 
-function isConstructor(obj: {prototype?: {constructor: {name: string}}}) {
+function isConstructor(obj: { prototype?: { constructor: { name: string } } }) {
   return !!obj.prototype && !!obj.prototype.constructor.name;
 }
 
-const Options: {label: string; type: string}[] = [];
+const Options: { label: string; type: string }[] = [];
 
 function loadModule(module: Record<string, unknown>) {
   Object.entries(module).forEach(([name, value]) => {

@@ -1,6 +1,6 @@
-import {ThreadGeneratorFactory, threads} from '@saranatour1/core';
-import {useScene2D} from '../../scenes/index.js';
-import {View2D} from '../View2D.js';
+import { ThreadGeneratorFactory, threads } from '@saranatour1/core';
+import { useScene2D } from '../../scenes/index.js';
+import { View2D } from '../View2D.js';
 
 /**
  * Turn a generator factory into a test function.

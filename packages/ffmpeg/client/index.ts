@@ -1,6 +1,6 @@
-import type {ExporterClass} from '@saranatour1/core';
-import {makePlugin} from '@saranatour1/core';
-import {FFmpegExporterClient} from './FFmpegExporterClient';
+import type { ExporterClass } from '@saranatour1/core';
+import { makePlugin } from '@saranatour1/core';
+import { FFmpegExporterClient } from './FFmpegExporterClient';
 
 export default makePlugin({
   name: 'ffmpeg-plugin',

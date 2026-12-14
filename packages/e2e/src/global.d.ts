@@ -11,5 +11,5 @@ declare module 'jest-image-snapshot' {
     this: unknown,
     received: unknown,
     options?: MatchImageSnapshotOptions,
-  ): {pass: boolean; message: () => string};
+  ): { pass: boolean; message: () => string };
 }

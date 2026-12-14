@@ -16,8 +16,8 @@ import TupleType from '@site/src/components/Api/Type/TupleType';
 import TypeOperatorType from '@site/src/components/Api/Type/TypeOperatorType';
 import UnionType from '@site/src/components/Api/Type/UnionType';
 import UnknownType from '@site/src/components/Api/Type/UnknownType';
-import React, {useMemo} from 'react';
-import type {JSONOutput} from 'typedoc';
+import React, { useMemo } from 'react';
+import type { JSONOutput } from 'typedoc';
 
 export interface CodeTypeProps {
   type: JSONOutput.SomeType;

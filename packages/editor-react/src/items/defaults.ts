@@ -22,8 +22,8 @@ import {
   PointerIcon,
   SketchIcon,
 } from '../components/editor/icons';
-import {toFontFamily} from '../fonts/fontFamily';
-import {captionAt, parseCues} from './captions';
+import { toFontFamily } from '../fonts/fontFamily';
+import { captionAt, parseCues } from './captions';
 import {
   codeHighlighter,
   codeLanguages,
@@ -31,7 +31,7 @@ import {
   highlightedLines,
   isHighlighted,
 } from './codeHighlight';
-import {connectorPath} from './connector';
+import { connectorPath } from './connector';
 import {
   isBoxed,
   pointerBounds,
@@ -42,7 +42,7 @@ import {
   sketchPoints,
   sketchShapeOptions,
 } from './sketch';
-import {fillVariables, htmlItemCss, parseVariables} from './html';
+import { fillVariables, htmlItemCss, parseVariables } from './html';
 import {
   fileTime,
   soundDefaults,
@@ -50,13 +50,13 @@ import {
   speedField,
   speedOf,
 } from './sound';
-import {type VisualizerStyle, visualizerPath} from '../sound/visualizer';
-import {type CropShares, zoomDefaults, zoomFields, zoomedCrop} from './zoom';
-import type {ItemBounds, ItemField, ItemType, ItemValues} from './types';
+import { type VisualizerStyle, visualizerPath } from '../sound/visualizer';
+import { type CropShares, zoomDefaults, zoomFields, zoomedCrop } from './zoom';
+import type { ItemBounds, ItemField, ItemType, ItemValues } from './types';
 
 const transform: ItemField[] = [
-  {key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform'},
-  {key: 'y', label: 'Y', type: 'number', step: 1, group: 'Transform'},
+  { key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform' },
+  { key: 'y', label: 'Y', type: 'number', step: 1, group: 'Transform' },
   {
     key: 'rotation',
     label: 'Rotation',
@@ -99,7 +99,7 @@ const fill: ItemField = {
 };
 
 const stroke: ItemField[] = [
-  {key: 'stroke', label: 'Stroke', type: 'color', group: 'Appearance'},
+  { key: 'stroke', label: 'Stroke', type: 'color', group: 'Appearance' },
   {
     key: 'lineWidth',
     label: 'Stroke width',
@@ -176,13 +176,13 @@ const scaled = (value: unknown, factor: number) =>
 /** Resizes by changing one field, keeping the item's proportions. */
 const resizeBy = (key: string) => ({
   keepsProportions: true,
-  resize: (values: ItemValues, factor: {x: number}) => ({
+  resize: (values: ItemValues, factor: { x: number }) => ({
     [key]: scaled(values[key], factor.x),
   }),
 });
 
 /** Resizes by changing the width and the height on their own. */
-const resizeBox = (values: ItemValues, factor: {x: number; y: number}) => ({
+const resizeBox = (values: ItemValues, factor: { x: number; y: number }) => ({
   width: scaled(values.width, factor.x),
   height: scaled(values.height, factor.y),
 });
@@ -195,9 +195,9 @@ const shapeProps = (values: ItemValues) => ({
 
 /** The outlines a labeled shape can have. */
 const figureOptions = [
-  {value: 'rectangle', label: 'Rectangle'},
-  {value: 'ellipse', label: 'Ellipse'},
-  {value: 'diamond', label: 'Diamond'},
+  { value: 'rectangle', label: 'Rectangle' },
+  { value: 'ellipse', label: 'Ellipse' },
+  { value: 'diamond', label: 'Diamond' },
 ];
 
 /** The items the editor offers when it isn't given its own list. */
@@ -248,7 +248,7 @@ export const defaultItemTypes: ItemType[] = [
     },
     bounds: values => round(values.size),
     ...resizeBy('size'),
-    toProps: values => ({...shapeProps(values), size: Number(values.size)}),
+    toProps: values => ({ ...shapeProps(values), size: Number(values.size) }),
   },
   {
     type: 'polygon',
@@ -310,19 +310,19 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Text',
       },
-      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
+      { key: 'fontFamily', label: 'Font', type: 'font', group: 'Text' },
       {
         key: 'fontWeight',
         label: 'Weight',
         type: 'select',
         group: 'Text',
         options: [
-          {value: '400', label: 'Regular'},
-          {value: '500', label: 'Medium'},
-          {value: '700', label: 'Bold'},
+          { value: '400', label: 'Regular' },
+          { value: '500', label: 'Medium' },
+          { value: '700', label: 'Bold' },
         ],
       },
-      {key: 'labelFill', label: 'Text color', type: 'color', group: 'Text'},
+      { key: 'labelFill', label: 'Text color', type: 'color', group: 'Text' },
       {
         key: 'figure',
         label: 'Shape',
@@ -395,30 +395,30 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Text',
       },
-      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
+      { key: 'fontFamily', label: 'Font', type: 'font', group: 'Text' },
       {
         key: 'fontWeight',
         label: 'Weight',
         type: 'select',
         group: 'Text',
         options: [
-          {value: '400', label: 'Regular'},
-          {value: '500', label: 'Medium'},
-          {value: '700', label: 'Bold'},
-          {value: '900', label: 'Black'},
+          { value: '400', label: 'Regular' },
+          { value: '500', label: 'Medium' },
+          { value: '700', label: 'Bold' },
+          { value: '900', label: 'Black' },
         ],
       },
-      {key: 'italic', label: 'Italic', type: 'boolean', group: 'Text'},
-      {...fill, label: 'Color'},
+      { key: 'italic', label: 'Italic', type: 'boolean', group: 'Text' },
+      { ...fill, label: 'Color' },
       {
         key: 'textAlign',
         label: 'Align',
         type: 'select',
         group: 'Text',
         options: [
-          {value: 'left', label: 'Left'},
-          {value: 'center', label: 'Center'},
-          {value: 'right', label: 'Right'},
+          { value: 'left', label: 'Left' },
+          { value: 'center', label: 'Center' },
+          { value: 'right', label: 'Right' },
         ],
       },
       {
@@ -428,7 +428,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 0.5,
         group: 'Text',
       },
-      {key: 'stroke', label: 'Outline', type: 'color', group: 'Outline'},
+      { key: 'stroke', label: 'Outline', type: 'color', group: 'Outline' },
       {
         key: 'lineWidth',
         label: 'Outline width',
@@ -437,7 +437,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Outline',
       },
-      {key: 'boxed', label: 'Box behind', type: 'boolean', group: 'Box'},
+      { key: 'boxed', label: 'Box behind', type: 'boolean', group: 'Box' },
       {
         key: 'background',
         label: 'Box color',
@@ -559,7 +559,7 @@ export const defaultItemTypes: ItemType[] = [
     fields: [
       ...transform,
       size('length', 'Length'),
-      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      { key: 'stroke', label: 'Color', type: 'color', group: 'Appearance' },
       {
         key: 'lineWidth',
         label: 'Width',
@@ -606,8 +606,8 @@ export const defaultItemTypes: ItemType[] = [
     fields: [
       ...transform,
       size('length', 'Length'),
-      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Size'},
-      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      { key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Size' },
+      { key: 'stroke', label: 'Color', type: 'color', group: 'Appearance' },
       {
         key: 'lineWidth',
         label: 'Width',
@@ -668,8 +668,8 @@ export const defaultItemTypes: ItemType[] = [
     // their own.
     timed: true,
     fields: [
-      {key: 'from', label: 'From', type: 'item', group: 'Connect'},
-      {key: 'to', label: 'To', type: 'item', group: 'Connect'},
+      { key: 'from', label: 'From', type: 'item', group: 'Connect' },
+      { key: 'to', label: 'To', type: 'item', group: 'Connect' },
       // Where each end is drawn while it isn't attached to an item.
       {
         key: 'startX',
@@ -709,12 +709,12 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Path',
         options: [
-          {value: 'straight', label: 'Straight'},
-          {value: 'curved', label: 'Curved'},
-          {value: 'elbow', label: 'Elbow'},
+          { value: 'straight', label: 'Straight' },
+          { value: 'curved', label: 'Curved' },
+          { value: 'elbow', label: 'Elbow' },
         ],
       },
-      {key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Path'},
+      { key: 'bend', label: 'Bend', type: 'number', step: 1, group: 'Path' },
       {
         key: 'turn',
         label: 'Elbow at',
@@ -781,7 +781,7 @@ export const defaultItemTypes: ItemType[] = [
         placeholder: 'sin(t * pi * 2) * 30',
         group: 'Fine-tune',
       },
-      {key: 'stroke', label: 'Color', type: 'color', group: 'Appearance'},
+      { key: 'stroke', label: 'Color', type: 'color', group: 'Appearance' },
       {
         key: 'lineWidth',
         label: 'Width',
@@ -796,9 +796,9 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Appearance',
         options: [
-          {value: 'solid', label: 'Solid'},
-          {value: 'dashed', label: 'Dashed'},
-          {value: 'dotted', label: 'Dotted'},
+          { value: 'solid', label: 'Solid' },
+          { value: 'dashed', label: 'Dashed' },
+          { value: 'dotted', label: 'Dotted' },
         ],
       },
       {
@@ -918,9 +918,9 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Sketch',
         shown: () => false,
       },
-      {...size('width', 'Width'), shown: values => isBoxed(values.shape)},
-      {...size('height', 'Height'), shown: values => isBoxed(values.shape)},
-      {key: 'stroke', label: 'Color', type: 'color', group: 'Sketch'},
+      { ...size('width', 'Width'), shown: values => isBoxed(values.shape) },
+      { ...size('height', 'Height'), shown: values => isBoxed(values.shape) },
+      { key: 'stroke', label: 'Color', type: 'color', group: 'Sketch' },
       {
         key: 'lineWidth',
         label: 'Width',
@@ -1007,8 +1007,8 @@ export const defaultItemTypes: ItemType[] = [
         group: 'Pointer',
       },
       size('size', 'Size'),
-      {key: 'fill', label: 'Fill', type: 'color', group: 'Pointer'},
-      {key: 'stroke', label: 'Outline', type: 'color', group: 'Pointer'},
+      { key: 'fill', label: 'Fill', type: 'color', group: 'Pointer' },
+      { key: 'stroke', label: 'Outline', type: 'color', group: 'Pointer' },
       {
         key: 'lineWidth',
         label: 'Outline width',
@@ -1144,7 +1144,7 @@ export const defaultItemTypes: ItemType[] = [
         placeholder: 'e^{i\\pi} + 1 = 0',
         group: 'Formula',
       },
-      {key: 'fill', label: 'Color', type: 'color', group: 'Formula'},
+      { key: 'fill', label: 'Color', type: 'color', group: 'Formula' },
       size('height', 'Height'),
     ],
     defaults: {
@@ -1227,8 +1227,8 @@ export const defaultItemTypes: ItemType[] = [
         step: 0.1,
         group: 'Video',
       },
-      {key: 'loop', label: 'Loop', type: 'boolean', group: 'Video'},
-      {...speedField, group: 'Video'},
+      { key: 'loop', label: 'Loop', type: 'boolean', group: 'Video' },
+      { ...speedField, group: 'Video' },
       ...zoomFields,
       ...soundFields,
     ],
@@ -1296,9 +1296,9 @@ export const defaultItemTypes: ItemType[] = [
         label: 'Look',
         type: 'select',
         options: [
-          {value: 'gradient', label: 'Gradient'},
-          {value: 'color', label: 'Color'},
-          {value: 'image', label: 'Image'},
+          { value: 'gradient', label: 'Gradient' },
+          { value: 'color', label: 'Color' },
+          { value: 'image', label: 'Image' },
         ],
         group: 'Backdrop',
       },
@@ -1371,7 +1371,7 @@ export const defaultItemTypes: ItemType[] = [
         angle: Number(values.angle ?? 135),
         blur: Number(values.blur ?? 0),
         // Only an image backdrop waits for its picture to load.
-        ...(src ? {src} : {}),
+        ...(src ? { src } : {}),
       };
     },
   },
@@ -1400,11 +1400,11 @@ export const defaultItemTypes: ItemType[] = [
         step: 0.1,
         group: 'Audio',
       },
-      {key: 'loop', label: 'Loop', type: 'boolean', group: 'Audio'},
-      {...speedField, group: 'Audio'},
+      { key: 'loop', label: 'Loop', type: 'boolean', group: 'Audio' },
+      { ...speedField, group: 'Audio' },
       ...soundFields,
     ],
-    defaults: {src: '', start: 0, loop: false, speed: 1, ...soundDefaults},
+    defaults: { src: '', start: 0, loop: false, speed: 1, ...soundDefaults },
     // Cutting off the start of the clip skips that part of the sound.
     trimStart: (values, seconds) => ({
       ...values,
@@ -1428,21 +1428,21 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Captions',
       },
-      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Captions'},
+      { key: 'fontFamily', label: 'Font', type: 'font', group: 'Captions' },
       {
         key: 'fontWeight',
         label: 'Weight',
         type: 'select',
         group: 'Captions',
         options: [
-          {value: '400', label: 'Regular'},
-          {value: '500', label: 'Medium'},
-          {value: '700', label: 'Bold'},
-          {value: '900', label: 'Black'},
+          { value: '400', label: 'Regular' },
+          { value: '500', label: 'Medium' },
+          { value: '700', label: 'Bold' },
+          { value: '900', label: 'Black' },
         ],
       },
-      {key: 'fill', label: 'Color', type: 'color', group: 'Captions'},
-      {key: 'stroke', label: 'Outline', type: 'color', group: 'Captions'},
+      { key: 'fill', label: 'Color', type: 'color', group: 'Captions' },
+      { key: 'stroke', label: 'Outline', type: 'color', group: 'Captions' },
       {
         key: 'maxWidth',
         label: 'Max width (0 for none)',
@@ -1465,9 +1465,9 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Captions',
         options: [
-          {value: 'none', label: 'None'},
-          {value: 'fade', label: 'Fade in'},
-          {value: 'pop', label: 'Pop in'},
+          { value: 'none', label: 'None' },
+          { value: 'fade', label: 'Fade in' },
+          { value: 'pop', label: 'Pop in' },
         ],
       },
       {
@@ -1476,8 +1476,8 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Words',
         options: [
-          {value: 'line', label: 'Whole line'},
-          {value: 'words', label: 'A few words at a time'},
+          { value: 'line', label: 'Whole line' },
+          { value: 'words', label: 'A few words at a time' },
         ],
       },
       {
@@ -1560,8 +1560,8 @@ export const defaultItemTypes: ItemType[] = [
         // Lines longer than the max width wrap, still centered, so they
         // stay inside a narrow frame such as a vertical video.
         ...(Number(values.maxWidth) > 0
-          ? {width: Number(values.maxWidth), textWrap: true}
-          : {width: null, textWrap: false}),
+          ? { width: Number(values.maxWidth), textWrap: true }
+          : { width: null, textWrap: false }),
         opacity:
           values.animation === 'fade' || values.animation === 'pop'
             ? opacity * eased
@@ -1591,9 +1591,9 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Visualizer',
         options: [
-          {value: 'bars', label: 'Bars'},
-          {value: 'wave', label: 'Wave'},
-          {value: 'ring', label: 'Ring'},
+          { value: 'bars', label: 'Bars' },
+          { value: 'wave', label: 'Wave' },
+          { value: 'ring', label: 'Ring' },
         ],
       },
       size('width', 'Width'),
@@ -1615,7 +1615,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 0.1,
         group: 'Visualizer',
       },
-      {key: 'fill', label: 'Color', type: 'color', group: 'Visualizer'},
+      { key: 'fill', label: 'Color', type: 'color', group: 'Visualizer' },
     ],
     defaults: {
       ...transformDefaults,
@@ -1684,7 +1684,7 @@ export const defaultItemTypes: ItemType[] = [
       },
       size('width', 'Width'),
       size('height', 'Height'),
-      {key: 'fontFamily', label: 'Font', type: 'font', group: 'Text'},
+      { key: 'fontFamily', label: 'Font', type: 'font', group: 'Text' },
       {
         key: 'fontSize',
         label: 'Font size',
@@ -1699,22 +1699,22 @@ export const defaultItemTypes: ItemType[] = [
         type: 'select',
         group: 'Text',
         options: [
-          {value: '400', label: 'Regular'},
-          {value: '500', label: 'Medium'},
-          {value: '700', label: 'Bold'},
-          {value: '900', label: 'Black'},
+          { value: '400', label: 'Regular' },
+          { value: '500', label: 'Medium' },
+          { value: '700', label: 'Bold' },
+          { value: '900', label: 'Black' },
         ],
       },
-      {key: 'color', label: 'Color', type: 'color', group: 'Text'},
+      { key: 'color', label: 'Color', type: 'color', group: 'Text' },
       {
         key: 'textAlign',
         label: 'Align',
         type: 'select',
         group: 'Text',
         options: [
-          {value: 'left', label: 'Left'},
-          {value: 'center', label: 'Center'},
-          {value: 'right', label: 'Right'},
+          { value: 'left', label: 'Left' },
+          { value: 'center', label: 'Center' },
+          { value: 'right', label: 'Right' },
         ],
       },
       {
@@ -1725,7 +1725,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 0.05,
         group: 'Text',
       },
-      {key: 'background', label: 'Background', type: 'color', group: 'Box'},
+      { key: 'background', label: 'Background', type: 'color', group: 'Box' },
       {
         key: 'padding',
         label: 'Padding',
@@ -1750,7 +1750,7 @@ export const defaultItemTypes: ItemType[] = [
         step: 1,
         group: 'Box',
       },
-      {key: 'borderColor', label: 'Border', type: 'color', group: 'Box'},
+      { key: 'borderColor', label: 'Border', type: 'color', group: 'Box' },
       {
         key: 'resolution',
         label: 'Sharpness',
@@ -1828,9 +1828,9 @@ export const defaultItemTypes: ItemType[] = [
         placeholder: 'What should change here?',
         group: 'Comment',
       },
-      {key: 'author', label: 'From', type: 'text', group: 'Comment'},
+      { key: 'author', label: 'From', type: 'text', group: 'Comment' },
     ],
-    defaults: {text: '', author: ''},
+    defaults: { text: '', author: '' },
   },
   {
     type: 'review',
@@ -1839,7 +1839,7 @@ export const defaultItemTypes: ItemType[] = [
     node: 'Node',
     annotation: true,
     fields: [
-      {key: 'name', label: 'What', type: 'text', group: 'To look at'},
+      { key: 'name', label: 'What', type: 'text', group: 'To look at' },
       {
         key: 'note',
         label: 'Note',
@@ -1854,6 +1854,6 @@ export const defaultItemTypes: ItemType[] = [
         group: 'To look at',
       },
     ],
-    defaults: {name: '', note: '', question: false},
+    defaults: { name: '', note: '', question: false },
   },
 ];

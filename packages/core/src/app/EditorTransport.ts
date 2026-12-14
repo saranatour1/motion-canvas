@@ -87,13 +87,13 @@ export class ViteEditorTransport implements EditorTransport {
 
   public constructor() {
     if (import.meta.hot) {
-      import.meta.hot.on('motion-canvas:meta-ack', ({source}) => {
+      import.meta.hot.on('motion-canvas:meta-ack', ({ source }) => {
         this.metaLookup.get(source)?.();
       });
-      import.meta.hot.on('motion-canvas:export-ack', ({frame}) => {
+      import.meta.hot.on('motion-canvas:export-ack', ({ frame }) => {
         this.exportLookup.get(frame)?.shift()?.();
       });
-      import.meta.hot.on('motion-canvas:assets', ({urls}) => {
+      import.meta.hot.on('motion-canvas:assets', ({ urls }) => {
         for (const handler of this.assetHandlers) {
           handler(urls);
         }
@@ -126,7 +126,7 @@ export class ViteEditorTransport implements EditorTransport {
         this.metaLookup.delete(source);
         resolve();
       });
-      import.meta.hot!.send('motion-canvas:meta', {source, data});
+      import.meta.hot!.send('motion-canvas:meta', { source, data });
     });
   }
 

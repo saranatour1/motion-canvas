@@ -1,4 +1,4 @@
-import {defineConfig} from 'vite-plus';
+import { defineConfig } from 'vite-plus';
 
 // The Convex functions' tests, run with convex-test. Kept apart from
 // `vite.config.ts`, whose Cloudflare and TanStack plugins are for the app.

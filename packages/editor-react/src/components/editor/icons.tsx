@@ -2,7 +2,7 @@ import type React from 'react';
 
 type IconProps = React.SVGProps<SVGSVGElement>;
 
-function Icon({children, ...props}: IconProps) {
+function Icon({ children, ...props }: IconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -60,7 +60,7 @@ export const SoundIcon = (props: IconProps) => (
 );
 
 /** An outlined icon, for the sidebars. */
-function LineIcon({children, ...props}: IconProps) {
+function LineIcon({ children, ...props }: IconProps) {
   return (
     <svg
       aria-hidden="true"
@@ -332,7 +332,7 @@ export const ArrowDownIcon = (props: IconProps) => (
 export const KeyframeIcon = ({
   filled,
   ...props
-}: IconProps & {filled?: boolean}) => (
+}: IconProps & { filled?: boolean }) => (
   <LineIcon {...props}>
     <path d="M12 3l9 9-9 9-9-9z" fill={filled ? 'currentColor' : 'none'} />
   </LineIcon>

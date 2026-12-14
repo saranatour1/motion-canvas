@@ -2,7 +2,7 @@ import convexPlugin from '@convex-dev/eslint-plugin';
 import tsParser from '@typescript-eslint/parser';
 
 export default [
-  {ignores: ['convex/_generated']},
+  { ignores: ['convex/_generated'] },
   {
     files: ['convex/**/*.ts'],
     languageOptions: {

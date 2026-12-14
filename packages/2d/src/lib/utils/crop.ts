@@ -1,4 +1,4 @@
-import {BBox} from '@saranatour1/core';
+import { BBox } from '@saranatour1/core';
 
 /** How much of a picture is cut off each side, as a share of its size. */
 export interface Crop {

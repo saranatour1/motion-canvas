@@ -1,3 +1,3 @@
-import {captionsApi} from '../model/captions';
+import { captionsApi } from '../model/captions';
 
-export const {transcribe, job} = captionsApi;
+export const { transcribe, job } = captionsApi;

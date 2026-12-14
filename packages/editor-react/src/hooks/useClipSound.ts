@@ -1,4 +1,4 @@
-import {useEffect, useState, useSyncExternalStore} from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import {
   type ClipSound,
   clipSound,
@@ -13,10 +13,10 @@ export function useClipSound(
   from: number,
   to: number,
 ): ClipSound | null {
-  const [settled, setSettled] = useState({from, to});
+  const [settled, setSettled] = useState({ from, to });
   useEffect(() => {
     if (settled.from === from && settled.to === to) return;
-    const timer = setTimeout(() => setSettled({from, to}), SETTLE_DELAY);
+    const timer = setTimeout(() => setSettled({ from, to }), SETTLE_DELAY);
     return () => clearTimeout(timer);
   }, [from, to, settled]);
 

@@ -9,23 +9,23 @@ import {
   easeOutElastic,
   linear,
 } from '@saranatour1/core';
-import type {EasingName} from './types';
+import type { EasingName } from './types';
 
 /** The easing a new keyframe gets, the same one Motion Canvas tweens use. */
 export const defaultEasing: EasingName = 'easeInOutCubic';
 
 /** The easings a keyframe can use, in the order the inspector lists them. */
-export const easingOptions: {value: EasingName; label: string}[] = [
-  {value: 'easeInOutCubic', label: 'Smooth'},
-  {value: 'linear', label: 'Linear'},
-  {value: 'easeInCubic', label: 'Ease in'},
-  {value: 'easeOutCubic', label: 'Ease out'},
-  {value: 'easeInOutSine', label: 'Gentle'},
-  {value: 'easeInOutBack', label: 'Anticipate'},
-  {value: 'easeOutBack', label: 'Overshoot'},
-  {value: 'easeOutElastic', label: 'Elastic'},
-  {value: 'easeOutBounce', label: 'Bounce'},
-  {value: 'hold', label: 'Hold, then jump'},
+export const easingOptions: { value: EasingName; label: string }[] = [
+  { value: 'easeInOutCubic', label: 'Smooth' },
+  { value: 'linear', label: 'Linear' },
+  { value: 'easeInCubic', label: 'Ease in' },
+  { value: 'easeOutCubic', label: 'Ease out' },
+  { value: 'easeInOutSine', label: 'Gentle' },
+  { value: 'easeInOutBack', label: 'Anticipate' },
+  { value: 'easeOutBack', label: 'Overshoot' },
+  { value: 'easeOutElastic', label: 'Elastic' },
+  { value: 'easeOutBounce', label: 'Bounce' },
+  { value: 'hold', label: 'Hold, then jump' },
 ];
 
 const functions: Record<EasingName, (value: number) => number> = {

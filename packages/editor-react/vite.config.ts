@@ -1,5 +1,5 @@
-import {defineConfig} from 'vite-plus';
-import {playwright} from 'vite-plus/test/browser-playwright';
+import { defineConfig } from 'vite-plus';
+import { playwright } from 'vite-plus/test/browser-playwright';
 
 export default defineConfig({
   test: {
@@ -7,7 +7,7 @@ export default defineConfig({
       enabled: true,
       provider: playwright(),
       headless: true,
-      instances: [{browser: 'chromium'}],
+      instances: [{ browser: 'chromium' }],
     },
   },
 });

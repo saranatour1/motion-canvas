@@ -1,5 +1,5 @@
-import {BBox} from '@saranatour1/core';
-import {Rect, type RectProps, Txt} from '@saranatour1/2d';
+import { BBox } from '@saranatour1/core';
+import { Rect, type RectProps, Txt } from '@saranatour1/2d';
 
 /** The outlines a diagram shape can have. */
 export type Figure = 'rectangle' | 'ellipse' | 'diamond';
@@ -26,13 +26,18 @@ export class DiagramShape extends Rect {
   private readonly text: Txt;
   private outline: Figure;
 
-  public constructor({label, labelFill, figure, ...props}: DiagramShapeProps) {
+  public constructor({
+    label,
+    labelFill,
+    figure,
+    ...props
+  }: DiagramShapeProps) {
     const text = new Txt({
       text: label ?? '',
       fill: labelFill ?? '#ffffff',
       textAlign: 'center',
     });
-    super({...props, children: [text]});
+    super({ ...props, children: [text] });
     // The text takes the shape's font, which the editor sets on the shape.
     text.fontFamily(() => this.fontFamily());
     text.fontSize(() => this.fontSize());

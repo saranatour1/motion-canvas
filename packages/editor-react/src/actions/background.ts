@@ -5,9 +5,9 @@ import {
   withEffect,
   withoutEffect,
 } from '../items/effects';
-import {findItem} from '../items/find';
-import type {EditorItem} from '../items/types';
-import {defineAction} from './types';
+import { findItem } from '../items/find';
+import type { EditorItem } from '../items/types';
+import { defineAction } from './types';
 
 /** Where an image or a video keeps its file from before its cutout. */
 export const ORIGINAL_SRC_KEY = 'originalSrc';
@@ -32,7 +32,7 @@ export const removeBackground = defineAction<RemoveBackgroundArgs>({
   title: 'Remove background',
   description:
     "Takes the background out from behind an image or a video, so only its subject shows. Give one of: `cutout`, the `src` of the same picture with a transparent background (a PNG or WebP for an image; for a video, a WebM with an alpha channel, the same length and timing), which takes the place of the file while the original is kept; or `color`, the background's hex color, such as #00ff00 for a green screen or #ffffff for a plain white backdrop, which is made transparent with the colorKey effect (`tolerance`, 0 to 1.8, default 0.3, takes in colors further from it; `softness`, 0 to 1, default 0.1, feathers the edge). Calling it again replaces the earlier removal. `restore: true` puts the background back.",
-  apply(items, {id, cutout, color, tolerance, softness, restore}) {
+  apply(items, { id, cutout, color, tolerance, softness, restore }) {
     const index = findItem(items, id);
     const item = items[index];
     if (item.type !== 'image' && item.type !== 'video') {
@@ -73,8 +73,8 @@ export const removeBackground = defineAction<RemoveBackgroundArgs>({
         effect,
         effectValues(effect, {
           color: color!,
-          ...(tolerance === undefined ? {} : {tolerance}),
-          ...(softness === undefined ? {} : {softness}),
+          ...(tolerance === undefined ? {} : { tolerance }),
+          ...(softness === undefined ? {} : { softness }),
         }),
       );
     }
@@ -90,6 +90,6 @@ function withOriginal(item: EditorItem): EditorItem {
   if (!original) return item;
   return {
     ...item,
-    values: {...item.values, src: original, [ORIGINAL_SRC_KEY]: ''},
+    values: { ...item.values, src: original, [ORIGINAL_SRC_KEY]: '' },
   };
 }

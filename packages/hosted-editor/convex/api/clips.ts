@@ -1,3 +1,3 @@
-import {clipsApi} from '../model/clips';
+import { clipsApi } from '../model/clips';
 
-export const {forProject, review, remove} = clipsApi;
+export const { forProject, review, remove } = clipsApi;

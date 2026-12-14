@@ -1,10 +1,10 @@
-import {createRef, createRefArray} from '@saranatour1/core';
-import {describe, expect, it} from 'vite-plus/test';
-import {useScene2D} from '../../scenes/index.js';
-import {is} from '../../utils/index.js';
-import {Circle} from '../Circle.js';
-import {Rect} from '../Rect.js';
-import {mockScene2D} from './mockScene2D.js';
+import { createRef, createRefArray } from '@saranatour1/core';
+import { describe, expect, it } from 'vite-plus/test';
+import { useScene2D } from '../../scenes/index.js';
+import { is } from '../../utils/index.js';
+import { Circle } from '../Circle.js';
+import { Rect } from '../Rect.js';
+import { mockScene2D } from './mockScene2D.js';
 
 describe('query', () => {
   mockScene2D();

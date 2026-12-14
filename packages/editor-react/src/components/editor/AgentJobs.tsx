@@ -1,19 +1,19 @@
-import {useState} from 'react';
+import { useState } from 'react';
 import type {
   ActivityEntry,
   ActivityHistory,
   AgentCheckpoint,
   AgentCheckpoints,
 } from '../../project/store';
-import {Button} from '../ui/button';
-import {cn, timecode} from '../../lib/utils';
-import {DetailsBox, GoBack, laterThan} from './GoBack';
+import { Button } from '../ui/button';
+import { cn, timecode } from '../../lib/utils';
+import { DetailsBox, GoBack, laterThan } from './GoBack';
 
 type Status = AgentCheckpoint['status'];
 
 const LOOK: Record<
   Status,
-  {label: string; icon: string; tone: string; bar: string}
+  { label: string; icon: string; tone: string; bar: string }
 > = {
   done: {
     label: 'Done',
@@ -45,7 +45,7 @@ const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function metaOf(checkpoint: AgentCheckpoint) {
-  const {status, claimedBy, result, scene, from, to} = checkpoint;
+  const { status, claimedBy, result, scene, from, to } = checkpoint;
   if (status === 'open') return 'Waiting for an agent';
   if (status === 'failed') return result || 'Failed';
   if (status === 'done') return [claimedBy, result].filter(Boolean).join(' · ');

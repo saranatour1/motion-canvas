@@ -1,4 +1,4 @@
-import {actionsApi} from '../model/actions';
+import { actionsApi } from '../model/actions';
 
 export const {
   add,

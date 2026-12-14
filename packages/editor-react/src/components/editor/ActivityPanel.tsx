@@ -1,5 +1,5 @@
-import {useEffect, useMemo, useState} from 'react';
-import type {EditorItem} from '../../items/types';
+import { useEffect, useMemo, useState } from 'react';
+import type { EditorItem } from '../../items/types';
 import {
   type ActivityDiff,
   type ActivityEntry,
@@ -7,10 +7,13 @@ import {
   type AgentCheckpoints,
   activityKey,
 } from '../../project/store';
-import {cn} from '../../lib/utils';
-import {AgentJobs} from './AgentJobs';
-import {DetailsBox, GoBack, laterThan} from './GoBack';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
+import { cn } from '../../lib/utils';
+import { AgentJobs } from './AgentJobs';
+import { DetailsBox, GoBack, laterThan } from './GoBack';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
 
 /** The filter that shows every change. */
 const ALL = '';
@@ -162,7 +165,7 @@ export function ActivityPanel({
   );
 }
 
-const CHANGE_LABEL = {added: 'Added', removed: 'Removed', changed: 'Changed'};
+const CHANGE_LABEL = { added: 'Added', removed: 'Removed', changed: 'Changed' };
 
 /** A field as the person knows it: `values.text` reads as "text". */
 const fieldLabel = (field: string) => field.replace(/^values\./, '');

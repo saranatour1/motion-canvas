@@ -1,5 +1,5 @@
-import type {Thread} from '../threading/Thread.js';
-import {DetailedError} from './DetailedError.js';
+import type { Thread } from '../threading/Thread.js';
+import { DetailedError } from './DetailedError.js';
 
 const ThreadStack: Thread[] = [];
 

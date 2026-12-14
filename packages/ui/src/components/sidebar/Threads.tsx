@@ -1,12 +1,12 @@
 import styles from './Sidebar.module.scss';
 
-import {getTaskName, isThreadable, type Thread} from '@saranatour1/core';
+import { getTaskName, isThreadable, type Thread } from '@saranatour1/core';
 import {
   useCurrentFrame,
   useCurrentScene,
   useSubscribableValue,
 } from '../../hooks';
-import {Pane} from '../tabs';
+import { Pane } from '../tabs';
 
 export function Threads() {
   useCurrentFrame();
@@ -30,7 +30,7 @@ interface ThreadViewProps {
   thread: Thread;
 }
 
-function ThreadView({thread}: ThreadViewProps) {
+function ThreadView({ thread }: ThreadViewProps) {
   return (
     <div className={styles.thread}>
       <div className={styles.threadTitle}>{getTaskName(thread.runner)}</div>

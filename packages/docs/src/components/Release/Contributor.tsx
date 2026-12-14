@@ -5,7 +5,7 @@ export interface ContributorProps {
   name: string;
 }
 
-export default function Contributor({name}: ContributorProps) {
+export default function Contributor({ name }: ContributorProps) {
   return (
     <a
       className={styles.contributor}

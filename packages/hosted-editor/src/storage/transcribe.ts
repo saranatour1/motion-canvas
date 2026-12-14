@@ -1,7 +1,7 @@
-import type {TranscribeItem} from '@motion-canvas/editor-react';
-import type {ConvexReactClient} from 'convex/react';
-import {ConvexError} from 'convex/values';
-import {api} from '../lib/api';
+import type { TranscribeItem } from '@motion-canvas/editor-react';
+import type { ConvexReactClient } from 'convex/react';
+import { ConvexError } from 'convex/values';
+import { api } from '../lib/api';
 
 /** How often to try again while a new item hasn't reached the server. */
 const RETRIES = 5;
@@ -32,14 +32,14 @@ export function createTranscribe(client: ConvexReactClient): TranscribeItem {
         // An item added a moment ago may not be saved yet.
         const message = messageOf(error);
         if (attempt >= RETRIES || !/no item|no project/i.test(message)) {
-          throw new Error(message, {cause: error});
+          throw new Error(message, { cause: error });
         }
         await new Promise(resolve => setTimeout(resolve, 1000));
       }
     }
     const job = id;
     await new Promise<void>((resolve, reject) => {
-      const watch = client.watchQuery(api.captions.job, {id: job});
+      const watch = client.watchQuery(api.captions.job, { id: job });
       const check = () => {
         const current = watch.localQueryResult();
         if (current?.status === 'done') {

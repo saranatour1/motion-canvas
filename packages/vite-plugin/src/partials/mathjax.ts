@@ -1,8 +1,8 @@
 import fs from 'fs';
-import {createRequire} from 'module';
+import { createRequire } from 'module';
 import path from 'path';
-import type {Plugin as EsbuildPlugin} from 'esbuild';
-import type {Plugin, Rolldown} from 'vite';
+import type { Plugin as EsbuildPlugin } from 'esbuild';
+import type { Plugin, Rolldown } from 'vite';
 
 /**
  * Sets up the MathJax packages that the Latex node in `@saranatour1/2d` uses.
@@ -43,8 +43,8 @@ export function mathjaxPlugin(): Plugin {
         // The dependency optimizer doesn't run the project's plugins. Vite 8
         // pre-bundles dependencies with Rolldown, earlier versions with esbuild.
         optimizeDeps: this?.meta?.rolldownVersion
-          ? {rolldownOptions: {plugins: [fontImports]}}
-          : {esbuildOptions: {plugins: [esbuildFontImports(mathjax)]}},
+          ? { rolldownOptions: { plugins: [fontImports] } }
+          : { esbuildOptions: { plugins: [esbuildFontImports(mathjax)] } },
       };
     },
 
@@ -86,7 +86,7 @@ function fontImportsPlugin(
     name: 'motion-canvas:mathjax-font-imports',
     resolveId: {
       order: 'pre',
-      filter: {id: /^@mathjax\/src\//},
+      filter: { id: /^@mathjax\/src\// },
       async handler(
         this: Rolldown.PluginContext,
         source: string,
@@ -133,10 +133,10 @@ function esbuildFontImports(mathjax: MathJaxPaths): EsbuildPlugin {
   return {
     name: 'motion-canvas:mathjax-font-imports',
     setup(build) {
-      build.onResolve({filter: /^#default-font\/svg\/default\.js$/}, () => ({
+      build.onResolve({ filter: /^#default-font\/svg\/default\.js$/ }, () => ({
         path: mathjax.fontEntry,
       }));
-      build.onResolve({filter: /^@mathjax\/src\//}, args => {
+      build.onResolve({ filter: /^@mathjax\/src\// }, args => {
         if (!isInside(mathjax.font, args.importer)) {
           return undefined;
         }
@@ -170,7 +170,7 @@ function resolveMathJax(root: string): MathJaxPaths | null {
     );
     // The path that the package's `./js/*` export gives ES module imports.
     const fontEntry = path.join(font, 'mjs/svg/default.js');
-    return fs.existsSync(fontEntry) ? {twoD, font, fontEntry} : null;
+    return fs.existsSync(fontEntry) ? { twoD, font, fontEntry } : null;
   } catch {
     return null;
   }

@@ -1,20 +1,20 @@
 import 'highlight.js/styles/atom-one-dark.css';
 import styles from './Console.module.scss';
 
-import {useMemo} from 'preact/hooks';
+import { useMemo } from 'preact/hooks';
 import {
   getSourceCodeFrame,
   openFileInEditor,
   StackTraceEntry,
 } from '../../utils';
 
-import {IconButton} from '../controls';
-import {OpenInNew} from '../icons';
+import { IconButton } from '../controls';
+import { OpenInNew } from '../icons';
 export interface SourceFrameProps {
   entry: StackTraceEntry;
 }
 
-export function SourceCodeFrame({entry}: SourceFrameProps) {
+export function SourceCodeFrame({ entry }: SourceFrameProps) {
   const frame = useMemo(
     () => (entry ? getSourceCodeFrame(entry) : null),
     [entry],

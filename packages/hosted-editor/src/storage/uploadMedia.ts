@@ -3,8 +3,8 @@ import {
   type UploadProgress,
   logEvent,
 } from '@motion-canvas/editor-react';
-import type {ConvexReactClient} from 'convex/react';
-import {api} from '../lib/api';
+import type { ConvexReactClient } from 'convex/react';
+import { api } from '../lib/api';
 
 /**
  * How big each part of a large upload is. Matches `PART_SIZE` in
@@ -62,7 +62,7 @@ async function uploadWhole(client: ConvexReactClient, file: File) {
     await crypto.subtle.digest('SHA-256', await file.arrayBuffer()),
   );
   const type = file.type || 'application/octet-stream';
-  const {src, uploadUrl} = await client.mutation(api.media.reserve, {
+  const { src, uploadUrl } = await client.mutation(api.media.reserve, {
     hash,
     type,
     size: file.size,
@@ -71,16 +71,16 @@ async function uploadWhole(client: ConvexReactClient, file: File) {
   if (!uploadUrl) return src;
   const response = await fetch(uploadUrl, {
     method: 'PUT',
-    headers: {'Content-Type': type},
+    headers: { 'Content-Type': type },
     body: file,
   }).catch(() => null);
   if (!response?.ok) {
-    await client.mutation(api.media.release, {hash});
+    await client.mutation(api.media.release, { hash });
     throw new Error(
       `The file could not be uploaded${response ? `: ${response.status}` : ''}.`,
     );
   }
-  return client.action(api.media.confirm, {hash});
+  return client.action(api.media.confirm, { hash });
 }
 
 /**
@@ -91,7 +91,7 @@ async function partHash(file: File, report: Report) {
   const count = Math.ceil(file.size / PART_SIZE);
   const digests = new Uint8Array(count * 32);
   for (let part = 0; part < count; part++) {
-    report({stage: 'preparing', done: part / count});
+    report({ stage: 'preparing', done: part / count });
     const bytes = await file
       .slice(part * PART_SIZE, (part + 1) * PART_SIZE)
       .arrayBuffer();
@@ -136,7 +136,7 @@ async function uploadInParts(
     const tell = () => {
       let now = sent;
       for (const loaded of running.values()) now += loaded;
-      report({stage: 'uploading', done: now / file.size});
+      report({ stage: 'uploading', done: now / file.size });
     };
     tell();
 
@@ -183,11 +183,11 @@ async function uploadInParts(
         await sendPart(part);
       }
     };
-    await Promise.all(Array.from({length: PARALLEL_PARTS}, worker));
-    await client.mutation(api.uploads.finish, {hash});
+    await Promise.all(Array.from({ length: PARALLEL_PARTS }, worker));
+    await client.mutation(api.uploads.finish, { hash });
   }
 
-  report({stage: 'finishing', done: 0});
+  report({ stage: 'finishing', done: 0 });
   return finished(client, hash);
 }
 
@@ -210,7 +210,7 @@ function put(url: string, body: Blob, onProgress: (loaded: number) => void) {
 /** Waits for the workflow in Convex to store a large file, or to refuse it. */
 function finished(client: ConvexReactClient, hash: string) {
   return new Promise<string>((resolve, reject) => {
-    const watch = client.watchQuery(api.uploads.state, {hash});
+    const watch = client.watchQuery(api.uploads.state, { hash });
     const check = () => {
       let state;
       try {

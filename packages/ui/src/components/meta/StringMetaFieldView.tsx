@@ -1,13 +1,13 @@
-import type {StringMetaField} from '@saranatour1/core';
-import {useSubscribableValue} from '../../hooks';
-import {Input, InputSelect} from '../controls';
-import {MetaFieldGroup} from './MetaFieldGroup';
+import type { StringMetaField } from '@saranatour1/core';
+import { useSubscribableValue } from '../../hooks';
+import { Input, InputSelect } from '../controls';
+import { MetaFieldGroup } from './MetaFieldGroup';
 
 export interface StringMetaFieldViewProps {
   field: StringMetaField;
 }
 
-export function StringMetaFieldView({field}: StringMetaFieldViewProps) {
+export function StringMetaFieldView({ field }: StringMetaFieldViewProps) {
   const value = useSubscribableValue(field.onChanged);
   const presets = field.getPresets();
 

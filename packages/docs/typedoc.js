@@ -41,7 +41,7 @@ module.exports = () => ({
       return api.lookups;
     }
 
-    fs.mkdirSync(`${dir}/markdown`, {recursive: true});
+    fs.mkdirSync(`${dir}/markdown`, { recursive: true });
 
     const core = await parseTypes(
       {
@@ -144,7 +144,7 @@ module.exports = () => ({
 
     await fs.promises.writeFile(
       `${dir}/api.json`,
-      JSON.stringify({lookups, urlLookups}),
+      JSON.stringify({ lookups, urlLookups }),
       'utf8',
     );
 
@@ -156,7 +156,7 @@ module.exports = () => ({
    *   actions: import('@docusaurus/types').PluginContentLoadedActions,
    * }} args
    */
-  async contentLoaded({content, actions}) {
+  async contentLoaded({ content, actions }) {
     if (content === null) {
       return;
     }
@@ -225,7 +225,7 @@ async function parseTypes(options, projectName, externalProject) {
           for (const value of ref.symbolReference.path.slice(1)) {
             reference = reference.children
               .map(
-                (/** @type {{id: number}} */ {id}) =>
+                (/** @type {{id: number}} */ { id }) =>
                   externalProject.lookup[id],
               )
               .find(
@@ -410,7 +410,7 @@ async function parseTypes(options, projectName, externalProject) {
       obj.previous = item.sidebar?.previous;
       // Other reflections refer to this one by its ID, unlike in TypeDoc's
       // own JSON output.
-      return /** @type {LooseObject} */ ({id: item.id, project: project.id});
+      return /** @type {LooseObject} */ ({ id: item.id, project: project.id });
     },
   });
 

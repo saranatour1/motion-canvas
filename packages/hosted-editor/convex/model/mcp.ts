@@ -1,4 +1,4 @@
-import {getAuthUserId} from '@convex-dev/auth/server';
+import { getAuthUserId } from '@convex-dev/auth/server';
 import {
   effectCatalog,
   findItem,
@@ -21,23 +21,23 @@ import {
   callToolResult,
   createTool,
 } from '@convex-dev/mcp';
-import {ConvexError, type PropertyValidators, v} from 'convex/values';
-import {components, internal} from '../_generated/api';
-import type {Id} from '../_generated/dataModel';
-import {type ServedAction, served, staleMessage} from '../lib/actions';
-import {appOrigins} from '../lib/appUrl';
-import {vItemDiff, vVia} from '../lib/changes';
-import {vProblem} from '../lib/check';
-import {PROJECT_SCENES} from '../lib/projects';
-import {soundInScene} from '../lib/sound';
-import {DEFAULT_FPS, findSource} from '../lib/transcribe';
-import {vJob, vTranscribeArgs} from './captions';
-import {vClip, vSuggestArgs} from './clips';
-import {vImported} from './media';
-import {vCanvas, vHandBackNote} from './reviews';
+import { ConvexError, type PropertyValidators, v } from 'convex/values';
+import { components, internal } from '../_generated/api';
+import type { Id } from '../_generated/dataModel';
+import { type ServedAction, served, staleMessage } from '../lib/actions';
+import { appOrigins } from '../lib/appUrl';
+import { vItemDiff, vVia } from '../lib/changes';
+import { vProblem } from '../lib/check';
+import { PROJECT_SCENES } from '../lib/projects';
+import { soundInScene } from '../lib/sound';
+import { DEFAULT_FPS, findSource } from '../lib/transcribe';
+import { vJob, vTranscribeArgs } from './captions';
+import { vClip, vSuggestArgs } from './clips';
+import { vImported } from './media';
+import { vCanvas, vHandBackNote } from './reviews';
 
 /** The video's size when nobody has picked one: the project's own. */
-const DEFAULT_VIDEO_SIZE = {width: 1920, height: 1080};
+const DEFAULT_VIDEO_SIZE = { width: 1920, height: 1080 };
 
 // The editor as an MCP server, so people can work on their projects from
 // Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
@@ -67,7 +67,7 @@ const vItem = v.object({
   hidden: v.boolean(),
   group: v.optional(v.string()),
   values: v.record(v.string(), v.union(v.string(), v.number(), v.boolean())),
-  clip: v.optional(v.object({start: v.number(), end: v.number()})),
+  clip: v.optional(v.object({ start: v.number(), end: v.number() })),
   keyframes: v.optional(v.number()),
   lines: v.optional(v.number()),
 });
@@ -78,7 +78,7 @@ const vItem = v.object({
  * gives their text.
  */
 function view(item: Parameters<typeof findItem>[0][number]) {
-  const {cues, ...values} = (item.values ?? {}) as Record<
+  const { cues, ...values } = (item.values ?? {}) as Record<
     string,
     string | number | boolean
   >;
@@ -89,11 +89,11 @@ function view(item: Parameters<typeof findItem>[0][number]) {
     name: item.name,
     scene: item.scene,
     hidden: Boolean(item.hidden),
-    ...(item.group ? {group: item.group} : {}),
-    values: captions || cues === undefined ? values : {...values, cues},
-    ...(item.clip ? {clip: item.clip} : {}),
-    ...(item.keyframes?.length ? {keyframes: item.keyframes.length} : {}),
-    ...(captions ? {lines: parseCues(cues).length} : {}),
+    ...(item.group ? { group: item.group } : {}),
+    values: captions || cues === undefined ? values : { ...values, cues },
+    ...(item.clip ? { clip: item.clip } : {}),
+    ...(item.keyframes?.length ? { keyframes: item.keyframes.length } : {}),
+    ...(captions ? { lines: parseCues(cues).length } : {}),
   };
 }
 
@@ -116,14 +116,14 @@ function edited({
 }) {
   return {
     rev,
-    ...(changed.length ? {items: changed.map(view)} : {}),
-    ...(removed.length ? {removed} : {}),
+    ...(changed.length ? { items: changed.map(view) } : {}),
+    ...(removed.length ? { removed } : {}),
   };
 }
 
 /** An editor action as a tool that changes the named project. */
 function actionTool(
-  {action, args: validators}: ServedAction<PropertyValidators>,
+  { action, args: validators }: ServedAction<PropertyValidators>,
   destructive = false,
 ) {
   return tool({
@@ -143,15 +143,15 @@ function actionTool(
       openWorldHint: false,
     },
     scope: 'projects:edit',
-    handler: async (ctx, {project, agent, shard, ...args}, user) =>
+    handler: async (ctx, { project, agent, shard, ...args }, user) =>
       edited(
         await ctx.runMutation(internal.model.actions.runForUser, {
           userId: user.userId,
           project,
           name: action.name,
           args,
-          ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
-          ...(shard ? {shard} : {}),
+          ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+          ...(shard ? { shard } : {}),
           via: await viaFor(ctx, user, action.name),
         }),
       ),
@@ -167,7 +167,7 @@ async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
     userId: user.userId,
   });
   const grant = grants.find(other => other._id === user.connectionId);
-  return {app: grant?.name ?? 'An AI app', tool};
+  return { app: grant?.name ?? 'An AI app', tool };
 }
 
 /** Names the agent in the project's history. */
@@ -177,8 +177,8 @@ const AGENT_HINT =
 
 /** Any served action with its arguments, as one step of a batch. */
 const vStep = v.union(
-  ...Object.values(served).map(({action, args}) =>
-    v.object({name: v.literal(action.name), args: v.object(args)}),
+  ...Object.values(served).map(({ action, args }) =>
+    v.object({ name: v.literal(action.name), args: v.object(args) }),
   ),
 );
 
@@ -267,9 +267,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         "Lists the names of the user's projects, newest change first.",
       args: {},
       returns: v.object({
-        projects: v.array(v.object({name: v.string(), updatedAt: v.number()})),
+        projects: v.array(
+          v.object({ name: v.string(), updatedAt: v.number() }),
+        ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: async (ctx, _, user) => ({
         projects: await ctx.runQuery(internal.model.projects.listForUser, {
@@ -280,8 +282,8 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     create_project: tool({
       description:
         'Starts a new project for the user, empty or as a copy of the project named `from`, and returns its name and `url`, the link that opens it in the editor; give the person that link. Then add to it with the other tools, passing its name as `project`. Names are at most 80 characters, without a ~, and a name that is taken is refused: list_projects shows the ones in use.',
-      args: {project: v.string(), from: v.optional(v.string())},
-      returns: v.object({project: v.string(), url: v.string()}),
+      args: { project: v.string(), from: v.optional(v.string()) },
+      returns: v.object({ project: v.string(), url: v.string() }),
       annotations: {
         title: 'Start a project',
         readOnlyHint: false,
@@ -290,23 +292,23 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         openWorldHint: false,
       },
       scope: 'projects:edit',
-      handler: async (ctx, {project, from}, user) => {
+      handler: async (ctx, { project, from }, user) => {
         const name = await ctx.runMutation(
           internal.model.projects.createForUser,
           {
             userId: user.userId,
             name: project,
-            ...(from === undefined ? {} : {from}),
+            ...(from === undefined ? {} : { from }),
           },
         );
-        return {project: name, url: projectUrl(name)};
+        return { project: name, url: projectUrl(name) };
       },
     }),
     set_video_size: tool({
       description:
         "Sets the video's size in pixels, which the editor, exports and get_frame use: 1920×1080 for landscape (YouTube, X), 1080×1920 for vertical (TikTok, Reels, Shorts), 1080×1350 for an Instagram portrait post, 1080×1080 for square. Sides are rounded to even numbers between 16 and 7680. Items keep their positions, so move them to fit the new shape after.",
-      args: {project: v.string(), width: v.number(), height: v.number()},
-      returns: v.object({width: v.number(), height: v.number()}),
+      args: { project: v.string(), width: v.number(), height: v.number() },
+      returns: v.object({ width: v.number(), height: v.number() }),
       annotations: {
         title: 'Set the video size',
         readOnlyHint: false,
@@ -315,7 +317,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         openWorldHint: false,
       },
       scope: 'projects:edit',
-      handler: async (ctx, {project, width, height}, user) =>
+      handler: async (ctx, { project, width, height }, user) =>
         ctx.runMutation(internal.model.projects.setSizeForUser, {
           userId: user.userId,
           name: project,
@@ -333,13 +335,13 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
       returns: v.object({
         rev: v.number(),
-        size: v.object({width: v.number(), height: v.number()}),
+        size: v.object({ width: v.number(), height: v.number() }),
         scenes: v.array(v.string()),
         items: v.array(vItem),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, scene, items: wanted}, user) => {
+      handler: async (ctx, { project, scene, items: wanted }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -385,7 +387,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }),
         ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: async () => ({
         scenes: PROJECT_SCENES,
@@ -451,11 +453,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         items: v.optional(v.array(vItem)),
         removed: v.optional(v.array(v.string())),
       }),
-      annotations: {title: 'Apply a batch of edits', ...editHints},
+      annotations: { title: 'Apply a batch of edits', ...editHints },
       scope: 'projects:edit',
       handler: async (
         ctx,
-        {project, actions, agent, shard, expectedRev, dryRun},
+        { project, actions, agent, shard, expectedRev, dryRun },
         user,
       ) => {
         if (dryRun) {
@@ -465,13 +467,13 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
               userId: user.userId,
               project,
               actions,
-              ...(shard ? {shard} : {}),
+              ...(shard ? { shard } : {}),
             },
           );
           if (expectedRev !== undefined && preview.rev !== expectedRev) {
             throw new ConvexError(staleMessage(expectedRev, preview.rev));
           }
-          return {dryRun: true, ...edited(preview)};
+          return { dryRun: true, ...edited(preview) };
         }
         const job = await ctx.runMutation(
           internal.model.batches.enqueueForUser,
@@ -479,23 +481,23 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             userId: user.userId,
             project,
             actions,
-            ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
-            ...(shard ? {shard} : {}),
-            ...(expectedRev === undefined ? {} : {expectedRev}),
+            ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+            ...(shard ? { shard } : {}),
+            ...(expectedRev === undefined ? {} : { expectedRev }),
             via: await viaFor(ctx, user, 'apply_batch'),
           },
         );
         const done = await poll(BATCH_WAIT, async () => {
           const state = await ctx.runQuery(
             internal.model.batches.batchForUser,
-            {userId: user.userId, id: job},
+            { userId: user.userId, id: job },
           );
           if (state?.status === 'failed') {
             throw new ConvexError(state.error ?? 'The batch failed.');
           }
-          return state?.status === 'done' ? {rev: state.rev} : undefined;
+          return state?.status === 'done' ? { rev: state.rev } : undefined;
         });
-        return done ?? {job};
+        return done ?? { job };
       },
     }),
     get_changes: tool({
@@ -520,7 +522,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }),
         ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: (ctx, args, user) =>
         ctx.runQuery(internal.model.history.changesForUser, {
@@ -531,13 +533,13 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     get_diff: tool({
       description:
         'What one change (a revision from get_changes) did to each item it touched: added, removed, or which fields changed (such as `clip` or `values.text`). `kept` is false when the change was too large to keep, and its items are then unknown. Pair it with restore_checkpoint and `rev` to go back to right after any change.',
-      args: {project: v.string(), rev: v.number()},
+      args: { project: v.string(), rev: v.number() },
       returns: v.object({
         rev: v.number(),
         kept: v.boolean(),
         items: v.array(vItemDiff),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: (ctx, args, user) =>
         ctx.runQuery(internal.model.history.diffForUser, {
@@ -549,11 +551,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       description:
         'Names the project as it is now, to go back to with restore_checkpoint. A checkpoint with the same name moves here. Only the latest 500 changes are kept, so go back before that many more.' +
         AGENT_HINT,
-      args: {project: v.string(), name: v.string(), agent: vAgent},
-      returns: v.object({rev: v.number()}),
-      annotations: {title: 'Create a checkpoint', ...editHints},
+      args: { project: v.string(), name: v.string(), agent: vAgent },
+      returns: v.object({ rev: v.number() }),
+      annotations: { title: 'Create a checkpoint', ...editHints },
       scope: 'projects:edit',
-      handler: (ctx, {agent, ...args}, user) =>
+      handler: (ctx, { agent, ...args }, user) =>
         ctx.runMutation(internal.model.history.checkpointForUser, {
           userId: user.userId,
           ...args,
@@ -570,14 +572,14 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         rev: v.optional(v.number()),
         agent: vAgent,
       },
-      returns: v.object({rev: v.number()}),
+      returns: v.object({ rev: v.number() }),
       annotations: {
         title: 'Restore a checkpoint',
         ...editHints,
         destructiveHint: true,
       },
       scope: 'projects:edit',
-      handler: async (ctx, {agent, ...args}, user) =>
+      handler: async (ctx, { agent, ...args }, user) =>
         ctx.runMutation(internal.model.history.restoreForUser, {
           userId: user.userId,
           ...args,
@@ -600,10 +602,10 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         rev: v.number(),
         items: v.optional(v.array(vItem)),
       }),
-      annotations: {title: 'Suggest a clip', ...editHints},
+      annotations: { title: 'Suggest a clip', ...editHints },
       scope: 'projects:edit',
-      handler: async (ctx, {agent, ...args}, user) => {
-        const {project, rev, changed} = await ctx.runMutation(
+      handler: async (ctx, { agent, ...args }, user) => {
+        const { project, rev, changed } = await ctx.runMutation(
           internal.model.clips.suggestForUser,
           {
             userId: user.userId,
@@ -616,18 +618,18 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           project,
           url: projectUrl(project),
           rev,
-          ...(changed?.length ? {items: changed.map(view)} : {}),
+          ...(changed?.length ? { items: changed.map(view) } : {}),
         };
       },
     }),
     list_clips: tool({
       description:
         "The clips suggested from a project, newest first: each one's `project` name (pass it to the other tools to read or edit it), title, pitch, kind, who suggested it, and `status`: pending (waiting for the person), approved or rejected, with the person's `feedback` when they gave some. `baseRev` is the project's revision the clip was cut from, and `rev` the project's revision now, so a clip with an older `baseRev` may miss later changes. Read it before suggesting more, so you don't repeat what was rejected.",
-      args: {project: v.string()},
-      returns: v.object({rev: v.number(), clips: v.array(vClip)}),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      args: { project: v.string() },
+      returns: v.object({ rev: v.number(), clips: v.array(vClip) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: (ctx, {project}, user) =>
+      handler: (ctx, { project }, user) =>
         ctx.runQuery(internal.model.clips.listForUser, {
           userId: user.userId,
           project,
@@ -636,9 +638,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     create_draft: tool({
       description:
         "Copies a project into a draft and returns the draft's project name, which every other tool takes as `project`. Work there without touching the project, then merge_draft or discard_draft.",
-      args: {project: v.string(), draft: v.string()},
-      returns: v.object({project: v.string()}),
-      annotations: {title: 'Create a draft', ...editHints},
+      args: { project: v.string(), draft: v.string() },
+      returns: v.object({ project: v.string() }),
+      annotations: { title: 'Create a draft', ...editHints },
       scope: 'projects:edit',
       handler: (ctx, args, user) =>
         ctx.runMutation(internal.model.history.draftForUser, {
@@ -650,15 +652,15 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       description:
         "Applies a draft's changes to its project as one change, then deletes the draft. An item that changed in the project too since the draft was made takes the draft's version; their ids come back as `conflicts`." +
         AGENT_HINT,
-      args: {draft: v.string(), agent: vAgent},
+      args: { draft: v.string(), agent: vAgent },
       returns: v.object({
         project: v.string(),
         rev: v.number(),
         conflicts: v.array(v.string()),
       }),
-      annotations: {title: 'Merge a draft', ...editHints},
+      annotations: { title: 'Merge a draft', ...editHints },
       scope: 'projects:edit',
-      handler: async (ctx, {draft, agent}, user) =>
+      handler: async (ctx, { draft, agent }, user) =>
         ctx.runMutation(internal.model.history.mergeDraftForUser, {
           userId: user.userId,
           draft,
@@ -668,7 +670,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     discard_draft: tool({
       description: 'Deletes a draft without changing its project.',
-      args: {draft: v.string()},
+      args: { draft: v.string() },
       returns: v.null(),
       annotations: {
         title: 'Discard a draft',
@@ -700,9 +702,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         ),
       },
       returns: v.object({
-        shards: v.array(v.object({id: v.id('jobs'), name: v.string()})),
+        shards: v.array(v.object({ id: v.id('jobs'), name: v.string() })),
       }),
-      annotations: {title: 'Create shards', ...editHints},
+      annotations: { title: 'Create shards', ...editHints },
       scope: 'projects:edit',
       handler: async (ctx, args, user) => ({
         shards: await ctx.runMutation(internal.model.shards.createForUser, {
@@ -714,16 +716,16 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     claim_shard: tool({
       description:
         'Takes the next open shard of a group for you, `agent` being your name, or gives back the one you already have. Returns its id, task and what it covers, or no shard when all are taken. Pass the id as `shard` to the edit tools and apply_batch, then call finish_shard. A shard nobody finishes within 15 minutes opens again.',
-      args: {project: v.string(), group: v.string(), agent: v.string()},
-      returns: v.object({shard: v.optional(vShard)}),
-      annotations: {title: 'Claim a shard', ...editHints},
+      args: { project: v.string(), group: v.string(), agent: v.string() },
+      returns: v.object({ shard: v.optional(vShard) }),
+      annotations: { title: 'Claim a shard', ...editHints },
       scope: 'projects:edit',
       handler: async (ctx, args, user) => {
         const shard = await ctx.runMutation(
           internal.model.shards.claimForUser,
-          {userId: user.userId, ...args},
+          { userId: user.userId, ...args },
         );
-        return shard ? {shard} : {};
+        return shard ? { shard } : {};
       },
     }),
     finish_shard: tool({
@@ -735,9 +737,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         failed: v.optional(v.boolean()),
       },
       returns: v.null(),
-      annotations: {title: 'Finish a shard', ...editHints},
+      annotations: { title: 'Finish a shard', ...editHints },
       scope: 'projects:edit',
-      handler: (ctx, {shard, ...args}, user) =>
+      handler: (ctx, { shard, ...args }, user) =>
         ctx.runMutation(internal.model.shards.finishForUser, {
           userId: user.userId,
           id: shard,
@@ -747,9 +749,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     list_shards: tool({
       description:
         "A project's shards, or one group's, in the order they were made: each one's status (open, claimed, done or failed), who has it, their report and, once finished, the project's revision then (`rev`). The person can open a failed shard again from the editor.",
-      args: {project: v.string(), group: v.optional(v.string())},
-      returns: v.object({shards: v.array(vShard)}),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      args: { project: v.string(), group: v.optional(v.string()) },
+      returns: v.object({ shards: v.array(vShard) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: async (ctx, args, user) => ({
         shards: await ctx.runQuery(internal.model.shards.listForUser, {
@@ -775,9 +777,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         levelsFrom: v.optional(v.number()),
         rate: v.optional(v.number()),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, item, levels, fps}, user) => {
+      handler: async (ctx, { project, item, levels, fps }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -810,7 +812,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     list_effects: tool({
       description:
         "The effects set_effect can put on an item, by group (Color, Blur & shadow, Reveal, Transform, Distort, Stylize, Generate): each one's id, what it does, and its parameters with their type, default and range. Sizes are in pixels of the item; colors are hex, such as #ff8800 or #00000080. Pass `group` to list one group.",
-      args: {group: v.optional(v.string())},
+      args: { group: v.optional(v.string()) },
       returns: v.object({
         effects: v.array(
           v.object({
@@ -831,9 +833,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }),
         ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (_ctx, {group}) => ({
+      handler: async (_ctx, { group }) => ({
         effects: effectCatalog().filter(
           effect =>
             !group || effect.group.toLowerCase() === group.toLowerCase(),
@@ -862,11 +864,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         shard: v.optional(v.id('jobs')),
       },
       returns: v.object(vEdited),
-      annotations: {title: 'Remove background', ...editHints},
+      annotations: { title: 'Remove background', ...editHints },
       scope: 'projects:edit',
       handler: async (
         ctx,
-        {project, url, data, type, cutout, agent, shard, ...args},
+        { project, url, data, type, cutout, agent, shard, ...args },
         user,
       ) => {
         if (url !== undefined || data !== undefined) {
@@ -877,9 +879,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }
           const file = await ctx.runAction(internal.model.media.importForUser, {
             userId: user.userId,
-            ...(url === undefined ? {} : {url}),
-            ...(data === undefined ? {} : {data}),
-            ...(type === undefined ? {} : {type}),
+            ...(url === undefined ? {} : { url }),
+            ...(data === undefined ? {} : { data }),
+            ...(type === undefined ? {} : { type }),
           });
           if (!/^(image|video)\//.test(file.type)) {
             throw new ConvexError(
@@ -893,9 +895,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             userId: user.userId,
             project,
             name: served.removeBackground.action.name,
-            args: {...args, ...(cutout === undefined ? {} : {cutout})},
-            ...(agent === undefined && shard ? {} : {by: agent ?? 'agent'}),
-            ...(shard ? {shard} : {}),
+            args: { ...args, ...(cutout === undefined ? {} : { cutout }) },
+            ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+            ...(shard ? { shard } : {}),
             via: await viaFor(ctx, user, 'remove_background'),
           }),
         );
@@ -939,9 +941,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }),
         ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, scene, fps = DEFAULT_FPS}, user) => {
+      handler: async (ctx, { project, scene, fps = DEFAULT_FPS }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -958,10 +960,10 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             scene: item.scene,
             frame: start,
             at: start / fps,
-            ...(item.clip ? {to: item.clip.end / fps} : {}),
+            ...(item.clip ? { to: item.clip.end / fps } : {}),
           };
         };
-        const byTime = (a: {at: number}, b: {at: number}) => a.at - b.at;
+        const byTime = (a: { at: number }, b: { at: number }) => a.at - b.at;
         return {
           comments: notes
             .filter(item => item.type === 'comment')
@@ -969,7 +971,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
               ...place(item),
               text: String(item.values?.text ?? ''),
               ...(item.values?.author
-                ? {from: String(item.values.author)}
+                ? { from: String(item.values.author) }
                 : {}),
             }))
             .sort(byTime),
@@ -978,8 +980,8 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             .map(item => ({
               ...place(item),
               name: String(item.values?.name ?? ''),
-              ...(item.values?.note ? {note: String(item.values.note)} : {}),
-              ...(item.values?.question ? {question: true} : {}),
+              ...(item.values?.note ? { note: String(item.values.note) } : {}),
+              ...(item.values?.question ? { question: true } : {}),
             }))
             .sort(byTime),
         };
@@ -988,9 +990,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     check_project: tool({
       description:
         "Checks a project for what the person would otherwise catch in review, from its items: items entirely off the canvas, clips shorter than a frame, images and videos with no file or one no longer in the media library, empty text, keyframes outside their item's clip, connectors to items that are gone, and the person's comments still open. Run it before hand_back, which refuses while it finds problems. `canvas` is the video's size, 1920×1080 when left out. For what only the picture shows, look with get_frame.",
-      args: {project: v.string(), canvas: v.optional(vCanvas)},
-      returns: v.object({problems: v.array(vProblem)}),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      args: { project: v.string(), canvas: v.optional(vCanvas) },
+      returns: v.object({ problems: v.array(vProblem) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: (ctx, args, user) =>
         ctx.runQuery(internal.model.reviews.checkForUser, {
@@ -1009,21 +1011,21 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         accept: v.optional(v.array(v.string())),
         canvas: v.optional(vCanvas),
       },
-      returns: v.object({rev: v.number(), count: v.number()}),
-      annotations: {title: 'Hand back for review', ...editHints},
+      returns: v.object({ rev: v.number(), count: v.number() }),
+      annotations: { title: 'Hand back for review', ...editHints },
       scope: 'projects:edit',
       handler: async (
         ctx,
-        {project, notes, fps, agent, accept, canvas},
+        { project, notes, fps, agent, accept, canvas },
         user,
       ) =>
         ctx.runMutation(internal.model.reviews.handBackForUser, {
           userId: user.userId,
           project,
           notes,
-          ...(accept === undefined ? {} : {accept}),
-          ...(canvas === undefined ? {} : {canvas}),
-          ...(fps === undefined ? {} : {fps}),
+          ...(accept === undefined ? {} : { accept }),
+          ...(canvas === undefined ? {} : { canvas }),
+          ...(fps === undefined ? {} : { fps }),
           by: agent ?? 'agent',
           via: await viaFor(ctx, user, 'hand_back'),
         }),
@@ -1038,16 +1040,16 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         width: v.optional(v.number()),
         item: v.optional(v.string()),
       },
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, scene, frame, width, item}, user) => {
+      handler: async (ctx, { project, scene, frame, width, item }, user) => {
         const job = await ctx.runMutation(
           internal.model.frames.requestForUser,
           {
             userId: user.userId,
             project,
-            ...(scene === undefined ? {} : {scene}),
-            ...(item === undefined ? {} : {item}),
+            ...(scene === undefined ? {} : { scene }),
+            ...(item === undefined ? {} : { item }),
             frame: frame ?? 0,
             width: width ?? 960,
           },
@@ -1055,7 +1057,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         const drawn = await poll(FRAME_WAIT, async () => {
           const result = await ctx.runQuery(
             internal.model.frames.resultForUser,
-            {userId: user.userId, id: job},
+            { userId: user.userId, id: job },
           );
           if (result?.status === 'failed') {
             throw new ConvexError(
@@ -1063,7 +1065,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             );
           }
           return result?.status === 'done' && result.image
-            ? {image: result.image, note: result.note}
+            ? { image: result.image, note: result.note }
             : undefined;
         });
         if (drawn) {
@@ -1075,7 +1077,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           const mimeType = head.slice('data:'.length, head.indexOf(';'));
           return callToolResult({
             content: [
-              {type: 'image', data, mimeType},
+              { type: 'image', data, mimeType },
               {
                 type: 'text',
                 text:
@@ -1117,9 +1119,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }),
         ),
       }),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, id, fps}, user) => {
+      handler: async (ctx, { project, id, fps }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -1143,7 +1145,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       description:
         "Starts transcribing the sound of a video or audio item into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is kept, timed to where it plays. Files over 12 MB can't be transcribed yet. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",
       args: vTranscribeArgs,
-      returns: v.object({job: v.id('jobs')}),
+      returns: v.object({ job: v.id('jobs') }),
       annotations: {
         title: 'Transcribe captions',
         readOnlyHint: false,
@@ -1162,11 +1164,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     get_job: tool({
       description:
         "A job's status: running, done or failed. A done transcription names the captions item it wrote; a failed one says why. `cost` is what it cost, in US dollars.",
-      args: {job: v.id('jobs')},
-      returns: v.object({job: v.union(vJob, v.null())}),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      args: { job: v.id('jobs') },
+      returns: v.object({ job: v.union(vJob, v.null()) }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {job}, user) => ({
+      handler: async (ctx, { job }, user) => ({
         job: await ctx.runQuery(internal.model.captions.jobForUser, {
           userId: user.userId,
           id: job,
@@ -1182,7 +1184,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         id: v.optional(v.string()),
         scene: v.optional(v.string()),
       },
-      returns: v.object({rev: v.number(), lines: v.number()}),
+      returns: v.object({ rev: v.number(), lines: v.number() }),
       annotations: {
         title: 'Import subtitles',
         readOnlyHint: false,
@@ -1191,22 +1193,25 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         openWorldHint: false,
       },
       scope: 'projects:edit',
-      handler: async (ctx, {project, text, id, scene}, user) => {
+      handler: async (ctx, { project, text, id, scene }, user) => {
         const cues = parseSubtitles(text);
         if (cues.length === 0) {
           throw new ConvexError('No subtitle lines were found in the text.');
         }
-        const {rev} = await ctx.runMutation(internal.model.actions.runForUser, {
-          userId: user.userId,
-          project,
-          name: setCaptions.name,
-          args: {
-            ...(id === undefined ? {} : {id}),
-            ...(scene === undefined ? {} : {scene}),
-            cues,
+        const { rev } = await ctx.runMutation(
+          internal.model.actions.runForUser,
+          {
+            userId: user.userId,
+            project,
+            name: setCaptions.name,
+            args: {
+              ...(id === undefined ? {} : { id }),
+              ...(scene === undefined ? {} : { scene }),
+              cues,
+            },
           },
-        });
-        return {rev, lines: cues.length};
+        );
+        return { rev, lines: cues.length };
       },
     }),
     export_subtitles: tool({
@@ -1217,10 +1222,10 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         id: v.string(),
         format: v.optional(v.union(v.literal('srt'), v.literal('vtt'))),
       },
-      returns: v.object({text: v.string()}),
-      annotations: {readOnlyHint: true, openWorldHint: false},
+      returns: v.object({ text: v.string() }),
+      annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, {project, id, format}, user) => {
+      handler: async (ctx, { project, id, format }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -1230,7 +1235,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           throw new ConvexError(`${item.name} isn't a captions item.`);
         }
         const cues = parseCues(item.values?.cues);
-        return {text: format === 'vtt' ? toVtt(cues) : toSrt(cues)};
+        return { text: format === 'vtt' ? toVtt(cues) : toSrt(cues) };
       },
     }),
   },
@@ -1244,4 +1249,4 @@ export const mcpApi = mcp.api({
 });
 
 /** Makes an API key for a user. Internal: only deploy keys can call it. */
-export const {createApiKeyForUser} = mcp.internalApi();
+export const { createApiKeyForUser } = mcp.internalApi();

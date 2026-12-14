@@ -1,25 +1,29 @@
 import styles from './Timeline.module.scss';
 
 import clsx from 'clsx';
-import {RefObject} from 'preact';
-import {useCallback, useEffect, useState} from 'preact/hooks';
-import {useApplication, useTimelineContext} from '../../contexts';
-import {useModifiers} from '../../contexts/shortcuts';
-import {useDuration, usePreviewSettings, useSharedSettings} from '../../hooks';
-import {labelClipDraggingLeftSignal} from '../../signals';
-import {MouseButton} from '../../utils';
-import {DragIndicator} from '../icons';
+import { RefObject } from 'preact';
+import { useCallback, useEffect, useState } from 'preact/hooks';
+import { useApplication, useTimelineContext } from '../../contexts';
+import { useModifiers } from '../../contexts/shortcuts';
+import {
+  useDuration,
+  usePreviewSettings,
+  useSharedSettings,
+} from '../../hooks';
+import { labelClipDraggingLeftSignal } from '../../signals';
+import { MouseButton } from '../../utils';
+import { DragIndicator } from '../icons';
 
 export interface RangeSelectorProps {
   rangeRef: RefObject<HTMLDivElement>;
 }
 
-export function RangeSelector({rangeRef}: RangeSelectorProps) {
-  const {pixelsToFrames, framesToPercents, pointerToFrames} =
+export function RangeSelector({ rangeRef }: RangeSelectorProps) {
+  const { pixelsToFrames, framesToPercents, pointerToFrames } =
     useTimelineContext();
-  const {player, meta} = useApplication();
-  const {range} = useSharedSettings();
-  const {fps} = usePreviewSettings();
+  const { player, meta } = useApplication();
+  const { range } = useSharedSettings();
+  const { fps } = usePreviewSettings();
   const duration = useDuration();
   const startFrame = player.status.secondsToFrames(range[0]);
   const endFrame = Math.min(player.status.secondsToFrames(range[1]), duration);
@@ -122,9 +126,9 @@ interface RangeHandleProps {
   onDrop: (event: PointerEvent) => void;
 }
 
-function RangeHandle({value, setValue, onDrop}: RangeHandleProps) {
-  const {pixelsToFrames} = useTimelineContext();
-  const {player} = useApplication();
+function RangeHandle({ value, setValue, onDrop }: RangeHandleProps) {
+  const { pixelsToFrames } = useTimelineContext();
+  const { player } = useApplication();
 
   return (
     <DragIndicator

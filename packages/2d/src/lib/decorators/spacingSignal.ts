@@ -1,6 +1,6 @@
-import {Spacing} from '@saranatour1/core';
-import {compound} from './compound.js';
-import {wrapper} from './signal.js';
+import { Spacing } from '@saranatour1/core';
+import { compound } from './compound.js';
+import { wrapper } from './signal.js';
 
 export function spacingSignal(prefix?: string): PropertyDecorator {
   return (target, key) => {

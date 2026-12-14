@@ -1,11 +1,15 @@
-import type {RendererResult, RendererSettings, Sound} from '@saranatour1/core';
-import type {PluginConfig} from '@saranatour1/vite-plugin';
-import {spawn, type ChildProcessWithoutNullStreams} from 'child_process';
-import {ffmpegPath, ffprobePath} from 'ffmpeg-ffprobe-static';
+import type {
+  RendererResult,
+  RendererSettings,
+  Sound,
+} from '@saranatour1/core';
+import type { PluginConfig } from '@saranatour1/vite-plugin';
+import { spawn, type ChildProcessWithoutNullStreams } from 'child_process';
+import { ffmpegPath, ffprobePath } from 'ffmpeg-ffprobe-static';
 import * as fs from 'fs';
 import * as path from 'path';
-import {Readable} from 'stream';
-import {ImageStream} from './ImageStream.js';
+import { Readable } from 'stream';
+import { ImageStream } from './ImageStream.js';
 
 export interface FFmpegExporterSettings extends RendererSettings {
   audio?: string;
@@ -105,7 +109,7 @@ export function buildArguments(
     if (sound.end !== undefined) {
       filters.push({
         filter: 'atrim',
-        options: {end: sound.end - trimmed},
+        options: { end: sound.end - trimmed },
       });
     }
 
@@ -117,7 +121,7 @@ export function buildArguments(
     if (sound.gain) {
       filters.push({
         filter: 'volume',
-        options: {volume: `${sound.gain}dB`},
+        options: { volume: `${sound.gain}dB` },
       });
     }
 
@@ -127,7 +131,7 @@ export function buildArguments(
       );
       filters.push({
         filter: 'asetrate',
-        options: {r: rate},
+        options: { r: rate },
       });
       filters.push({
         filter: 'aresample',
@@ -139,7 +143,7 @@ export function buildArguments(
       const delay = Math.round(sound.offset * 1000);
       filters.push({
         filter: 'adelay',
-        options: {delays: delay, all: 1},
+        options: { delays: delay, all: 1 },
       });
     }
 
@@ -189,7 +193,7 @@ export function buildArguments(
  * npm 12 skip install scripts that aren't allowed, which leaves them out.
  */
 function checkBinaries() {
-  const binaries = {ffmpeg: ffmpegPath, ffprobe: ffprobePath};
+  const binaries = { ffmpeg: ffmpegPath, ffprobe: ffprobePath };
   for (const [name, file] of Object.entries(binaries)) {
     if (!file) {
       throw new Error(
@@ -243,10 +247,10 @@ export class FFmpegExporterServer {
   public async start() {
     checkBinaries();
     if (!fs.existsSync(this.config.output)) {
-      await fs.promises.mkdir(this.config.output, {recursive: true});
+      await fs.promises.mkdir(this.config.output, { recursive: true });
     }
 
-    const child = spawn(ffmpegPath!, this.args, {windowsHide: true});
+    const child = spawn(ffmpegPath!, this.args, { windowsHide: true });
     this.process = child;
     child.on('error', this.reject);
 

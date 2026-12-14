@@ -1,19 +1,19 @@
-import {removeBackground} from '@motion-canvas/editor-react/actions';
-import type {EditorItem} from '@motion-canvas/editor-react';
-import {describe, expect, test, vi} from 'vite-plus/test';
-import {internal} from '../_generated/api';
-import {setup, signIn, type Test} from './test.setup';
+import { removeBackground } from '@motion-canvas/editor-react/actions';
+import type { EditorItem } from '@motion-canvas/editor-react';
+import { describe, expect, test, vi } from 'vite-plus/test';
+import { internal } from '../_generated/api';
+import { setup, signIn, type Test } from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys stands in for the bucket.
 const bucket = vi.hoisted(
-  () => new Map<string, {size: number; contentType: string}>(),
+  () => new Map<string, { size: number; contentType: string }>(),
 );
 vi.mock('../lib/media', async original => ({
   ...(await original<typeof import('../lib/media')>()),
   r2: {
     getMetadata: async (_: unknown, key: string) => {
       const object = bucket.get(key);
-      return object ? {key, ...object} : null;
+      return object ? { key, ...object } : null;
     },
     deleteObject: async (_: unknown, key: string) => {
       bucket.delete(key);
@@ -21,9 +21,9 @@ vi.mock('../lib/media', async original => ({
     store: async (
       _: unknown,
       bytes: Uint8Array,
-      {key, type}: {key: string; type: string},
+      { key, type }: { key: string; type: string },
     ) => {
-      bucket.set(key, {size: bytes.byteLength, contentType: type});
+      bucket.set(key, { size: bytes.byteLength, contentType: type });
       return key;
     },
   },
@@ -36,26 +36,26 @@ const photo: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {src: '/api/media/u/original', width: 400},
+  values: { src: '/api/media/u/original', width: 400 },
 };
 
-const context = {newId: () => 'k', fps: 60};
+const context = { newId: () => 'k', fps: 60 };
 const run = (
   item: EditorItem,
   args: Omit<Parameters<typeof removeBackground.apply>[1], 'id'>,
-) => removeBackground.apply([item], {id: item.id, ...args}, context)[0];
+) => removeBackground.apply([item], { id: item.id, ...args }, context)[0];
 
 describe('remove background', () => {
   test('a cutout takes the place of the file, and restore puts it back', () => {
-    const cut = run(photo, {cutout: '/api/media/u/cutout'});
+    const cut = run(photo, { cutout: '/api/media/u/cutout' });
     expect(cut.values).toMatchObject({
       src: '/api/media/u/cutout',
       originalSrc: '/api/media/u/original',
     });
     // A second cutout keeps the first original.
-    const again = run(cut, {cutout: '/api/media/u/better'});
+    const again = run(cut, { cutout: '/api/media/u/better' });
     expect(again.values.originalSrc).toBe('/api/media/u/original');
-    const back = run(again, {restore: true});
+    const back = run(again, { restore: true });
     expect(back.values).toMatchObject({
       src: '/api/media/u/original',
       originalSrc: '',
@@ -63,7 +63,7 @@ describe('remove background', () => {
   });
 
   test('a color is keyed out, and a cutout or restore takes the key off', () => {
-    const keyed = run(photo, {color: '#00ff00', tolerance: 0.5});
+    const keyed = run(photo, { color: '#00ff00', tolerance: 0.5 });
     expect(keyed.values).toMatchObject({
       src: '/api/media/u/original',
       effects: 'colorKey',
@@ -71,40 +71,40 @@ describe('remove background', () => {
       'fx.colorKey.tolerance': 0.5,
       'fx.colorKey.softness': 0.1,
     });
-    const cut = run(keyed, {cutout: '/api/media/u/cutout'});
+    const cut = run(keyed, { cutout: '/api/media/u/cutout' });
     expect(cut.values).not.toHaveProperty('effects');
     expect(cut.values.src).toBe('/api/media/u/cutout');
     // Keying after a cutout keys the original.
-    const rekeyed = run(cut, {color: '#ffffff'});
+    const rekeyed = run(cut, { color: '#ffffff' });
     expect(rekeyed.values).toMatchObject({
       src: '/api/media/u/original',
       originalSrc: '',
       effects: 'colorKey',
     });
-    const back = run(rekeyed, {restore: true});
+    const back = run(rekeyed, { restore: true });
     expect(back.values).not.toHaveProperty('effects');
     expect(back.values).not.toHaveProperty('fx.colorKey.color');
   });
 
   test('wrong items and arguments are refused with what would work', () => {
-    const rect = {...photo, id: 'box', type: 'rect', name: 'Box'};
-    expect(() => run(rect, {color: '#00ff00'})).toThrow(
+    const rect = { ...photo, id: 'box', type: 'rect', name: 'Box' };
+    expect(() => run(rect, { color: '#00ff00' })).toThrow(
       /only images and videos/,
     );
     expect(() => run(photo, {})).toThrow(/one of `cutout`, `color`/);
     expect(() =>
-      run(photo, {color: '#00ff00', cutout: '/api/media/u/cutout'}),
+      run(photo, { color: '#00ff00', cutout: '/api/media/u/cutout' }),
     ).toThrow(/one of/);
-    expect(() => run(photo, {color: 'green'})).toThrow(/hex color/);
-    expect(() => run(photo, {cutout: '/x', softness: 0.2})).toThrow(
+    expect(() => run(photo, { color: 'green' })).toThrow(/hex color/);
+    expect(() => run(photo, { cutout: '/x', softness: 0.2 })).toThrow(
       /go with `color`/,
     );
-    expect(() => run(photo, {restore: true})).toThrow(/already/);
+    expect(() => run(photo, { restore: true })).toThrow(/already/);
   });
 });
 
 async function keyFor(t: Test, userId: string) {
-  const {apiKey} = await t.action(internal.model.mcp.createApiKeyForUser, {
+  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
     userId,
   });
   return apiKey;
@@ -128,7 +128,7 @@ async function tool(
       jsonrpc: '2.0',
       id: 1,
       method: 'tools/call',
-      params: {name, arguments: args},
+      params: { name, arguments: args },
     }),
   });
   return (await response.json()).result;
@@ -145,7 +145,7 @@ describe('remove_background over MCP', () => {
       scene: 'example',
       id: 'photo',
       name: 'Photo',
-      values: {src: 'https://example.com/photo.jpg'},
+      values: { src: 'https://example.com/photo.jpg' },
     });
 
     const keyed = await tool(t, key, 'remove_background', {

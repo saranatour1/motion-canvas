@@ -6,8 +6,8 @@ import {
   type Part,
   UploadPartCommand,
 } from '@aws-sdk/client-s3';
-import {getSignedUrl} from '@aws-sdk/s3-request-presigner';
-import {r2} from './media';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import { r2 } from './media';
 
 // Large files go to R2 in parts, straight from the browser: Convex starts a
 // multipart upload, signs a link per part, and puts the parts together once
@@ -28,7 +28,7 @@ const bucket = () => r2.config.bucket;
 
 /** Starts a multipart upload to a key, and returns its id. */
 export async function createMultipart(key: string, type: string) {
-  const {UploadId} = await r2.client.send(
+  const { UploadId } = await r2.client.send(
     new CreateMultipartUploadCommand({
       Bucket: bucket(),
       Key: key,
@@ -52,7 +52,7 @@ export function partUrls(key: string, uploadId: string, parts: number[]) {
           UploadId: uploadId,
           PartNumber: part,
         }),
-        {expiresIn: PART_LINK_LIFETIME},
+        { expiresIn: PART_LINK_LIFETIME },
       ),
     })),
   );
@@ -110,7 +110,7 @@ export async function completeMultipart(
       Key: key,
       UploadId: uploadId,
       MultipartUpload: {
-        Parts: parts.map(({PartNumber, ETag}) => ({PartNumber, ETag})),
+        Parts: parts.map(({ PartNumber, ETag }) => ({ PartNumber, ETag })),
       },
     }),
   );
@@ -135,6 +135,6 @@ function isNoSuchUpload(error: unknown) {
   return (
     error instanceof Error &&
     (error.name === 'NoSuchUpload' ||
-      (error as {Code?: string}).Code === 'NoSuchUpload')
+      (error as { Code?: string }).Code === 'NoSuchUpload')
   );
 }

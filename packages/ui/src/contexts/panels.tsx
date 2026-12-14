@@ -1,9 +1,9 @@
-import {computed, ReadonlySignal} from '@preact/signals';
-import {ComponentChildren, createContext} from 'preact';
-import {useContext, useMemo} from 'preact/hooks';
-import {PluginInspectorConfig, PluginTabConfig} from '../plugin';
-import {EditorPanel, storedSignal} from '../signals';
-import {useApplication} from './application';
+import { computed, ReadonlySignal } from '@preact/signals';
+import { ComponentChildren, createContext } from 'preact';
+import { useContext, useMemo } from 'preact/hooks';
+import { PluginInspectorConfig, PluginTabConfig } from '../plugin';
+import { EditorPanel, storedSignal } from '../signals';
+import { useApplication } from './application';
 
 interface Panel {
   current: ReadonlySignal<string | null>;
@@ -24,8 +24,8 @@ export function usePanels(): Panels {
   return useContext(PanelsContext);
 }
 
-export function PanelsProvider({children}: {children: ComponentChildren}) {
-  const {plugins} = useApplication();
+export function PanelsProvider({ children }: { children: ComponentChildren }) {
+  const { plugins } = useApplication();
   const tabs = useMemo(() => {
     const tabs: PluginTabConfig[] = [];
     for (const plugin of plugins) {

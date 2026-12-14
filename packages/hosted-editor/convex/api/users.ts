@@ -1,3 +1,3 @@
-import {usersApi} from '../model/users';
+import { usersApi } from '../model/users';
 
-export const {me, setUsername} = usersApi;
+export const { me, setUsername } = usersApi;

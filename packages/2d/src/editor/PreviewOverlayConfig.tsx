@@ -1,4 +1,4 @@
-import {Vector2} from '@saranatour1/core';
+import { Vector2 } from '@saranatour1/core';
 import {
   MouseButton,
   OverlayWrapper,
@@ -6,12 +6,12 @@ import {
   useViewportContext,
   useViewportMatrix,
 } from '@saranatour1/ui';
-import {ComponentChildren} from 'preact';
-import {usePluginState} from './Provider';
+import { ComponentChildren } from 'preact';
+import { usePluginState } from './Provider';
 
-function Component({children}: {children?: ComponentChildren}) {
+function Component({ children }: { children?: ComponentChildren }) {
   const state = useViewportContext();
-  const {scene, selectNode} = usePluginState();
+  const { scene, selectNode } = usePluginState();
   const matrix = useViewportMatrix();
 
   return (
@@ -37,7 +37,7 @@ function Component({children}: {children?: ComponentChildren}) {
 }
 
 function drawHook() {
-  const {selectedNode, hoveredKey, afterRender, scene} = usePluginState();
+  const { selectedNode, hoveredKey, afterRender, scene } = usePluginState();
   selectedNode.value;
   hoveredKey.value;
   afterRender.value;

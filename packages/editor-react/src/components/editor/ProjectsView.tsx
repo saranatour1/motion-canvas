@@ -1,7 +1,7 @@
-import {useEffect, useRef, useState} from 'react';
-import {cn} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
 import {
   Menu,
   MenuItem,
@@ -9,8 +9,11 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
-import {MoreIcon} from './icons';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
+import { MoreIcon } from './icons';
 
 /** One of the person's projects. */
 export interface ProjectSummary {
@@ -27,7 +30,7 @@ export interface ProjectsMenu {
   /** Their projects in Recently deleted loaded so far, newest first. */
   deleted: ProjectSummary[] | undefined;
   /** Loads the next page of each list, given while it has more. */
-  loadMore?: {list?: () => void; deleted?: () => void};
+  loadMore?: { list?: () => void; deleted?: () => void };
   /** Opens a project by its name. */
   onOpen: (name: string) => void;
   /**
@@ -48,7 +51,7 @@ export interface ProjectsMenu {
 const DAY = 24 * 60 * 60 * 1000;
 const RETENTION_DAYS = 30;
 
-const relative = new Intl.RelativeTimeFormat(undefined, {numeric: 'auto'});
+const relative = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
 const date = new Intl.DateTimeFormat(undefined, {
   month: 'short',
   day: 'numeric',
@@ -247,7 +250,7 @@ export function ProjectsView({
 
           {loaded === undefined ? (
             <div className="grid grid-cols-[repeat(auto-fill,minmax(15rem,1fr))] gap-4">
-              {Array.from({length: 4}, (_, index) => (
+              {Array.from({ length: 4 }, (_, index) => (
                 <div
                   className="aspect-[16/10] animate-pulse rounded-xl bg-muted"
                   key={index}

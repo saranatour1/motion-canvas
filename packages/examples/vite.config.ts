@@ -1,5 +1,5 @@
 import motionCanvas from '@saranatour1/vite-plugin';
-import {defineConfig, lazyPlugins} from 'vite-plus';
+import { defineConfig, lazyPlugins } from 'vite-plus';
 
 export default defineConfig({
   plugins: lazyPlugins(() => [
@@ -37,7 +37,7 @@ export default defineConfig({
         // The vite-plugin names each project entry after its path without the
         // extension, e.g. `src/quickstart`. The docs load the projects from
         // `/examples/<file name>.js`, so drop the folders from the name.
-        entryFileNames: ({name}) =>
+        entryFileNames: ({ name }) =>
           `${name.slice(name.lastIndexOf('/') + 1)}.js`,
       },
     },

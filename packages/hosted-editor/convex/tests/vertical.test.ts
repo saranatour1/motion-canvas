@@ -1,10 +1,10 @@
-import {makeVertical} from '@motion-canvas/editor-react/actions';
-import type {EditorItem} from '@motion-canvas/editor-react';
+import { makeVertical } from '@motion-canvas/editor-react/actions';
+import type { EditorItem } from '@motion-canvas/editor-react';
 import {
   suggestedLayout,
   verticalFrame,
 } from '@motion-canvas/editor-react/item-vertical';
-import {describe, expect, test} from 'vite-plus/test';
+import { describe, expect, test } from 'vite-plus/test';
 
 const video: EditorItem = {
   id: 'stream',
@@ -13,9 +13,9 @@ const video: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {src: 'https://example.com/a.mp4', x: 200, width: 640, zoom: 2},
+  values: { src: 'https://example.com/a.mp4', x: 200, width: 640, zoom: 2 },
   keyframes: [
-    {id: 'k1', frame: 0, easing: 'linear', values: {zoom: 1, opacity: 0}},
+    { id: 'k1', frame: 0, easing: 'linear', values: { zoom: 1, opacity: 0 } },
   ],
 };
 
@@ -26,14 +26,14 @@ const captions: EditorItem = {
   scene: 'example',
   hidden: false,
   layer: 'front',
-  values: {x: -300, y: 380, cues: '[]'},
+  values: { x: -300, y: 380, cues: '[]' },
 };
 
 // The speakers' cameras of a stream, left of a chat that takes the right third.
-const speakers = {x: 5, y: 20, width: 55, height: 45};
+const speakers = { x: 5, y: 20, width: 55, height: 45 };
 
 let ids = 0;
-const context = {newId: () => `new-${++ids}`, fps: 60};
+const context = { newId: () => `new-${++ids}`, fps: 60 };
 
 /** The shape a crop leaves of a 16:9 picture, width over height in pixels. */
 const shapeOf = (crop: {
@@ -48,7 +48,7 @@ const shapeOf = (crop: {
 describe('making a video vertical', () => {
   test('a wide part splits into two stacked halves', () => {
     expect(suggestedLayout(speakers, 16 / 9)).toBe('split');
-    expect(suggestedLayout({x: 30, width: 20}, 16 / 9)).toBe('fill');
+    expect(suggestedLayout({ x: 30, width: 20 }, 16 / 9)).toBe('fill');
   });
 
   test('each half fills half of the frame, cut where the speakers meet', () => {
@@ -69,12 +69,12 @@ describe('making a video vertical', () => {
     // The left speaker on top, the right one below, none of the chat.
     expect(top.crop.cropLeft).toBeLessThan(bottom.crop.cropLeft);
     expect(1 - bottom.crop.cropRight).toBeLessThanOrEqual(0.66);
-    expect(frame.captions).toEqual({x: 0, y: 0, maxWidth: 929});
+    expect(frame.captions).toEqual({ x: 0, y: 0, maxWidth: 929 });
   });
 
   test('fill covers the frame with a window around the part', () => {
     const frame = verticalFrame({
-      region: {x: 40, y: 10, width: 20, height: 80},
+      region: { x: 40, y: 10, width: 20, height: 80 },
       aspect: 16 / 9,
       frameWidth: 1080,
       frameHeight: 1920,
@@ -106,7 +106,7 @@ describe('making a video vertical', () => {
   test('crops the video, adds a muted copy and centers the captions', () => {
     const items = makeVertical.apply(
       [video, captions],
-      {id: 'stream', region: speakers},
+      { id: 'stream', region: speakers },
       context,
     );
     expect(items.map(item => item.type)).toEqual([
@@ -116,31 +116,31 @@ describe('making a video vertical', () => {
     ]);
     const [top, bottom, subs] = items;
     expect(top.id).toBe('stream');
-    expect(top.values).toMatchObject({x: 0, y: -480, width: 1080, zoom: 1});
+    expect(top.values).toMatchObject({ x: 0, y: -480, width: 1080, zoom: 1 });
     expect(top.values.muted).toBeUndefined();
     expect(bottom.id).not.toBe('stream');
     expect(bottom.name).toBe('Stream (2)');
-    expect(bottom.values).toMatchObject({y: 480, muted: true});
+    expect(bottom.values).toMatchObject({ y: 480, muted: true });
     // Keyframes on what reframing sets are dropped, others stay.
     expect(top.keyframes).toEqual([
-      {id: 'k1', frame: 0, easing: 'linear', values: {opacity: 0}},
+      { id: 'k1', frame: 0, easing: 'linear', values: { opacity: 0 } },
     ]);
     expect(bottom.keyframes?.[0].id).not.toBe('k1');
-    expect(subs.values).toMatchObject({x: 0, y: 0, maxWidth: 929});
+    expect(subs.values).toMatchObject({ x: 0, y: 0, maxWidth: 929 });
   });
 
   test('fit adds a dark backdrop behind the scene', () => {
     const items = makeVertical.apply(
       [video],
-      {id: 'stream', region: speakers, layout: 'fit'},
+      { id: 'stream', region: speakers, layout: 'fit' },
       context,
     );
     expect(items.map(item => item.type)).toEqual(['backdrop', 'video']);
   });
 
   test('each speaker gets their own band, framed on them', () => {
-    const host = {x: 2, y: 10, width: 40, height: 70};
-    const guest = {x: 48, y: 30, width: 14, height: 25};
+    const host = { x: 2, y: 10, width: 40, height: 70 };
+    const guest = { x: 48, y: 30, width: 14, height: 25 };
     const frame = verticalFrame({
       speakers: [host, guest],
       aspect: 16 / 9,
@@ -165,9 +165,9 @@ describe('making a video vertical', () => {
   test('three speakers stack in thirds; one fills the frame', () => {
     const three = verticalFrame({
       speakers: [
-        {x: 0, y: 0, width: 33, height: 100},
-        {x: 33, y: 0, width: 33, height: 100},
-        {x: 66, y: 0, width: 34, height: 100},
+        { x: 0, y: 0, width: 33, height: 100 },
+        { x: 33, y: 0, width: 33, height: 100 },
+        { x: 66, y: 0, width: 34, height: 100 },
       ],
       aspect: 16 / 9,
       frameWidth: 1080,
@@ -177,7 +177,7 @@ describe('making a video vertical', () => {
     expect(three.captions.y).toBe(-320);
 
     const one = verticalFrame({
-      speakers: [{x: 60, y: 20, width: 20, height: 40}],
+      speakers: [{ x: 60, y: 20, width: 20, height: 40 }],
       aspect: 16 / 9,
       frameWidth: 1080,
       frameHeight: 1920,
@@ -193,9 +193,9 @@ describe('making a video vertical', () => {
       {
         id: 'stream',
         speakers: [
-          {x: 0, y: 0, width: 30, height: 60},
-          {x: 35, y: 0, width: 30, height: 60},
-          {x: 70, y: 0, width: 30, height: 60},
+          { x: 0, y: 0, width: 30, height: 60 },
+          { x: 35, y: 0, width: 30, height: 60 },
+          { x: 70, y: 0, width: 30, height: 60 },
         ],
       },
       context,
@@ -205,8 +205,8 @@ describe('making a video vertical', () => {
   });
 
   test('refuses an item that is not a video', () => {
-    expect(() => makeVertical.apply([captions], {id: 'subs'}, context)).toThrow(
-      /not a video/,
-    );
+    expect(() =>
+      makeVertical.apply([captions], { id: 'subs' }, context),
+    ).toThrow(/not a video/);
   });
 });

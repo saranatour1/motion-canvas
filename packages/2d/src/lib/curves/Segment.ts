@@ -1,5 +1,5 @@
-import {Vector2} from '@saranatour1/core';
-import {CurvePoint} from './CurvePoint.js';
+import { Vector2 } from '@saranatour1/core';
+import { CurvePoint } from './CurvePoint.js';
 
 export abstract class Segment {
   public abstract readonly points: Vector2[];

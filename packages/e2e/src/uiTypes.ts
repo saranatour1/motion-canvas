@@ -1,4 +1,4 @@
-import type {EditorPlugin, makeEditorPlugin} from '@saranatour1/ui';
+import type { EditorPlugin, makeEditorPlugin } from '@saranatour1/ui';
 
 /**
  * Fails the type check when the built types of `@saranatour1/ui` lose their

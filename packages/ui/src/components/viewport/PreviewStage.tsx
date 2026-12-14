@@ -1,19 +1,19 @@
-import {Stage} from '@saranatour1/core';
-import {HTMLAttributes} from 'preact';
-import {useEffect, useState} from 'preact/hooks';
-import {useApplication} from '../../contexts';
+import { Stage } from '@saranatour1/core';
+import { HTMLAttributes } from 'preact';
+import { useEffect, useState } from 'preact/hooks';
+import { useApplication } from '../../contexts';
 import {
   usePreviewSettings,
   useSharedSettings,
   useSubscribable,
 } from '../../hooks';
-import {StageView} from './StageView';
+import { StageView } from './StageView';
 
 export function PreviewStage(props: HTMLAttributes<HTMLDivElement>) {
   const [stage] = useState(() => new Stage());
-  const {player} = useApplication();
-  const {size, background} = useSharedSettings();
-  const {resolutionScale} = usePreviewSettings();
+  const { player } = useApplication();
+  const { size, background } = useSharedSettings();
+  const { resolutionScale } = usePreviewSettings();
 
   useSubscribable(
     player.onRender,
@@ -27,7 +27,7 @@ export function PreviewStage(props: HTMLAttributes<HTMLDivElement>) {
   );
 
   useEffect(() => {
-    stage.configure({resolutionScale, size, background});
+    stage.configure({ resolutionScale, size, background });
     player.requestRender();
   }, [resolutionScale, size, background, player]);
 

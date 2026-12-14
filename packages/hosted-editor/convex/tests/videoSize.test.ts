@@ -1,6 +1,6 @@
-import {describe, expect, test} from 'vite-plus/test';
-import {api} from '../_generated/api';
-import {setup, signIn} from './test.setup';
+import { describe, expect, test } from 'vite-plus/test';
+import { api } from '../_generated/api';
+import { setup, signIn } from './test.setup';
 
 describe('video size', () => {
   test('is saved with the project, made even and kept in range', async () => {
@@ -13,10 +13,10 @@ describe('video size', () => {
         width: 1081,
         height: 1920,
       }),
-    ).toEqual({width: 1082, height: 1920});
+    ).toEqual({ width: 1082, height: 1920 });
     expect(
-      (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.size,
-    ).toEqual({width: 1082, height: 1920});
+      (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.size,
+    ).toEqual({ width: 1082, height: 1920 });
 
     await alice.as.mutation(api.api.projects.setSize, {
       name: 'demo',
@@ -24,8 +24,8 @@ describe('video size', () => {
       height: 100_000,
     });
     expect(
-      (await alice.as.query(api.api.projects.load, {name: 'demo'}))?.size,
-    ).toEqual({width: 16, height: 7680});
+      (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.size,
+    ).toEqual({ width: 16, height: 7680 });
   });
 
   test('another person can’t see it', async () => {
@@ -38,7 +38,7 @@ describe('video size', () => {
       height: 1080,
     });
     expect(
-      await bob.as.query(api.api.projects.load, {name: 'demo'}),
+      await bob.as.query(api.api.projects.load, { name: 'demo' }),
     ).toBeNull();
   });
 });

@@ -3,7 +3,7 @@
 // picture: a zoom is a crop that keeps the shape, around a focus point.
 // Pure, so the editor and the server work it out the same way.
 
-import type {ItemField, ItemValues} from './types';
+import type { ItemField, ItemValues } from './types';
 
 /** The fields that zoom into an image or a video. */
 export const zoomFields: ItemField[] = [
@@ -36,7 +36,7 @@ export const zoomFields: ItemField[] = [
   },
 ];
 
-export const zoomDefaults: ItemValues = {zoom: 1, focusX: 50, focusY: 50};
+export const zoomDefaults: ItemValues = { zoom: 1, focusX: 50, focusY: 50 };
 
 /** How much is cut off each side, as shares from 0 to 1. */
 export interface CropShares {

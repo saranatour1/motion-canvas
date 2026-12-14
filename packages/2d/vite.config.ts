@@ -1,7 +1,7 @@
 import markdownLiterals from '@motion-canvas/internal/vite/markdown-literals';
-import {fileURLToPath} from 'url';
-import {defineConfig} from 'vite-plus';
-import {playwright} from 'vite-plus/test/browser-playwright';
+import { fileURLToPath } from 'url';
+import { defineConfig } from 'vite-plus';
+import { playwright } from 'vite-plus/test/browser-playwright';
 
 export default defineConfig({
   plugins: [markdownLiterals()],
@@ -23,7 +23,7 @@ export default defineConfig({
       enabled: true,
       provider: playwright(),
       headless: true,
-      instances: [{browser: 'chromium'}],
+      instances: [{ browser: 'chromium' }],
     },
   },
   pack: [
@@ -44,18 +44,18 @@ export default defineConfig({
       target: 'es2020',
       tsconfig: 'src/lib/tsconfig.build.json',
       // JSX compiles to imports of this package's own jsx-runtime.
-      deps: {neverBundle: [/^@saranatour1\//]},
+      deps: { neverBundle: [/^@saranatour1\//] },
       sourcemap: true,
       // TypeScript 5.4 drops declaration maps when emitting declarations
       // this way. 5.5 and later keep them.
-      dts: {sourcemap: false},
+      dts: { sourcemap: false },
       plugins: [markdownLiterals()],
     },
     {
       // The editor plugin, in one file. It imports `./index.css`, which is
       // empty in the sources and holds the compiled styles once built.
       name: 'editor',
-      entry: {index: 'src/editor/index.ts'},
+      entry: { index: 'src/editor/index.ts' },
       outDir: 'editor',
       platform: 'browser',
       target: 'es2020',
@@ -66,13 +66,13 @@ export default defineConfig({
         neverBundle: [/^@saranatour1\//, /^@?preact/, './index.css'],
         onlyBundle: ['clsx'],
       },
-      css: {fileName: 'index.css'},
+      css: { fileName: 'index.css' },
     },
     {
       // One minified file, which the docs load in the browser for their live
       // examples. Core is loaded separately.
       name: 'bundle',
-      entry: {index: 'src/lib/index.ts'},
+      entry: { index: 'src/lib/index.ts' },
       outDir: 'dist',
       platform: 'browser',
       target: 'es2020',

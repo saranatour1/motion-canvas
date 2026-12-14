@@ -1,5 +1,5 @@
-import {SubscribableValueEvent} from '../events/ValueDispatcher.js';
-import {Thread} from '../threading/Thread.js';
+import { SubscribableValueEvent } from '../events/ValueDispatcher.js';
+import { Thread } from '../threading/Thread.js';
 
 /**
  * Scenes can implement this interface to display their thread hierarchy in the

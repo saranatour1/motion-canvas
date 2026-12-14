@@ -1,6 +1,6 @@
-import type {Project} from '@saranatour1/core';
-import {Player, Stage} from '@saranatour1/core';
-import {useEffect, useState} from 'react';
+import type { Project } from '@saranatour1/core';
+import { Player, Stage } from '@saranatour1/core';
+import { useEffect, useState } from 'react';
 
 export interface PlayerHandle {
   player: Player;
@@ -22,7 +22,7 @@ export function usePlayer(project: Project): PlayerHandle | null {
     const stage = new Stage();
     // The core player starts muted. The editor starts with sound on, since
     // browsers let it play once someone has pressed Play.
-    const player = new Player(project, {}, {muted: false});
+    const player = new Player(project, {}, { muted: false });
     stage.configure(settings);
     player.configure(settings);
 
@@ -34,7 +34,7 @@ export function usePlayer(project: Project): PlayerHandle | null {
     };
     player.onRender.subscribe(render);
     player.activate();
-    setHandle({player, stage});
+    setHandle({ player, stage });
 
     return () => {
       player.togglePlayback(false);

@@ -1,28 +1,28 @@
-import type {VideoSize} from '../../hooks/useVideoSize';
-import type {Player, Project, Scene} from '@saranatour1/core';
+import type { VideoSize } from '../../hooks/useVideoSize';
+import type { Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
-import {useId, useRef, useState} from 'react';
+import { useId, useRef, useState } from 'react';
 import {
   type AutoZoomSensitivity,
   autoZoomSettings,
   planZooms,
 } from '../../items/autoZoom';
-import {ScenePanel} from './ScenePanel';
-import {sampleMotion} from '../../recording/motion';
-import {fileTime, speedOf} from '../../items/sound';
+import { ScenePanel } from './ScenePanel';
+import { sampleMotion } from '../../recording/motion';
+import { fileTime, speedOf } from '../../items/sound';
 import {
   sceneFrameOf,
   useSceneFrame,
   useSceneFrameView,
 } from '../../hooks/useSceneFrame';
-import {ease, easingOptions} from '../../items/easings';
+import { ease, easingOptions } from '../../items/easings';
 import {
   clipOf,
   clipStart,
   withClipTrimmed,
   withoutClip,
 } from '../../items/clips';
-import {rippleDeleteAction} from '../../actions/builtin';
+import { rippleDeleteAction } from '../../actions/builtin';
 import {
   makeVertical,
   setZooms,
@@ -34,7 +34,7 @@ import {
   type VerticalLayout,
   suggestedLayout,
 } from '../../items/vertical';
-import {useCodeError} from '../../items/itemCode';
+import { useCodeError } from '../../items/itemCode';
 import {
   hasKeyframes,
   isAnimated,
@@ -49,13 +49,16 @@ import type {
   ItemType,
   ItemValues,
 } from '../../items/types';
-import type {ItemsStore} from '../../items/useItems';
-import {mediaKey} from '../../items/sceneItems';
-import {VideoFrame} from './VideoFrame';
-import {cn, timecode} from '../../lib/utils';
-import {Button} from '../ui/button';
-import {Input} from '../ui/input';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
+import type { ItemsStore } from '../../items/useItems';
+import { mediaKey } from '../../items/sceneItems';
+import { VideoFrame } from './VideoFrame';
+import { cn, timecode } from '../../lib/utils';
+import { Button } from '../ui/button';
+import { Input } from '../ui/input';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
 import {
   Sidebar,
   SidebarContent,
@@ -67,13 +70,13 @@ import {
   useSidebar,
   useSidebarState,
 } from '../ui/sidebar';
-import {Switch} from '../ui/switch';
-import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
-import {Toggle} from '../ui/toggle';
-import {EffectsSection} from './EffectsSection';
-import {FramesSection} from './FramesSection';
-import {SketchSection} from './SketchSection';
-import type {ItemCommand} from './ItemMenu';
+import { Switch } from '../ui/switch';
+import { Tabs, TabsList, TabsPanel, TabsTab } from '../ui/tabs';
+import { Toggle } from '../ui/toggle';
+import { EffectsSection } from './EffectsSection';
+import { FramesSection } from './FramesSection';
+import { SketchSection } from './SketchSection';
+import type { ItemCommand } from './ItemMenu';
 import {
   FieldControl,
   FieldRow,
@@ -147,7 +150,7 @@ export function InspectorSidebar({
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
   /** The items of the scene that can be connected, by id. */
-  targets?: {value: string; label: string}[];
+  targets?: { value: string; label: string }[];
   project: Project;
 }) {
   return (
@@ -220,8 +223,8 @@ export function InspectorSidebar({
   );
 }
 
-function ExpandedOnly({children}: {children: React.ReactNode}) {
-  const {collapsed} = useSidebarState();
+function ExpandedOnly({ children }: { children: React.ReactNode }) {
+  const { collapsed } = useSidebarState();
   return collapsed ? null : children;
 }
 
@@ -235,8 +238,8 @@ function CollapsedRail({
   tab: InspectorTab;
   onTabChange: (tab: InspectorTab) => void;
 }) {
-  const {collapsed} = useSidebarState();
-  const {setOpen} = useSidebar();
+  const { collapsed } = useSidebarState();
+  const { setOpen } = useSidebar();
   if (!collapsed) return null;
 
   const open = (next: InspectorTab) => {
@@ -303,7 +306,7 @@ function Inspector({
   onSceneGrow?: (frames: number) => void;
   player: Player;
   scene: Scene | null;
-  targets: {value: string; label: string}[];
+  targets: { value: string; label: string }[];
 }) {
   const nameId = useId();
   const connectId = useId();
@@ -357,7 +360,7 @@ function Inspector({
               }
         }
         onChange={value =>
-          store.setValues(item.id, {[field.key]: value}, frameNow())
+          store.setValues(item.id, { [field.key]: value }, frameNow())
         }
         value={values[field.key]}
       />
@@ -383,7 +386,7 @@ function Inspector({
         {!note && (
           <FieldRow label="Draw">
             <Select
-              onChange={layer => store.update(item.id, {layer})}
+              onChange={layer => store.update(item.id, { layer })}
               options={SCENE_LAYERS}
               value={item.layer}
             />
@@ -394,7 +397,7 @@ function Inspector({
             <Switch
               checked={!item.hidden}
               onCheckedChange={visible =>
-                store.update(item.id, {hidden: !visible})
+                store.update(item.id, { hidden: !visible })
               }
             />
           </FieldRow>
@@ -406,7 +409,7 @@ function Inspector({
               onChange={to => {
                 if (to) onConnect(item.id, to);
               }}
-              options={[{value: '', label: 'Pick an item'}, ...others]}
+              options={[{ value: '', label: 'Pick an item' }, ...others]}
               value=""
             />
           </FieldRow>
@@ -454,7 +457,7 @@ function Inspector({
             item={item}
             now={() => player.status.framesToSeconds(frameNow())}
             onFocus={(focusX, focusY) =>
-              store.setValues(item.id, {focusX, focusY}, frameNow())
+              store.setValues(item.id, { focusX, focusY }, frameNow())
             }
             player={player}
             scene={scene}
@@ -482,7 +485,7 @@ function Inspector({
             item={item}
             keyState={keyState}
             onChange={(key, value) =>
-              store.setValues(item.id, {[key]: value}, frameNow())
+              store.setValues(item.id, { [key]: value }, frameNow())
             }
             onToggleKey={(key, value) =>
               store.toggleKey(item.id, key, frameNow(), value)
@@ -595,7 +598,7 @@ function RecordingSection({
         focusX: Number(values.focusX ?? 50),
         focusY: Number(values.focusY ?? 50),
       },
-      {fps},
+      { fps },
     );
   const [aspect, setAspect] = useState<number>();
   const style = () => {
@@ -682,7 +685,7 @@ const AUTO_ZOOM_LEVELS: {
     label: 'Balanced',
     hint: 'Zooms on clear movement, with a pause between them',
   },
-  {value: 'lively', label: 'Lively', hint: 'Quick zooms on smaller movement'},
+  { value: 'lively', label: 'Lively', hint: 'Quick zooms on smaller movement' },
 ];
 
 /**
@@ -753,7 +756,7 @@ function AutoZoom({
         time: offset + (zoom.time - start) / speed,
         hold: zoom.hold / speed,
       }));
-      store.run(setZooms, {id: item.id, zooms}, {fps});
+      store.run(setZooms, { id: item.id, zooms }, { fps });
       setStatus(
         zooms.length === 0
           ? 'No movement in one place was found, so there are no zooms.'
@@ -848,7 +851,7 @@ function FocusPicker({
   onPick: (focusX: number, focusY: number) => void;
   onAspect: (aspect: number) => void;
 }) {
-  const {x: left, y: top, width, height} = cropRegion(values);
+  const { x: left, y: top, width, height } = cropRegion(values);
   const focusX = Number(values.focusX ?? 50);
   const focusY = Number(values.focusY ?? 50);
   const percent = (value: number) =>
@@ -884,11 +887,11 @@ function FocusPicker({
 }
 
 /** A video's width over its height, read from the file, or `undefined`. */
-const layoutOptions: {value: VerticalLayout | 'auto'; label: string}[] = [
-  {value: 'auto', label: 'Auto'},
-  {value: 'split', label: 'Stack two speakers'},
-  {value: 'fill', label: 'Fill the frame'},
-  {value: 'fit', label: 'Keep it whole'},
+const layoutOptions: { value: VerticalLayout | 'auto'; label: string }[] = [
+  { value: 'auto', label: 'Auto' },
+  { value: 'split', label: 'Stack two speakers' },
+  { value: 'fill', label: 'Fill the frame' },
+  { value: 'fit', label: 'Keep it whole' },
 ];
 
 /**
@@ -929,8 +932,8 @@ function VerticalSection({
     // A frame already taller than wide is kept; a wide one becomes 9:16.
     const size =
       current && current.y > current.x
-        ? {width: current.x, height: current.y}
-        : {width: 1080, height: 1920};
+        ? { width: current.x, height: current.y }
+        : { width: 1080, height: 1920 };
     onVideoSizeChange?.(size);
     store.run(
       makeVertical,
@@ -1006,7 +1009,7 @@ function RegionPicker({
   onChange: (region: Region) => void;
   onAspect: (aspect: number) => void;
 }) {
-  const from = useRef<{x: number; y: number} | null>(null);
+  const from = useRef<{ x: number; y: number } | null>(null);
   const point = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const clamp = (value: number) => Math.min(Math.max(value * 100, 0), 100);
@@ -1044,7 +1047,7 @@ function RegionPicker({
         drag(event);
         from.current = null;
       }}
-      style={{aspectRatio: String(aspect)}}
+      style={{ aspectRatio: String(aspect) }}
       title="Drag over the part to keep"
     >
       <VideoFrame
@@ -1177,8 +1180,8 @@ function TimingSection({
             onClick={() => {
               store.run(
                 rippleDeleteAction,
-                {items: [item.id]},
-                {fps: player.status.fps},
+                { items: [item.id] },
+                { fps: player.status.fps },
               );
               onSelect(null);
             }}
@@ -1269,7 +1272,9 @@ function KeyframeList({
 }) {
   const keyframes = sortedKeyframes(item);
   if (keyframes.length === 0) return null;
-  const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
+  const labels = new Map(
+    easingOptions.map(({ value, label }) => [value, label]),
+  );
 
   return (
     <Section collapsible title="Keyframes">
@@ -1315,11 +1320,11 @@ function KeyframeList({
 }
 
 /** A small drawing of how an easing moves, from the start at the bottom left. */
-function EasingCurve({easing, label}: {easing: EasingName; label: string}) {
+function EasingCurve({ easing, label }: { easing: EasingName; label: string }) {
   const steps = 48;
   // Values run from 0 to 1, with room for easings that overshoot.
   const y = (value: number) => 80 - value * 60;
-  const points = Array.from({length: steps + 1}, (_, index) => {
+  const points = Array.from({ length: steps + 1 }, (_, index) => {
     const progress = index / steps;
     return `${(8 + progress * 184).toFixed(1)},${y(ease(easing, progress)).toFixed(1)}`;
   });
@@ -1425,7 +1430,7 @@ function MotionSection({
             <EasingCurve
               easing={focused.easing}
               label={
-                easingOptions.find(({value}) => value === focused.easing)
+                easingOptions.find(({ value }) => value === focused.easing)
                   ?.label ?? focused.easing
               }
             />
@@ -1532,7 +1537,7 @@ function CodePanel({
             'min-h-40 resize-y py-1.5 font-mono text-xs sm:text-xs',
           )}
           onChange={event =>
-            store.update(item.id, {code: event.currentTarget.value})
+            store.update(item.id, { code: event.currentTarget.value })
           }
           placeholder="node.rotation(time * 90);"
           spellCheck={false}

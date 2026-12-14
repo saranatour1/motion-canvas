@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import {ButtonHTMLAttributes} from 'preact';
-import {ChevronRight} from '../icons/ChevronRight';
+import { ButtonHTMLAttributes } from 'preact';
+import { ChevronRight } from '../icons/ChevronRight';
 import styles from './Controls.module.scss';
 
 export interface ToggleProps extends Omit<

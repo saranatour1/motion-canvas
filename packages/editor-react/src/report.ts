@@ -12,7 +12,7 @@ export interface EditorLog {
 
 export function logEvent(log: EditorLog) {
   if (typeof window === 'undefined') return;
-  window.dispatchEvent(new CustomEvent(EDITOR_LOG, {detail: log}));
+  window.dispatchEvent(new CustomEvent(EDITOR_LOG, { detail: log }));
 }
 
 export function reportError(
@@ -21,11 +21,11 @@ export function reportError(
   data?: Record<string, unknown>,
 ) {
   console.error(error);
-  logEvent({level: 'error', event, data, ...describeError(error)});
+  logEvent({ level: 'error', event, data, ...describeError(error) });
 }
 
 export function describeError(error: unknown) {
   return error instanceof Error
-    ? {message: error.message, stack: error.stack}
-    : {message: String(error)};
+    ? { message: error.message, stack: error.stack }
+    : { message: String(error) };
 }

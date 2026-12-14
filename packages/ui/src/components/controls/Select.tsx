@@ -3,7 +3,7 @@ import styles from './Controls.module.scss';
 
 export interface SelectProps<T> {
   title?: string;
-  options: {value: T; text: string}[];
+  options: { value: T; text: string }[];
   className?: string;
   main?: boolean;
   disabled?: boolean;

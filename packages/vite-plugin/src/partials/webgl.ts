@@ -1,7 +1,7 @@
 import fs from 'fs';
 import path from 'path';
-import {SourceNode} from 'source-map';
-import {normalizePath, type Plugin, type ResolvedConfig} from 'vite';
+import { SourceNode } from 'source-map';
+import { normalizePath, type Plugin, type ResolvedConfig } from 'vite';
 
 const GLSL_EXTENSION_REGEX = /\.glsl(?:$|\?)/;
 const INCLUDE_REGEX = /^#include "([^"]+)"/;
@@ -21,7 +21,7 @@ export function webglPlugin(): Plugin {
       }
 
       const [base, query] = id.split('?');
-      const {dir} = path.posix.parse(base);
+      const { dir } = path.posix.parse(base);
       const params = new URLSearchParams(query);
       if (params.has('raw')) {
         return;

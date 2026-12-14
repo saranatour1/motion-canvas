@@ -1,8 +1,8 @@
-import {Vector2, createSignal, range} from '@saranatour1/core';
-import {describe, expect, it} from 'vite-plus/test';
-import {Circle} from '../Circle.js';
-import {Node} from '../Node.js';
-import {mockScene2D} from './mockScene2D.js';
+import { Vector2, createSignal, range } from '@saranatour1/core';
+import { describe, expect, it } from 'vite-plus/test';
+import { Circle } from '../Circle.js';
+import { Node } from '../Node.js';
+import { mockScene2D } from './mockScene2D.js';
 
 describe('clone', () => {
   mockScene2D();
@@ -12,7 +12,7 @@ describe('clone', () => {
     const template = (
       <Circle lineWidth={8} startAngle={signal} end={0.5} />
     ) as Circle;
-    const clone = template.clone({end: 0});
+    const clone = template.clone({ end: 0 });
 
     expect(clone.lineWidth()).toBe(8);
     expect(clone.startAngle()).toBe(45);
@@ -29,7 +29,7 @@ describe('clone', () => {
     const template = (
       <Circle lineWidth={8} startAngle={signal} end={0.5} />
     ) as Circle;
-    const clone = template.reactiveClone({end: 0});
+    const clone = template.reactiveClone({ end: 0 });
 
     expect(clone.lineWidth()).toBe(8);
     expect(clone.startAngle()).toBe(45);
@@ -52,7 +52,7 @@ describe('clone', () => {
     const template = (
       <Circle lineWidth={8} startAngle={signal} end={0.5} />
     ) as Circle;
-    const clone = template.snapshotClone({end: 0});
+    const clone = template.snapshotClone({ end: 0 });
 
     expect(clone.lineWidth()).toBe(8);
     expect(clone.startAngle()).toBe(45);
@@ -71,7 +71,7 @@ describe('clone', () => {
   it('Clone compound signal', () => {
     const signal = Vector2.createSignal(200);
     const template = (<Circle offset={1} position={signal} />) as Circle;
-    const clone = template.clone({x: 100, offsetY: -1});
+    const clone = template.clone({ x: 100, offsetY: -1 });
 
     expect(clone.x()).toBe(100);
     expect(clone.y()).toBe(200);

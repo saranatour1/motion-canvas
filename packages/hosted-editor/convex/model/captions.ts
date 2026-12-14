@@ -1,7 +1,7 @@
-import {setCaptions} from '@motion-canvas/editor-react/actions';
-import {ConvexError, type Infer, v} from 'convex/values';
-import {internal} from '../_generated/api';
-import type {Doc, Id} from '../_generated/dataModel';
+import { setCaptions } from '@motion-canvas/editor-react/actions';
+import { ConvexError, type Infer, v } from 'convex/values';
+import { internal } from '../_generated/api';
+import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
   type QueryCtx,
@@ -11,11 +11,11 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
-import {runAction} from '../lib/actions';
-import {JOB_TIMEOUT, MAX_RUNNING_JOBS} from '../lib/limits';
-import {logFailure} from '../lib/log';
-import {documentOf, findProject} from '../lib/projects';
+import { requireUser } from '../lib/access';
+import { runAction } from '../lib/actions';
+import { JOB_TIMEOUT, MAX_RUNNING_JOBS } from '../lib/limits';
+import { logFailure } from '../lib/log';
+import { documentOf, findProject } from '../lib/projects';
 import {
   DEFAULT_FPS,
   type Source,
@@ -61,9 +61,9 @@ const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
   status: job.status,
   project: job.project,
   item: job.item ?? '',
-  ...(job.captions === undefined ? {} : {captions: job.captions}),
-  ...(job.error === undefined ? {} : {error: job.error}),
-  ...(job.cost === undefined ? {} : {cost: job.cost}),
+  ...(job.captions === undefined ? {} : { captions: job.captions }),
+  ...(job.error === undefined ? {} : { error: job.error }),
+  ...(job.cost === undefined ? {} : { cost: job.cost }),
   startedAt: job._creationTime,
   updatedAt: job.updatedAt,
 });
@@ -71,7 +71,7 @@ const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
 async function start(
   ctx: MutationCtx,
   owner: Id<'users'>,
-  {project, item, into, language, fps}: TranscribeArgs,
+  { project, item, into, language, fps }: TranscribeArgs,
 ) {
   const stored = await findProject(ctx, owner, project);
   if (!stored) throw new ConvexError(`There is no project named ${project}.`);
@@ -98,8 +98,8 @@ async function start(
     kind: 'transcribe',
     status: 'running',
     item,
-    ...(into === undefined ? {} : {captions: into}),
-    ...(language === undefined ? {} : {language}),
+    ...(into === undefined ? {} : { captions: into }),
+    ...(language === undefined ? {} : { language }),
     updatedAt: Date.now(),
   });
   await ctx.scheduler.runAfter(0, internal.model.captions.run, {
@@ -146,28 +146,28 @@ const transcribeVideo = mutation({
 
 /** A job of the signed-in person, or `null`. */
 const job = query({
-  args: {id: v.id('jobs')},
-  handler: async (ctx, {id}) => read(ctx, await requireUser(ctx), id),
+  args: { id: v.id('jobs') },
+  handler: async (ctx, { id }) => read(ctx, await requireUser(ctx), id),
 });
 
-export const captionsApi = {transcribe: transcribeVideo, job};
+export const captionsApi = { transcribe: transcribeVideo, job };
 
 /** `transcribe` for a user that an agent acts for. */
 export const transcribeForUser = internalMutation({
-  args: {userId: v.id('users'), ...vTranscribeArgs},
-  handler: (ctx, {userId, ...args}) => start(ctx, userId, args),
+  args: { userId: v.id('users'), ...vTranscribeArgs },
+  handler: (ctx, { userId, ...args }) => start(ctx, userId, args),
 });
 
 /** `job` for a user that an agent acts for. */
 export const jobForUser = internalQuery({
-  args: {userId: v.id('users'), id: v.id('jobs')},
-  handler: (ctx, {userId, id}) => read(ctx, userId, id),
+  args: { userId: v.id('users'), id: v.id('jobs') },
+  handler: (ctx, { userId, id }) => read(ctx, userId, id),
 });
 
 /** What a running job transcribes, read again in case the project changed. */
 export const source = internalQuery({
-  args: {job: v.id('jobs'), fps: v.number()},
-  handler: async (ctx, {job: id, fps}) => {
+  args: { job: v.id('jobs'), fps: v.number() },
+  handler: async (ctx, { job: id, fps }) => {
     const job = await ctx.db.get('jobs', id);
     if (!job || job.status !== 'running') return null;
     const stored = await findProject(ctx, job.owner, job.project);
@@ -176,21 +176,21 @@ export const source = internalQuery({
       job.owner,
       findSource(await documentOf(ctx, stored), job.item ?? '', fps),
     );
-    return {language: job.language, source: found};
+    return { language: job.language, source: found };
   },
 });
 
 /** Does a job's work: downloads the video, transcribes it and writes captions. */
 export const run = internalAction({
-  args: {job: v.id('jobs'), fps: v.number()},
-  handler: async (ctx, {job, fps}) => {
+  args: { job: v.id('jobs'), fps: v.number() },
+  handler: async (ctx, { job, fps }) => {
     try {
       const found = await ctx.runQuery(internal.model.captions.source, {
         job,
         fps,
       });
       if (!found) return;
-      const {source, language} = found;
+      const { source, language } = found;
       if (typeof source === 'string') {
         await ctx.runMutation(internal.model.captions.fail, {
           job,
@@ -206,7 +206,7 @@ export const run = internalAction({
         cost: result.cost,
       });
     } catch (error) {
-      logFailure('captions.transcribe', {job}, error);
+      logFailure('captions.transcribe', { job }, error);
       await ctx.runMutation(internal.model.captions.fail, {
         job,
         error: error instanceof Error ? error.message : String(error),
@@ -215,7 +215,7 @@ export const run = internalAction({
   },
 });
 
-const vTimed = {start: v.number(), end: v.number(), text: v.string()};
+const vTimed = { start: v.number(), end: v.number(), text: v.string() };
 
 /** Writes a finished job's captions and marks it done. */
 export const finish = internalMutation({
@@ -223,25 +223,25 @@ export const finish = internalMutation({
     job: v.id('jobs'),
     scene: v.string(),
     cues: v.array(
-      v.object({...vTimed, words: v.optional(v.array(v.object(vTimed)))}),
+      v.object({ ...vTimed, words: v.optional(v.array(v.object(vTimed))) }),
     ),
     cost: v.optional(v.number()),
   },
-  handler: async (ctx, {job: id, scene, cues, cost}) => {
+  handler: async (ctx, { job: id, scene, cues, cost }) => {
     const job = await ctx.db.get('jobs', id);
     if (!job || job.status !== 'running') return;
     try {
       await runAction(ctx, job.owner, job.project, setCaptions, {
-        ...(job.captions === undefined ? {scene} : {id: job.captions}),
+        ...(job.captions === undefined ? { scene } : { id: job.captions }),
         cues,
       });
     } catch (error) {
-      logFailure('captions.write', {job: id, project: job.project}, error);
+      logFailure('captions.write', { job: id, project: job.project }, error);
       await ctx.db.patch('jobs', id, {
         status: 'failed',
         error:
           error instanceof ConvexError ? String(error.data) : String(error),
-        ...(cost === undefined ? {} : {cost}),
+        ...(cost === undefined ? {} : { cost }),
         updatedAt: Date.now(),
       });
       return;
@@ -254,8 +254,8 @@ export const finish = internalMutation({
       )?.id;
     await ctx.db.patch('jobs', id, {
       status: 'done',
-      ...(captions === undefined ? {} : {captions}),
-      ...(cost === undefined ? {} : {cost}),
+      ...(captions === undefined ? {} : { captions }),
+      ...(cost === undefined ? {} : { cost }),
       updatedAt: Date.now(),
     });
   },
@@ -263,8 +263,8 @@ export const finish = internalMutation({
 
 /** Marks a job failed, with a message a person or agent can act on. */
 export const fail = internalMutation({
-  args: {job: v.id('jobs'), error: v.string()},
-  handler: async (ctx, {job, error}) => {
+  args: { job: v.id('jobs'), error: v.string() },
+  handler: async (ctx, { job, error }) => {
     const current = await ctx.db.get('jobs', job);
     if (!current || current.status !== 'running') return;
     await ctx.db.patch('jobs', job, {

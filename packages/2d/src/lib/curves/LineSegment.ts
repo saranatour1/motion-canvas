@@ -1,7 +1,7 @@
-import {Vector2} from '@saranatour1/core';
-import {lineTo, moveTo} from '../utils/CanvasUtils.js';
-import {CurvePoint} from './CurvePoint.js';
-import {Segment} from './Segment.js';
+import { Vector2 } from '@saranatour1/core';
+import { lineTo, moveTo } from '../utils/CanvasUtils.js';
+import { CurvePoint } from './CurvePoint.js';
+import { Segment } from './Segment.js';
 
 export class LineSegment extends Segment {
   private readonly length: number;

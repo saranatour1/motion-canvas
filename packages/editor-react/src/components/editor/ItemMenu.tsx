@@ -1,5 +1,5 @@
-import {Fragment, type ReactNode} from 'react';
-import {MOD_KEY} from '../../lib/utils';
+import { Fragment, type ReactNode } from 'react';
+import { MOD_KEY } from '../../lib/utils';
 import {
   ContextMenu,
   ContextMenuPopup,
@@ -9,8 +9,8 @@ import {
 } from '../ui/menu';
 
 export const ITEM_COMMANDS = [
-  {id: 'group', label: 'Group', code: 'KeyG', key: 'G', shift: false},
-  {id: 'ungroup', label: 'Ungroup', code: 'KeyG', key: 'G', shift: true},
+  { id: 'group', label: 'Group', code: 'KeyG', key: 'G', shift: false },
+  { id: 'ungroup', label: 'Ungroup', code: 'KeyG', key: 'G', shift: true },
   {
     id: 'front',
     label: 'Bring to front',
@@ -43,7 +43,7 @@ export const ITEM_COMMANDS = [
 
 export type ItemCommand = (typeof ITEM_COMMANDS)[number]['id'];
 
-export const commandKeys = ({key, shift}: (typeof ITEM_COMMANDS)[number]) =>
+export const commandKeys = ({ key, shift }: (typeof ITEM_COMMANDS)[number]) =>
   `${shift ? 'Shift+' : ''}${MOD_KEY}+${key}`;
 
 export interface ItemCommands {
@@ -59,7 +59,7 @@ export function ItemMenu({
   commands: ItemCommands;
   children: ReactNode;
 }) {
-  const shown = ITEM_COMMANDS.filter(({id}) => commands.available(id));
+  const shown = ITEM_COMMANDS.filter(({ id }) => commands.available(id));
   return (
     <ContextMenu>
       <ContextMenuTrigger className="contents">{children}</ContextMenuTrigger>

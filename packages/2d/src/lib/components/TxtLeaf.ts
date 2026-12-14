@@ -6,12 +6,12 @@ import {
   lazy,
   textLerp,
 } from '@saranatour1/core';
-import {computed} from '../decorators/computed.js';
-import {nodeName} from '../decorators/nodeName.js';
-import {initial, interpolation, signal} from '../decorators/signal.js';
-import {Shape, ShapeProps} from './Shape.js';
-import {Txt} from './Txt.js';
-import {View2D} from './View2D.js';
+import { computed } from '../decorators/computed.js';
+import { nodeName } from '../decorators/nodeName.js';
+import { initial, interpolation, signal } from '../decorators/signal.js';
+import { Shape, ShapeProps } from './Shape.js';
+import { Txt } from './Txt.js';
+import { View2D } from './View2D.js';
 
 export interface TxtLeafProps extends ShapeProps {
   children?: string;
@@ -43,7 +43,7 @@ export class TxtLeaf extends Shape {
   @signal()
   declare public readonly text: SimpleSignal<string, this>;
 
-  public constructor({children, ...rest}: TxtLeafProps) {
+  public constructor({ children, ...rest }: TxtLeafProps) {
     super(rest);
     if (children) {
       this.text(children);
@@ -68,7 +68,7 @@ export class TxtLeaf extends Shape {
     const fontOffset = context.measureText('').fontBoundingBoxAscent;
 
     const parentRect = this.element.getBoundingClientRect();
-    const {width, height} = this.size();
+    const { width, height } = this.size();
     const range = document.createRange();
     let line = '';
     let lineRect: BBox | null = null;

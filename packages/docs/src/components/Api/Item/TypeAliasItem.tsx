@@ -8,9 +8,9 @@ import Item from '@site/src/components/Api/Item';
 import Preview from '@site/src/components/Api/Preview';
 import Signatures from '@site/src/components/Api/Signatures';
 import TypeParameters from '@site/src/components/Api/TypeParameters';
-import {useApiLookup} from '@site/src/contexts/api';
+import { useApiLookup } from '@site/src/contexts/api';
 import Heading from '@theme/Heading';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 
 export default function TypeAliasItem({
   reflection,

@@ -3,7 +3,7 @@ import React from 'react';
 import Signatures from '@site/src/components/Api/Signatures';
 import ReferenceType from '@site/src/components/Api/Type/ReferenceType';
 import Heading from '@theme/Heading';
-import type {JSONOutput} from 'typedoc';
+import type { JSONOutput } from 'typedoc';
 
 export default function FunctionItem({
   reflection,

@@ -2,11 +2,11 @@ import {
   type ItemOperation,
   applyOperations,
 } from '@motion-canvas/editor-react/operations';
-import {type Infer, v} from 'convex/values';
-import type {Doc, Id} from '../_generated/dataModel';
-import type {MutationCtx, QueryCtx} from '../_generated/server';
-import {MAX_CHANGE_LENGTH, MAX_KEPT_CHANGES} from './limits';
-import type {vItemOperation} from './projects';
+import { type Infer, v } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
+import { MAX_CHANGE_LENGTH, MAX_KEPT_CHANGES } from './limits';
+import type { vItemOperation } from './projects';
 
 // Each project's recent history, in `changes`: a row per revision with the
 // operations it applied and the items they replaced. Agents read it as a
@@ -14,9 +14,9 @@ import type {vItemOperation} from './projects';
 // after it, newest first.
 
 type Operation = Infer<typeof vItemOperation>;
-type Item = {id: string};
+type Item = { id: string };
 export const vBefore = v.array(
-  v.object({id: v.string(), index: v.number(), item: v.optional(v.any())}),
+  v.object({ id: v.string(), index: v.number(), item: v.optional(v.any()) }),
 );
 type Before = Infer<typeof vBefore>;
 
@@ -25,7 +25,7 @@ type Before = Infer<typeof vBefore>;
  * connection has (what the app calls itself when it connects, or the API
  * key's name) and the MCP tool or action, for the activity log.
  */
-export const vVia = v.object({app: v.string(), tool: v.string()});
+export const vVia = v.object({ app: v.string(), tool: v.string() });
 export type Via = Infer<typeof vVia>;
 
 /** Who changed a project from the editor. */
@@ -43,8 +43,8 @@ function replaced(items: readonly Item[], operations: Operation[]): Before {
       const index = current.findIndex(item => item.id === id);
       before.push(
         index === -1
-          ? {id, index: current.length}
-          : {id, index, item: current[index]},
+          ? { id, index: current.length }
+          : { id, index, item: current[index] },
       );
     }
     current = applyOperations(current, [operation as ItemOperation<Item>]);
@@ -78,9 +78,9 @@ export async function recordChange(
     project: change.project,
     rev: change.rev,
     by: change.by,
-    ...(change.via ? {via: change.via} : {}),
+    ...(change.via ? { via: change.via } : {}),
     items: idsOf(change.operations),
-    ...(detailsId ? {detailsId} : {}),
+    ...(detailsId ? { detailsId } : {}),
     at: Date.now(),
   });
   const old = await ctx.db
@@ -105,7 +105,7 @@ export async function withDetails(
     ? await ctx.db.get('changeDetails', change.detailsId)
     : null;
   return details
-    ? {...change, operations: details.operations, before: details.before}
+    ? { ...change, operations: details.operations, before: details.before }
     : change;
 }
 
@@ -160,11 +160,11 @@ export function itemsAt(
     if (!change.operations || !change.before) {
       return `Change ${change.rev} was too large to keep, so the project can't go back past it.`;
     }
-    for (const {id, index, item} of [...change.before].reverse()) {
+    for (const { id, index, item } of [...change.before].reverse()) {
       current = applyOperations(current, [
         item === undefined
-          ? {op: 'remove', id}
-          : {op: 'put', item: item as Item, index},
+          ? { op: 'remove', id }
+          : { op: 'put', item: item as Item, index },
       ]);
     }
   }
@@ -240,20 +240,22 @@ export function diffOf(change: Doc<'changes'>): ItemDiff[] {
     }
   }
   const diffs: ItemDiff[] = [];
-  for (const {id, index, item} of change.before ?? []) {
+  for (const { id, index, item } of change.before ?? []) {
     const old = item as Fields | undefined;
     const now = after.get(id);
     const name = String((now ?? old)?.name ?? id);
     if (old === undefined && now === undefined) continue;
     if (old === undefined) {
-      diffs.push({id, name, change: 'added', fields: []});
+      diffs.push({ id, name, change: 'added', fields: [] });
     } else if (now === undefined) {
-      diffs.push({id, name, change: 'removed', fields: []});
+      diffs.push({ id, name, change: 'removed', fields: [] });
     } else {
       const fields = changedFields(old, now);
       // Only moved up or down the layers.
       if (fields.length === 0 && moved.get(id) !== index) fields.push('order');
-      if (fields.length > 0) diffs.push({id, name, change: 'changed', fields});
+      if (fields.length > 0) {
+        diffs.push({ id, name, change: 'changed', fields });
+      }
     }
   }
   return diffs;

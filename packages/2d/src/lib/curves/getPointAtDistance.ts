@@ -1,6 +1,6 @@
-import {Vector2, clamp} from '@saranatour1/core';
-import {CurvePoint} from './CurvePoint.js';
-import {CurveProfile} from './CurveProfile.js';
+import { Vector2, clamp } from '@saranatour1/core';
+import { CurvePoint } from './CurvePoint.js';
+import { CurveProfile } from './CurveProfile.js';
 
 export function getPointAtDistance(
   profile: CurveProfile,
@@ -17,5 +17,5 @@ export function getPointAtDistance(
     }
   }
 
-  return {position: Vector2.zero, tangent: Vector2.up, normal: Vector2.up};
+  return { position: Vector2.zero, tangent: Vector2.up, normal: Vector2.up };
 }

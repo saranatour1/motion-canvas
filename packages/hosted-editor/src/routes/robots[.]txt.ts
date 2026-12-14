@@ -1,11 +1,11 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {isPreview} from '../seo/site';
+import { createFileRoute } from '@tanstack/react-router';
+import { isPreview } from '../seo/site';
 
 export const Route = createFileRoute('/robots.txt')({
   server: {
     handlers: {
-      GET: ({request}) => {
-        const {origin} = new URL(request.url);
+      GET: ({ request }) => {
+        const { origin } = new URL(request.url);
         const rules = isPreview(origin)
           ? ['User-agent: *', 'Disallow: /']
           : [

@@ -28,10 +28,10 @@ export type VariantProps<T> = T extends (
  */
 export function cva<V extends VariantConfig>(
   base: string,
-  config: {variants: V; defaultVariants: {[K in keyof V]: keyof V[K]}},
+  config: { variants: V; defaultVariants: { [K in keyof V]: keyof V[K] } },
 ) {
   return (
-    props: {[K in keyof V]?: keyof V[K] | null} & {className?: unknown},
+    props: { [K in keyof V]?: keyof V[K] | null } & { className?: unknown },
   ): string => {
     const classes = [base];
     for (const name of Object.keys(config.variants) as (keyof V)[]) {

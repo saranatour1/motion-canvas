@@ -1,4 +1,4 @@
-import type {ReadVideoFrame, VideoFrameReader} from '@saranatour1/core';
+import type { ReadVideoFrame, VideoFrameReader } from '@saranatour1/core';
 import {
   ALL_FORMATS,
   Input,
@@ -46,7 +46,7 @@ class FrameStream {
         if (this.pending === pending) this.pending = null;
       });
     }
-    return {canvas: this.canvas, ready: this.pending};
+    return { canvas: this.canvas, ready: this.pending };
   }
 
   public dispose() {
@@ -112,7 +112,7 @@ class FrameStream {
   }
 }
 
-export function createFrameReader(): VideoFrameReader & {dispose(): void} {
+export function createFrameReader(): VideoFrameReader & { dispose(): void } {
   const streams = new Map<string, FrameStream>();
   return {
     frame(key, src, time) {

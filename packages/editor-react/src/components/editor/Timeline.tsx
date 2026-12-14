@@ -1,4 +1,4 @@
-import type {AudioData, Player, Project, Scene} from '@saranatour1/core';
+import type { AudioData, Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
 import {
   useCallback,
@@ -10,14 +10,14 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import {MIN_SCENE_LENGTH} from '../../hooks/useSceneLength';
-import {analyzeSound} from '../../sound/analyze';
-import {latestClipSound} from '../../sound/clipSound';
-import {useClipSound} from '../../hooks/useClipSound';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import {type Cue, parseCues} from '../../items/captions';
-import {playsSound, speedOf} from '../../items/sound';
-import {takes} from '../../items/takes';
+import { MIN_SCENE_LENGTH } from '../../hooks/useSceneLength';
+import { analyzeSound } from '../../sound/analyze';
+import { latestClipSound } from '../../sound/clipSound';
+import { useClipSound } from '../../hooks/useClipSound';
+import { useSubscribableValue } from '../../hooks/useSubscribableValue';
+import { type Cue, parseCues } from '../../items/captions';
+import { playsSound, speedOf } from '../../items/sound';
+import { takes } from '../../items/takes';
 import {
   clipOf,
   clipStart,
@@ -25,16 +25,19 @@ import {
   withClipMoved,
   withClipTrimmed,
 } from '../../items/clips';
-import type {EditorItem, ItemType} from '../../items/types';
-import type {ItemsStore} from '../../items/useItems';
-import {cn} from '../../lib/utils';
+import type { EditorItem, ItemType } from '../../items/types';
+import type { ItemsStore } from '../../items/useItems';
+import { cn } from '../../lib/utils';
 import {
   defaultTimelineTracks,
   type TimelineTracks,
   type TrackKind,
 } from '../../timelineTracks';
-import {Button} from '../ui/button';
-import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
+import { Button } from '../ui/button';
+import {
+  SegmentedControl,
+  SegmentedControlItem,
+} from '../ui/segmented-control';
 import {
   Menu,
   MenuCheckboxItem,
@@ -43,7 +46,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
-import {NumberInput} from './fields';
+import { NumberInput } from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -347,7 +350,7 @@ export function Timeline({
     if (!neighbor) return;
     const order = tracks.order.filter(other => other !== kind);
     order.splice(order.indexOf(neighbor) + (direction > 0 ? 1 : 0), 0, kind);
-    onTracksChange({order});
+    onTracksChange({ order });
   };
 
   // Zoomed in, the timeline shows `span` frames from `start`.
@@ -429,7 +432,7 @@ export function Timeline({
     const element = tracksRef.current;
     if (!element) return;
     const onWheel = (event: WheelEvent) => wheel(event, element);
-    element.addEventListener('wheel', onWheel, {passive: false});
+    element.addEventListener('wheel', onWheel, { passive: false });
     return () => element.removeEventListener('wheel', onWheel);
   }, []);
 
@@ -482,15 +485,15 @@ export function Timeline({
     frames: number[],
     targets: number[],
     width: number,
-    event: {altKey: boolean},
+    event: { altKey: boolean },
   ) => {
     if (event.altKey || width <= 0) return null;
-    let best: {from: number; to: number} | null = null;
+    let best: { from: number; to: number } | null = null;
     let distance = (SNAP_DISTANCE / width) * view.span;
     for (const frame of frames) {
       for (const target of targets) {
         if (Math.abs(target - frame) <= distance) {
-          best = {from: frame, to: target};
+          best = { from: frame, to: target };
           distance = Math.abs(target - frame);
         }
       }
@@ -506,7 +509,7 @@ export function Timeline({
   const snapped = (
     frame: number,
     width: number,
-    event: {altKey: boolean},
+    event: { altKey: boolean },
     except?: string,
   ) => {
     const target = snapTarget([frame], snapFrames(except), width, event);
@@ -520,7 +523,7 @@ export function Timeline({
   const startDrag = (
     event: React.PointerEvent<HTMLButtonElement>,
     item: EditorItem,
-    keyframe: {id: string; frame: number},
+    keyframe: { id: string; frame: number },
   ) => {
     if (event.button !== 0) return;
     event.stopPropagation();
@@ -573,7 +576,7 @@ export function Timeline({
   const nudgeKeyframe = (
     event: React.KeyboardEvent<HTMLButtonElement>,
     item: EditorItem,
-    keyframe: {id: string; frame: number},
+    keyframe: { id: string; frame: number },
   ) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
@@ -770,7 +773,7 @@ export function Timeline({
     );
     const end = Math.min(start + player.status.secondsToFrames(2), length);
     const id = store.add(commentType, scene.name, 'front');
-    store.update(id, {clip: {start, end: Math.max(end, start + 1)}});
+    store.update(id, { clip: { start, end: Math.max(end, start + 1) } });
     onSelect(id);
   };
 
@@ -864,7 +867,7 @@ export function Timeline({
             <div
               className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
               data-slot="snap-line"
-              style={{left: percent(sceneStart + snapLine)}}
+              style={{ left: percent(sceneStart + snapLine) }}
             />
           )}
           {tracks.keyframes &&
@@ -888,7 +891,7 @@ export function Timeline({
                     onPointerDown={event => startDrag(event, item, keyframe)}
                     onPointerMove={moveDrag}
                     onPointerUp={endDrag}
-                    style={{left: percent(sceneStart + at)}}
+                    style={{ left: percent(sceneStart + at) }}
                     title={`Frame ${at}`}
                     type="button"
                   >
@@ -927,7 +930,7 @@ export function Timeline({
                 TRACKS[kind].dot,
               )}
               key={at}
-              style={{left: percent(sceneStart + at)}}
+              style={{ left: percent(sceneStart + at) }}
             />
           ))}
         <Playhead player={player} view={view} />
@@ -1133,7 +1136,7 @@ export function Timeline({
                 isLast={index === shown.length - 1}
                 kind={kind}
                 onHide={() =>
-                  onTracksChange({hidden: setIn(tracks.hidden, kind, true)})
+                  onTracksChange({ hidden: setIn(tracks.hidden, kind, true) })
                 }
                 onMove={direction => move(kind, direction)}
                 onToggle={() =>
@@ -1183,7 +1186,7 @@ function TracksMenu({
             checked={!tracks.hidden.includes(kind)}
             key={kind}
             onCheckedChange={checked =>
-              onChange({hidden: setIn(tracks.hidden, kind, !checked)})
+              onChange({ hidden: setIn(tracks.hidden, kind, !checked) })
             }
           >
             <span className={cn('size-2 rounded-full', TRACKS[kind].dot)} />
@@ -1198,7 +1201,7 @@ function TracksMenu({
         <MenuSeparator />
         <MenuCheckboxItem
           checked={tracks.keyframes}
-          onCheckedChange={keyframes => onChange({keyframes})}
+          onCheckedChange={keyframes => onChange({ keyframes })}
         >
           Keyframes
         </MenuCheckboxItem>
@@ -1237,7 +1240,7 @@ function TrackHeader({
   onHide: () => void;
   children: React.ReactNode;
 }) {
-  const {label, dot} = TRACKS[kind];
+  const { label, dot } = TRACKS[kind];
   return (
     <div className="grid shrink-0 grid-cols-[10rem_1fr] items-center gap-2 px-4">
       <div className="group/track relative flex min-w-0 items-center">
@@ -1354,9 +1357,9 @@ function Row({
  * The line at the current frame. It moves itself as the frame changes,
  * instead of re-rendering, because it changes on every frame of playback.
  */
-function Playhead({player, view}: {player: Player; view: View}) {
+function Playhead({ player, view }: { player: Player; view: View }) {
   const line = useRef<HTMLDivElement>(null);
-  const {start, span} = view;
+  const { start, span } = view;
   useLayoutEffect(
     () =>
       player.onFrameChanged.subscribe(frame => {
@@ -1471,7 +1474,7 @@ function ClipWaveform({
 }
 
 /** The outline of a waveform, in columns with values from -1 to 1. */
-function waveformPath({peaks, absoluteMax}: AudioData, detail: number) {
+function waveformPath({ peaks, absoluteMax }: AudioData, detail: number) {
   const samples = Math.floor(peaks.length / 2);
   const step = Math.max(Math.ceil(samples / (WAVEFORM_COLUMNS * detail)), 1);
   const scale = absoluteMax > 0 ? 1 / absoluteMax : 1;
@@ -1514,7 +1517,7 @@ function Waveform({
 }) {
   // More bars only at each doubling of the zoom, so zooming stays smooth.
   const level = 2 ** Math.floor(Math.log2(Math.max(detail, 1)));
-  const {path, columns} = useMemo(
+  const { path, columns } = useMemo(
     () => waveformPath(data, level),
     [data, level],
   );
@@ -1524,7 +1527,7 @@ function Waveform({
       aria-hidden="true"
       className={cn('pointer-events-none absolute inset-y-0 h-full', className)}
       preserveAspectRatio="none"
-      style={{left, width}}
+      style={{ left, width }}
       viewBox={`0 -1 ${columns} 2`}
     >
       <path d={path} fill="currentColor" />
@@ -1721,7 +1724,7 @@ function TimeTicks({
         <div
           className="absolute inset-y-0 flex items-start border-border border-s ps-1 text-[10px] text-muted-foreground leading-none tabular-nums"
           key={time}
-          style={{left: percent(time * fps)}}
+          style={{ left: percent(time * fps) }}
         >
           {seconds.format(Math.round(time * 100) / 100)}
         </div>

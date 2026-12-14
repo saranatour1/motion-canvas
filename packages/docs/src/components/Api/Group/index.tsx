@@ -1,13 +1,13 @@
-import {useLocation} from '@docusaurus/router';
+import { useLocation } from '@docusaurus/router';
 import useBrokenLinks from '@docusaurus/useBrokenLinks';
 import Category from '@site/src/components/Api/Group/Category';
-import {ApiLookup, useApiLookup} from '@site/src/contexts/api';
-import {Filters, matchFilters, useFilters} from '@site/src/contexts/filters';
+import { ApiLookup, useApiLookup } from '@site/src/contexts/api';
+import { Filters, matchFilters, useFilters } from '@site/src/contexts/filters';
 import Heading from '@theme/Heading';
 import TabItem from '@theme/TabItem';
 import Tabs from '@theme/Tabs';
-import React, {useEffect, useMemo, useState} from 'react';
-import type {JSONOutput} from 'typedoc';
+import React, { useEffect, useMemo, useState } from 'react';
+import type { JSONOutput } from 'typedoc';
 
 export interface FilteredGroup {
   title: string;
@@ -177,7 +177,7 @@ export default function Group({
  * An empty, hidden anchor for a member the filters hide. Following a link to it
  * shows the member, see `target` in `Group`.
  */
-function HiddenAnchor({id}: {id: string}) {
+function HiddenAnchor({ id }: { id: string }) {
   useBrokenLinks().collectAnchor(id);
   return <span id={id} hidden />;
 }

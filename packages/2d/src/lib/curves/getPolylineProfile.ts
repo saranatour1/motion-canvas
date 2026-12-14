@@ -1,7 +1,7 @@
-import {Vector2, clamp} from '@saranatour1/core';
-import {CircleSegment} from './CircleSegment.js';
-import {CurveProfile} from './CurveProfile.js';
-import {LineSegment} from './LineSegment.js';
+import { Vector2, clamp } from '@saranatour1/core';
+import { CircleSegment } from './CircleSegment.js';
+import { CurveProfile } from './CurveProfile.js';
+import { LineSegment } from './LineSegment.js';
 
 export function getPolylineProfile(
   points: readonly Vector2[],

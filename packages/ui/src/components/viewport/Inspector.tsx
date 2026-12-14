@@ -1,19 +1,19 @@
-import {useSignal, useSignalEffect} from '@preact/signals';
+import { useSignal, useSignalEffect } from '@preact/signals';
 import clsx from 'clsx';
-import {FunctionComponent} from 'preact';
-import {useEffect, useMemo, useRef} from 'preact/hooks';
-import {useApplication, usePanels} from '../../contexts';
-import {useReducedMotion} from '../../hooks';
-import {IconButton} from '../controls';
-import {ChevronRight} from '../icons/ChevronRight';
+import { FunctionComponent } from 'preact';
+import { useEffect, useMemo, useRef } from 'preact/hooks';
+import { useApplication, usePanels } from '../../contexts';
+import { useReducedMotion } from '../../hooks';
+import { IconButton } from '../controls';
+import { ChevronRight } from '../icons/ChevronRight';
 import styles from './Viewport.module.scss';
 
 export function Inspector() {
   const ref = useRef<HTMLDivElement>(null);
   const open = useSignal(true);
   const render = useSignal(true);
-  const {inspection} = useApplication();
-  const {inspectors} = usePanels();
+  const { inspection } = useApplication();
+  const { inspectors } = usePanels();
   const reducedMotion = useReducedMotion();
   const lookup = useMemo(() => {
     const lookup = new Map<string, FunctionComponent>();

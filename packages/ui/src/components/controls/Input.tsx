@@ -1,9 +1,9 @@
-import type {InputHTMLAttributes} from 'preact';
+import type { InputHTMLAttributes } from 'preact';
 import styles from './Controls.module.scss';
 
 type InputProps = InputHTMLAttributes<HTMLInputElement>;
 
-export function Input({onChange, onChangeCapture, ...props}: InputProps) {
+export function Input({ onChange, onChangeCapture, ...props }: InputProps) {
   return (
     <input
       onChangeCapture={onChangeCapture ?? onChange}

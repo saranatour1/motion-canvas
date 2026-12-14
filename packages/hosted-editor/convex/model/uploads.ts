@@ -4,9 +4,9 @@ import {
   vWorkflowId,
   type WorkflowId,
 } from '@convex-dev/workflow';
-import {ConvexError, v} from 'convex/values';
-import {components, internal} from '../_generated/api';
-import type {Doc, Id} from '../_generated/dataModel';
+import { ConvexError, v } from 'convex/values';
+import { components, internal } from '../_generated/api';
+import type { Doc, Id } from '../_generated/dataModel';
 import {
   internalAction,
   internalMutation,
@@ -14,11 +14,11 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import {requireUser} from '../lib/access';
-import {MAX_UPLOAD_SIZE, UPLOAD_EXPIRY, formatBytes} from '../lib/limits';
-import {logFailure} from '../lib/log';
-import {mediaPath, r2} from '../lib/media';
-import {allowedType, findUpload, keyOf, reserveFile} from './media';
+import { requireUser } from '../lib/access';
+import { MAX_UPLOAD_SIZE, UPLOAD_EXPIRY, formatBytes } from '../lib/limits';
+import { logFailure } from '../lib/log';
+import { mediaPath, r2 } from '../lib/media';
+import { allowedType, findUpload, keyOf, reserveFile } from './media';
 
 // Large files, uploaded in parts straight from the browser to R2. The bytes
 // never pass through Convex. For each file:
@@ -37,7 +37,7 @@ import {allowedType, findUpload, keyOf, reserveFile} from './media';
 
 export const workflow = new WorkflowManager(components.workflow, {
   workpoolOptions: {
-    defaultRetryBehavior: {maxAttempts: 5, initialBackoffMs: 1000, base: 2},
+    defaultRetryBehavior: { maxAttempts: 5, initialBackoffMs: 1000, base: 2 },
     retryActionsByDefault: true,
   },
 });
@@ -53,7 +53,7 @@ export const reserve = internalMutation({
     size: v.number(),
     name: v.optional(v.string()),
   },
-  handler: async (ctx, {owner, ...file}) => {
+  handler: async (ctx, { owner, ...file }) => {
     const reserved = await reserveFile(ctx, owner, file);
     const record = await ctx.db.get('media', reserved.id);
     if (!record) throw new ConvexError("The upload couldn't be recorded.");
@@ -78,8 +78,8 @@ export const reserve = internalMutation({
  * started the same file first.
  */
 export const start = internalMutation({
-  args: {id: v.id('media'), uploadId: v.string()},
-  handler: async (ctx, {id, uploadId}): Promise<string> => {
+  args: { id: v.id('media'), uploadId: v.string() },
+  handler: async (ctx, { id, uploadId }): Promise<string> => {
     const record = await ctx.db.get('media', id);
     if (!record || record.confirmedAt !== undefined) {
       throw new ConvexError('That upload is no longer there.');
@@ -93,11 +93,11 @@ export const start = internalMutation({
     const workflowId = await workflow.start(
       ctx,
       internal.model.uploads.finishUpload,
-      {id, uploadId},
-      {onComplete: internal.model.uploads.ended, context: {id, uploadId}},
+      { id, uploadId },
+      { onComplete: internal.model.uploads.ended, context: { id, uploadId } },
     );
     await ctx.db.patch('media', id, {
-      upload: {id: uploadId, workflowId, state: 'uploading'},
+      upload: { id: uploadId, workflowId, state: 'uploading' },
     });
     await ctx.scheduler.runAfter(UPLOAD_EXPIRY, internal.model.uploads.expire, {
       id,
@@ -109,24 +109,24 @@ export const start = internalMutation({
 
 /** The signed-in person's large upload of a file, while it is uploading. */
 export const uploading = internalQuery({
-  args: {owner: v.id('users'), hash: v.string()},
-  handler: async (ctx, {owner, hash}) => {
+  args: { owner: v.id('users'), hash: v.string() },
+  handler: async (ctx, { owner, hash }) => {
     const record = await findUpload(ctx, owner, hash);
     if (!record?.upload || record.upload.state !== 'uploading') return null;
-    return {key: keyOf(record), uploadId: record.upload.id};
+    return { key: keyOf(record), uploadId: record.upload.id };
   },
 });
 
 /** Tells the workflow that every part of a large file is in R2. */
 const finish = mutation({
-  args: {hash: v.string()},
-  handler: async (ctx, {hash}) => {
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }) => {
     const owner = await requireUser(ctx);
     const record = await findUpload(ctx, owner, hash);
     if (!record?.upload) throw new ConvexError('Start the upload first.');
     if (record.upload.state !== 'uploading') return;
     await ctx.db.patch('media', record._id, {
-      upload: {...record.upload, state: 'finishing'},
+      upload: { ...record.upload, state: 'finishing' },
     });
     await workflow.sendEvent(ctx, {
       workflowId: record.upload.workflowId as WorkflowId,
@@ -140,13 +140,13 @@ const finish = mutation({
  * while the workflow finishes it, or `null` when there is no such upload.
  */
 const state = query({
-  args: {hash: v.string()},
-  handler: async (ctx, {hash}) => {
+  args: { hash: v.string() },
+  handler: async (ctx, { hash }) => {
     const owner = await requireUser(ctx);
     const record = await findUpload(ctx, owner, hash);
     if (!record) return null;
     if (record.confirmedAt !== undefined) {
-      return {state: 'stored' as const, src: mediaPath(keyOf(record))};
+      return { state: 'stored' as const, src: mediaPath(keyOf(record)) };
     }
     if (!record.upload) return null;
     return {
@@ -162,10 +162,10 @@ const state = query({
  * own; an upload that can't be finished is dropped with its parts.
  */
 export const finishUpload = workflow.define({
-  args: {id: v.id('media'), uploadId: v.string()},
+  args: { id: v.id('media'), uploadId: v.string() },
   handler: async (step, args): Promise<void> => {
     try {
-      await step.awaitEvent({name: EVENT});
+      await step.awaitEvent({ name: EVENT });
     } catch {
       // Sent by `expire`: the browser never finished.
       await step.runAction(internal.model.uploadParts.abort, args);
@@ -200,7 +200,7 @@ export const finishUpload = workflow.define({
 
 /** A record and its upload, when the upload is still the one given. */
 async function current(
-  ctx: {db: {get(id: Id<'media'>): Promise<Doc<'media'> | null>}},
+  ctx: { db: { get(id: Id<'media'>): Promise<Doc<'media'> | null> } },
   id: Id<'media'>,
   uploadId: string,
 ) {
@@ -210,11 +210,11 @@ async function current(
 
 /** Where a workflow's upload is stored, while it is still that record's. */
 export const target = internalQuery({
-  args: {id: v.id('media'), uploadId: v.string()},
-  handler: async (ctx, {id, uploadId}) => {
+  args: { id: v.id('media'), uploadId: v.string() },
+  handler: async (ctx, { id, uploadId }) => {
     const record = await current(ctx, id, uploadId);
     return record
-      ? {key: keyOf(record), size: record.size, type: record.type}
+      ? { key: keyOf(record), size: record.size, type: record.type }
       : null;
   },
 });
@@ -224,7 +224,7 @@ export const target = internalQuery({
  * deletes it when they don't match. Returns why it was refused, or `null`.
  */
 export const check = internalAction({
-  args: {id: v.id('media'), uploadId: v.string()},
+  args: { id: v.id('media'), uploadId: v.string() },
   handler: async (ctx, args): Promise<string | null> => {
     const file = await ctx.runQuery(internal.model.uploads.target, args);
     if (!file) return null;
@@ -246,8 +246,8 @@ export const check = internalAction({
 
 /** Marks a large upload stored. */
 export const stored = internalMutation({
-  args: {id: v.id('media'), uploadId: v.string()},
-  handler: async (ctx, {id, uploadId}) => {
+  args: { id: v.id('media'), uploadId: v.string() },
+  handler: async (ctx, { id, uploadId }) => {
     if (!(await current(ctx, id, uploadId))) return;
     await ctx.db.patch('media', id, {
       confirmedAt: Date.now(),
@@ -259,13 +259,13 @@ export const stored = internalMutation({
 /** Marks a large upload failed, with why, for the editor to say. It is
  * dropped after `UPLOAD_EXPIRY` unless the file is uploaded again. */
 export const fail = internalMutation({
-  args: {id: v.id('media'), uploadId: v.string(), error: v.string()},
-  handler: async (ctx, {id, uploadId, error}) => {
+  args: { id: v.id('media'), uploadId: v.string(), error: v.string() },
+  handler: async (ctx, { id, uploadId, error }) => {
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
-    logFailure('upload.failed', {media: id, uploadId, reason: error});
+    logFailure('upload.failed', { media: id, uploadId, reason: error });
     await ctx.db.patch('media', id, {
-      upload: {...record.upload, state: 'failed', error},
+      upload: { ...record.upload, state: 'failed', error },
     });
     await ctx.scheduler.runAfter(UPLOAD_EXPIRY, internal.model.uploads.expire, {
       id,
@@ -279,8 +279,8 @@ export const fail = internalMutation({
  * tried again.
  */
 export const expire = internalMutation({
-  args: {id: v.id('media'), uploadId: v.string()},
-  handler: async (ctx, {id, uploadId}) => {
+  args: { id: v.id('media'), uploadId: v.string() },
+  handler: async (ctx, { id, uploadId }) => {
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
     if (record.upload.state === 'failed') {
@@ -303,9 +303,9 @@ export const ended = internalMutation({
   args: {
     workflowId: vWorkflowId,
     result: vResultValidator,
-    context: v.object({id: v.id('media'), uploadId: v.string()}),
+    context: v.object({ id: v.id('media'), uploadId: v.string() }),
   },
-  handler: async (ctx, {workflowId, result, context: {id, uploadId}}) => {
+  handler: async (ctx, { workflowId, result, context: { id, uploadId } }) => {
     if (result.kind === 'failed') {
       const record = await current(ctx, id, uploadId);
       if (record?.upload && record.confirmedAt === undefined) {
@@ -319,7 +319,7 @@ export const ended = internalMutation({
         await ctx.scheduler.runAfter(
           UPLOAD_EXPIRY,
           internal.model.uploads.expire,
-          {id, uploadId},
+          { id, uploadId },
         );
       }
     }
@@ -327,4 +327,4 @@ export const ended = internalMutation({
   },
 });
 
-export const uploadsApi = {finish, state};
+export const uploadsApi = { finish, state };

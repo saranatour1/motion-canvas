@@ -1,4 +1,4 @@
-import type {HighlighterCore, LanguageInput, ThemeInput} from 'shiki/core';
+import type { HighlighterCore, LanguageInput, ThemeInput } from 'shiki/core';
 
 /**
  * Syntax highlighting and highlighted lines for the code block item.
@@ -17,44 +17,44 @@ import type {HighlighterCore, LanguageInput, ThemeInput} from 'shiki/core';
  */
 
 /** The languages a code block can be colored as, by Shiki's name for each. */
-export const codeLanguages: {value: string; label: string}[] = [
-  {value: 'text', label: 'Plain text'},
-  {value: 'typescript', label: 'TypeScript'},
-  {value: 'tsx', label: 'TSX'},
-  {value: 'javascript', label: 'JavaScript'},
-  {value: 'jsx', label: 'JSX'},
-  {value: 'python', label: 'Python'},
-  {value: 'rust', label: 'Rust'},
-  {value: 'go', label: 'Go'},
-  {value: 'java', label: 'Java'},
-  {value: 'kotlin', label: 'Kotlin'},
-  {value: 'swift', label: 'Swift'},
-  {value: 'c', label: 'C'},
-  {value: 'cpp', label: 'C++'},
-  {value: 'csharp', label: 'C#'},
-  {value: 'php', label: 'PHP'},
-  {value: 'ruby', label: 'Ruby'},
-  {value: 'html', label: 'HTML'},
-  {value: 'css', label: 'CSS'},
-  {value: 'json', label: 'JSON'},
-  {value: 'yaml', label: 'YAML'},
-  {value: 'sql', label: 'SQL'},
-  {value: 'shellscript', label: 'Shell'},
-  {value: 'markdown', label: 'Markdown'},
+export const codeLanguages: { value: string; label: string }[] = [
+  { value: 'text', label: 'Plain text' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'tsx', label: 'TSX' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'jsx', label: 'JSX' },
+  { value: 'python', label: 'Python' },
+  { value: 'rust', label: 'Rust' },
+  { value: 'go', label: 'Go' },
+  { value: 'java', label: 'Java' },
+  { value: 'kotlin', label: 'Kotlin' },
+  { value: 'swift', label: 'Swift' },
+  { value: 'c', label: 'C' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'csharp', label: 'C#' },
+  { value: 'php', label: 'PHP' },
+  { value: 'ruby', label: 'Ruby' },
+  { value: 'html', label: 'HTML' },
+  { value: 'css', label: 'CSS' },
+  { value: 'json', label: 'JSON' },
+  { value: 'yaml', label: 'YAML' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'shellscript', label: 'Shell' },
+  { value: 'markdown', label: 'Markdown' },
 ];
 
 /** The color themes a code block can use, by Shiki's name for each. */
-export const codeThemes: {value: string; label: string}[] = [
-  {value: 'github-dark', label: 'GitHub Dark'},
-  {value: 'github-light', label: 'GitHub Light'},
-  {value: 'one-dark-pro', label: 'One Dark Pro'},
-  {value: 'dracula', label: 'Dracula'},
-  {value: 'nord', label: 'Nord'},
-  {value: 'monokai', label: 'Monokai'},
-  {value: 'tokyo-night', label: 'Tokyo Night'},
-  {value: 'catppuccin-mocha', label: 'Catppuccin Mocha'},
-  {value: 'vitesse-dark', label: 'Vitesse Dark'},
-  {value: 'vitesse-light', label: 'Vitesse Light'},
+export const codeThemes: { value: string; label: string }[] = [
+  { value: 'github-dark', label: 'GitHub Dark' },
+  { value: 'github-light', label: 'GitHub Light' },
+  { value: 'one-dark-pro', label: 'One Dark Pro' },
+  { value: 'dracula', label: 'Dracula' },
+  { value: 'nord', label: 'Nord' },
+  { value: 'monokai', label: 'Monokai' },
+  { value: 'tokyo-night', label: 'Tokyo Night' },
+  { value: 'catppuccin-mocha', label: 'Catppuccin Mocha' },
+  { value: 'vitesse-dark', label: 'Vitesse Dark' },
+  { value: 'vitesse-light', label: 'Vitesse Light' },
 ];
 
 /** How Shiki and its languages and themes are loaded. */
@@ -181,11 +181,11 @@ class CodeHighlighter {
       const run = runs[middle];
       if (index < run.start) high = middle - 1;
       else if (index >= run.end) low = middle + 1;
-      else return {color: run.color, skipAhead: run.end - index};
+      else return { color: run.color, skipAhead: run.end - index };
     }
     // Between runs, such as at a line break: up to the next run is plain.
     const next = runs[low];
-    return {color: null, skipAhead: next ? next.start - index : 0};
+    return { color: null, skipAhead: next ? next.start - index : 0 };
   }
 
   public tokenize(code: string): string[] {

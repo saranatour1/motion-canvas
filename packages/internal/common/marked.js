@@ -1,4 +1,4 @@
-const {Marked} = require('marked');
+const { Marked } = require('marked');
 const highlightJs = require('highlight.js');
 
 module.exports = new Marked({
@@ -13,7 +13,7 @@ module.exports = new Marked({
         .filter(line => !line.includes('prettier-ignore'))
         .join('\n');
       const language = highlightJs.getLanguage(lang) ? lang : 'plaintext';
-      const result = highlightJs.highlight(code, {language});
+      const result = highlightJs.highlight(code, { language });
       return `<pre class="${rest.join(
         ' ',
       )}"><code class="language-${language}">${result.value}</code></pre>`;

@@ -1,14 +1,14 @@
-import {unusedName} from '../items/clips';
-import {findEffect, withEffect} from '../items/effects';
-import {findItem} from '../items/find';
-import type {EditorItem} from '../items/types';
+import { unusedName } from '../items/clips';
+import { findEffect, withEffect } from '../items/effects';
+import { findItem } from '../items/find';
+import type { EditorItem } from '../items/types';
 import {
   type Region,
   type VerticalLayout,
   verticalFrame,
 } from '../items/vertical';
-import {type KeyframeArgs, removeKeyframes, setKeyframes} from './animation';
-import {defineAction} from './types';
+import { type KeyframeArgs, removeKeyframes, setKeyframes } from './animation';
+import { defineAction } from './types';
 
 /** The looks a backdrop can have. */
 export const backdropLooks = ['gradient', 'color', 'image'] as const;
@@ -106,7 +106,7 @@ export const styleRecording = defineAction<StyleRecordingArgs>({
       next[existing] = {
         ...next[existing],
         hidden: false,
-        values: {...next[existing].values, ...backdropValues},
+        values: { ...next[existing].values, ...backdropValues },
       };
       return next;
     }
@@ -178,18 +178,18 @@ export const zoomRecording = defineAction<ZoomRecordingArgs>({
     // Fully in no sooner than the zoom in takes, from the start of the scene.
     const time = Math.max(args.time, transition);
     const keyframes: KeyframeArgs[] = [
-      {time: time - transition, values: {zoom: 1, ...focus}},
-      {time, values: {zoom, ...focus}, easing: 'easeInOutCubic'},
-      {time: time + hold, values: {zoom, ...focus}, easing: 'linear'},
+      { time: time - transition, values: { zoom: 1, ...focus } },
+      { time, values: { zoom, ...focus }, easing: 'easeInOutCubic' },
+      { time: time + hold, values: { zoom, ...focus }, easing: 'linear' },
       {
         time: time + hold + transition,
-        values: {zoom: 1, ...focus},
+        values: { zoom: 1, ...focus },
         easing: 'easeInOutCubic',
       },
     ];
     return setKeyframes.apply(
       items,
-      {id: item.id, keyframes, fps: args.fps},
+      { id: item.id, keyframes, fps: args.fps },
       context,
     );
   },
@@ -217,21 +217,21 @@ export const setZooms = defineAction<SetZoomsArgs>({
   title: 'Set the zooms of a recording',
   description:
     'Replaces all the zooms of an image or a video item with a list of them, for a tour of a screen recording: each one zooms into a point and back out, like zoom_recording, with `time` (when it is all the way in, in seconds into the scene), and optional `hold`, `zoom`, `focusX`, `focusY` and `transition`. Keep them apart by at least two transitions. An empty list takes every zoom off.',
-  apply(items, {id, zooms, fps}, context) {
+  apply(items, { id, zooms, fps }, context) {
     const index = findItem(items, id);
     const item = items[index];
     let next = removeKeyframes.apply(
       items,
-      {id: item.id, fields: ['zoom', 'focusX', 'focusY']},
+      { id: item.id, fields: ['zoom', 'focusX', 'focusY'] },
       context,
     );
     const cleared = next[index];
     next[index] = {
       ...cleared,
-      values: {...cleared.values, zoom: 1},
+      values: { ...cleared.values, zoom: 1 },
     };
     for (const zoom of zooms) {
-      next = zoomRecording.apply(next, {...zoom, id: item.id, fps}, context);
+      next = zoomRecording.apply(next, { ...zoom, id: item.id, fps }, context);
     }
     return next;
   },
@@ -286,7 +286,7 @@ function withoutKeyframesOn(item: EditorItem, fields: string[]): EditorItem {
       ),
     }))
     .filter(keyframe => Object.keys(keyframe.values).length > 0);
-  return {...item, keyframes};
+  return { ...item, keyframes };
 }
 
 const percent = (share: number) => Math.round(share * 10000) / 100;
@@ -345,7 +345,7 @@ export const makeVertical = defineAction<MakeVerticalArgs>({
         cropBottom: percent(piece.crop.cropBottom),
         cropLeft: percent(piece.crop.cropLeft),
         // One sound is enough: the copies play without it.
-        ...(at === 0 ? {} : {muted: true}),
+        ...(at === 0 ? {} : { muted: true }),
       },
     }));
 
@@ -384,7 +384,7 @@ export const makeVertical = defineAction<MakeVerticalArgs>({
         scene: video.scene,
         hidden: false,
         layer: 'back',
-        values: {look: 'color', color: '#0b0b0f'},
+        values: { look: 'color', color: '#0b0b0f' },
       });
     }
     return next;

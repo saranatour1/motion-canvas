@@ -1,13 +1,13 @@
-import type {EnumMetaField} from '@saranatour1/core';
-import {useSubscribableValue} from '../../hooks';
-import {Select} from '../controls';
-import {MetaFieldGroup} from './MetaFieldGroup';
+import type { EnumMetaField } from '@saranatour1/core';
+import { useSubscribableValue } from '../../hooks';
+import { Select } from '../controls';
+import { MetaFieldGroup } from './MetaFieldGroup';
 
 export interface EnumMetaFieldViewProps {
   field: EnumMetaField<any>;
 }
 
-export function EnumMetaFieldView({field}: EnumMetaFieldViewProps) {
+export function EnumMetaFieldView({ field }: EnumMetaFieldViewProps) {
   const value = useSubscribableValue(field.onChanged);
   return (
     <>

@@ -1,7 +1,7 @@
-import {ValueDispatcher} from '../../events/ValueDispatcher.js';
-import type {Scene} from '../Scene.js';
-import type {TimeEvent} from './TimeEvent.js';
-import type {TimeEvents} from './TimeEvents.js';
+import { ValueDispatcher } from '../../events/ValueDispatcher.js';
+import type { Scene } from '../Scene.js';
+import type { TimeEvent } from './TimeEvent.js';
+import type { TimeEvents } from './TimeEvents.js';
 
 /**
  * Manages time events during rendering and presentation.

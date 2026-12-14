@@ -1,4 +1,4 @@
-import type {ComponentType, SVGProps} from 'react';
+import type { ComponentType, SVGProps } from 'react';
 
 /** A value an item stores for one of its fields. */
 export type ItemValue = string | number | boolean;
@@ -13,7 +13,7 @@ export type ItemField = {
   /** Whether the field is listed, given the item's values. Always by default. */
   shown?: (values: ItemValues) => boolean;
 } & (
-  | {type: 'number'; min?: number; max?: number; step?: number}
+  | { type: 'number'; min?: number; max?: number; step?: number }
   | {
       type: 'text';
       multiline?: boolean;
@@ -26,12 +26,12 @@ export type ItemField = {
        */
       upload?: string;
     }
-  | {type: 'color'}
-  | {type: 'font'}
-  | {type: 'boolean'}
-  | {type: 'select'; options: {value: string; label: string}[]}
+  | { type: 'color' }
+  | { type: 'font' }
+  | { type: 'boolean' }
+  | { type: 'select'; options: { value: string; label: string }[] }
   /** Another item of the same scene, stored by its id. */
-  | {type: 'item'}
+  | { type: 'item' }
 );
 
 /** The size of an item before its scale, to find where its edge is. */
@@ -50,7 +50,9 @@ export interface ItemContext {
    * The values another item has at this frame, and how long it has been
    * showing, in seconds, or `null` if it's hidden.
    */
-  item(id: string): {values: ItemValues; type: ItemType; time?: number} | null;
+  item(
+    id: string,
+  ): { values: ItemValues; type: ItemType; time?: number } | null;
 }
 
 /**
@@ -101,7 +103,7 @@ export interface ItemType {
    * much wider (`x`) and taller (`y`) it gets. Items without it can't be
    * resized on the canvas.
    */
-  resize?: (values: ItemValues, factor: {x: number; y: number}) => ItemValues;
+  resize?: (values: ItemValues, factor: { x: number; y: number }) => ItemValues;
   /** Whether resizing keeps the item's proportions, as a circle's are. */
   keepsProportions?: boolean;
   /**

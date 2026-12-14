@@ -41,7 +41,7 @@ export function setSoundLevels(
   if (loudest > 0) {
     for (let index = 0; index < count; index++) values[index] /= loudest;
   }
-  loaded.set(src, {values, rate: RATE, offset});
+  loaded.set(src, { values, rate: RATE, offset });
 }
 
 /** How loud a sound is at a time, from 0 to 1, or 0 before it has loaded. */
@@ -63,7 +63,7 @@ export function levelsBefore(
   span: number,
 ): number[] {
   const sound = loaded.get(src);
-  const result = Array.from({length: count}, () => 0);
+  const result = Array.from({ length: count }, () => 0);
   if (!sound) return result;
   for (let bar = 0; bar < count; bar++) {
     const from = time - span + (bar / count) * span;

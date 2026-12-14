@@ -1,4 +1,4 @@
-import type {AudioData} from '@saranatour1/core';
+import type { AudioData } from '@saranatour1/core';
 
 export interface ClipSound {
   from: number;
@@ -49,9 +49,9 @@ async function decode(
   from: number,
   to: number,
 ): Promise<ClipSound | null> {
-  const {ALL_FORMATS, AudioSampleSink, Input, UrlSource} =
+  const { ALL_FORMATS, AudioSampleSink, Input, UrlSource } =
     await import('mediabunny');
-  const input = new Input({source: new UrlSource(src), formats: ALL_FORMATS});
+  const input = new Input({ source: new UrlSource(src), formats: ALL_FORMATS });
   try {
     const track = await input.getPrimaryAudioTrack();
     if (!track || !(await track.canDecode())) return null;
@@ -73,7 +73,7 @@ async function decode(
         const channels = sample.numberOfChannels;
         const size = sample.numberOfFrames * channels;
         if (buffer.length < size) buffer = new Float32Array(size);
-        sample.copyTo(buffer, {planeIndex: 0, format: 'f32'});
+        sample.copyTo(buffer, { planeIndex: 0, format: 'f32' });
         for (let index = 0; index < size; index++) {
           high = Math.max(high, buffer[index]);
           low = Math.min(low, buffer[index]);

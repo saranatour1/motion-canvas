@@ -1,5 +1,5 @@
-import {Random} from '../scenes/Random.js';
-import {useScene} from './useScene.js';
+import { Random } from '../scenes/Random.js';
+import { useScene } from './useScene.js';
 
 /**
  * Get the random number generator for the current scene.

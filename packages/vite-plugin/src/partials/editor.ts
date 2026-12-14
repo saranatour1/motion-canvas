@@ -1,8 +1,8 @@
 import fs from 'fs';
-import {createRequire} from 'module';
+import { createRequire } from 'module';
 import path from 'path';
-import {normalizePath, type Plugin} from 'vite';
-import {ProjectData} from '../plugins.js';
+import { normalizePath, type Plugin } from 'vite';
+import { ProjectData } from '../plugins.js';
 
 interface EditorPluginConfig {
   editor: string;
@@ -18,7 +18,7 @@ function projectImport(project: ProjectData) {
   );
 }
 
-export function editorPlugin({editor, projects}: EditorPluginConfig): Plugin {
+export function editorPlugin({ editor, projects }: EditorPluginConfig): Plugin {
   const editorPath = path.dirname(
     createRequire(import.meta.url).resolve(editor),
   );

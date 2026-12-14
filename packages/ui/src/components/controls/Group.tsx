@@ -1,4 +1,4 @@
-import type {HTMLAttributes} from 'preact';
+import type { HTMLAttributes } from 'preact';
 
 import styles from './Controls.module.scss';
 

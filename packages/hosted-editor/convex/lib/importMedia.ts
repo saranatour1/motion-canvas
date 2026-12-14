@@ -1,6 +1,6 @@
-import {ConvexError} from 'convex/values';
-import {IMPORT_TIMEOUT, MAX_IMPORT_SIZE} from './limits';
-import {logFailure} from './log';
+import { ConvexError } from 'convex/values';
+import { IMPORT_TIMEOUT, MAX_IMPORT_SIZE } from './limits';
+import { logFailure } from './log';
 
 // Agents add files to a person's media from a link, or send the file itself
 // as base64 data, such as an image they made. Either way the file is read
@@ -40,7 +40,7 @@ async function readCapped(response: Response) {
   const chunks: Uint8Array[] = [];
   let length = 0;
   for (;;) {
-    const {done, value} = await reader.read();
+    const { done, value } = await reader.read();
     if (done) break;
     length += value.byteLength;
     if (length > MAX_IMPORT_SIZE) {
@@ -87,7 +87,7 @@ export function decodeData(data: string, type?: string): ImportedFile {
   }
   const bytes = Uint8Array.from(binary, char => char.charCodeAt(0));
   if (bytes.byteLength > MAX_IMPORT_SIZE) throw tooLarge();
-  return {bytes, type: fileType, name: null};
+  return { bytes, type: fileType, name: null };
 }
 
 /**
@@ -112,7 +112,7 @@ export async function download(
     redirect: 'follow',
     signal: AbortSignal.timeout(IMPORT_TIMEOUT),
   }).catch((error: unknown) => {
-    logFailure('import.fetch', {host: url.host}, error);
+    logFailure('import.fetch', { host: url.host }, error);
     return null;
   });
   if (!response) throw new ConvexError('The link could not be reached.');

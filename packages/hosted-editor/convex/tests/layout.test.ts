@@ -1,7 +1,7 @@
-import {readFileSync, readdirSync} from 'node:fs';
-import {join, relative} from 'node:path';
-import {fileURLToPath} from 'node:url';
-import {describe, expect, test} from 'vite-plus/test';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, test } from 'vite-plus/test';
 
 // Checks the rules in convex/README.md.
 
@@ -26,7 +26,7 @@ describe('convex layout', () => {
       const source = read(file).trim();
       expect(source, file).toMatch(
         new RegExp(
-          `^(?:'use node';\n\n)?import \\{${name}Api\\} from '(\\.\\./)+model/${feature}';\\n\\nexport const \\{[\\w,\\s]+\\} = ${name}Api;$`,
+          `^(?:'use node';\n\n)?import \\{ ${name}Api \\} from '(\\.\\./)+model/${feature}';\\n\\nexport const \\{[\\w,\\s]+\\} = ${name}Api;$`,
         ),
       );
       expect(files('model'), file).toContain(`model/${feature}.ts`);

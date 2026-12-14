@@ -1,7 +1,7 @@
-import {useRef, useState} from 'preact/hooks';
-import {VIEWPORT_SHORTCUTS, useShortcut} from '../../contexts/shortcuts';
-import {ButtonCheckbox} from '../controls/ButtonCheckbox';
-import {Colorize} from '../icons';
+import { useRef, useState } from 'preact/hooks';
+import { VIEWPORT_SHORTCUTS, useShortcut } from '../../contexts/shortcuts';
+import { ButtonCheckbox } from '../controls/ButtonCheckbox';
+import { Colorize } from '../icons';
 
 export function ColorPicker() {
   return typeof EyeDropper === 'function' ? <ColorPickerImpl /> : <></>;
@@ -17,7 +17,7 @@ function ColorPickerImpl() {
       isActive.current = true;
       setActive(true);
       const dropper = new EyeDropper();
-      const {sRGBHex} = await dropper.open();
+      const { sRGBHex } = await dropper.open();
       await window.navigator.clipboard.writeText(sRGBHex);
     } catch {
       // User canceled the operation.

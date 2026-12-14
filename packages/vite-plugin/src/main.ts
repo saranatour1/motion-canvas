@@ -1,5 +1,5 @@
 import path from 'path';
-import type {Plugin} from 'vite';
+import type { Plugin } from 'vite';
 import {
   CorsProxyPluginConfig,
   assetsPlugin,
@@ -19,7 +19,7 @@ import {
   PluginOptions,
   isPlugin,
 } from './plugins.js';
-import {getProjects} from './utils.js';
+import { getProjects } from './utils.js';
 
 export interface MotionCanvasPluginConfig {
   /**
@@ -128,7 +128,7 @@ export default ({
         for (const plugin of plugins) {
           const newConfig = await plugin.config?.(config);
           if (newConfig) {
-            config = {...config, ...newConfig};
+            config = { ...config, ...newConfig };
           }
         }
       },
@@ -136,10 +136,10 @@ export default ({
     metaPlugin(),
     settingsPlugin(),
     scenesPlugin(),
-    exporterPlugin({outputPath: config.output}),
-    editorPlugin({editor, projects: config.projects}),
-    projectsPlugin({projects: config.projects, plugins, buildForEditor}),
-    assetsPlugin({bufferedAssets}),
+    exporterPlugin({ outputPath: config.output }),
+    editorPlugin({ editor, projects: config.projects }),
+    projectsPlugin({ projects: config.projects, plugins, buildForEditor }),
+    assetsPlugin({ bufferedAssets }),
     webglPlugin(),
     corsProxyPlugin(proxy),
     mathjaxPlugin(),

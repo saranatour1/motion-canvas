@@ -1,16 +1,16 @@
-import {NODE_NAME, Node} from '@saranatour1/2d';
-import {useComputed, useSignal, useSignalEffect} from '@preact/signals';
-import {useEffect, useRef} from 'preact/hooks';
-import {usePluginState} from '../Provider';
-import {IconMap} from '../icons/IconMap';
-import {TreeElement} from './TreeElement';
+import { NODE_NAME, Node } from '@saranatour1/2d';
+import { useComputed, useSignal, useSignalEffect } from '@preact/signals';
+import { useEffect, useRef } from 'preact/hooks';
+import { usePluginState } from '../Provider';
+import { IconMap } from '../icons/IconMap';
+import { TreeElement } from './TreeElement';
 
 interface NodeElementProps {
   node: Node;
   depth?: number;
 }
 
-export function NodeElement({node, depth = 0}: NodeElementProps) {
+export function NodeElement({ node, depth = 0 }: NodeElementProps) {
   const {
     selectedNode,
     visibleNodes,
@@ -39,7 +39,7 @@ export function NodeElement({node, depth = 0}: NodeElementProps) {
 
   useSignalEffect(() => {
     if (node.key === selectedNode.value?.key) {
-      ref.current?.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      ref.current?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     }
   });
 

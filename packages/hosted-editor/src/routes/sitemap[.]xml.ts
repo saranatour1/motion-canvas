@@ -1,11 +1,11 @@
-import {createFileRoute} from '@tanstack/react-router';
-import {INDEXED_PATHS} from '../seo/site';
+import { createFileRoute } from '@tanstack/react-router';
+import { INDEXED_PATHS } from '../seo/site';
 
 export const Route = createFileRoute('/sitemap.xml')({
   server: {
     handlers: {
-      GET: ({request}) => {
-        const {origin} = new URL(request.url);
+      GET: ({ request }) => {
+        const { origin } = new URL(request.url);
         const urls = INDEXED_PATHS.map(
           path => `  <url><loc>${origin}${path}</loc></url>`,
         );
