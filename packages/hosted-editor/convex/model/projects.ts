@@ -16,8 +16,10 @@ import {
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
   SNAPSHOT_DROP_BATCH,
+  SNAPSHOT_EVERY,
+  SYNC_READ_BUDGET,
 } from '../lib/limits';
-import { changesSince, deleteChange } from '../lib/changes';
+import { changesSince, deleteChange, withDetails } from '../lib/changes';
 import { movePage } from '../lib/moves';
 import {
   applyToProject,
@@ -262,9 +264,40 @@ const head = query({
   },
 });
 
+/**
+ * The changes to the signed-in person's project after a revision, oldest
+ * first, so an open editor can catch up without loading it again. `reload`
+ * when they are too many, or some aren't kept.
+ */
+const since = query({
+  args: { ...vProjectArgs, rev: v.number() },
+  handler: async (ctx, { name, rev }) => {
+    const project = await findProject(ctx, await requireUser(ctx), name);
+    if (!project) return null;
+    const head = {
+      rev: project.rev ?? 0,
+      ...(project.size ? { size: project.size } : {}),
+    };
+    const reload = { ...head, reload: true as const };
+    if (head.rev - rev > SNAPSHOT_EVERY) return reload;
+    const changes: { rev: number; operations: unknown[] }[] = [];
+    for await (const row of changesSince(ctx, project._id, rev)) {
+      if (row.checkpoint !== undefined) continue;
+      const { operations } = await withDetails(ctx, row);
+      if (!operations) return reload;
+      changes.push({ rev: row.rev, operations });
+      const { bytesRead } = await ctx.meta.getTransactionMetrics();
+      if (bytesRead.used > SYNC_READ_BUDGET) return reload;
+    }
+    if (changes.length !== head.rev - rev) return reload;
+    return { ...head, changes };
+  },
+});
+
 export const projectsApi = {
   load,
   head,
+  since,
   apply,
   list,
   create,
