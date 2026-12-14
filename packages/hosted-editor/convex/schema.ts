@@ -210,7 +210,5 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
-  logs: defineTable(vLog)
-    .index('by_at', ['at'])
-    .index('by_user_at', ['user', 'at']),
+  logs: defineTable(vLog).index('by_at', ['at']),
 });
