@@ -61,6 +61,10 @@ export function timecode(seconds: number) {
 const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
 export const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
+export const focusOnMount = (element: HTMLElement | null) => {
+  element?.focus();
+};
+
 export const TEXT_FIELDS = 'input, textarea, select, [contenteditable="true"]';
 
 export function isTyping(target: EventTarget | null) {

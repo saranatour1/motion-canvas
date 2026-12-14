@@ -1,5 +1,5 @@
 import { Dialog } from '@base-ui/react/dialog';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from '../../lib/utils';
 import { SearchIcon } from './icons';
 
@@ -89,13 +89,6 @@ function Results({
   const option = (command: Command) => `${list}-${command.id}`;
   const shown = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!current) return;
-    shown.current
-      ?.querySelector(`[id="${option(current)}"]`)
-      ?.scrollIntoView({ block: 'nearest' });
-  });
-
   const run = (command: Command) => {
     onClose();
     command.run();
@@ -114,15 +107,19 @@ function Results({
           onChange={event => {
             setQuery(event.currentTarget.value);
             setActive(0);
+            shown.current?.scrollTo({ top: 0 });
           }}
           onKeyDown={event => {
             const step =
               event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
             if (step && flat.length > 0) {
               event.preventDefault();
-              setActive(
-                (flat.indexOf(current) + step + flat.length) % flat.length,
-              );
+              const next =
+                (flat.indexOf(current) + step + flat.length) % flat.length;
+              setActive(next);
+              shown.current
+                ?.querySelector(`[id="${option(flat[next])}"]`)
+                ?.scrollIntoView({ block: 'nearest' });
             } else if (event.key === 'Enter' && current) {
               event.preventDefault();
               run(current);

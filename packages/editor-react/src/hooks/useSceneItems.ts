@@ -1,5 +1,5 @@
 import type { Player } from '@saranatour1/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useEffectEvent, useMemo, useState } from 'react';
 import { SceneItems } from '../items/sceneItems';
 import type { EditorItem, ItemType, NodeLibrary } from '../items/types';
 
@@ -18,17 +18,16 @@ export function useSceneItems(
     [types],
   );
   const [controller, setController] = useState<SceneItems | null>(null);
+  const currentTypes = useEffectEvent(() => typeMap);
 
   useEffect(() => {
     if (!player || !library) return;
-    const created = new SceneItems(player, library, typeMap);
+    const created = new SceneItems(player, library, currentTypes());
     setController(created);
     return () => {
       created.dispose();
       setController(null);
     };
-    // The type map is passed on with the items below.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [player, library]);
 
   useEffect(() => {

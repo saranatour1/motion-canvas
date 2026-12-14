@@ -5,7 +5,7 @@ import {
   defaultItemTypes,
 } from '@motion-canvas/editor-react';
 import { type ConvexReactClient, useQuery } from 'convex/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 
 /**
@@ -21,14 +21,14 @@ export function useDrawFrames(
 ) {
   const requests = useQuery(api.frames.pending);
   const handled = useRef(new Set<string>());
-  const busy = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!requests || !library || busy.current) return;
+    if (!requests || !library || busy) return;
     const next = requests.find(request => !handled.current.has(request.id));
     if (!next) return;
     handled.current.add(next.id);
-    busy.current = true;
+    setBusy(true);
 
     const draw = async () => {
       const stored = await client.query(api.projects.load, {
@@ -71,12 +71,8 @@ export function useDrawFrames(
           }),
       )
       .catch(error => console.warn('Could not answer a frame request.', error))
-      .finally(() => {
-        // The answered request leaves the list, which runs this again for
-        // the next one.
-        busy.current = false;
-      });
-  }, [client, project, library, requests]);
+      .finally(() => setBusy(false));
+  }, [client, project, library, requests, busy]);
 }
 
 function dataUrl(blob: Blob): Promise<string> {

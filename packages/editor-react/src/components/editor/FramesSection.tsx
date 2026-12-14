@@ -68,20 +68,11 @@ export function FramesSection({
   const [range, setRange] = useState<Range | null>(null);
   const [speed, setSpeed] = useState(2);
   const [hold, setHold] = useState(1);
-  const pendingSelect = useRef<number | null>(null);
   const strip = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; frame: number; moved: boolean } | null>(
     null,
   );
   const playhead = useSceneFrameView(player, scene, frame => frame);
-
-  useEffect(() => {
-    const frame = pendingSelect.current;
-    if (frame === null) return;
-    pendingSelect.current = null;
-    const part = parts.find(({ clip }) => clip.start === frame);
-    if (part) onSelect(part.part.id);
-  });
 
   const times = Array.from({ length: THUMBNAILS }, (_, index) => {
     const frame = start + ((index + 0.5) * span) / THUMBNAILS;
@@ -143,7 +134,7 @@ export function FramesSection({
       )
       .map(other => other.id);
   const run = (name: string, args: Record<string, unknown>, grows = 0) => {
-    actions?.run(name, args);
+    const after = actions?.run(name, args);
     setRange(null);
     const last = Math.max(
       ...items
@@ -151,6 +142,7 @@ export function FramesSection({
         .map(other => other.clip?.end ?? 0),
     );
     if (grows > 0 && last + grows > sceneLength) onSceneGrow?.(last + grows);
+    return after;
   };
   const freezeAt = Math.min(Math.max(playhead, start), end - 1);
 
@@ -287,13 +279,16 @@ export function FramesSection({
         {picked && (
           <Button
             onClick={() => {
-              pendingSelect.current = picked.from;
-              run('clip.retime', {
+              const after = run('clip.retime', {
                 items: [...takeIds],
                 from: picked.from,
                 to: picked.to,
                 speed: 1,
               });
+              const part = takeItems(after ?? [], item.id).find(
+                other => clipOf(other, sceneLength).start === picked.from,
+              );
+              if (part) onSelect(part.id);
             }}
             size="sm"
             title="Make the range a part of its own, to crop, zoom or add effects to just that part"

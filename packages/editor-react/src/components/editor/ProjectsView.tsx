@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { cn } from '../../lib/utils';
+import { useRef, useState } from 'react';
+import { cn, focusOnMount } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
 import {
@@ -100,8 +100,6 @@ export function ProjectsView({
   const [renaming, setRenaming] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [undo, setUndo] = useState<string | null>(null);
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => root.current?.focus(), []);
 
   const all = projects.list ?? [];
   const deleted = projects.deleted ?? [];
@@ -145,7 +143,7 @@ export function ProjectsView({
           onClose();
         } else event.stopPropagation();
       }}
-      ref={root}
+      ref={focusOnMount}
       tabIndex={-1}
     >
       <main className="scroll-fade min-h-0 flex-1 overflow-auto px-12 py-8">

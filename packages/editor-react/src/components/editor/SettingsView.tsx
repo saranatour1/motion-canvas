@@ -1,6 +1,6 @@
 import type React from 'react';
-import { useEffect, useId, useRef, useState } from 'react';
-import { cn } from '../../lib/utils';
+import { useId, useState } from 'react';
+import { cn, focusOnMount } from '../../lib/utils';
 import type { EditorSettings } from '../../settings';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -89,9 +89,6 @@ export function SettingsView({
   );
   const current = shown.find(({ id }) => id === section)?.id ?? shown[0]?.id;
 
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => root.current?.focus(), []);
-
   return (
     <div
       className="absolute inset-0 z-30 flex bg-background outline-none"
@@ -99,7 +96,7 @@ export function SettingsView({
         if (event.key === 'Escape') onClose();
         else if (!opensSettings(event)) event.stopPropagation();
       }}
-      ref={root}
+      ref={focusOnMount}
       tabIndex={-1}
     >
       <nav
