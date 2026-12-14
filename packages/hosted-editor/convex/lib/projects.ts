@@ -8,8 +8,26 @@ import type { Doc, Id } from '../_generated/dataModel';
 import { internal } from '../_generated/api';
 import type { WithoutSystemFields } from 'convex/server';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
-import { EDITOR, type Via, recordChange } from './changes';
-import { MAX_PROJECT_ITEMS, MAX_PROJECT_LENGTH } from './limits';
+import {
+  EDITOR,
+  type Via,
+  changesSince,
+  recordChange,
+  withDetails,
+} from './changes';
+import {
+  dropSnapshot,
+  insertSnapshot,
+  readSnapshot,
+  takeSnapshot,
+} from './snapshots';
+import {
+  MAX_ITEM_LENGTH,
+  MAX_PROJECT_ITEMS,
+  MAX_PROJECT_LENGTH,
+  SNAPSHOT_CHANGES_LENGTH,
+  SNAPSHOT_EVERY,
+} from './limits';
 
 // The project document and the operations that change it. The operations are
 // the editor's own (`@motion-canvas/editor-react/operations`), so a change
@@ -59,7 +77,7 @@ export function readDocument(
   return parsed as ProjectDocument;
 }
 
-export async function documentOf(
+async function storedDocument(
   ctx: QueryCtx,
   project: Doc<'projects'> | null,
 ): Promise<ProjectDocument> {
@@ -69,22 +87,49 @@ export async function documentOf(
   return row?.document ?? readDocument(project?.document);
 }
 
-async function saveDocument(
-  ctx: MutationCtx,
-  project: Doc<'projects'>,
-  document: ProjectDocument,
-) {
-  if (project.documentId) {
-    await ctx.db.replace('documents', project.documentId, { document });
-    return {};
+/**
+ * A project's document: its latest snapshot with the changes since applied,
+ * and how many changes, of what length, those were.
+ */
+async function stateOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
+  if (!project || project.snapshotRev === undefined) {
+    return {
+      document: await storedDocument(ctx, project),
+      changes: 0,
+      length: 0,
+    };
   }
-  const documentId = await ctx.db.insert('documents', { document });
-  return { documentId, document: undefined };
+  const snapshot = await readSnapshot(ctx, project._id, project.snapshotRev);
+  let items = snapshot?.items ?? [];
+  let changes = 0;
+  let length = 0;
+  for await (const row of changesSince(ctx, project._id, project.snapshotRev)) {
+    if (row.checkpoint !== undefined) continue;
+    const { operations } = await withDetails(ctx, row);
+    if (!operations) {
+      throw new ConvexError(`Change ${row.rev} of this project is missing.`);
+    }
+    items = applyOperations(items, operations as ItemOperation<Item>[]);
+    changes += 1;
+    length += JSON.stringify(operations).length;
+  }
+  return {
+    document: { schemaVersion: PROJECT_SCHEMA_VERSION, items },
+    changes,
+    length,
+  };
+}
+
+export async function documentOf(
+  ctx: QueryCtx,
+  project: Doc<'projects'> | null,
+): Promise<ProjectDocument> {
+  return (await stateOf(ctx, project)).document;
 }
 
 type ProjectFields = Omit<
   WithoutSystemFields<Doc<'projects'>>,
-  'document' | 'documentId'
+  'document' | 'documentId' | 'snapshotRev'
 >;
 
 export async function insertProject(
@@ -92,8 +137,10 @@ export async function insertProject(
   fields: ProjectFields,
   document: ProjectDocument,
 ) {
-  const documentId = await ctx.db.insert('documents', { document });
-  return ctx.db.insert('projects', { ...fields, documentId });
+  const rev = fields.rev ?? 0;
+  const id = await ctx.db.insert('projects', { ...fields, snapshotRev: rev });
+  await insertSnapshot(ctx, id, rev, document.items);
+  return id;
 }
 
 export async function deleteProject(
@@ -103,17 +150,16 @@ export async function deleteProject(
   if (project.documentId) {
     await ctx.db.delete('documents', project.documentId);
   }
+  if (project.snapshotRev !== undefined) {
+    await dropSnapshot(ctx, project._id, project.snapshotRev);
+  }
   await ctx.db.delete('projects', project._id);
 }
 
 export async function moveDocument(ctx: MutationCtx, project: Doc<'projects'>) {
-  if (project.document === undefined) return;
-  const document = await documentOf(ctx, project);
-  await ctx.db.patch(
-    'projects',
-    project._id,
-    await saveDocument(ctx, project, document),
-  );
+  if (project.snapshotRev !== undefined) return;
+  const document = await storedDocument(ctx, project);
+  await takeSnapshot(ctx, project, project.rev ?? 0, document.items);
 }
 
 /**
@@ -130,8 +176,14 @@ export function applyToDocument(
     );
   }
   for (const operation of operations) {
-    if (operation.op === 'put' && typeof operation.item?.id !== 'string') {
+    if (operation.op !== 'put') continue;
+    if (typeof operation.item?.id !== 'string') {
       throw new ConvexError('Every item needs a string id.');
+    }
+    if (JSON.stringify(operation.item).length > MAX_ITEM_LENGTH) {
+      throw new ConvexError(
+        `Item ${operation.item.id} is too large to save. Split it into smaller items.`,
+      );
     }
   }
   const items = applyOperations(
@@ -224,21 +276,15 @@ export async function applyToProject(
   via?: Via,
 ) {
   const project = await findProject(ctx, owner, name);
-  const current = await documentOf(ctx, project);
-  const items = current.items as Item[];
-  const document = applyToDocument(current, operations);
+  const state = await stateOf(ctx, project);
+  const items = state.document.items as Item[];
+  const document = applyToDocument(state.document, operations);
   if (project && diffItems(items, document.items as Item[]).length === 0) {
     return { rev: project.rev ?? 0 };
   }
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
-  if (project) {
-    await ctx.db.patch('projects', project._id, {
-      ...(await saveDocument(ctx, project, document)),
-      rev,
-      updatedAt,
-    });
-  }
+  if (project) await ctx.db.patch('projects', project._id, { rev, updatedAt });
   const id =
     project?._id ??
     (await insertProject(
@@ -246,7 +292,24 @@ export async function applyToProject(
       { owner, name: await newProjectName(ctx, owner, name), rev, updatedAt },
       document,
     ));
-  await recordChange(ctx, { project: id, rev, by, via, items, operations });
+  const kept = await recordChange(ctx, {
+    project: id,
+    rev,
+    by,
+    via,
+    items,
+    operations,
+  });
+  if (
+    project &&
+    (!kept ||
+      project.snapshotRev === undefined ||
+      state.changes + 1 >= SNAPSHOT_EVERY ||
+      state.length + JSON.stringify(operations).length >=
+        SNAPSHOT_CHANGES_LENGTH)
+  ) {
+    await takeSnapshot(ctx, project, rev, document.items);
+  }
   return { rev };
 }
 

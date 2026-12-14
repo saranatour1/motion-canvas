@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
+import { documentOf } from '../lib/projects';
+import { takeSnapshot } from '../lib/snapshots';
 import { setup, signIn } from './test.setup';
 
 const put = (id: string, values: Record<string, unknown> = {}) => ({
@@ -24,8 +26,11 @@ async function dropDetails(t: ReturnType<typeof setup>, rev: number) {
   await t.run(async ctx => {
     for (const row of await ctx.db.query('changes').collect()) {
       if (row.rev !== rev || !row.detailsId || row.checkpoint) continue;
+      const project = await ctx.db.get('projects', row.project);
+      const { items } = await documentOf(ctx, project);
       await ctx.db.delete('changeDetails', row.detailsId);
       await ctx.db.patch('changes', row._id, { detailsId: undefined });
+      if (project) await takeSnapshot(ctx, project, rev, items);
     }
   });
 }

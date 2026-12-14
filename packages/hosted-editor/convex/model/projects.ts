@@ -15,6 +15,7 @@ import {
   DELETED_SWEEP_SIZE,
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
+  SNAPSHOT_DROP_BATCH,
 } from '../lib/limits';
 import { changesSince, deleteChange } from '../lib/changes';
 import { movePage } from '../lib/moves';
@@ -314,6 +315,27 @@ export const listForUser = internalQuery({
       .order('desc')
       .take(PROJECT_LIST_LIMIT);
     return projects.map(({ name, updatedAt }) => ({ name, updatedAt }));
+  },
+});
+
+export const dropSnapshot = internalMutation({
+  args: { project: v.id('projects'), rev: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { project, rev }): Promise<null> => {
+    const rows = await ctx.db
+      .query('snapshots')
+      .withIndex('by_project_rev_part', q =>
+        q.eq('project', project).eq('rev', rev),
+      )
+      .take(SNAPSHOT_DROP_BATCH);
+    for (const row of rows) await ctx.db.delete('snapshots', row._id);
+    if (rows.length === SNAPSHOT_DROP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.dropSnapshot, {
+        project,
+        rev,
+      });
+    }
+    return null;
   },
 });
 

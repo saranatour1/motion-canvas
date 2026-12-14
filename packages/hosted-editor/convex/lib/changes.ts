@@ -11,6 +11,7 @@ import {
   MAX_KEPT_CHANGES,
 } from './limits';
 import type { vItemOperation } from './projects';
+import { isCheckpoint, readSnapshot, releaseSnapshot } from './snapshots';
 
 // Each project's recent history, in `changes`: a row per revision with the
 // operations it applied and the items they replaced. Agents read it as a
@@ -94,11 +95,15 @@ export async function recordChange(
     )
     .take(8);
   for (const row of old) await deleteChange(ctx, row);
+  return detailsId !== undefined;
 }
 
 export async function deleteChange(ctx: MutationCtx, change: Doc<'changes'>) {
   if (change.detailsId) await ctx.db.delete('changeDetails', change.detailsId);
   await ctx.db.delete('changes', change._id);
+  if (change.checkpoint !== undefined) {
+    await releaseSnapshot(ctx, change.project, change.rev);
+  }
 }
 
 export async function withDetails(
@@ -162,12 +167,21 @@ export async function detailedSince(
 /** The items a checkpoint at a revision kept, when one did. */
 export async function snapshotAt(
   ctx: QueryCtx,
-  project: Id<'projects'>,
+  project: Doc<'projects'>,
   rev: number,
 ) {
+  if (
+    rev === project.snapshotRev ||
+    (await isCheckpoint(ctx, project._id, rev))
+  ) {
+    const snapshot = await readSnapshot(ctx, project._id, rev);
+    if (snapshot) return snapshot.items;
+  }
   const rows = await ctx.db
     .query('changes')
-    .withIndex('by_project_rev', q => q.eq('project', project).eq('rev', rev))
+    .withIndex('by_project_rev', q =>
+      q.eq('project', project._id).eq('rev', rev),
+    )
     .take(MAX_KEPT_CHANGES);
   for (const row of rows) {
     if (row.checkpoint === undefined || !row.detailsId) continue;

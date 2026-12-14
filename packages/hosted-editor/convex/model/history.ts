@@ -30,6 +30,7 @@ import {
 } from '../lib/changes';
 import { MAX_KEPT_CHANGES } from '../lib/limits';
 import { movePage } from '../lib/moves';
+import { takeSnapshot } from '../lib/snapshots';
 import {
   applyToProject,
   deleteProject,
@@ -106,19 +107,16 @@ export const checkpointForUser = internalMutation({
       .collect();
     for (const row of old) await deleteChange(ctx, row);
     const rev = project.rev ?? 0;
-    const detailsId = await ctx.db.insert('changeDetails', {
-      operations: [],
-      before: [],
-      document: await documentOf(ctx, project),
-    });
+    const { items } = await documentOf(ctx, project);
     await ctx.db.insert('changes', {
       project: project._id,
       rev,
       by: by ?? 'agent',
       checkpoint: name,
-      detailsId,
       at: Date.now(),
     });
+    const current = await requireProject(ctx, userId, projectName);
+    await takeSnapshot(ctx, current, rev, items);
     return { rev };
   },
 });
@@ -146,7 +144,7 @@ async function restoreTo(
     );
   }
   const before =
-    (await snapshotAt(ctx, project._id, target)) ??
+    (await snapshotAt(ctx, project, target)) ??
     itemsAt(items, await detailedSince(ctx, project._id, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);

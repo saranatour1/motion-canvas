@@ -1,7 +1,23 @@
 // Every cap in one place.
 
-/** Convex documents hold at most 1 MiB; this leaves room for the other fields. */
-export const MAX_PROJECT_LENGTH = 900_000;
+/** The largest project, in characters, so loading or copying one fits in a function's 16 MiB. */
+export const MAX_PROJECT_LENGTH = 8 * 1024 * 1024;
+
+/** The largest item, so it fits in a snapshot part under Convex's 1 MiB a row. */
+export const MAX_ITEM_LENGTH = 800_000;
+
+/** The most characters of items in one snapshot row. */
+export const SNAPSHOT_PART_LENGTH = 800_000;
+
+export const MAX_SNAPSHOT_PARTS = 64;
+
+/** A new snapshot is taken after this many changes since the last one. */
+export const SNAPSHOT_EVERY = 100;
+
+/** Or once the changes since the last snapshot hold this many characters. */
+export const SNAPSHOT_CHANGES_LENGTH = 256 * 1024;
+
+export const SNAPSHOT_DROP_BATCH = 4;
 
 /**
  * The largest file a person can upload. Files go straight to R2, large ones in
