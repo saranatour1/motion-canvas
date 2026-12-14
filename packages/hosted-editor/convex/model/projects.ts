@@ -91,15 +91,6 @@ const list = query({
   },
 });
 
-/** A user's projects, newest change first, up to a limit. */
-function newestProjects(ctx: QueryCtx, owner: Id<'users'>) {
-  return ctx.db
-    .query('projects')
-    .withIndex('by_owner_updated', q => q.eq('owner', owner))
-    .order('desc')
-    .take(PROJECT_LIST_LIMIT);
-}
-
 /** One of the signed-in person's own projects, not a draft or a clip. */
 async function requireOwnProject(
   ctx: QueryCtx,
@@ -311,10 +302,18 @@ export const loadForUser = internalQuery({
 export const listForUser = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, { userId }) => {
-    const projects = await newestProjects(ctx, userId);
-    return projects
-      .filter(project => project.deletedAt === undefined)
-      .map(project => ({ name: project.name, updatedAt: project.updatedAt }));
+    const projects = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_listed', q =>
+        q
+          .eq('owner', userId)
+          .eq('deletedAt', undefined)
+          .eq('clipOf', undefined)
+          .eq('draftOf', undefined),
+      )
+      .order('desc')
+      .take(PROJECT_LIST_LIMIT);
+    return projects.map(({ name, updatedAt }) => ({ name, updatedAt }));
   },
 });
 

@@ -330,6 +330,65 @@ describe('projects', () => {
     vi.useRealTimers();
   });
 
+  test('lists only open projects for agents, without drafts or clips', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    for (const name of ['One', 'Two']) {
+      await alice.as.mutation(api.api.projects.create, { name });
+    }
+    await t.mutation(internal.model.history.draftForUser, {
+      userId: alice.userId,
+      project: 'One',
+      draft: 'try',
+    });
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Two',
+      deleted: true,
+    });
+    const listed = await t.query(internal.model.projects.listForUser, {
+      userId: alice.userId,
+    });
+    expect(listed.map(project => project.name)).toEqual(['One']);
+  });
+
+  test('checks the name of a project that saving starts', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'a~b',
+        operations: [{ op: 'put', item: item('x'), index: 0 }],
+      }),
+    ).rejects.toThrow("can't have a ~");
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'x'.repeat(81),
+        operations: [{ op: 'put', item: item('x'), index: 0 }],
+      }),
+    ).rejects.toThrow('at most 80');
+  });
+
+  test('refuses more items than a project can hold', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const puts = (from: number) =>
+      Array.from({ length: 4100 }, (_, i) => ({
+        op: 'put' as const,
+        item: { id: `i${from + i}` },
+        index: from + i,
+      }));
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'Many',
+      operations: puts(0),
+    });
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'Many',
+        operations: puts(4100),
+      }),
+    ).rejects.toThrow('at most 8192 items');
+  });
+
   test('purges a long history in batches', async () => {
     vi.useFakeTimers();
     const t = setup();

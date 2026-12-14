@@ -129,4 +129,5 @@ export const PURGE_BATCH = 100;
 
 export const PROJECT_LIST_LIMIT = 500;
 
+export const MAX_PROJECT_ITEMS = 8192;
 export const HISTORY_READ_BUDGET = 12 * 1024 * 1024;
