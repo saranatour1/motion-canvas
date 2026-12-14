@@ -43,9 +43,10 @@ export interface Account {
 }
 
 /**
- * The bar across the top of the editor: the sidebar toggles, the project and
- * scene, undo and redo, the search field, and the account and Export on the
- * right.
+ * The bar over the canvas, between the sidebars: the sidebar toggles, the
+ * project and scene, undo and redo, the search field, and the account and
+ * Export on the right. It narrows with the canvas, so the search shrinks to
+ * an icon when both sidebars are open.
  */
 export function TopBar({
   project,
@@ -85,7 +86,7 @@ export function TopBar({
   library?: NodeLibrary;
 }) {
   return (
-    <header className="grid h-12 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-b bg-sidebar px-2">
+    <header className="@container grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 border-b bg-sidebar px-2">
       <div className="flex min-w-0 items-center gap-1">
         <SidebarTrigger side="left">
           <LeftPanelIcon />
@@ -140,20 +141,22 @@ export function TopBar({
       </div>
 
       <button
-        className="flex h-8 w-[min(22rem,32vw)] cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32"
+        aria-label="Search actions, items, settings"
+        className="flex size-8 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32 @3xl:w-[min(22rem,36cqw)] @3xl:justify-start"
         onClick={onSearch}
+        title={`Search actions, items, settings (${MOD_KEY}+K)`}
         type="button"
       >
         <SearchIcon className="shrink-0" />
-        <span className="min-w-0 flex-1 truncate text-left">
+        <span className="hidden min-w-0 flex-1 truncate text-left @3xl:inline">
           Search actions, items, settings
         </span>
-        <kbd className="shrink-0 rounded border px-1 font-mono text-xs">
+        <kbd className="hidden shrink-0 rounded border px-1 font-mono text-xs @3xl:inline">
           {MOD_KEY}+K
         </kbd>
       </button>
 
-      <div className="flex min-w-0 items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-1.5">
         {account && (
           <AccountMenu
             account={account}
@@ -415,7 +418,7 @@ function SyncLabel({ status }: { status: SyncStatus }) {
     <span
       aria-live="polite"
       className={cn(
-        'ms-1 hidden shrink-0 items-center gap-1 text-xs sm:inline-flex',
+        'ms-1 hidden shrink-0 items-center gap-1 text-xs @lg:inline-flex',
         hint ? 'text-destructive-foreground' : 'text-muted-foreground',
       )}
       title={hint}

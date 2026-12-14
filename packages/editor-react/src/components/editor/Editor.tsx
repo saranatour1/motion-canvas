@@ -932,10 +932,49 @@ export function Editor({
     />
   );
 
+  const fullPage = settingsSection !== null || (projects && projectsOpen);
+  const topBar = (
+    <TopBar
+      account={account}
+      onSearch={() => setPaletteOpen(true)}
+      onShowProjects={() => {
+        setSettingsSection(null);
+        setProjectsOpen(true);
+      }}
+      onSettingsOpenChange={open =>
+        setSettingsSection(open ? 'Appearance' : null)
+      }
+      settingsOpen={settingsSection !== null}
+      record={
+        uploadMedia &&
+        player &&
+        canAddItems === true && (
+          <VoiceRecorder
+            canTranscribe={transcribeHere !== null}
+            onDone={addVoiceover}
+            player={player}
+            scene={current}
+            upload={uploadMedia}
+          />
+        )
+      }
+      onThemeChange={theme => changeSettings({ theme })}
+      theme={settings.theme}
+      itemTypes={itemTypes}
+      library={library}
+      project={project}
+      projectName={name}
+      projects={projects}
+      sceneName={current?.name}
+      store={undoable}
+    />
+  );
+
   const workspace = (
     <MainLayout
       center={
         <SidebarInset>
+          {!fullPage && topBar}
           <div className="relative min-h-0 flex-1">
             <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
             {canAddItems === true && sceneItemsHere.length === 0 && (
@@ -983,40 +1022,7 @@ export function Editor({
               className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
               {...quickMedia.dropTarget}
             >
-              <TopBar
-                account={account}
-                onSearch={() => setPaletteOpen(true)}
-                onShowProjects={() => {
-                  setSettingsSection(null);
-                  setProjectsOpen(true);
-                }}
-                onSettingsOpenChange={open =>
-                  setSettingsSection(open ? 'Appearance' : null)
-                }
-                settingsOpen={settingsSection !== null}
-                record={
-                  uploadMedia &&
-                  player &&
-                  canAddItems === true && (
-                    <VoiceRecorder
-                      canTranscribe={transcribeHere !== null}
-                      onDone={addVoiceover}
-                      player={player}
-                      scene={current}
-                      upload={uploadMedia}
-                    />
-                  )
-                }
-                onThemeChange={theme => changeSettings({ theme })}
-                theme={settings.theme}
-                itemTypes={itemTypes}
-                library={library}
-                project={project}
-                projectName={name}
-                projects={projects}
-                sceneName={current?.name}
-                store={undoable}
-              />
+              {fullPage && topBar}
               <CommandPalette
                 commands={commands}
                 onOpenChange={setPaletteOpen}
