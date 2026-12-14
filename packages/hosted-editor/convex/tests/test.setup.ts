@@ -7,7 +7,7 @@ import batchWorker from '@convex-dev/batch-worker/test';
 import mcpTest from '@convex-dev/mcp/test';
 import workflowTest from '@convex-dev/workflow/test';
 import {convexTest} from 'convex-test';
-import {components} from '../_generated/api';
+import {api, components} from '../_generated/api';
 import schema from '../schema';
 
 export const modules = import.meta.glob([
@@ -48,4 +48,15 @@ export async function signIn(t: Test, name: string) {
     }),
   );
   return {userId, as: t.withIdentity(core.sessionIdentity(tokens))};
+}
+
+export async function projectList(
+  {as}: Awaited<ReturnType<typeof signIn>>,
+  deleted = false,
+) {
+  const {page} = await as.query(api.api.projects.list, {
+    paginationOpts: {numItems: 100, cursor: null},
+    deleted,
+  });
+  return page;
 }

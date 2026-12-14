@@ -7,6 +7,7 @@ import {
   query,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
+import {logFailure} from '../lib/log';
 import {
   FRAME_REQUEST_AGE,
   MAX_FRAME_IMAGE_LENGTH,
@@ -161,6 +162,11 @@ const finish = mutation({
       });
       return;
     }
+    logFailure('frame.failed', {
+      job: id,
+      project: job.project,
+      reason: error,
+    });
     await ctx.db.patch('jobs', id, {
       status: 'failed',
       error: error?.slice(0, 500) ?? 'The editor couldn’t draw the frame.',

@@ -1,9 +1,9 @@
 import type {Player, Scene} from '@saranatour1/core';
 import {videoElement} from '@saranatour1/core';
-import {useEffect, useRef} from 'react';
+import {useEffect, useEffectEvent, useRef} from 'react';
 import {clipOf, clipStart, showsAt} from '../items/clips';
 import {valuesAt} from '../items/keyframes';
-import {itemKey} from '../items/sceneItems';
+import {mediaKey} from '../items/sceneItems';
 import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
 import type {EditorItem, ItemType} from '../items/types';
 import {sceneFrameOf} from './useSceneFrame';
@@ -47,8 +47,7 @@ export function useVideoSound(
   const elements = useRef(new Map<string, HTMLAudioElement>());
   // Read on every frame, so the latest items are used without subscribing
   // again each time they change.
-  const latest = useRef({scene, items, itemTypes});
-  latest.current = {scene, items, itemTypes};
+  const latest = useEffectEvent(() => ({scene, items, itemTypes}));
   const refresh = useRef<(() => void) | null>(null);
 
   useEffect(() => {
@@ -59,7 +58,7 @@ export function useVideoSound(
     const watched = new Set<HTMLVideoElement>();
 
     const update = () => {
-      const {scene, items, itemTypes} = latest.current;
+      const {scene, items, itemTypes} = latest();
       const state = player.onStateChanged.current;
       const frame = sceneFrameOf(player, scene);
       const fps = player.status.fps;
@@ -138,11 +137,30 @@ export function useVideoSound(
         ];
       });
 
+      const pictures = sounding
+        .filter(sound => sound.type?.node === 'Video' && !sound.item.hidden)
+        .sort(
+          (a, b) =>
+            clipStart(a.item) - clipStart(b.item) || b.volume - a.volume,
+        )
+        .map(sound => ({...sound, media: mediaKey(items, sound.item.id)}))
+        .filter(
+          (sound, at, all) =>
+            all.findIndex(
+              other =>
+                other.media === sound.media &&
+                clipStart(other.item) === clipStart(sound.item),
+            ) === at,
+        );
+      const driven = new Set(
+        pictures
+          .filter(sound => showsAt(sound.item, frame))
+          .map(sound => sound.media),
+      );
       // Videos first, to know whether one is waiting for its file.
-      for (const sound of sounding) {
-        if (sound.type?.node !== 'Video' || sound.item.hidden) continue;
-        const {item, values} = sound;
-        const video = videoElement(itemKey(item.id), sound.src);
+      for (const sound of pictures) {
+        const {item, values, media} = sound;
+        const video = videoElement(media, sound.src);
         videos.add(video);
         if (!watched.has(video)) {
           watched.add(video);
@@ -152,6 +170,7 @@ export function useVideoSound(
         }
 
         if (!showsAt(item, frame)) {
+          if (driven.has(media)) continue;
           // Its node isn't drawn outside its clip, so it doesn't stop it.
           if (!video.paused) video.pause();
           video.volume = 0;
@@ -165,6 +184,7 @@ export function useVideoSound(
           ) {
             video.currentTime = first;
           }
+          if (frame < clipStart(item)) driven.add(media);
           continue;
         }
 
@@ -188,7 +208,7 @@ export function useVideoSound(
         let audio = sounds.get(item.id);
         if (!audio) {
           audio = new Audio();
-          audio.preload = 'auto';
+          audio.preload = 'metadata';
           sounds.set(item.id, audio);
         }
         if (audio.getAttribute('src') !== src) audio.src = src;

@@ -23,13 +23,35 @@ import {
   resizeTo,
 } from '../../items/resize';
 import {canCrop, cropTo, uncroppedBox} from '../../items/crop';
+import {toggledSelection, withGroupMates} from '../../items/groups';
+import {
+  SKETCH_DEFAULTS,
+  type SketchShape,
+  centered,
+  formatPoints,
+  isBoxed,
+  isSketchShape,
+  sketchPoints,
+} from '../../items/sketch';
+import {usePersistentState} from '../../hooks/usePersistentState';
 import type {SceneItems} from '../../items/sceneItems';
 import type {EditorItem, ItemType, ItemValues} from '../../items/types';
 import {cn} from '../../lib/utils';
 import type {EditorSettings} from '../../settings';
 import {Toggle} from '../ui/toggle';
-import {Toolbar, ToolbarButton} from '../ui/toolbar';
-import {ConnectorIcon, CropIcon, PointerIcon} from './icons';
+import {Toolbar, ToolbarButton, ToolbarSeparator} from '../ui/toolbar';
+import {
+  ArrowIcon,
+  CircleIcon,
+  ConnectorIcon,
+  CropIcon,
+  HighlighterIcon,
+  PointerIcon,
+  RectangleIcon,
+  ScribbleIcon,
+  SketchIcon,
+  StraightLineIcon,
+} from './icons';
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
@@ -53,6 +75,14 @@ const HANDLE = 6;
 /** How far the pointer moves, in CSS pixels, before a press becomes a drag. */
 const DRAG_START = 3;
 const ACCENT = '#3b82f6';
+const GUIDE = '#ec4899';
+const ALIGN_REACH = 6;
+
+function sceneScale(sceneItems: SceneItems) {
+  const origin = sceneItems.toCanvas(0, 0);
+  const unit = sceneItems.toCanvas(1, 0);
+  return origin && unit ? Math.hypot(unit.x - origin.x, unit.y - origin.y) : 1;
+}
 /** The size of a resize handle, in CSS pixels. */
 const RESIZE_SIZE = 8;
 /** How close to a resize handle, in CSS pixels, the pointer grabs it. */
@@ -71,7 +101,27 @@ function cursorFor(box: ItemBox, handle: ResizeHandle) {
   return resizeCursor(Math.atan2(at.y - center.y, at.x - center.x));
 }
 
-type Tool = 'select' | 'arrow' | 'crop';
+type Tool = 'select' | 'arrow' | 'crop' | 'sketch';
+
+interface TextEdit {
+  id: string;
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  fontSize: number;
+}
+
+const PLACEHOLDERS: Record<string, string> = {
+  Img: 'Pick an image in the inspector',
+  Video: 'Pick a video in the inspector',
+};
+
+const awaitsMedia = ({type, values}: SceneEntry) =>
+  type.node in PLACEHOLDERS && !values.src && type.bounds !== undefined;
+
+const editsText = (type: ItemType | undefined) =>
+  type?.fields.some(field => field.key === 'text') ?? false;
 
 type Change = {id: string; values: ItemValues};
 
@@ -94,6 +144,7 @@ type Drag =
       startCanvas: Point;
       /** The grabbed item's position, which snaps; the others keep their offset. */
       anchor: Point | null;
+      guides?: {x: number | null; y: number | null};
       grabbed: string;
       ids: string[];
       entries: SceneEntry[];
@@ -121,6 +172,13 @@ type Drag =
       entries: SceneEntry[];
     }
   | {
+      kind: 'sketch';
+      pointer: number;
+      draft: SketchDraft;
+      lastCanvas: Point;
+      seed: number;
+    }
+  | {
       kind: 'marquee';
       pointer: number;
       startCanvas: Point;
@@ -130,6 +188,59 @@ type Drag =
     };
 
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+const SKETCH_TOOLS: {
+  shape: SketchShape;
+  label: string;
+  icon: typeof SketchIcon;
+}[] = [
+  {shape: 'pen', label: 'Pen', icon: SketchIcon},
+  {shape: 'highlighter', label: 'Highlighter', icon: HighlighterIcon},
+  {shape: 'arrow', label: 'Arrow', icon: ArrowIcon},
+  {shape: 'line', label: 'Line', icon: StraightLineIcon},
+  {shape: 'ellipse', label: 'Circle', icon: CircleIcon},
+  {shape: 'rectangle', label: 'Box', icon: RectangleIcon},
+  {shape: 'scribble', label: 'Scribble', icon: ScribbleIcon},
+];
+
+const SKETCH_COLORS = ['#ffffff', '#facc15', '#ef4444', '#22c55e', '#3b82f6'];
+
+type SketchDraft = {shape: SketchShape; color: string; points: Point[]};
+
+function sketchValues(draft: SketchDraft, seed: number): ItemValues | null {
+  const [first] = draft.points;
+  const last = draft.points.at(-1) ?? first;
+  const base: ItemValues = {
+    ...SKETCH_DEFAULTS[draft.shape],
+    shape: draft.shape,
+    stroke: draft.color,
+    roughness: 1,
+    seed,
+  };
+  if (isBoxed(draft.shape)) {
+    const width = Math.round(Math.abs(last.x - first.x));
+    const height = Math.round(Math.abs(last.y - first.y));
+    if (width < 2 || height < 2) return null;
+    return {
+      ...base,
+      x: Math.round((first.x + last.x) / 2),
+      y: Math.round((first.y + last.y) / 2),
+      width,
+      height,
+      points: '',
+      ...(draft.shape === 'scribble'
+        ? {lineWidth: Math.max(8, Math.round(Math.min(width, height) / 4))}
+        : {}),
+    };
+  }
+  const raw =
+    draft.shape === 'line' || draft.shape === 'arrow'
+      ? [first, last]
+      : draft.points;
+  if (raw.length < 2) return null;
+  const {center, points} = centered(raw.map(point => [point.x, point.y]));
+  return {...base, x: center.x, y: center.y, points: formatPoints(points)};
+}
 
 /**
  * Shows the stage's canvas, scaled to fit the panel while keeping the
@@ -145,6 +256,14 @@ const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
  * With the arrow tool, dragging draws an arrow, attaching each end to the item
  * it starts or ends on.
  */
+const CONNECTOR_ENDS = ['start', 'end'] as const;
+
+function showCanvas(parent: HTMLElement, canvas: HTMLCanvasElement) {
+  canvas.className = 'absolute inset-0 block size-full shadow-lg';
+  parent.prepend(canvas);
+  return () => canvas.remove();
+}
+
 export function Viewport({
   stage,
   player,
@@ -158,6 +277,7 @@ export function Viewport({
   onSelectMany,
   onChange,
   onDrawArrow,
+  onSketch,
   onResize,
   typeOf,
   currentValues,
@@ -182,6 +302,7 @@ export function Viewport({
   onChange: (changes: Change[]) => void;
   /** Adds an arrow. Without it, the arrow tool isn't offered. */
   onDrawArrow?: (values: ItemValues) => void;
+  onSketch?: (values: ItemValues) => void;
   /** Gives an item a new size, and the position that keeps a side in place. */
   onResize: (id: string, values: ItemValues) => void;
   typeOf: (item: EditorItem) => ItemType | undefined;
@@ -200,7 +321,25 @@ export function Viewport({
   const drag = useRef<Drag | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [cropFor, setCropFor] = useState<string | null>(null);
+  const [textEdit, setTextEdit] = useState<TextEdit | null>(null);
+  const editedItem = textEdit
+    ? items.find(item => item.id === textEdit.id)
+    : undefined;
   const canDraw = onDrawArrow !== undefined;
+  const canSketch = onSketch !== undefined;
+  const [sketchShape, setSketchShape] = usePersistentState<SketchShape>(
+    'motion-canvas-editor:sketch-shape',
+    'pen',
+    stored => (isSketchShape(stored) ? stored : null),
+  );
+  const [sketchColor, setSketchColor] = usePersistentState<string>(
+    'motion-canvas-editor:sketch-color',
+    '#ffffff',
+    stored =>
+      typeof stored === 'string' && /^#[0-9a-f]{6}$/i.test(stored)
+        ? stored
+        : null,
+  );
 
   const entriesNow = useCallback(
     () => sceneEntries(items, itemTypes, sceneName, currentValues),
@@ -235,12 +374,57 @@ export function Viewport({
     setCropFor(id);
     setTool('crop');
   };
+  const itemAt = (canvas: Point): string | null => {
+    if (!sceneItems) return null;
+    const found = sceneItems.itemAt(canvas.x, canvas.y);
+    if (found) return found;
+    const hit = entriesNow()
+      .filter(awaitsMedia)
+      .reverse()
+      .find(({item, type, values}) => {
+        const box = sceneItems.placeholderBox(
+          item.id,
+          values,
+          type.bounds!(values),
+        );
+        if (!box) return false;
+        const dx = canvas.x - box.center.x;
+        const dy = canvas.y - box.center.y;
+        const cos = Math.cos(-box.angle);
+        const sin = Math.sin(-box.angle);
+        return (
+          Math.abs(dx * cos - dy * sin) <= box.width / 2 &&
+          Math.abs(dx * sin + dy * cos) <= box.height / 2
+        );
+      });
+    return hit?.item.id ?? null;
+  };
+  const startTextEdit = (item: EditorItem) => {
+    const box = sceneItems?.itemBox(item.id);
+    const corners = sceneItems?.corners(item.id);
+    if (!box || !corners) return;
+    const ratio = pixelRatio();
+    const xs = corners.map(point => point.x / ratio);
+    const ys = corners.map(point => point.y / ratio);
+    const scale = Math.hypot(box.toCanvas.a, box.toCanvas.b) / ratio;
+    const fontSize = Number(currentValues(item).fontSize ?? 48) * scale;
+    setTextEdit({
+      id: item.id,
+      left: Math.min(...xs),
+      top: Math.min(...ys),
+      width: Math.max(Math.max(...xs) - Math.min(...xs), 160),
+      height: Math.max(Math.max(...ys) - Math.min(...ys), fontSize * 1.6),
+      fontSize: Math.min(Math.max(fontSize, 12), 64),
+    });
+  };
   const cropping = tool === 'crop' && cropTarget?.item.id === cropFor;
   const activeTool: Tool = cropping
     ? 'crop'
     : canDraw && tool === 'arrow'
       ? 'arrow'
-      : 'select';
+      : canSketch && tool === 'sketch'
+        ? 'sketch'
+        : 'select';
 
   const fit = useCallback(() => {
     const outer = container.current;
@@ -271,7 +455,7 @@ export function Viewport({
           continue;
         }
         const ends = connectorEnds(entry, context);
-        for (const name of ['start', 'end'] as const) {
+        for (const name of CONNECTOR_ENDS) {
           const at = sceneItems.toCanvas(ends[name].x, ends[name].y);
           if (at) found.push({id: entry.item.id, name, at});
         }
@@ -299,10 +483,12 @@ export function Viewport({
       sceneItems && selectedIds.length > 0 ? handles(entriesNow()) : [];
     const hovered =
       hoveredId && !selectedIds.includes(hoveredId) ? hoveredId : null;
+    const placeholders = sceneItems ? entriesNow().filter(awaitsMedia) : [];
     const empty =
       !sceneItems ||
-      ((!settings.showSelection ||
-        (selectedIds.length === 0 && hovered === null)) &&
+      (placeholders.length === 0 &&
+        (!settings.showSelection ||
+          (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
         ends.length === 0 &&
         !drag.current);
@@ -311,6 +497,19 @@ export function Viewport({
     overlayDrawn.current = !empty;
     if (!sceneItems || empty) return;
     const ratio = pixelRatio();
+
+    for (const {item, type, values} of placeholders) {
+      sceneItems.drawPlaceholder(
+        context,
+        item.id,
+        values,
+        type.bounds!(values),
+        {
+          ratio,
+          label: PLACEHOLDERS[type.node],
+        },
+      );
+    }
 
     if (settings.showSelection) {
       const nameOf = (id: string) =>
@@ -363,10 +562,11 @@ export function Viewport({
 
       const length = RESIZE_SIZE * 2.2 * ratio;
       context.lineCap = 'square';
-      for (const stroke of [
+      const strokes = [
         {color: 'rgb(0 0 0 / 60%)', width: 6 * ratio},
         {color: '#ffffff', width: 3.5 * ratio},
-      ]) {
+      ];
+      for (const stroke of strokes) {
         context.strokeStyle = stroke.color;
         context.lineWidth = stroke.width;
         for (const handle of RESIZE_HANDLES) {
@@ -441,6 +641,45 @@ export function Viewport({
         context.arc(end.x, end.y, 4 * ratio, 0, Math.PI * 2);
         context.fill();
       }
+    } else if (current?.kind === 'sketch') {
+      const values = sketchValues(current.draft, current.seed);
+      const origin = sceneItems.toCanvas(0, 0);
+      const unit = sceneItems.toCanvas(1, 0);
+      if (values && origin && unit) {
+        const scale = distance(origin, unit);
+        const x = Number(values.x);
+        const y = Number(values.y);
+        context.globalAlpha = Number(values.opacity ?? 1);
+        context.strokeStyle = String(values.stroke);
+        context.lineWidth = Number(values.lineWidth) * scale;
+        context.lineCap = 'round';
+        context.lineJoin = 'round';
+        context.beginPath();
+        sketchPoints(values).forEach(([px, py], index) => {
+          const at = sceneItems.toCanvas(x + px, y + py);
+          if (!at) return;
+          if (index === 0) context.moveTo(at.x, at.y);
+          else context.lineTo(at.x, at.y);
+        });
+        context.stroke();
+        context.globalAlpha = 1;
+      }
+    } else if (current?.kind === 'move' && current.moved && current.guides) {
+      context.strokeStyle = GUIDE;
+      context.lineWidth = ratio;
+      const {x, y} = current.guides;
+      const across = x === null ? null : sceneItems.toCanvas(x, 0);
+      const down = y === null ? null : sceneItems.toCanvas(0, y);
+      context.beginPath();
+      if (across) {
+        context.moveTo(across.x, 0);
+        context.lineTo(across.x, height);
+      }
+      if (down) {
+        context.moveTo(0, down.y);
+        context.lineTo(width, down.y);
+      }
+      context.stroke();
     } else if (current?.kind === 'end' && current.target) {
       sceneItems.drawSelection(context, current.target, {ratio});
     } else if (current?.kind === 'marquee') {
@@ -474,10 +713,7 @@ export function Viewport({
   useEffect(() => {
     const inner = frame.current;
     if (!inner) return;
-    const canvas = stage.finalBuffer;
-    canvas.className = 'absolute inset-0 block size-full shadow-lg';
-    inner.prepend(canvas);
-    return () => canvas.remove();
+    return showCanvas(inner, stage.finalBuffer);
   }, [stage]);
 
   useEffect(() => {
@@ -531,6 +767,7 @@ export function Viewport({
       }
       const key = event.key.toLowerCase();
       if (key === 'a' && canDraw) setTool('arrow');
+      else if (key === 'p' && canSketch) setTool('sketch');
       else if (key === 'c' && cropTarget) startCrop(cropTarget.item.id);
       else if (key === 'v' || key === 'escape' || key === 'enter') {
         setTool('select');
@@ -538,7 +775,22 @@ export function Viewport({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canDraw, cropTarget]);
+  }, [canDraw, canSketch, cropTarget]);
+
+  useEffect(() => {
+    const element = container.current;
+    if (!element) return;
+    const onWheel = (event: WheelEvent) => {
+      if (event.ctrlKey || event.metaKey) event.preventDefault();
+    };
+    const onGesture = (event: Event) => event.preventDefault();
+    element.addEventListener('wheel', onWheel, {passive: false});
+    element.addEventListener('gesturestart', onGesture);
+    return () => {
+      element.removeEventListener('wheel', onWheel);
+      element.removeEventListener('gesturestart', onGesture);
+    };
+  }, []);
 
   const canvasPoint = (event: React.MouseEvent) => {
     const rect = frame.current!.getBoundingClientRect();
@@ -575,7 +827,7 @@ export function Viewport({
     canvas: Point,
     skip?: (entry: SceneEntry) => boolean,
   ) => {
-    const id = sceneItems?.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const hit = entries.find(entry => entry.item.id === id);
     if (hit && !joinsItems(hit.type) && !skip?.(hit)) return hit;
     return itemUnder(entries, scene, skip);
@@ -663,6 +915,9 @@ export function Viewport({
         finishMarquee(current);
       } else if (current.kind === 'draw') {
         finishDraw(current);
+      } else if (current.kind === 'sketch') {
+        const values = sketchValues(current.draft, current.seed);
+        if (values) onSketch?.(values);
       }
     }
     drawOverlay();
@@ -714,6 +969,18 @@ export function Viewport({
       return;
     }
 
+    if (activeTool === 'sketch') {
+      drag.current = {
+        kind: 'sketch',
+        pointer,
+        draft: {shape: sketchShape, color: sketchColor, points: [scene]},
+        lastCanvas: canvas,
+        seed: 1 + Math.floor(Math.random() * 9999),
+      };
+      capture();
+      return;
+    }
+
     if (activeTool === 'arrow') {
       const from = targetAt(entries, scene, canvas);
       const start = from
@@ -734,7 +1001,7 @@ export function Viewport({
       return;
     }
 
-    const id = sceneItems.itemAt(canvas.x, canvas.y);
+    const id = itemAt(canvas);
     const grabbed = entries.find(entry => entry.item.id === id);
     if (!id || !grabbed) {
       drag.current = {
@@ -750,15 +1017,13 @@ export function Viewport({
     }
 
     if (event.shiftKey) {
-      onSelectMany(
-        selectedIds.includes(id)
-          ? selectedIds.filter(other => other !== id)
-          : [...selectedIds, id],
-      );
+      onSelectMany(toggledSelection(items, selectedIds, id));
       return;
     }
 
-    const ids = selectedIds.includes(id) ? selectedIds : [id];
+    const ids = selectedIds.includes(id)
+      ? selectedIds
+      : withGroupMates(items, [id]);
     if (!selectedIds.includes(id)) onSelect(id);
     const anchor =
       !joinsItems(grabbed.type) && grabbed.values.x !== undefined
@@ -824,12 +1089,33 @@ export function Viewport({
     if (current.kind === 'move') {
       const rawX = scene.x - current.start.x;
       const rawY = scene.y - current.start.y;
-      const dx = current.anchor
+      let dx = current.anchor
         ? snap(current.anchor.x + rawX) - current.anchor.x
         : snap(rawX);
-      const dy = current.anchor
+      let dy = current.anchor
         ? snap(current.anchor.y + rawY) - current.anchor.y
         : snap(rawY);
+      current.guides = undefined;
+      if (current.anchor && !event.altKey) {
+        const others = current.entries.filter(
+          entry =>
+            !current.ids.includes(entry.item.id) && !joinsItems(entry.type),
+        );
+        const reach = (ALIGN_REACH * pixelRatio()) / sceneScale(sceneItems);
+        const align = (at: number, lines: number[]) =>
+          lines.find(line => Math.abs(line - at) <= reach) ?? null;
+        const guideX = align(current.anchor.x + dx, [
+          0,
+          ...others.map(entry => Number(entry.values.x ?? 0)),
+        ]);
+        const guideY = align(current.anchor.y + dy, [
+          0,
+          ...others.map(entry => Number(entry.values.y ?? 0)),
+        ]);
+        if (guideX !== null) dx = guideX - current.anchor.x;
+        if (guideY !== null) dy = guideY - current.anchor.y;
+        current.guides = {x: guideX, y: guideY};
+      }
       if (!current.moved) {
         if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
           return;
@@ -887,6 +1173,16 @@ export function Viewport({
         : {x: snap(scene.x), y: snap(scene.y)};
       current.currentCanvas = canvas;
       drawOverlay();
+    } else if (current.kind === 'sketch') {
+      const {draft} = current;
+      if (draft.shape === 'pen' || draft.shape === 'highlighter') {
+        if (distance(current.lastCanvas, canvas) < 3 * pixelRatio()) return;
+        draft.points.push(scene);
+      } else {
+        draft.points = [draft.points[0], scene];
+      }
+      current.lastCanvas = canvas;
+      drawOverlay();
     } else if (current.kind === 'marquee') {
       current.current = canvas;
       drawOverlay();
@@ -915,7 +1211,7 @@ export function Viewport({
       ref={container}
       style={background.style}
     >
-      {(canDraw || cropTarget) && sceneItems && (
+      {(canDraw || canSketch || cropTarget) && sceneItems && (
         <Toolbar
           aria-label="Canvas tools"
           // Important, as the toolbar's own `relative` isn't replaced.
@@ -949,6 +1245,82 @@ export function Viewport({
               <ConnectorIcon />
             </ToolbarButton>
           )}
+          {canSketch && (
+            <ToolbarButton
+              aria-label="Sketch (P)"
+              render={
+                <Toggle
+                  onPressedChange={() => setTool('sketch')}
+                  pressed={activeTool === 'sketch'}
+                  size="sm"
+                />
+              }
+              title="Sketch (P): draw on the canvas to point at things"
+            >
+              <SketchIcon />
+            </ToolbarButton>
+          )}
+          {activeTool === 'sketch' && (
+            <>
+              <ToolbarSeparator orientation="vertical" />
+              {SKETCH_TOOLS.map(({shape, label, icon: ShapeIcon}) => (
+                <ToolbarButton
+                  aria-label={label}
+                  key={shape}
+                  render={
+                    <Toggle
+                      onPressedChange={() => setSketchShape(shape)}
+                      pressed={sketchShape === shape}
+                      size="sm"
+                    />
+                  }
+                  title={label}
+                >
+                  <ShapeIcon />
+                </ToolbarButton>
+              ))}
+              <ToolbarSeparator orientation="vertical" />
+              {SKETCH_COLORS.map(color => (
+                <ToolbarButton
+                  aria-label={`Color ${color}`}
+                  key={color}
+                  render={
+                    <Toggle
+                      onPressedChange={() => setSketchColor(color)}
+                      pressed={sketchColor === color}
+                      size="sm"
+                    />
+                  }
+                  title={color}
+                >
+                  <span
+                    className="size-3.5 rounded-full border border-black/20"
+                    style={{background: color}}
+                  />
+                </ToolbarButton>
+              ))}
+              <label
+                className="relative flex size-7 cursor-pointer items-center justify-center rounded-md hover:bg-accent"
+                title="Another color"
+              >
+                <span
+                  className="size-3.5 rounded-full border border-black/20"
+                  style={{
+                    background: SKETCH_COLORS.includes(sketchColor)
+                      ? 'conic-gradient(red, yellow, lime, aqua, blue, magenta, red)'
+                      : sketchColor,
+                  }}
+                />
+                <input
+                  aria-label="Another color"
+                  className="absolute inset-0 cursor-pointer opacity-0"
+                  onChange={event => setSketchColor(event.currentTarget.value)}
+                  type="color"
+                  value={sketchColor}
+                />
+              </label>
+            </>
+          )}
           {cropTarget && (
             <ToolbarButton
               aria-label="Crop (C)"
@@ -972,17 +1344,29 @@ export function Viewport({
         className={cn(
           'relative shrink-0 touch-none outline',
           background.edge,
-          activeTool === 'arrow' && 'cursor-crosshair',
+          (activeTool === 'arrow' || activeTool === 'sketch') &&
+            'cursor-crosshair',
         )}
         onPointerCancel={event => endDrag(event, false)}
         onDoubleClick={event => {
           if (!sceneItems) return;
           const canvas = canvasPoint(event);
-          const id = sceneItems.itemAt(canvas.x, canvas.y);
+          const id = itemAt(canvas);
           const item = items.find(other => other.id === id);
           if (item && canCrop(currentValues(item))) {
             onSelect(item.id);
             startCrop(item.id);
+          } else if (item && editsText(typeOf(item))) {
+            onSelect(item.id);
+            startTextEdit(item);
+          }
+        }}
+        onContextMenu={event => {
+          const id = sceneItems && itemAt(canvasPoint(event));
+          if (id) {
+            if (!selectedIds.includes(id)) onSelect(id);
+          } else if (selectedIds.length === 0) {
+            event.stopPropagation();
           }
         }}
         onPointerDown={pointerDown}
@@ -994,6 +1378,32 @@ export function Viewport({
           className="pointer-events-none absolute inset-0 size-full"
           ref={overlay}
         />
+        {textEdit && editedItem && (
+          <textarea
+            aria-label="Text"
+            autoFocus
+            className="absolute resize-none rounded-sm bg-black/70 p-1 text-white leading-tight outline-2 outline-primary"
+            onBlur={() => setTextEdit(null)}
+            onChange={event =>
+              onChange([
+                {id: textEdit.id, values: {text: event.currentTarget.value}},
+              ])
+            }
+            onFocus={event => event.currentTarget.select()}
+            onKeyDown={event => {
+              if (event.key === 'Escape') event.currentTarget.blur();
+            }}
+            onPointerDown={event => event.stopPropagation()}
+            style={{
+              left: textEdit.left,
+              top: textEdit.top,
+              width: textEdit.width,
+              height: textEdit.height,
+              fontSize: textEdit.fontSize,
+            }}
+            value={String(currentValues(editedItem).text ?? '')}
+          />
+        )}
       </div>
     </div>
   );

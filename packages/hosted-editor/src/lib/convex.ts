@@ -11,7 +11,9 @@ export const convex = convexUrl
   ? new ConvexReactClient(convexUrl, {initialAuthTokenReuse: true})
   : null;
 
+const siteUrl = convexUrl?.replace(/\.convex\.cloud\/?$/, '.convex.site');
+
 /** The MCP server URL: the deployment's HTTP actions origin, plus `/mcp`. */
-export const mcpUrl = convexUrl
-  ? `${convexUrl.replace(/\.convex\.cloud\/?$/, '.convex.site')}/mcp`
-  : null;
+export const mcpUrl = siteUrl ? `${siteUrl}/mcp` : null;
+
+export const logUrl = siteUrl ? `${siteUrl}/log` : null;

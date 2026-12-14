@@ -4,7 +4,7 @@ import type {
   RendererSettings,
   Scene,
 } from '@saranatour1/core';
-import {Renderer, RendererResult} from '@saranatour1/core';
+import {Renderer, RendererResult, setVideoFrameReader} from '@saranatour1/core';
 import {
   AudioBufferSource,
   BufferTarget,
@@ -16,7 +16,11 @@ import {
   getFirstEncodableVideoCodec,
 } from 'mediabunny';
 import {valuesAt} from '../items/keyframes';
-import {playsSound, soundGain, speedOf} from '../items/sound';
+import {canRenderVideo} from './support';
+import {createFrameReader} from './frameReader';
+import {type SoundRange, decodeSoundRange} from './soundRange';
+import {fileTime, playsSound, soundGain, speedOf} from '../items/sound';
+import {stretch} from '../sound/stretch';
 import {SceneItems} from '../items/sceneItems';
 import type {EditorItem, ItemType, NodeLibrary} from '../items/types';
 
@@ -36,6 +40,7 @@ export interface RenderVideoOptions {
    * rendering resolution scale.
    */
   scale?: number;
+  name?: string;
   /** Called as frames are rendered, with how much is done, from 0 to 1. */
   onProgress?: (done: number) => void;
   signal?: AbortSignal;
@@ -49,15 +54,6 @@ export interface RenderedVideo {
   height: number;
   /** Its length in seconds. */
   duration: number;
-}
-
-/** Whether this browser can encode video, which exporting needs. */
-export function canRenderVideo() {
-  return (
-    typeof window !== 'undefined' &&
-    'VideoEncoder' in window &&
-    'OfflineAudioContext' in window
-  );
 }
 
 /**
@@ -77,6 +73,7 @@ export async function renderVideo({
   itemTypes,
   library,
   scale,
+  name,
   onProgress,
   signal,
 }: RenderVideoOptions): Promise<RenderedVideo> {
@@ -89,7 +86,7 @@ export async function renderVideo({
     // Items count their clips and keyframes in the frames the editor plays
     // at, so the video has the same frame rate.
     fps: project.meta.getFullPreviewSettings().fps,
-    name: project.name,
+    name: name ?? project.name,
     resolutionScale: scale ?? base.resolutionScale,
   };
   const types = new Map(itemTypes.map(type => [type.type, type]));
@@ -113,6 +110,8 @@ export async function renderVideo({
   );
   const abort = () => renderer.abort();
   signal?.addEventListener('abort', abort);
+  const frames = createFrameReader();
+  setVideoFrameReader(frames);
   try {
     sceneItems.setItems(items, types);
     await sceneItems.preload();
@@ -136,6 +135,8 @@ export async function renderVideo({
     return exporter.video;
   } finally {
     signal?.removeEventListener('abort', abort);
+    setVideoFrameReader(null);
+    frames.dispose();
     sceneItems.dispose();
   }
 }
@@ -216,7 +217,7 @@ class Mp4Exporter implements Exporter {
       if (!buffer) throw new Error('The video file came out empty.');
       this.video = {
         blob: new Blob([buffer], {type: this.output.format.mimeType}),
-        name: `${fileName(this.project.name)}.mp4`,
+        name: `${fileName(this.settings.name)}.mp4`,
         width: even(this.width),
         height: even(this.height),
         duration: this.written / this.settings.fps,
@@ -311,21 +312,15 @@ async function mixSound(
     Math.max(1, Math.ceil(length * SAMPLE_RATE)),
     SAMPLE_RATE,
   );
-  const decoded = new Map<string, Promise<AudioBuffer | null>>();
-  const decode = (src: string) => {
-    let buffer = decoded.get(src);
-    if (!buffer) {
-      buffer = fetch(src)
-        .then(response => {
-          if (!response.ok) throw new Error(`${response.status} for ${src}`);
-          return response.arrayBuffer();
-        })
-        .then(data => context.decodeAudioData(data))
-        // A video without a sound track has nothing to add.
-        .catch(() => null);
-      decoded.set(src, buffer);
+  const decoded = new Map<string, Promise<SoundRange | null>>();
+  const decode = (src: string, start = 0, end?: number) => {
+    const key = `${src}\n${start}\n${end}`;
+    let sound = decoded.get(key);
+    if (!sound) {
+      sound = decodeSoundRange(context, src, start, end);
+      decoded.set(key, sound);
     }
-    return buffer;
+    return sound;
   };
 
   let sounds = 0;
@@ -343,21 +338,26 @@ async function mixSound(
     gainAt?: (time: number) => number,
     speed = 1,
   ) => {
-    // A freeze frame is silent.
-    if (speed <= 0) return;
     // A part that starts before the export plays from where the export does.
     const skipped = Math.max(0, -at);
     const playFor =
       duration === undefined ? undefined : Math.max(0, duration - skipped);
     if (playFor === 0 || at >= length) return;
     const source = context.createBufferSource();
-    source.buffer = buffer;
     let start = offset + skipped * speed;
+    let rate = speed;
     if (loop) {
       source.loop = true;
       start %= buffer.duration;
     } else if (start >= buffer.duration) {
       return;
+    }
+    if (!loop && speed !== 1 && playFor !== undefined) {
+      source.buffer = stretch(context, buffer, start, playFor, speed);
+      start = 0;
+      rate = 1;
+    } else {
+      source.buffer = buffer;
     }
     if (gainAt && duration !== undefined) {
       // The loudness as a curve, sampled often enough for smooth fades and
@@ -380,7 +380,7 @@ async function mixSound(
     } else {
       source.connect(context.destination);
     }
-    source.playbackRate.value = speed;
+    source.playbackRate.value = rate;
     source.start(Math.max(0, at), start);
     // Stopped at a time of the export, which a faster or looping sound
     // would not give as a length of the file.
@@ -392,8 +392,10 @@ async function mixSound(
   if (project.audio) {
     const offset = settings.audioOffset;
     jobs.push(
-      decode(project.audio).then(buffer => {
-        if (buffer) play(buffer, offset - from, Math.max(0, -offset));
+      decode(project.audio).then(sound => {
+        if (sound) {
+          play(sound.buffer, offset - from, Math.max(0, -offset) - sound.from);
+        }
       }),
     );
   }
@@ -409,22 +411,29 @@ async function mixSound(
     if (!src) continue;
     const at = (scene.firstFrame + clip.start) / fps - from;
     const duration = (Math.min(clip.end, sceneLength) - clip.start) / fps;
+    const start = Number(values.start ?? 0);
+    const speed = speedOf(values);
+    if (speed <= 0) continue;
+    const loop = Boolean(values.loop);
+    const sound = loop
+      ? decode(src)
+      : decode(src, start, fileTime(values, duration) + 1);
     jobs.push(
-      decode(src).then(buffer => {
-        if (buffer) {
+      sound.then(range => {
+        if (range) {
           play(
-            buffer,
+            range.buffer,
             at,
-            Number(values.start ?? 0),
+            start - range.from,
             duration,
-            Boolean(values.loop),
+            loop,
             time =>
               soundGain(
                 valuesAt(item, type, clip.start + Math.round(time * fps)),
                 time,
                 duration,
               ),
-            speedOf(values),
+            speed,
           );
         }
       }),

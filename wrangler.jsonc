@@ -1,6 +1,6 @@
-// Wrangler settings for the hosted editor, read by Cloudflare Workers Builds,
-// which runs Wrangler from the repository root (`npx wrangler deploy` and
-// `npx wrangler preview`).
+// Wrangler settings for the hosted editor, read by the deploy workflow
+// (`vp run --filter @motion-canvas/hosted-editor deploy`) and by Cloudflare
+// Workers Builds for preview builds (`npx wrangler preview`).
 //
 // The editor is built with the Cloudflare Vite plugin, which writes the Worker
 // and its assets to `packages/hosted-editor/.cloudflare/output/v1`. Keep the

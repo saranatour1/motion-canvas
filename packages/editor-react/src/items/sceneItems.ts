@@ -6,6 +6,7 @@ import {
 } from '@saranatour1/core';
 import {subscribeFonts} from '../fonts/fontStore';
 import {clipStart, showsAt} from './clips';
+import {mediaOwners} from './takes';
 import {setCodeLoaders} from './codeHighlight';
 import {codeLoaders} from './codeLoaders';
 import {
@@ -36,6 +37,10 @@ const KEY_PREFIX = 'editor-item:';
 /** The node key of an item, which finds it again on the canvas. */
 export function itemKey(id: string) {
   return `${KEY_PREFIX}${id}`;
+}
+
+export function mediaKey(items: readonly EditorItem[], id: string) {
+  return itemKey(mediaOwners(items).get(id) ?? id);
 }
 
 /**
@@ -297,6 +302,20 @@ export class SceneItems {
    * @param label - A name to show above the outline.
    * @param faint - Draws a lighter outline, as for an item under the pointer.
    */
+  public corners(id: string): {x: number; y: number}[] | null {
+    const scene = this.currentScene();
+    const node = scene?.getNode(itemKey(id));
+    if (!scene || !isOutlined(node) || !this.showsNow(scene, id)) return null;
+    try {
+      const corners = scene.execute(() =>
+        node.cacheBBox().transformCorners(node.localToWorld()),
+      );
+      return corners.length < 4 ? null : corners;
+    } catch {
+      return null;
+    }
+  }
+
   public drawSelection(
     context: CanvasRenderingContext2D,
     id: string,
@@ -307,18 +326,8 @@ export class SceneItems {
       faint = false,
     }: {ratio?: number; color?: string; label?: string; faint?: boolean} = {},
   ) {
-    const scene = this.currentScene();
-    const node = scene?.getNode(itemKey(id));
-    if (!scene || !isOutlined(node) || !this.showsNow(scene, id)) return;
-    let corners: {x: number; y: number}[];
-    try {
-      corners = scene.execute(() =>
-        node.cacheBBox().transformCorners(node.localToWorld()),
-      );
-    } catch {
-      return;
-    }
-    if (corners.length < 4) return;
+    const corners = this.corners(id);
+    if (!corners) return;
 
     context.save();
     context.lineJoin = 'round';
@@ -380,6 +389,56 @@ export class SceneItems {
       context.textBaseline = 'middle';
       context.fillText(label, x + padX, y + height / 2);
     }
+    context.restore();
+  }
+
+  public placeholderBox(
+    id: string,
+    values: ItemValues,
+    size: {width: number; height: number},
+  ) {
+    const scene = this.currentScene();
+    if (!scene || !this.showsNow(scene, id)) return null;
+    const x = Number(values.x ?? 0);
+    const y = Number(values.y ?? 0);
+    const center = this.toCanvas(x, y);
+    const unit = this.toCanvas(x + 1, y);
+    if (!center || !unit) return null;
+    const zoom =
+      Math.hypot(unit.x - center.x, unit.y - center.y) *
+      Number(values.scale ?? 1);
+    return {
+      center,
+      width: size.width * zoom,
+      height: size.height * zoom,
+      angle: (Number(values.rotation ?? 0) * Math.PI) / 180,
+    };
+  }
+
+  public drawPlaceholder(
+    context: CanvasRenderingContext2D,
+    id: string,
+    values: ItemValues,
+    size: {width: number; height: number},
+    {ratio = 1, label}: {ratio?: number; label: string},
+  ) {
+    const box = this.placeholderBox(id, values, size);
+    if (!box) return;
+    const {center, width, height, angle} = box;
+    context.save();
+    context.translate(center.x, center.y);
+    context.rotate(angle);
+    context.fillStyle = 'rgb(127 127 127 / 18%)';
+    context.fillRect(-width / 2, -height / 2, width, height);
+    context.setLineDash([8 * ratio, 6 * ratio]);
+    context.lineWidth = 2 * ratio;
+    context.strokeStyle = 'rgb(160 160 160 / 90%)';
+    context.strokeRect(-width / 2, -height / 2, width, height);
+    context.fillStyle = 'rgb(200 200 200)';
+    context.font = `500 ${13 * ratio}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(label, 0, 0, width - 16 * ratio);
     context.restore();
   }
 
@@ -704,11 +763,12 @@ export class SceneItems {
     if (loading) loading.then(() => this.scheduleUpdate());
     const props = type.toProps ? type.toProps(values, time, context) : values;
     if (!props) return null;
+    const media = type.node === 'Video' ? mediaKey(this.items, item.id) : null;
     if (
       typeof props.src === 'string' &&
       !this.sourceReady(
         props.src,
-        type.node === 'Video' ? itemKey(item.id) : null,
+        media,
         typeof props.time === 'number' ? props.time : 0,
       )
     ) {
@@ -729,6 +789,7 @@ export class SceneItems {
       scale: Number(values.scale ?? 1),
       opacity: Number(values.opacity ?? 1),
       ...props,
+      ...(media ? {media} : {}),
     };
     // Effects size themselves in the item's pixels, which the canvas draws
     // bigger at a higher resolution or scale. An item whose effects were

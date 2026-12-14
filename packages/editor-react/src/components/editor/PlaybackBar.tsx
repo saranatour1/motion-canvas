@@ -1,4 +1,5 @@
 import type {Player, Project} from '@saranatour1/core';
+import type React from 'react';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {timecode} from '../../lib/utils';
 import {
@@ -27,10 +28,6 @@ import {
   SoundIcon,
 } from './icons';
 
-/**
- * The bar under the preview: the time in minutes and seconds, the
- * playback controls, and the video's shape, loop and sound.
- */
 export function PlaybackBar({
   player,
   project,
@@ -38,91 +35,128 @@ export function PlaybackBar({
 }: {
   player: Player;
   project: Project;
-  /** Gives the video a new size. */
+  onSizeChange: (size: VideoSize) => void;
+}) {
+  return (
+    <Toolbar className="grid h-12 grid-cols-[1fr_auto_1fr] items-center rounded-none border-x-0 border-t-0 px-3">
+      <PlaybackTime player={player} />
+      <PlaybackTransport player={player} />
+      <PlaybackOptions
+        onSizeChange={onSizeChange}
+        player={player}
+        project={project}
+      />
+    </Toolbar>
+  );
+}
+
+export function PlaybackGroup({children}: {children: React.ReactNode}) {
+  return (
+    <Toolbar className="items-center gap-2 rounded-none border-0 bg-transparent p-0">
+      {children}
+    </Toolbar>
+  );
+}
+
+export function PlaybackTime({player}: {player: Player}) {
+  const frame = useSubscribableValue(player.onFrameChanged);
+  const duration = useSubscribableValue(player.onDurationChanged);
+  const fps = player.status.fps;
+  return (
+    <div
+      className="flex min-w-0 items-baseline gap-1.5 font-mono tabular-nums"
+      title={`Frame ${frame} of ${duration}, at ${fps} frames a second`}
+    >
+      <span className="font-medium text-foreground text-sm">
+        {timecode(frame / fps)}
+      </span>
+      <span className="truncate text-muted-foreground text-xs">
+        / {timecode(duration / fps)}
+      </span>
+    </div>
+  );
+}
+
+export function PlaybackTransport({player}: {player: Player}) {
+  const state = useSubscribableValue(player.onStateChanged);
+  return (
+    <ToolbarGroup className="items-center gap-1">
+      <ToolbarButton
+        aria-label="Go to the first frame"
+        onClick={() => player.requestReset()}
+        render={<Button size="icon-sm" variant="ghost" />}
+      >
+        <FirstFrameIcon />
+      </ToolbarButton>
+      <ToolbarButton
+        aria-label="Previous frame"
+        onClick={() => player.requestPreviousFrame()}
+        render={<Button size="icon-sm" variant="ghost" />}
+      >
+        <PreviousFrameIcon />
+      </ToolbarButton>
+      <ToolbarButton
+        aria-label={state.paused ? 'Play' : 'Pause'}
+        onClick={() => player.togglePlayback()}
+        render={
+          <Button
+            className="mx-1 rounded-full before:rounded-full"
+            size="icon-sm"
+          />
+        }
+      >
+        {state.paused ? <PlayIcon /> : <PauseIcon />}
+      </ToolbarButton>
+      <ToolbarButton
+        aria-label="Next frame"
+        onClick={() => player.requestNextFrame()}
+        render={<Button size="icon-sm" variant="ghost" />}
+      >
+        <NextFrameIcon />
+      </ToolbarButton>
+    </ToolbarGroup>
+  );
+}
+
+export function PlaybackOptions({
+  player,
+  project,
+  onSizeChange,
+}: {
+  player: Player;
+  project: Project;
   onSizeChange: (size: VideoSize) => void;
 }) {
   const state = useSubscribableValue(player.onStateChanged);
-  const frame = useSubscribableValue(player.onFrameChanged);
-  const duration = useSubscribableValue(player.onDurationChanged);
   const size = useSubscribableValue(project.meta.shared.size.onChanged);
-  const fps = player.status.fps;
-
   return (
-    <Toolbar className="grid h-12 grid-cols-[1fr_auto_1fr] items-center rounded-none border-x-0 border-t-0 px-3">
-      <div
-        className="flex min-w-0 items-baseline gap-1.5 font-mono tabular-nums"
-        title={`Frame ${frame} of ${duration}, at ${fps} frames a second`}
+    <ToolbarGroup className="items-center justify-end gap-1">
+      <VideoShapeMenu onChange={onSizeChange} size={size} />
+      <ToolbarButton
+        aria-label="Loop"
+        render={
+          <Toggle
+            onPressedChange={pressed => player.toggleLoop(pressed)}
+            pressed={state.loop}
+            size="sm"
+          />
+        }
       >
-        <span className="font-medium text-base text-foreground">
-          {timecode(frame / fps)}
-        </span>
-        <span className="truncate text-muted-foreground text-xs">
-          / {timecode(duration / fps)}
-        </span>
-      </div>
-      <ToolbarGroup className="items-center gap-1">
-        <ToolbarButton
-          aria-label="Go to the first frame"
-          onClick={() => player.requestReset()}
-          render={<Button size="icon-sm" variant="ghost" />}
-        >
-          <FirstFrameIcon />
-        </ToolbarButton>
-        <ToolbarButton
-          aria-label="Previous frame"
-          onClick={() => player.requestPreviousFrame()}
-          render={<Button size="icon-sm" variant="ghost" />}
-        >
-          <PreviousFrameIcon />
-        </ToolbarButton>
-        <ToolbarButton
-          aria-label={state.paused ? 'Play' : 'Pause'}
-          onClick={() => player.togglePlayback()}
-          render={
-            <Button
-              className="mx-1 rounded-full before:rounded-full"
-              size="icon"
-            />
-          }
-        >
-          {state.paused ? <PlayIcon /> : <PauseIcon />}
-        </ToolbarButton>
-        <ToolbarButton
-          aria-label="Next frame"
-          onClick={() => player.requestNextFrame()}
-          render={<Button size="icon-sm" variant="ghost" />}
-        >
-          <NextFrameIcon />
-        </ToolbarButton>
-      </ToolbarGroup>
-      <ToolbarGroup className="items-center justify-end gap-1">
-        <VideoShapeMenu onChange={onSizeChange} size={size} />
-        <ToolbarButton
-          aria-label="Loop"
-          render={
-            <Toggle
-              onPressedChange={pressed => player.toggleLoop(pressed)}
-              pressed={state.loop}
-              size="sm"
-            />
-          }
-        >
-          <LoopIcon />
-        </ToolbarButton>
-        <ToolbarButton
-          aria-label="Sound"
-          render={
-            <Toggle
-              onPressedChange={pressed => player.toggleAudio(pressed)}
-              pressed={!state.muted}
-              size="sm"
-            />
-          }
-        >
-          <SoundIcon />
-        </ToolbarButton>
-      </ToolbarGroup>
-    </Toolbar>
+        <LoopIcon />
+      </ToolbarButton>
+      <ToolbarButton
+        aria-label="Sound"
+        render={
+          <Toggle
+            onPressedChange={pressed => player.toggleAudio(pressed)}
+            pressed={!state.muted}
+            size="sm"
+          />
+        }
+      >
+        <SoundIcon />
+      </ToolbarButton>
+    </ToolbarGroup>
   );
 }
 

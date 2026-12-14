@@ -7,10 +7,12 @@ import {
   SimpleSignal,
   clamp,
   findVideoElement,
+  hasThread,
   isReactive,
   useLogger,
   useThread,
   videoElement,
+  videoFrameReader,
 } from '@saranatour1/core';
 import {computed} from '../decorators/computed.js';
 import {nodeName} from '../decorators/nodeName.js';
@@ -67,6 +69,7 @@ export interface VideoProps extends RectProps {
    * {@inheritDoc Video.muted}
    */
   muted?: SignalValue<boolean>;
+  media?: SignalValue<string | null>;
 }
 
 /** The events after which a waiting video can play on. */
@@ -184,6 +187,10 @@ export class Video extends Rect {
   @signal()
   declare public readonly muted: SimpleSignal<boolean, this>;
 
+  @initial(null)
+  @signal()
+  declare public readonly media: SimpleSignal<string | null, this>;
+
   @initial(0)
   @signal()
   declare protected readonly time: SimpleSignal<number, this>;
@@ -248,7 +255,7 @@ export class Video extends Rect {
 
   @computed()
   protected video(): HTMLVideoElement {
-    const video = videoElement(this.key, this.src());
+    const video = videoElement(this.media() ?? this.key, this.src());
 
     if (video.readyState < 2) {
       DependencyContext.collectPromise(
@@ -277,7 +284,7 @@ export class Video extends Rect {
       video.pause();
     }
 
-    if (this.lastTime === time) {
+    if (this.lastTime === time && video.currentTime === time) {
       return video;
     }
 
@@ -370,17 +377,41 @@ export class Video extends Rect {
     });
   }
 
+  private renderedFrame(): HTMLCanvasElement | null {
+    if (this.view().playbackState() !== PlaybackState.Rendering) return null;
+    const frame = videoFrameReader()?.frame(
+      this.media() ?? this.key,
+      this.src(),
+      this.clampTime(this.time()),
+    );
+    if (!frame) return null;
+    if (frame.ready) DependencyContext.collectPromise(frame.ready);
+    return frame.canvas;
+  }
+
+  private picture(): {
+    image: CanvasImageSource;
+    width: number;
+    height: number;
+  } {
+    const frame = this.renderedFrame();
+    if (frame) {
+      return {image: frame, width: frame.width, height: frame.height};
+    }
+    const playbackState = this.view().playbackState();
+    const video =
+      playbackState === PlaybackState.Playing ||
+      playbackState === PlaybackState.Presenting
+        ? this.fastSeekedVideo()
+        : this.seekedVideo();
+    return {image: video, width: video.videoWidth, height: video.videoHeight};
+  }
+
   protected override draw(context: CanvasRenderingContext2D) {
     this.drawShape(context);
     const alpha = this.alpha();
-    if (alpha > 0) {
-      const playbackState = this.view().playbackState();
-      const video =
-        playbackState === PlaybackState.Playing ||
-        playbackState === PlaybackState.Presenting
-          ? this.fastSeekedVideo()
-          : this.seekedVideo();
-
+    const picture = alpha > 0 ? this.picture() : null;
+    if (picture && picture.width > 0 && picture.height > 0) {
       const box = BBox.fromSizeCentered(this.computedSize());
       context.save();
       context.clip(this.getPath());
@@ -388,8 +419,12 @@ export class Video extends Rect {
         context.globalAlpha *= alpha;
       }
       context.imageSmoothingEnabled = this.smoothing();
-      const source = this.croppedSource(video.videoWidth, video.videoHeight);
-      drawImage(context, video, source, box);
+      drawImage(
+        context,
+        picture.image,
+        this.croppedSource(picture.width, picture.height),
+        box,
+      );
       context.restore();
     }
 
@@ -443,7 +478,7 @@ export class Video extends Rect {
     }
     this.playbackRate.context.setter(value);
 
-    if (this.playing()) {
+    if (this.playing() && hasThread()) {
       if (value === 0) {
         this.pause();
       } else {
@@ -458,7 +493,7 @@ export class Video extends Rect {
   public override dispose() {
     // A playing video would go on playing, and be heard, once its node is
     // gone.
-    findVideoElement(this.key, this.src())?.pause();
+    findVideoElement(this.media() ?? this.key, this.src())?.pause();
     super.dispose();
   }
 
@@ -497,6 +532,6 @@ export class Video extends Rect {
 
   protected override collectAsyncResources() {
     super.collectAsyncResources();
-    this.seekedVideo();
+    if (!this.renderedFrame()) this.seekedVideo();
   }
 }

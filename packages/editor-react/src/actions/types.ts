@@ -12,6 +12,7 @@ export interface ActionContext {
   label?(type: string): string | undefined;
   /** The project's frame rate, to turn seconds into frames. */
   fps: number;
+  sceneLength?(scene: string): number | undefined;
   /**
    * The editor's definition of a kind of item, such as how cutting off the
    * start of a video skips ahead in it. Actions that need it do less without.

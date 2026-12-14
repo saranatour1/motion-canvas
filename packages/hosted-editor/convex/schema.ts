@@ -4,6 +4,7 @@ import {vSound} from './lib/sound';
 import {vProjectDocument} from './lib/projects';
 import {vBefore, vVia} from './lib/changes';
 import {vSuggestion} from './lib/clips';
+import {vLog} from './lib/log';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -43,9 +44,21 @@ export default defineSchema({
     // or edits. `baseRev` is the parent's revision when it was cut.
     clipOf: v.optional(v.id('projects')),
     suggestion: v.optional(vSuggestion),
+    // When the person moved it to Recently deleted. It is removed for good
+    // 30 days later, unless they restore it.
+    deletedAt: v.optional(v.number()),
   })
     .index('by_owner_name', ['owner', 'name'])
-    .index('by_clip_of', ['clipOf']),
+    .index('by_owner_updated', ['owner', 'updatedAt'])
+    .index('by_owner_listed', [
+      'owner',
+      'deletedAt',
+      'clipOf',
+      'draftOf',
+      'updatedAt',
+    ])
+    .index('by_clip_of', ['clipOf'])
+    .index('by_deleted', ['deletedAt']),
 
   // What each change did to a project, so agents can see what changed since a
   // revision, and a project can go back to a checkpoint. A row with no
@@ -188,4 +201,7 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
+  logs: defineTable(vLog)
+    .index('by_at', ['at'])
+    .index('by_user_at', ['user', 'at']),
 });

@@ -19,6 +19,10 @@ export function useThread(): Thread {
   return thread;
 }
 
+export function hasThread(): boolean {
+  return ThreadStack.length > 0;
+}
+
 export function startThread(thread: Thread) {
   ThreadStack.push(thread);
 }

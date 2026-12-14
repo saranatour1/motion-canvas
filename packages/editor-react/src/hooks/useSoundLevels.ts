@@ -8,21 +8,18 @@ import type {EditorItem} from '../items/types';
 
 interface Followed {
   src: string;
-  part?: [number, number];
+  part: [number, number];
 }
 
 export function useSoundLevels(player: Player | null, items: EditorItem[]) {
   const followed = useMemo(() => {
     const result = new Map<string, Followed>();
+    if (!player) return [];
     for (const item of items) {
       if (item.type !== 'visualizer') continue;
       const source = items.find(other => other.id === item.values.source);
       const src = source?.values.src;
       if (!source || typeof src !== 'string' || !src) continue;
-      if (source.type !== 'video' || !player) {
-        result.set(src, {src});
-        continue;
-      }
       const start = Number(source.values.start ?? 0);
       const scene = player.playback.onScenesRecalculated.current.find(
         candidate => candidate.name === source.scene,
@@ -41,15 +38,7 @@ export function useSoundLevels(player: Player | null, items: EditorItem[]) {
 
   useEffect(() => {
     if (!player || followed.length === 0) return;
-    const unsubscribers = followed.map(({src, part}) => {
-      if (!part) {
-        return player.audioResources.get(src).onData.subscribe(data => {
-          if (data.duration <= 0) return;
-          setSoundLevels(src, data.peaks, data.duration);
-          player.requestRender();
-        });
-      }
-      const [from, to] = part;
+    const unsubscribers = followed.map(({src, part: [from, to]}) => {
       let shown: unknown = null;
       const update = () => {
         const sound = clipSound(src, from, to);

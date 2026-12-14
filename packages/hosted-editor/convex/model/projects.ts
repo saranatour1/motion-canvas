@@ -1,16 +1,29 @@
-import {v} from 'convex/values';
+import {ConvexError, v} from 'convex/values';
+import {paginationOptsValidator} from 'convex/server';
+import type {Id} from '../_generated/dataModel';
+import {internal} from '../_generated/api';
 import {
   internalMutation,
   internalQuery,
   mutation,
   query,
+  type QueryCtx,
 } from '../_generated/server';
 import {requireUser} from '../lib/access';
+import {
+  DELETED_RETENTION,
+  DELETED_SWEEP_SIZE,
+  PROJECT_LIST_LIMIT,
+  PURGE_BATCH,
+} from '../lib/limits';
+import {changesSince, deleteChange} from '../lib/changes';
 import {
   applyToProject,
   createProject,
   findProject,
   loadProject,
+  newProjectName,
+  purgeProject,
   setProjectSize,
   vItemOperation,
 } from '../lib/projects';
@@ -40,22 +53,163 @@ const apply = mutation({
 });
 
 /**
- * The names of the signed-in person's projects, newest change first, for the
- * editor's project menu. Drafts agents work in, and clips they suggested,
- * which the Clips tab of their project lists, are left out.
+ * A page of the signed-in person's projects for the editor's project menu
+ * and projects page: the open ones newest change first, or with `deleted`
+ * the ones in Recently deleted, newest deletion first. Drafts and clips are
+ * left out.
  */
 const list = query({
+  args: {
+    paginationOpts: paginationOptsValidator,
+    deleted: v.optional(v.boolean()),
+  },
+  handler: async (ctx, {paginationOpts, deleted}) => {
+    const owner = await requireUser(ctx);
+    const result = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_listed', q =>
+        deleted
+          ? q.eq('owner', owner).gt('deletedAt', 0)
+          : q
+              .eq('owner', owner)
+              .eq('deletedAt', undefined)
+              .eq('clipOf', undefined)
+              .eq('draftOf', undefined),
+      )
+      .order('desc')
+      .paginate(paginationOpts);
+    return {
+      ...result,
+      page: result.page.map(({name, updatedAt, deletedAt}) => ({
+        name,
+        updatedAt,
+        ...(deletedAt === undefined ? {} : {deletedAt}),
+      })),
+    };
+  },
+});
+
+/** A user's projects, newest change first, up to a limit. */
+function newestProjects(ctx: QueryCtx, owner: Id<'users'>) {
+  return ctx.db
+    .query('projects')
+    .withIndex('by_owner_updated', q => q.eq('owner', owner))
+    .order('desc')
+    .take(PROJECT_LIST_LIMIT);
+}
+
+/** One of the signed-in person's own projects, not a draft or a clip. */
+async function requireOwnProject(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  name: string,
+) {
+  const project = await findProject(ctx, owner, name);
+  if (!project || project.draftOf || project.clipOf) {
+    throw new ConvexError(`There is no project named ${name}.`);
+  }
+  return project;
+}
+
+/** Renames a project, and moves its agents' jobs to the new name. */
+const rename = mutation({
+  args: {name: v.string(), to: v.string()},
+  handler: async (ctx, {name, to}) => {
+    const owner = await requireUser(ctx);
+    const project = await requireOwnProject(ctx, owner, name);
+    const next = await newProjectName(ctx, owner, to);
+    await ctx.db.patch('projects', project._id, {name: next});
+    const jobs = await ctx.db
+      .query('jobs')
+      .withIndex('by_owner_project_kind', q =>
+        q.eq('owner', owner).eq('project', name),
+      )
+      .collect();
+    for (const job of jobs) {
+      await ctx.db.patch('jobs', job._id, {project: next});
+    }
+    return next;
+  },
+});
+
+/** Copies a project under a free name, such as "Promo copy 2". */
+const duplicate = mutation({
+  args: {name: v.string()},
+  handler: async (ctx, {name}) => {
+    const owner = await requireUser(ctx);
+    await requireOwnProject(ctx, owner, name);
+    for (let n = 1; ; n++) {
+      const copy = n === 1 ? `${name} copy` : `${name} copy ${n}`;
+      if (!(await findProject(ctx, owner, copy))) {
+        return createProject(ctx, owner, copy, name);
+      }
+    }
+  },
+});
+
+/** Moves a project to Recently deleted, or back out of it. */
+const setDeleted = mutation({
+  args: {name: v.string(), deleted: v.boolean()},
+  handler: async (ctx, {name, deleted}) => {
+    const owner = await requireUser(ctx);
+    const project = await requireOwnProject(ctx, owner, name);
+    await ctx.db.patch('projects', project._id, {
+      deletedAt: deleted ? Date.now() : undefined,
+    });
+    return null;
+  },
+});
+
+/** Deletes projects in Recently deleted for good. */
+const purge = mutation({
+  args: {names: v.array(v.string())},
+  handler: async (ctx, {names}) => {
+    const owner = await requireUser(ctx);
+    for (const name of names) {
+      const project = await requireOwnProject(ctx, owner, name);
+      if (project.deletedAt === undefined) {
+        throw new ConvexError(`${name} isn't in Recently deleted.`);
+      }
+      await purgeProject(ctx, project);
+    }
+    return null;
+  },
+});
+
+/** Deletes for good the projects that were in Recently deleted for 30 days. */
+export const sweepDeleted = internalMutation({
   args: {},
   handler: async ctx => {
-    const owner = await requireUser(ctx);
     const projects = await ctx.db
       .query('projects')
-      .withIndex('by_owner_name', q => q.eq('owner', owner))
-      .collect();
-    return projects
-      .filter(project => !project.draftOf && !project.clipOf)
-      .sort((a, b) => b.updatedAt - a.updatedAt)
-      .map(project => project.name);
+      .withIndex('by_deleted', q =>
+        q.gt('deletedAt', 0).lt('deletedAt', Date.now() - DELETED_RETENTION),
+      )
+      .take(DELETED_SWEEP_SIZE);
+    for (const project of projects) await purgeProject(ctx, project);
+    if (projects.length === DELETED_SWEEP_SIZE) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.sweepDeleted, {});
+    }
+  },
+});
+
+export const purgeHistory = internalMutation({
+  args: {project: v.id('projects')},
+  returns: v.null(),
+  handler: async (ctx, {project}): Promise<null> => {
+    const rows = await changesSince(ctx, project, -1).take(PURGE_BATCH);
+    for (const row of rows) await deleteChange(ctx, row);
+    const clips = await ctx.db
+      .query('projects')
+      .withIndex('by_clip_of', q => q.eq('clipOf', project))
+      .take(PURGE_BATCH);
+    for (const clip of clips) await purgeProject(ctx, clip);
+    if (rows.length === PURGE_BATCH || clips.length === PURGE_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
+        project,
+      });
+    }
+    return null;
   },
 });
 
@@ -87,7 +241,18 @@ const head = query({
   },
 });
 
-export const projectsApi = {load, head, apply, list, create, setSize};
+export const projectsApi = {
+  load,
+  head,
+  apply,
+  list,
+  create,
+  setSize,
+  rename,
+  duplicate,
+  setDeleted,
+  purge,
+};
 
 /** `setSize` for a user that an agent acts for. */
 export const setSizeForUser = internalMutation({
@@ -117,12 +282,9 @@ export const loadForUser = internalQuery({
 export const listForUser = internalQuery({
   args: {userId: v.id('users')},
   handler: async (ctx, {userId}) => {
-    const projects = await ctx.db
-      .query('projects')
-      .withIndex('by_owner_name', q => q.eq('owner', userId))
-      .collect();
+    const projects = await newestProjects(ctx, userId);
     return projects
-      .sort((a, b) => b.updatedAt - a.updatedAt)
+      .filter(project => project.deletedAt === undefined)
       .map(project => ({name: project.name, updatedAt: project.updatedAt}));
   },
 });

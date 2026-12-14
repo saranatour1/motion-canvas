@@ -1,11 +1,9 @@
-import type {Player, Project} from '@saranatour1/core';
+import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useMemo, useState} from 'react';
-import {useSubscribableValue} from '../../hooks/useSubscribableValue';
-import {aspectRatio} from '../../hooks/useVideoSize';
+import {useState} from 'react';
 import type {ItemType, NodeLibrary} from '../../items/types';
 import type {ItemsStore, SyncStatus} from '../../items/useItems';
-import {cn} from '../../lib/utils';
+import {cn, MOD_KEY} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {
@@ -17,10 +15,10 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
-import {Popover, PopoverPopup, PopoverTrigger} from '../ui/popover';
 import type {EditorSettings} from '../../settings';
 import {SidebarTrigger} from '../ui/sidebar';
 import {ExportButton} from './ExportButton';
+import type {ProjectsMenu} from './ProjectsView';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -31,11 +29,8 @@ import {
   SettingsIcon,
   SignOutIcon,
   UndoIcon,
+  SearchIcon,
 } from './icons';
-
-/** The modifier key that shortcuts use, as the keyboard labels it. */
-const userAgent = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-const MOD_KEY = /Mac|iPhone|iPad/.test(userAgent) ? 'Cmd' : 'Ctrl';
 
 /** Who is signed in, for the menu on their picture. */
 export interface Account {
@@ -47,27 +42,13 @@ export interface Account {
   onSignOut: () => void;
 }
 
-/** The person's projects, for the menu on the project's name. */
-export interface ProjectsMenu {
-  /** Their names, newest change first, or `undefined` while they load. */
-  names: string[] | undefined;
-  /** Opens a project by its name. */
-  onOpen: (name: string) => void;
-  /**
-   * Starts a project with this name and opens it. Rejects with a message to
-   * show, such as when the name is taken.
-   */
-  onCreate: (name: string) => Promise<void>;
-}
-
 /**
- * The bar across the top of the editor: the sidebar toggles, undo and redo,
- * the project and scene with the video's format under them, and the account
- * and Export on the right.
+ * The bar across the top of the editor: the sidebar toggles, the project and
+ * scene, undo and redo, the search field, and the account and Export on the
+ * right.
  */
 export function TopBar({
   project,
-  player,
   sceneName,
   store,
   account,
@@ -77,21 +58,26 @@ export function TopBar({
   library,
   theme,
   onThemeChange,
-  settings,
   settingsOpen,
   onSettingsOpenChange,
+  onSearch,
+  onShowProjects,
+  record,
 }: {
   project: Project;
-  player: Player | null;
   sceneName?: string;
   store: ItemsStore;
   account?: Account;
   theme: EditorSettings['theme'];
   onThemeChange: (theme: EditorSettings['theme']) => void;
-  /** The editor's settings, shown from the gear button. */
-  settings: React.ReactNode;
+  /** Whether the settings show in place of the canvas and the timeline. */
   settingsOpen: boolean;
   onSettingsOpenChange: (open: boolean) => void;
+  /** Opens the command palette. */
+  onSearch: () => void;
+  /** Opens the projects page. */
+  onShowProjects: () => void;
+  record?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
   projects?: ProjectsMenu;
@@ -104,6 +90,31 @@ export function TopBar({
         <SidebarTrigger side="left">
           <LeftPanelIcon />
         </SidebarTrigger>
+        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+        <nav
+          aria-label="Project and scene"
+          className="flex min-w-0 items-center gap-1.5 px-1 text-sm"
+        >
+          {projects ? (
+            <ProjectMenu
+              current={projectName}
+              onShowAll={onShowProjects}
+              projects={projects}
+            />
+          ) : (
+            <span className="truncate text-muted-foreground">
+              {projectName}
+            </span>
+          )}
+          {sceneName && (
+            <>
+              <span aria-hidden="true" className="text-muted-foreground/48">
+                /
+              </span>
+              <span className="truncate font-medium">{sceneName}</span>
+            </>
+          )}
+        </nav>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
         <Button
           aria-label="Undo"
@@ -125,34 +136,24 @@ export function TopBar({
         >
           <RedoIcon />
         </Button>
+        <SyncLabel status={store.sync} />
       </div>
 
-      <div className="flex min-w-0 flex-col items-center leading-tight">
-        <nav
-          aria-label="Project and scene"
-          className="flex min-w-0 max-w-full items-center gap-1.5 text-sm"
-        >
-          {projects ? (
-            <ProjectMenu current={projectName} projects={projects} />
-          ) : (
-            <span className="truncate text-muted-foreground">
-              {projectName}
-            </span>
-          )}
-          {sceneName && (
-            <>
-              <span aria-hidden="true" className="text-muted-foreground/48">
-                /
-              </span>
-              <span className="truncate font-medium">{sceneName}</span>
-            </>
-          )}
-        </nav>
-        {player && <VideoFormat player={player} project={project} />}
-      </div>
+      <button
+        className="flex h-8 w-[min(22rem,32vw)] cursor-pointer items-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32"
+        onClick={onSearch}
+        type="button"
+      >
+        <SearchIcon className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">
+          Search actions, items, settings
+        </span>
+        <kbd className="shrink-0 rounded border px-1 font-mono text-xs">
+          {MOD_KEY}+K
+        </kbd>
+      </button>
 
       <div className="flex min-w-0 items-center justify-end gap-2">
-        <SyncLabel status={store.sync} />
         {account && (
           <AccountMenu
             account={account}
@@ -161,23 +162,23 @@ export function TopBar({
             theme={theme}
           />
         )}
-        <Popover onOpenChange={onSettingsOpenChange} open={settingsOpen}>
-          <PopoverTrigger
-            aria-label="Editor settings"
-            render={
-              <Button size="icon-sm" title="Editor settings" variant="ghost" />
-            }
-          >
-            <SettingsIcon />
-          </PopoverTrigger>
-          <PopoverPopup align="end" className="w-96 py-1">
-            {settings}
-          </PopoverPopup>
-        </Popover>
+        <Button
+          aria-label="Editor settings"
+          aria-pressed={settingsOpen}
+          onClick={() => onSettingsOpenChange(!settingsOpen)}
+          size="icon-sm"
+          title={`Editor settings (${MOD_KEY}+,)`}
+          data-pressed={settingsOpen ? '' : undefined}
+          variant="ghost"
+        >
+          <SettingsIcon />
+        </Button>
+        {record}
         <ExportButton
           itemTypes={itemTypes}
           items={store.items}
           library={library}
+          name={projectName}
           project={project}
         />
         <SidebarTrigger side="right">
@@ -195,9 +196,11 @@ export function TopBar({
 function ProjectMenu({
   current,
   projects,
+  onShowAll,
 }: {
   current: string;
   projects: ProjectsMenu;
+  onShowAll: () => void;
 }) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -216,7 +219,9 @@ function ProjectMenu({
       setCreating(false);
     }
   };
-  const others = (projects.names ?? []).filter(other => other !== current);
+  const others = (projects.list ?? [])
+    .filter(other => other.name !== current)
+    .map(other => other.name);
   return (
     <Menu>
       <MenuTrigger
@@ -228,13 +233,13 @@ function ProjectMenu({
       </MenuTrigger>
       <MenuPopup align="center" className="w-72">
         <MenuLabel>Projects</MenuLabel>
-        <div className="flex max-h-64 flex-col overflow-y-auto">
+        <div className="scroll-fade flex max-h-64 flex-col overflow-y-auto">
           <MenuItem className="font-medium" closeOnClick>
             <FolderIcon />
             <span className="min-w-0 flex-1 truncate">{current}</span>
             <CheckIcon aria-label="Open now" className="opacity-100!" />
           </MenuItem>
-          {projects.names === undefined ? (
+          {projects.list === undefined ? (
             <p className="px-2 py-1.5 text-muted-foreground text-xs">
               Loading your other projects…
             </p>
@@ -247,6 +252,11 @@ function ProjectMenu({
             ))
           )}
         </div>
+        <MenuSeparator />
+        <MenuItem onClick={onShowAll}>
+          <FolderIcon />
+          All projects
+        </MenuItem>
         <MenuSeparator />
         <form
           className="flex flex-col gap-1.5 p-1"
@@ -380,37 +390,6 @@ function AccountMenu({
   );
 }
 
-/** The video's aspect ratio, size, frame rate and length, in one line. */
-function VideoFormat({project, player}: {project: Project; player: Player}) {
-  const duration = useSubscribableValue(player.onDurationChanged);
-  // Follows the size when the preview bar changes it.
-  const size = useSubscribableValue(project.meta.shared.size.onChanged);
-  const fps = player.status.fps;
-  const length = useMemo(
-    () =>
-      new Intl.NumberFormat(undefined, {
-        style: 'unit',
-        unit: 'second',
-        unitDisplay: 'narrow',
-        maximumFractionDigits: 2,
-      }),
-    [],
-  );
-
-  const parts = [
-    aspectRatio(size.width, size.height),
-    `${size.width}×${size.height}`,
-    `${fps} fps`,
-    length.format(duration / fps),
-  ];
-
-  return (
-    <span className="truncate font-mono text-[11px] text-muted-foreground tabular-nums">
-      {parts.join(' · ')}
-    </span>
-  );
-}
-
 const syncLabels: Record<SyncStatus, string | null> = {
   local: null,
   loading: 'Opening…',
@@ -427,7 +406,7 @@ function SyncLabel({status}: {status: SyncStatus}) {
     <span
       aria-live="polite"
       className={cn(
-        'hidden shrink-0 text-xs sm:inline',
+        'ms-1 hidden shrink-0 items-center gap-1 text-xs sm:inline-flex',
         status === 'error'
           ? 'text-destructive-foreground'
           : 'text-muted-foreground',
@@ -438,6 +417,7 @@ function SyncLabel({status}: {status: SyncStatus}) {
           : undefined
       }
     >
+      {status === 'saved' && <CheckIcon className="size-3.5" />}
       {label}
     </span>
   );

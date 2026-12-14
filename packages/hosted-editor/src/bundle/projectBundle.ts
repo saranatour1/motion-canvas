@@ -19,11 +19,13 @@ let opened: {name?: string} | null = null;
 
 export function loadProjectBundle(): Promise<ProjectBundle> {
   loading ??= Promise.all([
-    import(/* @vite-ignore */ PROJECT_SRC),
-    import(/* @vite-ignore */ LIBRARY_SRC).catch(error => {
-      console.warn('The node library could not be loaded.', error);
-      return null;
-    }),
+    import(/* @vite-ignore */ new URL(PROJECT_SRC, location.origin).href),
+    import(/* @vite-ignore */ new URL(LIBRARY_SRC, location.origin).href).catch(
+      error => {
+        console.warn('The node library could not be loaded.', error);
+        return null;
+      },
+    ),
   ]).then(
     ([module, library]) => {
       const project = module.default as Project;

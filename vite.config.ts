@@ -98,14 +98,19 @@ export default defineConfig({
         rules: {
           'react/rules-of-hooks': 'error',
           'react/exhaustive-deps': 'error',
+          'react/globals': 'error',
+          'react/incompatible-library': 'error',
+          'react/preserve-manual-memoization': 'error',
+          'react/refs': 'error',
+          'react/set-state-in-render': 'error',
+          'react/static-components': 'error',
+          'react/use-memo': 'error',
 
           // The react plugin also turns on the rest of its correctness rules.
-          // Only the two hooks rules above are wanted, so these are off.
+          // Only the hooks and React Compiler rules above are wanted.
           'react/error-boundaries': 'off',
           'react/forward-ref-uses-ref': 'off',
-          'react/globals': 'off',
           'react/immutability': 'off',
-          'react/incompatible-library': 'off',
           'react/jsx-key': 'off',
           'react/jsx-no-duplicate-props': 'off',
           'react/jsx-no-undef': 'off',
@@ -122,13 +127,8 @@ export default defineConfig({
           'react/no-this-in-sfc': 'off',
           'react/no-unsafe': 'off',
           'react/no-will-update-set-state': 'off',
-          'react/preserve-manual-memoization': 'off',
           'react/purity': 'off',
-          'react/refs': 'off',
           'react/set-state-in-effect': 'off',
-          'react/set-state-in-render': 'off',
-          'react/static-components': 'off',
-          'react/use-memo': 'off',
           'react/void-dom-elements-no-children': 'off',
           'react/void-use-memo': 'off',
         },
@@ -170,6 +170,8 @@ export default defineConfig({
       '/packages/*/static',
       '/packages/*/build',
       '/packages/docs/src/generated',
+      '/packages/hosted-editor/convex/_generated',
+      '/packages/hosted-editor/src/routeTree.gen.ts',
     ],
   },
 });

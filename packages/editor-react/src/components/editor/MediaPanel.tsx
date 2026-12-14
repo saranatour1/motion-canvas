@@ -1,12 +1,16 @@
-import {useId, useMemo, useRef, useState} from 'react';
+import {useEffect, useId, useMemo, useRef, useState} from 'react';
 import type {MediaFile, UploadMedia, UploadProgress} from '../../project/store';
 import {cn} from '../../lib/utils';
+import {reportError} from '../../report';
 import {Button} from '../ui/button';
 import {ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon} from './icons';
 import {isPlaceable, uploadLabel} from './QuickMedia';
 
 /** The kinds of files the media library takes and can add to a scene. */
 const ACCEPT = 'image/*,video/*,audio/*';
+
+/** How many files show before "Show more". */
+const PAGE = 24;
 
 interface Pending {
   id: number;
@@ -52,6 +56,7 @@ export function MediaPanel({
       return true;
     });
   }, [recent, files]);
+  const [limit, setLimit] = useState(PAGE);
 
   const send = async (file: File) => {
     if (!upload) return;
@@ -70,7 +75,7 @@ export function MediaPanel({
       ]);
       setPending(list => list.filter(entry => entry.id !== id));
     } catch (error) {
-      console.error(error);
+      reportError('upload', error);
       const message =
         error instanceof Error ? error.message : 'The upload failed.';
       setPending(list =>
@@ -186,7 +191,7 @@ export function MediaPanel({
             <p className="text-muted-foreground text-xs">{canAdd}</p>
           )}
           <ul className="grid grid-cols-2 gap-2">
-            {shown.map(file => (
+            {shown.slice(0, limit).map(file => (
               <li key={file.url}>
                 <MediaTile
                   canAdd={canAdd === true}
@@ -196,7 +201,25 @@ export function MediaPanel({
               </li>
             ))}
           </ul>
+          {shown.length > limit && (
+            <Button
+              onClick={() => setLimit(limit + PAGE)}
+              size="sm"
+              variant="outline"
+            >
+              Show more
+            </Button>
+          )}
         </>
+      ) : files === undefined && upload ? (
+        <ul aria-label="Loading media" className="grid grid-cols-2 gap-2">
+          {Array.from({length: 4}, (_, index) => (
+            <li
+              className="aspect-video animate-pulse rounded-md bg-muted"
+              key={index}
+            />
+          ))}
+        </ul>
       ) : (
         files !== undefined &&
         pending.length === 0 && (
@@ -240,14 +263,7 @@ function MediaTile({
             <SoundIcon className="size-6" />
           </span>
         ) : video ? (
-          <video
-            className="size-full object-cover"
-            muted
-            playsInline
-            preload="metadata"
-            // A moment in, so the thumbnail isn't a black first frame.
-            src={`${file.url}#t=0.1`}
-          />
+          <LazyVideo url={file.url} />
         ) : (
           <img
             alt=""
@@ -268,5 +284,36 @@ function MediaTile({
       </span>
       <span className="truncate text-xs">{name}</span>
     </button>
+  );
+}
+
+/**
+ * A video tile's first frame, loaded only once the tile scrolls into view,
+ * so a long library doesn't fetch every video at once.
+ */
+function LazyVideo({url}: {url: string}) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element || seen) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry?.isIntersecting) setSeen(true);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [seen]);
+  return (
+    <span className="block size-full" ref={ref}>
+      {seen && (
+        <video
+          className="size-full object-cover"
+          muted
+          playsInline
+          preload="metadata"
+          src={`${url}#t=0.1`}
+        />
+      )}
+    </span>
   );
 }

@@ -1,9 +1,10 @@
 import type {Project} from '@saranatour1/core';
 import type React from 'react';
-import {useCallback, useEffect, useMemo, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
 import {
   Group,
   Panel,
+  type PanelImperativeHandle,
   Separator,
   useDefaultLayout,
   usePanelRef,
@@ -13,7 +14,16 @@ import {usePrefersDark} from '../../hooks/useMediaQuery';
 import {usePlayer} from '../../hooks/usePlayer';
 import {MIN_SCENE_LENGTH, useSceneLength} from '../../hooks/useSceneLength';
 import {useVideoSize} from '../../hooks/useVideoSize';
-import type {Voiceover} from './VoiceRecorder';
+import {
+  useClipboardShortcuts,
+  useItemCommandShortcuts,
+  usePlaybackShortcut,
+  usePaletteKey,
+  useSettingsKeys,
+} from '../../hooks/useEditorShortcuts';
+import {withGroupMates} from '../../items/groups';
+import {type ItemCommands, ItemMenu} from './ItemMenu';
+import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 import {useSceneItems} from '../../hooks/useSceneItems';
 import {useScenes} from '../../hooks/useScenes';
 import {useSoundLevels} from '../../hooks/useSoundLevels';
@@ -30,6 +40,7 @@ import {
   sceneEntries,
 } from '../../items/graph';
 import {canHoldItems} from '../../items/sceneItems';
+import {freeSpot} from '../../items/placement';
 import type {
   EditorItem,
   ItemType,
@@ -37,9 +48,11 @@ import type {
   NodeLibrary,
 } from '../../items/types';
 import {type ItemsStore, useItems} from '../../items/useItems';
-import {type Account, type ProjectsMenu, TopBar} from './TopBar';
+import {type Account, TopBar} from './TopBar';
+import {type ProjectsMenu, ProjectsView} from './ProjectsView';
 import {builtinActions, rippleDeleteAction} from '../../actions/builtin';
 import {addDiagramShape as addDiagramShapeAction} from '../../actions/diagram';
+import {scribbleWipe} from '../../actions/sketch';
 import {type EditorActions, EditorActionsContext} from '../../actions/context';
 import type {EditorAction} from '../../actions/types';
 import {
@@ -50,6 +63,7 @@ import {
 import {
   type ActivityEntry,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
@@ -71,10 +85,19 @@ import {
   SHAPE_PRESETS,
 } from './DiagramPanel';
 import {type InspectorTab, InspectorSidebar} from './InspectorSidebar';
-import {SettingsPanel} from './SettingsPanel';
-import {PlaybackBar} from './PlaybackBar';
-import {ProjectSidebar} from './ProjectSidebar';
+import {type SettingsSection, SettingsView} from './SettingsView';
+import {CommandPalette} from './CommandPalette';
+import {editorCommands} from './commands';
 import {
+  PlaybackBar,
+  PlaybackGroup,
+  PlaybackOptions,
+  PlaybackTime,
+  PlaybackTransport,
+} from './PlaybackBar';
+import {type LibraryTab, ProjectSidebar, useLibraryTab} from './ProjectSidebar';
+import {
+  EmptySceneHint,
   QuickMediaDropHint,
   QuickMediaStatus,
   useQuickMedia,
@@ -151,6 +174,11 @@ export interface EditorProps {
   /** Shows what each logged change did and takes the project back to it. */
   history?: ActivityHistory;
   /**
+   * The jobs agents split into checkpoints, shown in the Activity tab as
+   * each is ticked off.
+   */
+  checkpoints?: AgentCheckpoints;
+  /**
    * The clips agents suggested from the project, for the Clips tab, where
    * the person opens, approves or rejects each. Without it, the tab is hidden.
    */
@@ -161,6 +189,12 @@ export interface EditorProps {
 const STEP_GAP = 120;
 /** How far a new item steps aside from one already in its place. */
 const CASCADE = 60;
+
+function areaOf(type: ItemType, values: ItemValues) {
+  const bounds = type.bounds?.(values) ?? {width: 200, height: 200};
+  const scale = Number(values.scale ?? 1);
+  return {width: bounds.width * scale, height: bounds.height * scale};
+}
 
 /**
  * The editor layout: a bar across the top, a sidebar on each side of the
@@ -189,6 +223,7 @@ export function Editor({
   projects,
   activity,
   history,
+  checkpoints,
   clips,
 }: EditorProps) {
   const name = projectName ?? project.name;
@@ -212,9 +247,11 @@ export function Editor({
   const store = useItems(name, projectStore);
   const runItems = store.run;
 
+  const fittedProject = useRef<string | null>(null);
   useEffect(() => {
     if (!player || !sceneLengthVariable || sceneSeconds !== null) return;
-    if (store.sync === 'loading') return;
+    if (store.sync === 'loading' || fittedProject.current === name) return;
+    fittedProject.current = name;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
     const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
@@ -223,10 +260,18 @@ export function Editor({
     player,
     sceneLengthVariable,
     sceneSeconds,
+    name,
     store.sync,
     store.items,
     setSceneSeconds,
   ]);
+  const growScene = (frames: number) => {
+    if (!player || !sceneLengthVariable) return;
+    const seconds = Math.ceil(player.status.framesToSeconds(frames) * 10) / 10;
+    if (sceneSeconds === null || seconds > sceneSeconds) {
+      setSceneSeconds(seconds);
+    }
+  };
   const editorActions = useMemo<EditorActions>(() => {
     const list = [...builtinActions, ...(actions ?? [])];
     return {
@@ -238,6 +283,12 @@ export function Editor({
           label: type => itemTypes.find(item => item.type === type)?.label,
           itemType: type => itemTypes.find(item => item.type === type),
           fps: player?.status.fps ?? 60,
+          sceneLength: name => {
+            const scene = player?.playback.onScenesRecalculated.current.find(
+              each => each.name === name,
+            );
+            return scene && scene.lastFrame - scene.firstFrame;
+          },
         });
       },
     };
@@ -250,7 +301,13 @@ export function Editor({
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tab, setTab] = useState<InspectorTab>('inspect');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsSection, setSettingsSection] =
+    useState<SettingsSection | null>(null);
+  const closeSettings = useCallback(() => setSettingsSection(null), []);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [projectsOpen, setProjectsOpen] = useState(false);
+  const closeProjects = useCallback(() => setProjectsOpen(false), []);
+  const [libraryTab, setLibraryTab] = useLibraryTab();
 
   const changeSettings = useCallback(
     (change: Partial<EditorSettings>) =>
@@ -276,7 +333,7 @@ export function Editor({
 
   // Items belong to a scene, so only an item of the current scene can stay
   // selected.
-  const selectedHere = selectedIds.filter(id =>
+  const selectedHere = withGroupMates(store.items, selectedIds).filter(id =>
     store.items.some(item => item.id === id && item.scene === current?.name),
   );
   const selectedId = selectedHere.at(-1) ?? null;
@@ -297,6 +354,14 @@ export function Editor({
 
   const select = useCallback(
     (id: string | null) => selectMany(id ? [id] : []),
+    [selectMany],
+  );
+
+  const restoreSelection = useCallback(
+    (ids: string[]) => {
+      if (ids.length > 0) selectMany(ids);
+      return ids;
+    },
     [selectMany],
   );
 
@@ -359,21 +424,46 @@ export function Editor({
       given.x === undefined &&
       given.y === undefined
     ) {
-      const taken = new Set(
-        sceneEntries(store.items, itemTypes, current.name, currentValues)
-          .filter(entry => !joinsItems(entry.type.type))
-          .map(entry => `${Number(entry.values.x)},${Number(entry.values.y)}`),
-      );
-      let x = Number(type.defaults.x ?? 0);
-      let y = Number(type.defaults.y ?? 0);
-      for (let tries = 0; tries < 12 && taken.has(`${x},${y}`); tries++) {
-        x += CASCADE;
-        y += CASCADE;
-      }
-      values.x = x;
-      values.y = y;
+      const entries = sceneEntries(
+        store.items,
+        itemTypes,
+        current.name,
+        currentValues,
+      ).filter(entry => !joinsItems(entry.type.type));
+      const start = {
+        x: Number(type.defaults.x ?? 0),
+        y: Number(type.defaults.y ?? 0),
+      };
+      const frame = project.meta.shared.size.get();
+      const shownArea = (id: string) => {
+        const box = sceneItems?.itemBox(id);
+        if (!box) return null;
+        const scale = Math.hypot(box.toScene.a, box.toScene.b);
+        return {width: box.width * scale, height: box.height * scale};
+      };
+      const spot = freeSpot(
+        entries.map(entry => ({
+          x: Number(entry.values.x ?? 0),
+          y: Number(entry.values.y ?? 0),
+          ...areaOf(entry.type, entry.values),
+          ...shownArea(entry.item.id),
+        })),
+        areaOf(type, {...type.defaults, ...values}),
+        {width: frame.x, height: frame.y},
+        start,
+      ) ?? {
+        x: start.x + CASCADE * (entries.length % 8),
+        y: start.y + CASCADE * (entries.length % 8),
+      };
+      values.x = spot.x;
+      values.y = spot.y;
     }
-    const id = store.add(type, current.name, settings.newItemLayer, values);
+    const id = store.add(
+      type,
+      current.name,
+      type.background ? 'back' : settings.newItemLayer,
+      values,
+    );
     select(id);
     return id;
   };
@@ -409,10 +499,29 @@ export function Editor({
       const bounds = after.type.bounds?.(after.values) ?? {width: 0, height: 0};
       x = Number(after.values.x ?? 0);
       y = Number(after.values.y ?? 0);
-      if (next === 'down') {
-        y += (bounds.height * scale) / 2 + STEP_GAP + height / 2;
+      const down = y + (bounds.height * scale) / 2 + STEP_GAP + height / 2;
+      const right = x + (bounds.width * scale) / 2 + STEP_GAP + width / 2;
+      const fitsDown = down + height / 2 <= canvas.y / 2;
+      const fitsRight = right + width / 2 <= canvas.x / 2;
+      if (fitsDown && (next === 'down' || !fitsRight)) {
+        y = down;
+      } else if (fitsRight) {
+        x = right;
       } else {
-        x += (bounds.width * scale) / 2 + STEP_GAP + width / 2;
+        const spot = freeSpot(
+          entries
+            .filter(entry => !joinsItems(entry.type.type))
+            .map(entry => ({
+              x: Number(entry.values.x ?? 0),
+              y: Number(entry.values.y ?? 0),
+              ...areaOf(entry.type, entry.values),
+            })),
+          {width, height},
+          {width: canvas.x, height: canvas.y},
+          {x, y: down},
+        );
+        x = spot?.x ?? x;
+        y = spot?.y ?? down;
       }
     }
     // Step aside from shapes already there, as a branch does.
@@ -457,8 +566,8 @@ export function Editor({
 
   /**
    * Adds a recorded voiceover as an audio item, from the frame its recording
-   * started at, and transcribes it into captions when asked. Resolves once
-   * the captions are written.
+   * started at, growing the scene to fit it, and transcribes it into captions
+   * when asked. Resolves once the captions are written.
    */
   const addVoiceover = async (voiceover: Voiceover) => {
     const type = itemTypes.find(other => other.type === 'audio');
@@ -468,10 +577,10 @@ export function Editor({
     });
     const length = Math.max(current.lastFrame - current.firstFrame, 1);
     const start = Math.min(voiceover.frame, length - 1);
-    const end = Math.min(
-      start + Math.max(1, player.status.secondsToFrames(voiceover.seconds)),
-      length,
-    );
+    const recorded =
+      start + Math.max(1, player.status.secondsToFrames(voiceover.seconds));
+    const end = sceneLengthVariable ? recorded : Math.min(recorded, length);
+    growScene(end);
     store.update(id, {
       name: voiceover.name.replace(/\.\w+$/, ''),
       clip: {start, end},
@@ -532,6 +641,35 @@ export function Editor({
     );
   };
 
+  const sketchType = itemTypes.find(type => type.type === 'sketch') ?? null;
+
+  const addScribbleWipe = () => {
+    if (!current || !player) return;
+    const fps = player.status.fps;
+    const length = current.lastFrame - current.firstFrame;
+    const frame = sceneFrame();
+    const index = scenes.indexOf(current);
+    const next = scenes[index + 1];
+    const across =
+      next !== undefined && canHoldItems(next) && length - frame < fps / 2;
+    const size = project.meta.shared.size.get();
+    runItems(
+      scribbleWipe,
+      {
+        scene: current.name,
+        time: (across ? length : frame) / fps,
+        width: size.x,
+        height: size.y,
+        ...(across ? {nextScene: next.name} : {}),
+      },
+      {fps},
+    );
+  };
+  const addSketchItem = (values: ItemValues) => {
+    if (!current || !sketchType) return;
+    select(store.add(sketchType, current.name, settings.newItemLayer, values));
+  };
+
   /** Adds a connector from the selected item to another one. */
   const connect = (from: string, to: string) => {
     if (!current || !connectorType) return;
@@ -565,7 +703,78 @@ export function Editor({
     sceneFrame,
     trim: trimContext,
   });
-  useHistoryShortcuts(store);
+  const undoable = useMemo(
+    () => ({
+      ...store,
+      undo: () => restoreSelection(store.undo()),
+      redo: () => restoreSelection(store.redo()),
+    }),
+    [store, restoreSelection],
+  );
+  useHistoryShortcuts(undoable);
+  useFixedPage();
+  usePlaybackShortcut(player);
+  useClipboardShortcuts({
+    store,
+    selectedIds: selectedHere,
+    scene: current?.name ?? null,
+    selectMany,
+  });
+  useSettingsKeys(shortcuts =>
+    setSettingsSection(open =>
+      shortcuts ? 'Shortcuts' : open ? null : 'Appearance',
+    ),
+  );
+  const selectedItems = store.items.filter(item =>
+    selectedHere.includes(item.id),
+  );
+  const itemCommands: ItemCommands = {
+    available: command => {
+      if (command === 'group') {
+        return (
+          new Set(selectedItems.map(item => item.group ?? item.id)).size > 1
+        );
+      }
+      if (command === 'ungroup') return selectedItems.some(item => item.group);
+      return selectedItems.length > 0;
+    },
+    run: command =>
+      command === 'group' || command === 'ungroup'
+        ? editorActions.run(`item.${command}`, {items: selectedHere})
+        : editorActions.run('item.arrange', {items: selectedHere, to: command}),
+  };
+  useItemCommandShortcuts(itemCommands);
+  usePaletteKey(() => setPaletteOpen(open => !open));
+  const openLibraryTab = (tab: LibraryTab) => {
+    setLibraryTab(tab);
+    const side = settings.swapSidebars ? 'right' : 'left';
+    changeSettings({sidebars: {...settings.sidebars, [side]: true}});
+  };
+  const commands = paletteOpen
+    ? editorCommands({
+        player,
+        undo: undoable.undo,
+        redo: undoable.redo,
+        settings,
+        onSettingsChange: changeSettings,
+        openSettings: setSettingsSection,
+        agents: agents !== undefined,
+        libraryTabs: [
+          'media',
+          'elements',
+          'layers',
+          'captions',
+          ...(clips ? (['clips'] as const) : []),
+          ...(activity === undefined ? [] : (['activity'] as const)),
+        ],
+        onLibraryTab: openLibraryTab,
+        itemTypes: canAddItems === true ? itemTypes : [],
+        onAdd: type => addItem(type),
+        items: sceneItemsHere,
+        onSelect: select,
+        itemCommands,
+      })
+    : [];
   useVideoSound(player, current, store.items, itemTypes);
   useSoundLevels(player, store.items);
 
@@ -587,6 +796,7 @@ export function Editor({
     <ProjectSidebar
       activity={activity}
       history={history}
+      checkpoints={checkpoints}
       clips={clips}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
@@ -595,14 +805,19 @@ export function Editor({
       mediaFiles={media}
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
-      onVoiceover={addVoiceover}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
+      onScribbleWipe={sketchType ? addScribbleWipe : undefined}
+      onTabChange={setLibraryTab}
+      tab={libraryTab}
       onHover={setHoveredId}
+      itemCommands={itemCommands}
       onSelect={select}
+      onSelectMany={selectMany}
       player={player}
       project={project}
       scenes={scenes}
       selectedId={selected?.id ?? null}
+      selectedIds={selectedHere}
       side={side}
       store={store}
     />
@@ -612,6 +827,7 @@ export function Editor({
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
+      onArrange={itemCommands.run}
       onConnect={connectorType ? connect : undefined}
       targets={sceneItemsHere
         .filter(item => !joinsItems(item.type))
@@ -619,8 +835,10 @@ export function Editor({
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onVideoSizeChange={setVideoSize}
+      onSceneGrow={growScene}
       onTabChange={setTab}
       player={player}
+      project={project}
       scene={current}
       selectedKeyframe={selectedKeyframe}
       side={side}
@@ -638,6 +856,7 @@ export function Editor({
       onDrawArrow={
         connectorType && canAddItems === true ? drawArrow : undefined
       }
+      onSketch={sketchType && canAddItems === true ? addSketchItem : undefined}
       onResize={(id, values) => store.setValues(id, values, sceneFrame())}
       onSelect={select}
       onSelectMany={selectMany}
@@ -654,6 +873,21 @@ export function Editor({
 
   const timeline = handle && (
     <Timeline
+      options={
+        <PlaybackGroup>
+          <PlaybackOptions
+            onSizeChange={setVideoSize}
+            player={handle.player}
+            project={project}
+          />
+        </PlaybackGroup>
+      }
+      transport={
+        <PlaybackGroup>
+          <PlaybackTransport player={handle.player} />
+          <PlaybackTime player={handle.player} />
+        </PlaybackGroup>
+      }
       itemTypes={itemTypes}
       onHover={setHoveredId}
       onSelect={select}
@@ -683,8 +917,16 @@ export function Editor({
     <MainLayout
       center={
         <SidebarInset>
-          <div className="min-h-0 flex-1">{viewport}</div>
-          {handle && (
+          <div className="relative min-h-0 flex-1">
+            <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+            {canAddItems === true && sceneItemsHere.length === 0 && (
+              <EmptySceneHint
+                onAddElement={() => openLibraryTab('elements')}
+                onUpload={quickMedia.sendAll}
+              />
+            )}
+          </div>
+          {handle && !(settings.showTimeline && timeline) && (
             <PlaybackBar
               onSizeChange={setVideoSize}
               player={handle.player}
@@ -719,35 +961,67 @@ export function Editor({
             open={settings.sidebars}
           >
             <div
-              className="relative flex h-dvh w-full flex-col bg-background text-foreground"
+              className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
               {...quickMedia.dropTarget}
             >
               <TopBar
                 account={account}
-                onSettingsOpenChange={setSettingsOpen}
-                settings={
-                  <SettingsPanel
-                    agents={agents}
-                    onChange={changeSettings}
-                    onReset={resetAll}
-                    onVideoSizeChange={setVideoSize}
-                    project={project}
-                    settings={settings}
-                  />
+                onSearch={() => setPaletteOpen(true)}
+                onShowProjects={() => {
+                  setSettingsSection(null);
+                  setProjectsOpen(true);
+                }}
+                onSettingsOpenChange={open =>
+                  setSettingsSection(open ? 'Appearance' : null)
                 }
-                settingsOpen={settingsOpen}
+                settingsOpen={settingsSection !== null}
+                record={
+                  uploadMedia &&
+                  player &&
+                  canAddItems === true && (
+                    <VoiceRecorder
+                      canTranscribe={transcribeHere !== null}
+                      onDone={addVoiceover}
+                      player={player}
+                      scene={current}
+                      upload={uploadMedia}
+                    />
+                  )
+                }
                 onThemeChange={theme => changeSettings({theme})}
                 theme={settings.theme}
                 itemTypes={itemTypes}
                 library={library}
-                player={player}
                 project={project}
                 projectName={name}
                 projects={projects}
                 sceneName={current?.name}
-                store={store}
+                store={undoable}
               />
-              <div className="min-h-0 flex-1">
+              <CommandPalette
+                commands={commands}
+                onOpenChange={setPaletteOpen}
+                open={paletteOpen}
+              />
+              <div className="relative min-h-0 flex-1">
+                {projects && projectsOpen && (
+                  <ProjectsView
+                    current={name}
+                    onClose={closeProjects}
+                    projects={projects}
+                  />
+                )}
+                {settingsSection && (
+                  <SettingsView
+                    agents={agents}
+                    onChange={changeSettings}
+                    onClose={closeSettings}
+                    onReset={resetAll}
+                    onSectionChange={setSettingsSection}
+                    section={settingsSection}
+                    settings={settings}
+                  />
+                )}
                 {settings.showTimeline && timeline ? (
                   <WorkspaceLayout
                     bottom={timeline}
@@ -813,6 +1087,16 @@ function MainLayout({
   );
 }
 
+const SIDEBAR_SIZE = 288;
+const SIDEBAR_MIN = 220;
+const TIMELINE_SIZE = 208;
+const TIMELINE_MIN = 96;
+
+function expandFully(panel: PanelImperativeHandle, size: number, min: number) {
+  panel.expand();
+  if (panel.getSize().inPixels <= min + 1) panel.resize(size);
+}
+
 /**
  * A resizable panel for a sidebar, which collapses to an icon rail, or out of
  * sight, when the sidebar closes. Dragging it closed closes the sidebar.
@@ -833,7 +1117,9 @@ function SidebarPanel({
   useEffect(() => {
     const current = panel.current;
     if (!current) return;
-    if (isOpen && current.isCollapsed()) current.expand();
+    if (isOpen && current.isCollapsed()) {
+      expandFully(current, SIDEBAR_SIZE, SIDEBAR_MIN);
+    }
     if (!isOpen && !current.isCollapsed()) current.collapse();
   }, [isOpen, panel]);
 
@@ -841,10 +1127,10 @@ function SidebarPanel({
     <Panel
       collapsedSize={collapseTo === 'icon' ? 48 : 0}
       collapsible
-      defaultSize={288}
+      defaultSize={SIDEBAR_SIZE}
       id={side}
       maxSize="45"
-      minSize={220}
+      minSize={SIDEBAR_MIN}
       onResize={() => {
         const current = panel.current;
         if (current) setOpen(side, !current.isCollapsed());
@@ -885,7 +1171,9 @@ function WorkspaceLayout({
     const current = panel.current;
     if (!current) return;
     if (collapsed && !current.isCollapsed()) current.collapse();
-    if (!collapsed && current.isCollapsed()) current.expand();
+    if (!collapsed && current.isCollapsed()) {
+      expandFully(current, TIMELINE_SIZE, TIMELINE_MIN);
+    }
   }, [collapsed, panel]);
 
   return (
@@ -902,9 +1190,9 @@ function WorkspaceLayout({
         // Folded, the timeline keeps its header with the button to open it.
         collapsedSize={TIMELINE_HEADER}
         collapsible
-        defaultSize={208}
+        defaultSize={TIMELINE_SIZE}
         id="timeline"
-        minSize={96}
+        minSize={TIMELINE_MIN}
         onResize={() => {
           const current = panel.current;
           // Dragging the timeline closed folds it too.
@@ -925,6 +1213,25 @@ function WorkspaceLayout({
  * Ctrl+Shift+Z or Ctrl+Y redoes it. While a text field has focus, the field
  * keeps its own undo.
  */
+function useFixedPage() {
+  useEffect(() => {
+    const roots = [document.documentElement, document.body];
+    const before = roots.map(({style}) => [
+      style.overflow,
+      style.overscrollBehavior,
+    ]);
+    for (const {style} of roots) {
+      style.overflow = 'hidden';
+      style.overscrollBehavior = 'none';
+    }
+    return () => {
+      roots.forEach(({style}, index) => {
+        [style.overflow, style.overscrollBehavior] = before[index];
+      });
+    };
+  }, []);
+}
+
 function useHistoryShortcuts(store: ItemsStore) {
   const {undo, redo} = store;
   useEffect(() => {
@@ -1017,7 +1324,11 @@ function useItemShortcuts({
           selectKeyframe(selectedId, null);
         } else if (event.shiftKey) {
           // Shift closes the gap: later clips move back to fill it.
-          store.run(rippleDeleteAction, {items: selectedIds}, {fps: 60});
+          store.run(
+            rippleDeleteAction,
+            {items: selectedIds},
+            {fps: trim ? 1 / trim.framesToSeconds(1) : 60},
+          );
           select(null);
         } else {
           store.removeMany(selectedIds);

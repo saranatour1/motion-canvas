@@ -106,6 +106,12 @@ export interface ActivityEntry {
   checkpoint?: string;
 }
 
+export function activityKey(entry: ActivityEntry) {
+  return entry.checkpoint === undefined
+    ? String(entry.rev)
+    : `${entry.rev}:${entry.checkpoint}`;
+}
+
 /** What one saved change did to each item it touched. */
 export interface ActivityDiff {
   /** False when the change was too large to keep, so its items are unknown. */
@@ -128,6 +134,34 @@ export interface ActivityHistory {
   diff: (rev: number) => Promise<ActivityDiff | null>;
   /** Takes the project back to how it was right after a revision. */
   restore: (rev: number) => Promise<unknown>;
+}
+
+/** A part of a job an agent split into checkpoints. */
+export interface AgentCheckpoint {
+  id: string;
+  /** The job it is part of. */
+  group: string;
+  name: string;
+  task: string;
+  status: 'open' | 'claimed' | 'done' | 'failed';
+  scene?: string;
+  /** The part of the scene it is about, in seconds. */
+  from?: number;
+  to?: number;
+  /** The agent working on it or that finished it. */
+  claimedBy?: string;
+  /** What the agent reported when it finished. */
+  result?: string;
+  /** The project's revision when it finished, to go back to. */
+  rev?: number;
+}
+
+/** The checkpoints of agents' jobs on a project, for the Activity tab. */
+export interface AgentCheckpoints {
+  /** Oldest first, or `undefined` while they load. */
+  list: AgentCheckpoint[] | undefined;
+  /** Opens a failed checkpoint again for the next agent to take. */
+  retry: (id: string) => Promise<unknown>;
 }
 
 /**

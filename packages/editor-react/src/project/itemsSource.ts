@@ -13,6 +13,7 @@ import type {EditorItem} from '../items/types';
 import {parseItems, parseProjectDocument} from './document';
 import {type ItemOperation, applyOperations, diffItems} from './operations';
 import type {ProjectStore, StoredProject} from './store';
+import {reportError} from '../report';
 
 export type SyncStatus = 'local' | 'loading' | 'saving' | 'saved' | 'error';
 
@@ -25,6 +26,8 @@ type Row = {
 type Outbox = Record<string, ItemOperation<EditorItem>>;
 
 const SAVE_DELAY = 800;
+const STORE_DELAY = 250;
+const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
 const snapshotKey = (project: string) =>
   `motion-canvas-editor:items:${project}`;
@@ -32,6 +35,7 @@ const outboxKey = (project: string) =>
   `motion-canvas-editor:unsaved:${project}`;
 
 function readJson(key: string): unknown {
+  if (unstored.has(key)) storeNow();
   try {
     const stored = localStorage.getItem(key);
     return stored === null ? null : JSON.parse(stored);
@@ -47,6 +51,25 @@ function writeJson(key: string, value: unknown) {
   } catch {
     return;
   }
+}
+
+const unstored = new Map<string, unknown>();
+let storing: ReturnType<typeof setTimeout> | undefined;
+
+function storeNow() {
+  clearTimeout(storing);
+  storing = undefined;
+  for (const [key, value] of unstored) writeJson(key, value);
+  unstored.clear();
+}
+
+function storeSoon(key: string, value: unknown) {
+  unstored.set(key, value);
+  storing ??= setTimeout(storeNow, STORE_DELAY);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', storeNow);
 }
 
 function storedItems(project: StoredProject | null): EditorItem[] | null {
@@ -230,7 +253,7 @@ export function createItemsSource(
           : Object.values(outbox);
         replace(remote);
         resolveLoaded();
-        setStatus('saved');
+        setStatus(open.size > 0 ? 'saving' : 'saved');
         if (pending.length > 0) source.write(applyOperations(remote, pending));
         stopWatching = store!.watch?.(project, changed => {
           const items = storedItems(changed);
@@ -254,6 +277,23 @@ export function createItemsSource(
   const open = new Set<Transaction<Row>>();
   let sending = Promise.resolve();
 
+  let disposed = false;
+  const applyUntilSaved = async (operations: ItemOperation<EditorItem>[]) => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        await store!.apply(project, operations);
+        if (attempt > 0) setStatus('saving');
+        return;
+      } catch (error) {
+        if (disposed) throw error;
+        reportError('save', error);
+        setStatus('error');
+        const wait = RETRY_DELAYS[Math.min(attempt, RETRY_DELAYS.length - 1)];
+        await new Promise(resolve => setTimeout(resolve, wait));
+      }
+    }
+  };
+
   const send = async (mutations: PendingMutation<Row>[]) => {
     await loaded;
     const visible = sorted(collection.values());
@@ -271,17 +311,14 @@ export function createItemsSource(
         }))
         .sort((a, b) => a.index - b.index),
     ];
-    try {
-      await store!.apply(project, operations);
-    } finally {
-      for (const operation of operations) {
-        const id = operation.op === 'put' ? operation.item.id : operation.id;
-        if (JSON.stringify(outbox[id]) === JSON.stringify(operation)) {
-          delete outbox[id];
-        }
+    await applyUntilSaved(operations);
+    for (const operation of operations) {
+      const id = operation.op === 'put' ? operation.item.id : operation.id;
+      if (JSON.stringify(outbox[id]) === JSON.stringify(operation)) {
+        delete outbox[id];
       }
-      writeJson(outboxKey(project), Object.keys(outbox).length ? outbox : null);
     }
+    storeSoon(outboxKey(project), Object.keys(outbox).length ? outbox : null);
   };
 
   const save = store
@@ -307,7 +344,7 @@ export function createItemsSource(
       },
       error => {
         open.delete(transaction);
-        console.error(error);
+        reportError('save', error);
         setStatus('error');
       },
     );
@@ -315,7 +352,7 @@ export function createItemsSource(
 
   const show = (items: EditorItem[]) => {
     snapshot = items;
-    writeJson(snapshotKey(project), snapshot);
+    storeSoon(snapshotKey(project), snapshot);
     listeners.forEach(listener => listener());
   };
   const changes = collection.subscribeChanges(() =>
@@ -338,7 +375,7 @@ export function createItemsSource(
         outbox[operation.op === 'put' ? operation.item.id : operation.id] =
           operation;
       }
-      writeJson(outboxKey(project), outbox);
+      storeSoon(outboxKey(project), outbox);
       track(save!(next));
       show(next);
     },
@@ -348,6 +385,8 @@ export function createItemsSource(
     },
     status: () => status,
     dispose() {
+      disposed = true;
+      storeNow();
       changes.unsubscribe();
       listeners.clear();
       void Promise.allSettled(

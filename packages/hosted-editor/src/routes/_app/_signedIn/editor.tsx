@@ -1,13 +1,19 @@
 import {
   Editor,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
   type ProjectsMenu,
 } from '@motion-canvas/editor-react';
 import {createFileRoute, useNavigate} from '@tanstack/react-router';
 import {useLiveQuery} from '@tanstack/react-db';
-import {type ConvexReactClient, useMutation, useQuery} from 'convex/react';
+import {
+  type ConvexReactClient,
+  useMutation,
+  usePaginatedQuery,
+  useQuery,
+} from 'convex/react';
 import {ConvexError} from 'convex/values';
 import {useCallback, useMemo} from 'react';
 import {useAccount} from '../../../auth/Account';
@@ -18,19 +24,32 @@ import {
   openInBundle,
 } from '../../../bundle/projectBundle';
 import {Message} from '../../../components/Message';
+import type {Id} from '../../../../convex/_generated/dataModel';
 import {api} from '../../../lib/api';
-import {
-  activityFor,
-  clipsFor,
-  mediaCollection,
-  projectsCollection,
-} from '../../../lib/collections';
+import {activityFor, clipsFor, mediaCollection} from '../../../lib/collections';
 import {convex, mcpUrl} from '../../../lib/convex';
 import {appHead} from '../../../seo/site';
 import {convexProjectStore} from '../../../storage/convexProjectStore';
 import {useDrawFrames} from '../../../storage/drawFrames';
 import {createTranscribe} from '../../../storage/transcribe';
 import {createUploadMedia} from '../../../storage/uploadMedia';
+
+const PROJECT_PAGE = 24;
+
+function useProjectPages(deleted: boolean) {
+  const {results, status, loadMore} = usePaginatedQuery(
+    api.projects.list,
+    {deleted},
+    {initialNumItems: PROJECT_PAGE},
+  );
+  return useMemo(
+    () => ({
+      list: status === 'LoadingFirstPage' ? undefined : results,
+      more: status === 'CanLoadMore' ? () => loadMore(PROJECT_PAGE) : undefined,
+    }),
+    [results, status, loadMore],
+  );
+}
 
 export const Route = createFileRoute('/_app/_signedIn/editor')({
   head: () => appHead('Editor'),
@@ -94,21 +113,41 @@ function SignedInEditor({
     [navigate],
   );
 
-  const {data: projectRows, isReady: projectsReady} = useLiveQuery(q =>
-    q.from({project: projectsCollection!}).orderBy(({project}) => project.rank),
-  );
+  const open = useProjectPages(false);
+  const deleted = useProjectPages(true);
   const create = useMutation(api.projects.create);
+  const rename = useMutation(api.projects.rename);
+  const duplicate = useMutation(api.projects.duplicate);
+  const setDeleted = useMutation(api.projects.setDeleted);
+  const purge = useMutation(api.projects.purge);
   const projects = useMemo<ProjectsMenu>(
     () => ({
-      names: projectsReady ? projectRows.map(row => row.name) : undefined,
+      list: open.list,
+      deleted: deleted.list,
+      loadMore: {list: open.more, deleted: deleted.more},
       onOpen: openProject,
       async onCreate(name) {
         openProject(
           await withMessage(create({name}), "The project couldn't be started."),
         );
       },
+      onRename: (name, to) =>
+        withMessage(rename({name, to}), "The project couldn't be renamed."),
+      onDuplicate: name =>
+        withMessage(duplicate({name}), "The project couldn't be copied."),
+      onDelete: async (name, deleted) => {
+        await withMessage(
+          setDeleted({name, deleted}),
+          deleted
+            ? "The project couldn't be deleted."
+            : "The project couldn't be restored.",
+        );
+      },
+      onPurge: async names => {
+        await withMessage(purge({names}), "The projects couldn't be deleted.");
+      },
     }),
-    [projectRows, projectsReady, create, openProject],
+    [open, deleted, create, rename, duplicate, setDeleted, purge, openProject],
   );
 
   const account = useAccount();
@@ -146,6 +185,15 @@ function SignedInEditor({
         client.mutation(api.history.restore, {project: name, rev}),
     }),
     [client, name],
+  );
+  const checkpointList = useQuery(api.shards.forProject, {project: name});
+  const retryCheckpoint = useMutation(api.shards.retry);
+  const checkpoints = useMemo<AgentCheckpoints>(
+    () => ({
+      list: checkpointList,
+      retry: id => withMessage(retryCheckpoint({id: id as Id<'jobs'>})),
+    }),
+    [checkpointList, retryCheckpoint],
   );
   const clipState = useQuery(api.clips.forProject, {project: name});
   const {data: clipRows} = useLiveQuery(q =>
@@ -193,6 +241,7 @@ function SignedInEditor({
       account={account}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
+      checkpoints={checkpoints}
       clips={clips}
       history={history}
       library={library}

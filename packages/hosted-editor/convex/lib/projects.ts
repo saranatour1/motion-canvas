@@ -1,9 +1,11 @@
 import {
   type ItemOperation,
   applyOperations,
+  diffItems,
 } from '@motion-canvas/editor-react/operations';
 import {ConvexError, type Infer, v} from 'convex/values';
 import type {Doc, Id} from '../_generated/dataModel';
+import {internal} from '../_generated/api';
 import type {WithoutSystemFields} from 'convex/server';
 import type {MutationCtx, QueryCtx} from '../_generated/server';
 import {EDITOR, type Via, recordChange} from './changes';
@@ -195,6 +197,9 @@ export async function applyToProject(
   const current = await documentOf(ctx, project);
   const items = current.items as Item[];
   const document = applyToDocument(current, operations);
+  if (project && diffItems(items, document.items as Item[]).length === 0) {
+    return {rev: project.rev ?? 0};
+  }
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
   if (project) {
@@ -209,6 +214,14 @@ export async function applyToProject(
     (await insertProject(ctx, {owner, name, rev, updatedAt}, document));
   await recordChange(ctx, {project: id, rev, by, via, items, operations});
   return {rev};
+}
+
+/** Deletes a project for good, with its history and the clips cut from it. */
+export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
+  await deleteProject(ctx, project);
+  await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
+    project: project._id,
+  });
 }
 
 /** The longest name a project can have. */
@@ -233,7 +246,11 @@ export async function newProjectName(
   if (name.includes('~')) {
     throw new ConvexError("Project names can't have a ~ in them.");
   }
-  if (await findProject(ctx, owner, name)) {
+  const taken = await findProject(ctx, owner, name);
+  if (taken?.deletedAt !== undefined) {
+    throw new ConvexError(`A project named ${name} is in Recently deleted.`);
+  }
+  if (taken) {
     throw new ConvexError(`There is already a project named ${name}.`);
   }
   return name;

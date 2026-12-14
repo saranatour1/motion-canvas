@@ -1,5 +1,17 @@
 export {Editor, type EditorProps} from './components/editor/Editor';
-export type {Account, ProjectsMenu} from './components/editor/TopBar';
+export {
+  EDITOR_LOG,
+  type EditorLog,
+  type LogLevel,
+  describeError,
+  logEvent,
+  reportError,
+} from './report';
+export type {Account} from './components/editor/TopBar';
+export type {
+  ProjectSummary,
+  ProjectsMenu,
+} from './components/editor/ProjectsView';
 export {defaultItemTypes} from './items/defaults';
 export {easingOptions} from './items/easings';
 export {valuesAt} from './items/keyframes';
@@ -26,6 +38,8 @@ export type {
   ActivityDiff,
   ActivityEntry,
   ActivityHistory,
+  AgentCheckpoint,
+  AgentCheckpoints,
   ClipStatus,
   ClipSuggestion,
   MediaFile,
@@ -36,6 +50,7 @@ export type {
   UploadMedia,
   UploadProgress,
 } from './project/store';
+export {activityKey} from './project/store';
 export {
   applyOperations,
   diffItems,
@@ -50,16 +65,4 @@ export {
   defineAction,
 } from './actions';
 export {type EditorActions, useEditorActions} from './actions/context';
-export {
-  type RenderStillOptions,
-  type RenderVideoOptions,
-  type RenderedVideo,
-  canRenderVideo,
-  renderStill,
-  renderVideo,
-} from './export/renderVideo';
-export {
-  type SourceFrame,
-  type SourceFrameOptions,
-  renderSourceFrame,
-} from './export/sourceFrame';
+export {canRenderVideo} from './export/support';

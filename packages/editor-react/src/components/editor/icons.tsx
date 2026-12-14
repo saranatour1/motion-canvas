@@ -267,6 +267,14 @@ export const CopyIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const GroupIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <rect height="18" rx="2" strokeDasharray="3 2" width="18" x="3" y="3" />
+    <rect height="6" rx="1" width="6" x="7" y="7" />
+    <rect height="6" rx="1" width="6" x="11" y="11" />
+  </LineIcon>
+);
+
 export const ScenesIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <rect height="14" rx="2" width="18" x="3" y="5" />
@@ -449,4 +457,42 @@ export const CropIcon = (props: IconProps) => (
     <path d="M6 2v14a2 2 0 0 0 2 2h14" />
     <path d="M18 22V8a2 2 0 0 0-2-2H2" />
   </LineIcon>
+);
+
+export const SketchIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 17c3-6 5-9 7-7s-2 6 1 7 5-6 7-9" />
+    <path d="M15 4l5 5" />
+  </LineIcon>
+);
+
+export const HighlighterIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M4 20h7" />
+    <path d="M14 4l6 6-8 8-6-6z" />
+  </LineIcon>
+);
+
+export const ScribbleIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 6l18-2M3 11l18-3M3 16l18-3M3 21l18-3" />
+  </LineIcon>
+);
+
+export const StraightLineIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M5 19L19 5" />
+  </LineIcon>
+);
+
+export const SearchIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+  </Icon>
+);
+
+export const MoreIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm12 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm-6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z" />
+  </Icon>
 );

@@ -3,6 +3,7 @@ import type React from 'react';
 import {
   useCallback,
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -15,9 +16,11 @@ import {latestClipSound} from '../../sound/clipSound';
 import {useClipSound} from '../../hooks/useClipSound';
 import {useSubscribableValue} from '../../hooks/useSubscribableValue';
 import {type Cue, parseCues} from '../../items/captions';
-import {speedOf} from '../../items/sound';
+import {playsSound, speedOf} from '../../items/sound';
+import {takes} from '../../items/takes';
 import {
   clipOf,
+  clipStart,
   showsAt,
   withClipMoved,
   withClipTrimmed,
@@ -31,6 +34,7 @@ import {
   type TrackKind,
 } from '../../timelineTracks';
 import {Button} from '../ui/button';
+import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
 import {
   Menu,
   MenuCheckboxItem,
@@ -59,6 +63,7 @@ const DRAG_THRESHOLD = 3;
 /** The most bars a waveform is drawn with, when the timeline isn't zoomed. */
 const WAVEFORM_COLUMNS = 1200;
 
+const ZOOM_STEP = 1.5;
 /** How far the timeline zooms in, as a multiple of the whole animation. */
 const MAX_ZOOM = 64;
 
@@ -258,6 +263,8 @@ export function Timeline({
   sceneLength: lengthSetting,
   collapsed = false,
   onCollapsedChange,
+  transport,
+  options,
 }: {
   player: Player;
   project: Project;
@@ -286,6 +293,8 @@ export function Timeline({
   collapsed?: boolean;
   /** Without it, the timeline has no button to fold it. */
   onCollapsedChange?: (collapsed: boolean) => void;
+  transport?: React.ReactNode;
+  options?: React.ReactNode;
 }) {
   // The playheads follow the frame on their own, so the timeline doesn't
   // re-render on every frame of playback.
@@ -305,6 +314,19 @@ export function Timeline({
     trackOf(itemTypes.find(type => type.type === item.type));
   const itemsOf = (kind: TrackKind) =>
     items.filter(item => kindOf(item) === kind);
+  const rowsOf = (list: EditorItem[]) => {
+    const firsts = takes(items);
+    const rows = new Map<string, EditorItem[]>();
+    for (const item of list) {
+      const first = playsSound(itemTypes.find(type => type.type === item.type))
+        ? (firsts.get(item.id) ?? item.id)
+        : item.id;
+      rows.set(first, [...(rows.get(first) ?? []), item]);
+    }
+    return [...rows.values()].map(parts =>
+      parts.sort((a, b) => clipStart(a) - clipStart(b)),
+    );
+  };
   const sceneStart = scene?.firstFrame ?? 0;
   const sceneLength = scene ? Math.max(scene.lastFrame - sceneStart, 0) : 0;
 
@@ -336,13 +358,10 @@ export function Timeline({
     start: Math.min(Math.max(viewStart, 0), Math.max(duration - span, 0)),
     span,
   };
-  const viewRef = useRef({view, duration});
-  viewRef.current = {view, duration};
 
   /** Zooms to `next`, keeping the frame `anchor` where it is. */
   const zoomTo = (next: number, anchor?: number) => {
     const clamped = Math.min(Math.max(next, 1), MAX_ZOOM);
-    const {view, duration} = viewRef.current;
     const at = anchor ?? view.start + view.span / 2;
     const ratio = (at - view.start) / view.span;
     const nextSpan = duration / clamped;
@@ -351,8 +370,11 @@ export function Timeline({
       Math.min(Math.max(at - ratio * nextSpan, 0), duration - nextSpan),
     );
   };
-  const zoomRef = useRef(zoomTo);
-  zoomRef.current = zoomTo;
+  const zoomStep = (factor: number) => {
+    const playhead = player.onFrameChanged.current;
+    const shown = playhead >= view.start && playhead <= view.start + view.span;
+    zoomTo(zoom * factor, shown ? playhead : undefined);
+  };
 
   const percent = (value: number) =>
     `${((Math.min(Math.max(value, 0), duration) - view.start) / view.span) * 100}%`;
@@ -366,50 +388,47 @@ export function Timeline({
 
   // While playing zoomed in, the view turns the page when the playhead
   // leaves it.
+  const turnPage = useEffectEvent((frame: number) => {
+    if (view.span >= duration || player.onStateChanged.current.paused) return;
+    if (frame < view.start || frame > view.start + view.span) {
+      setViewStart(frame);
+    }
+  });
   useEffect(
-    () =>
-      player.onFrameChanged.subscribe(frame => {
-        const {view, duration} = viewRef.current;
-        if (view.span >= duration || player.onStateChanged.current.paused) {
-          return;
-        }
-        if (frame < view.start || frame > view.start + view.span) {
-          setViewStart(frame);
-        }
-      }),
+    () => player.onFrameChanged.subscribe(frame => turnPage(frame)),
     [player],
   );
 
   // Ctrl or Cmd with the wheel zooms around the pointer; the wheel sideways,
   // or with Shift, scrolls a zoomed timeline.
+  const wheel = useEffectEvent((event: WheelEvent, element: HTMLElement) => {
+    const track = element.querySelector<HTMLElement>(
+      '[data-slot="timeline-ruler"]',
+    );
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      const rect = track?.getBoundingClientRect();
+      const anchor = rect
+        ? view.start +
+          ((event.clientX - rect.left) / Math.max(rect.width, 1)) * view.span
+        : undefined;
+      zoomTo(
+        (view.span > 0 ? duration / view.span : 1) *
+          Math.exp(-event.deltaY * 0.002),
+        anchor,
+      );
+      return;
+    }
+    const sideways = event.shiftKey ? event.deltaY : event.deltaX;
+    if (!sideways || view.span >= duration) return;
+    event.preventDefault();
+    const width = track?.getBoundingClientRect().width ?? 1;
+    setViewStart(view.start + (sideways / Math.max(width, 1)) * view.span);
+  });
   useEffect(() => {
     const element = tracksRef.current;
     if (!element) return;
-    const onWheel = (event: WheelEvent) => {
-      const track = element.querySelector<HTMLElement>(
-        '[data-slot="timeline-ruler"]',
-      );
-      const {view} = viewRef.current;
-      if (event.ctrlKey || event.metaKey) {
-        event.preventDefault();
-        const rect = track?.getBoundingClientRect();
-        const anchor = rect
-          ? view.start +
-            ((event.clientX - rect.left) / Math.max(rect.width, 1)) * view.span
-          : undefined;
-        zoomRef.current(
-          (view.span > 0 ? viewRef.current.duration / view.span : 1) *
-            Math.exp(-event.deltaY * 0.002),
-          anchor,
-        );
-        return;
-      }
-      const sideways = event.shiftKey ? event.deltaY : event.deltaX;
-      if (!sideways || view.span >= viewRef.current.duration) return;
-      event.preventDefault();
-      const width = track?.getBoundingClientRect().width ?? 1;
-      setViewStart(view.start + (sideways / Math.max(width, 1)) * view.span);
-    };
+    const onWheel = (event: WheelEvent) => wheel(event, element);
     element.addEventListener('wheel', onWheel, {passive: false});
     return () => element.removeEventListener('wheel', onWheel);
   }, []);
@@ -686,13 +705,16 @@ export function Timeline({
         type="button"
       />
     );
+    const speed = speedOf(item.values);
     return (
       <div
         className={cn(
           'absolute inset-y-0.5 cursor-grab touch-none rounded-sm border active:cursor-grabbing',
           TRACKS[kind].clip,
+          item.id === selectedId && 'ring-2 ring-primary',
         )}
         data-slot="clip"
+        key={item.id}
         onPointerCancel={endClipDrag}
         onPointerDown={event => startClipDrag(event, item, 'move')}
         onPointerMove={moveClipDrag}
@@ -717,17 +739,20 @@ export function Timeline({
           typeof item.values.src === 'string' && (
             <ClipWaveform
               className={TRACKS[kind].text}
-              partial={kind === 'video'}
               detail={zoom}
               length={
                 player.status.framesToSeconds(clip.end - clip.start) *
                 speedOf(item.values)
               }
-              player={player}
               source={item.values.src}
               start={Number(item.values.start ?? 0)}
             />
           )}
+        {(kind === 'video' || kind === 'audio') && speed !== 1 && (
+          <span className="pointer-events-none absolute top-0.5 left-2 rounded bg-black/70 px-1 text-[10px] text-white">
+            {speed === 0 ? 'Still' : `${speed}×`}
+          </span>
+        )}
         {handle('start')}
         {handle('end')}
       </div>
@@ -785,89 +810,97 @@ export function Timeline({
     />
   );
 
-  const itemRow = (item: EditorItem, kind: TrackKind) => (
-    <Row
-      indent
-      key={item.id}
-      label={labelOf(item, kind)}
-      onHover={hovered => onHover?.(hovered ? item.id : null)}
-      onLabelClick={() => {
-        onSelect(item.id);
-        // An item can only be seen while its clip plays, so picking it
-        // outside its clip goes to where it starts.
-        if (!showsAt(item, player.playback.frame - sceneStart)) {
-          player.requestSeek(sceneStart + clipOf(item, sceneLength).start);
-        }
-      }}
-      selected={item.id === selectedId}
-    >
-      <div
-        className={cn(
-          'relative w-full cursor-pointer overflow-hidden rounded-md',
-          // Videos are taller, to show their sound.
-          kind === 'video' ? 'h-16' : 'h-6',
-          item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
-        )}
-        data-slot="keyframe-track"
-        onPointerDown={event => {
-          if (event.button !== 0) return;
+  const itemRow = (parts: EditorItem[], kind: TrackKind) => {
+    const item = parts.find(part => part.id === selectedId) ?? parts[0];
+    return (
+      <Row
+        indent
+        key={parts[0].id}
+        label={labelOf(item, kind)}
+        onHover={hovered => onHover?.(hovered ? item.id : null)}
+        onLabelClick={() => {
           onSelect(item.id);
-          seekOnTrack(event);
+          // An item can only be seen while its clip plays, so picking it
+          // outside its clip goes to where it starts.
+          if (!showsAt(item, player.playback.frame - sceneStart)) {
+            player.requestSeek(sceneStart + clipOf(item, sceneLength).start);
+          }
         }}
+        selected={item.id === selectedId}
       >
-        {sceneSpan}
-        {kind === 'captions' ? (
-          <CueBlocks
-            className={TRACKS.captions.clip}
-            cues={parseCues(item.values.cues)}
-            fps={player.status.fps}
-            onSeek={frame => {
-              onSelect(item.id);
-              player.requestSeek(sceneStart + frame);
-            }}
-            percent={frame => percent(sceneStart + frame)}
-          />
-        ) : (
-          clipBar(item, kind)
-        )}
-        <Playhead player={player} view={view} />
-        {snapLine !== null && (
-          <div
-            className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
-            data-slot="snap-line"
-            style={{left: percent(sceneStart + snapLine)}}
-          />
-        )}
-        {tracks.keyframes &&
-          (item.keyframes ?? []).map(keyframe => {
-            const dragged = drag?.keyframe === keyframe.id ? drag.frame : null;
-            const at = dragged ?? keyframe.frame;
-            const isSelected = keyframe.id === selectedKeyframe;
-            return (
-              <button
-                aria-label={`Keyframe at frame ${at} of ${item.name}`}
-                aria-pressed={isSelected}
-                className={cn(
-                  'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
-                  isSelected ? 'text-primary' : 'text-foreground/80',
-                )}
-                key={keyframe.id}
-                onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
-                onPointerCancel={endDrag}
-                onPointerDown={event => startDrag(event, item, keyframe)}
-                onPointerMove={moveDrag}
-                onPointerUp={endDrag}
-                style={{left: percent(sceneStart + at)}}
-                title={`Frame ${at}`}
-                type="button"
-              >
-                <KeyframeIcon filled />
-              </button>
-            );
-          })}
-      </div>
-    </Row>
-  );
+        <div
+          className={cn(
+            'relative w-full cursor-pointer overflow-hidden rounded-md',
+            // Videos are taller, to show their sound.
+            kind === 'video' ? 'h-16' : 'h-6',
+            item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
+          )}
+          data-slot="keyframe-track"
+          onPointerDown={event => {
+            if (event.button !== 0) return;
+            const frame =
+              frameAt(event.clientX, event.currentTarget) - sceneStart;
+            onSelect((parts.find(part => showsAt(part, frame)) ?? item).id);
+            seekOnTrack(event);
+          }}
+        >
+          {sceneSpan}
+          {kind === 'captions' ? (
+            <CueBlocks
+              className={TRACKS.captions.clip}
+              cues={parseCues(item.values.cues)}
+              fps={player.status.fps}
+              onSeek={frame => {
+                onSelect(item.id);
+                player.requestSeek(sceneStart + frame);
+              }}
+              percent={frame => percent(sceneStart + frame)}
+            />
+          ) : (
+            parts.map(part => clipBar(part, kind))
+          )}
+          <Playhead player={player} view={view} />
+          {snapLine !== null && (
+            <div
+              className="pointer-events-none absolute inset-y-0 w-px -translate-x-1/2 bg-primary"
+              data-slot="snap-line"
+              style={{left: percent(sceneStart + snapLine)}}
+            />
+          )}
+          {tracks.keyframes &&
+            parts.flatMap(item =>
+              (item.keyframes ?? []).map(keyframe => {
+                const dragged =
+                  drag?.keyframe === keyframe.id ? drag.frame : null;
+                const at = dragged ?? keyframe.frame;
+                const isSelected = keyframe.id === selectedKeyframe;
+                return (
+                  <button
+                    aria-label={`Keyframe at frame ${at} of ${item.name}`}
+                    aria-pressed={isSelected}
+                    className={cn(
+                      'absolute top-1/2 flex size-5 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring active:cursor-grabbing [&_svg]:size-3',
+                      isSelected ? 'text-primary' : 'text-foreground/80',
+                    )}
+                    key={keyframe.id}
+                    onKeyDown={event => nudgeKeyframe(event, item, keyframe)}
+                    onPointerCancel={endDrag}
+                    onPointerDown={event => startDrag(event, item, keyframe)}
+                    onPointerMove={moveDrag}
+                    onPointerUp={endDrag}
+                    style={{left: percent(sceneStart + at)}}
+                    title={`Frame ${at}`}
+                    type="button"
+                  >
+                    <KeyframeIcon filled />
+                  </button>
+                );
+              }),
+            )}
+        </div>
+      </Row>
+    );
+  };
 
   /**
    * A strip with every keyframe of a track, so a collapsed track still shows
@@ -955,105 +988,136 @@ export function Timeline({
       className="flex h-full flex-col gap-1 overflow-hidden py-2"
       data-slot="timeline"
     >
-      <div className="flex shrink-0 items-center gap-2 px-4">
-        {onCollapsedChange && (
-          <Button
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Show the timeline' : 'Fold the timeline'}
-            className="-ms-2"
-            onClick={() => onCollapsedChange(!collapsed)}
-            size="icon-xs"
-            title={collapsed ? 'Show the timeline' : 'Fold the timeline'}
-            variant="ghost"
-          >
-            <ChevronDownIcon
-              className={cn('transition-transform', collapsed && 'rotate-180')}
-            />
-          </Button>
-        )}
-        <TracksMenu
-          available={available}
-          onChange={onTracksChange}
-          tracks={tracks}
-        />
-        {hiddenCount > 0 && (
-          <span className="text-muted-foreground text-xs">
-            {hiddenCount} hidden
-          </span>
-        )}
-        <div
-          className="flex items-center gap-0.5"
-          title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
-        >
-          <Button
-            aria-label="Zoom out"
-            onClick={() => zoomTo(zoom / 2)}
-            size="icon-xs"
-            variant="ghost"
-          >
-            <MinusIcon />
-          </Button>
-          <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
-            {new Intl.NumberFormat(undefined, {
-              maximumFractionDigits: 1,
-            }).format(zoom)}
-            x
-          </span>
-          <Button
-            aria-label="Zoom in"
-            onClick={() => zoomTo(zoom * 2)}
-            size="icon-xs"
-            variant="ghost"
-          >
-            <PlusIcon />
-          </Button>
-          {zoom > 1 && (
-            <Button onClick={() => zoomTo(1)} size="xs" variant="ghost">
-              Fit
+      <div className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-4">
+        <div className="flex min-w-0 items-center gap-2">
+          {onCollapsedChange && (
+            <Button
+              aria-expanded={!collapsed}
+              aria-label={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+              className="-ms-2"
+              onClick={() => onCollapsedChange(!collapsed)}
+              size="icon-xs"
+              title={collapsed ? 'Show the timeline' : 'Fold the timeline'}
+              variant="ghost"
+            >
+              <ChevronDownIcon
+                className={cn(
+                  'transition-transform',
+                  collapsed && 'rotate-180',
+                )}
+              />
+            </Button>
+          )}
+          {scenes.length > 1 && (
+            <SegmentedControl aria-label="Scenes" role="group" size="sm">
+              {scenes.map(other => {
+                const current = other.name === scene?.name;
+                return (
+                  <SegmentedControlItem
+                    aria-pressed={current}
+                    data-pressed={current ? '' : undefined}
+                    key={other.name}
+                    onClick={() => player.requestSeek(other.firstFrame)}
+                  >
+                    {other.name}
+                  </SegmentedControlItem>
+                );
+              })}
+            </SegmentedControl>
+          )}
+          <TracksMenu
+            available={available}
+            onChange={onTracksChange}
+            tracks={tracks}
+          />
+          {hiddenCount > 0 && (
+            <span className="text-muted-foreground text-xs">
+              {hiddenCount} hidden
+            </span>
+          )}
+          {commentType && scene && (
+            <Button
+              onClick={addComment}
+              size="xs"
+              title="Add a comment at the playhead, for you or an agent to act on"
+              variant="ghost"
+            >
+              <CommentIcon />
+              Comment
+            </Button>
+          )}
+          {reviews.length > 0 && (
+            <Button
+              onClick={lookAtNext}
+              size="xs"
+              title="Play the next place an agent asked you to look at"
+              variant="outline"
+            >
+              <ReviewIcon />
+              {reviews.length} to look at
             </Button>
           )}
         </div>
-        {commentType && scene && (
-          <Button
-            onClick={addComment}
-            size="xs"
-            title="Add a comment at the playhead, for you or an agent to act on"
-            variant="ghost"
+        <div className="flex items-center justify-center gap-3">
+          {transport}
+        </div>
+        <div className="flex min-w-0 items-center justify-end gap-2">
+          <div
+            className="flex items-center gap-0.5"
+            title="Zoom with Ctrl or Cmd and the wheel; scroll with Shift and the wheel"
           >
-            <CommentIcon />
-            Comment
-          </Button>
-        )}
-        {reviews.length > 0 && (
-          <Button
-            onClick={lookAtNext}
-            size="xs"
-            title="Play the next place an agent asked you to look at"
-            variant="outline"
-          >
-            <ReviewIcon />
-            {reviews.length} to look at
-          </Button>
-        )}
-        {lengthSetting && scene && (
-          <label className="ms-auto flex items-center gap-2 text-muted-foreground text-xs">
-            Scene length (s)
-            <span className="w-20">
-              <NumberInput
-                min={MIN_SCENE_LENGTH}
-                onChange={lengthSetting.onChange}
-                step={0.5}
-                value={
-                  lengthSetting.seconds ??
-                  player.status.framesToSeconds(sceneLength)
-                }
-              />
+            <Button
+              aria-label="Zoom out"
+              onClick={() => zoomStep(1 / ZOOM_STEP)}
+              size="icon-xs"
+              variant="ghost"
+            >
+              <MinusIcon />
+            </Button>
+            <span className="w-10 text-center text-muted-foreground text-xs tabular-nums">
+              {new Intl.NumberFormat(undefined, {
+                maximumFractionDigits: 1,
+              }).format(zoom)}
+              x
             </span>
-          </label>
-        )}
+            <Button
+              aria-label="Zoom in"
+              onClick={() => zoomStep(ZOOM_STEP)}
+              size="icon-xs"
+              variant="ghost"
+            >
+              <PlusIcon />
+            </Button>
+            <Button
+              className={zoom > 1 ? undefined : 'invisible'}
+              onClick={() => zoomTo(1)}
+              size="xs"
+              variant="ghost"
+            >
+              Fit
+            </Button>
+          </div>
+          {options}
+          {lengthSetting && scene && (
+            <label className="flex items-center gap-2 text-muted-foreground text-xs">
+              Scene length (s)
+              <span className="w-20">
+                <NumberInput
+                  min={MIN_SCENE_LENGTH}
+                  onChange={lengthSetting.onChange}
+                  step={0.5}
+                  value={
+                    lengthSetting.seconds ??
+                    player.status.framesToSeconds(sceneLength)
+                  }
+                />
+              </span>
+            </label>
+          )}
+        </div>
       </div>
       <div
-        className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
+        className="scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         hidden={collapsed}
         ref={tracksRef}
       >
@@ -1064,7 +1128,7 @@ export function Timeline({
             <div className="flex shrink-0 flex-col gap-1" key={kind}>
               <TrackHeader
                 collapsed={collapsed}
-                count={groupItems?.length}
+                count={groupItems ? rowsOf(groupItems).length : undefined}
                 isFirst={index === 0}
                 isLast={index === shown.length - 1}
                 kind={kind}
@@ -1080,7 +1144,9 @@ export function Timeline({
               >
                 {content(kind, collapsed)}
               </TrackHeader>
-              {!collapsed && groupItems?.map(item => itemRow(item, kind))}
+              {!collapsed &&
+                groupItems &&
+                rowsOf(groupItems).map(parts => itemRow(parts, kind))}
             </div>
           );
         })}
@@ -1369,13 +1435,11 @@ function CueBlocks({
 }
 
 /**
- * The sound of a video item inside its clip: the part of the video's waveform
- * from where the clip starts in the video, for as long as the clip lasts.
+ * The sound of a video or audio item inside its clip: the part of the file's
+ * waveform from where the clip starts in it, for as long as the clip lasts.
  */
 function ClipWaveform({
-  player,
   source,
-  partial,
   start,
   length,
   detail,
@@ -1383,18 +1447,14 @@ function ClipWaveform({
 }: {
   /** How far the timeline is zoomed in, for how many bars to draw. */
   detail: number;
-  player: Player;
   source: string;
-  partial: boolean;
-  /** Where the clip starts in the video, in seconds. */
+  /** Where the clip starts in the file, in seconds. */
   start: number;
   /** How long the clip lasts, in seconds. */
   length: number;
   className?: string;
 }) {
-  const whole = useAudioData(player, partial ? undefined : source || undefined);
-  const part = useClipSound(partial ? source : '', start, start + length);
-  const sound = part ?? (whole && {from: 0, data: whole});
+  const sound = useClipSound(source, start, start + length);
   if (!sound || sound.data.duration <= 0 || length <= 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
@@ -1582,8 +1642,8 @@ function Ruler({
           )}
           key={other.name}
           style={{
-            left: percent(other.firstFrame),
-            width: `calc(${percent(other.lastFrame)} - ${percent(other.firstFrame)})`,
+            left: percent(Math.max(other.firstFrame, view.start)),
+            width: `calc(${percent(other.lastFrame)} - ${percent(Math.max(other.firstFrame, view.start))})`,
           }}
         >
           {!compact && (

@@ -22,6 +22,7 @@ import {
 } from '../lib/limits';
 import {decodeData, download, hashBytes} from '../lib/importMedia';
 import {LINK_LIFETIME, isHash, mediaKey, mediaPath, r2} from '../lib/media';
+import {logFailure} from '../lib/log';
 import {type Sound, vSound} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
@@ -292,7 +293,7 @@ export const importForUser = internalAction({
         await r2.store(ctx, file.bytes, {key: reserved.key, type: file.type});
       }
     } catch (error) {
-      console.error(error);
+      logFailure('media.store', {media: record._id, type: file.type}, error);
       await ctx.runMutation(internal.model.media.drop, {id: record._id});
       throw new ConvexError("The file couldn't be stored. Try again.");
     }

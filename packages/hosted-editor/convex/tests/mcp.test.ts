@@ -130,9 +130,9 @@ describe('mcp', () => {
 
     const empty = await tool(t, key, 'create_project', {project: 'Promo'});
     expect(empty.structuredContent.project).toBe('Promo');
-    expect(
-      new URL(empty.structuredContent.url).searchParams.get('project'),
-    ).toBe('Promo');
+    const link = new URL(empty.structuredContent.url);
+    expect(link.pathname).toBe('/editor');
+    expect(link.searchParams.get('project')).toBe('Promo');
     const copy = await tool(t, key, 'create_project', {
       project: 'Promo v2',
       from: 'demo',
@@ -220,6 +220,45 @@ describe('mcp', () => {
       to: 30,
     });
     expect(backwards.isError).toBe(true);
+  });
+
+  test('an agent groups items and brings them to the front', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const name of ['Logo', 'Title', 'Card']) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'rect',
+        scene: 'example',
+        name,
+      });
+    }
+    const grouped = await tool(t, key, 'group_items', {
+      project: 'demo',
+      items: ['Logo', 'Title'],
+      name: 'Brand',
+    });
+    expect(grouped.structuredContent.items).toMatchObject([
+      {name: 'Logo', group: 'Brand'},
+      {name: 'Title', group: 'Brand'},
+    ]);
+    await tool(t, key, 'arrange_items', {
+      project: 'demo',
+      items: ['Brand'],
+      to: 'front',
+    });
+    await tool(t, key, 'ungroup_items', {project: 'demo', items: ['Logo']});
+    const project = (await tool(t, key, 'get_project', {project: 'demo'}))
+      .structuredContent;
+    expect(project.items.map((item: {name: string}) => item.name)).toEqual([
+      'Card',
+      'Logo',
+      'Title',
+    ]);
+    expect(project.items.some((item: {group?: string}) => item.group)).toBe(
+      false,
+    );
   });
 
   test('an agent cuts a section out of a video by splitting it twice', async () => {
@@ -917,6 +956,31 @@ describe('mcp', () => {
       },
       {name: 'outro', status: 'claimed', claimedBy: 'sub 2'},
     ]);
+    expect(list.structuredContent.shards[0].rev).toBe(3);
+    expect(list.structuredContent.shards[1].rev).toBeUndefined();
+
+    await tool(t, key, 'finish_shard', {
+      shard: second.id,
+      result: 'No outro music to pulse to',
+      failed: true,
+    });
+    await expect(
+      alice.as.mutation(api.api.shards.retry, {id: first.id}),
+    ).rejects.toThrow("didn't fail");
+    await alice.as.mutation(api.api.shards.retry, {id: second.id});
+    const shown = await alice.as.query(api.api.shards.forProject, {
+      project: 'demo',
+    });
+    expect(shown).toMatchObject([
+      {name: 'intro a', status: 'done', rev: 3},
+      {name: 'outro', status: 'open'},
+    ]);
+    expect(shown[1]).not.toHaveProperty('claimedBy');
+    expect(shown[1]).not.toHaveProperty('result');
+    const bob = await signIn(t, 'Bob');
+    await expect(
+      bob.as.mutation(api.api.shards.retry, {id: second.id}),
+    ).rejects.toThrow('gone');
   });
 
   test('an agent times animations to what the editor heard', async () => {

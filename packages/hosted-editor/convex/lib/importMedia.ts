@@ -1,5 +1,6 @@
 import {ConvexError} from 'convex/values';
 import {IMPORT_TIMEOUT, MAX_IMPORT_SIZE} from './limits';
+import {logFailure} from './log';
 
 // Agents add files to a person's media from a link, or send the file itself
 // as base64 data, such as an image they made. Either way the file is read
@@ -110,7 +111,10 @@ export async function download(
   const response = await fetch(url, {
     redirect: 'follow',
     signal: AbortSignal.timeout(IMPORT_TIMEOUT),
-  }).catch(() => null);
+  }).catch((error: unknown) => {
+    logFailure('import.fetch', {host: url.host}, error);
+    return null;
+  });
   if (!response) throw new ConvexError('The link could not be reached.');
   if (!response.ok) {
     await response.body?.cancel();

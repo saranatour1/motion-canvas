@@ -1,12 +1,13 @@
 import type {VideoSize} from '../../hooks/useVideoSize';
-import type {Player, Scene} from '@saranatour1/core';
+import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useEffect, useId, useRef, useState} from 'react';
+import {useId, useRef, useState} from 'react';
 import {
   type AutoZoomSensitivity,
   autoZoomSettings,
   planZooms,
 } from '../../items/autoZoom';
+import {ScenePanel} from './ScenePanel';
 import {sampleMotion} from '../../recording/motion';
 import {fileTime, speedOf} from '../../items/sound';
 import {
@@ -49,7 +50,9 @@ import type {
   ItemValues,
 } from '../../items/types';
 import type {ItemsStore} from '../../items/useItems';
-import {cn} from '../../lib/utils';
+import {mediaKey} from '../../items/sceneItems';
+import {VideoFrame} from './VideoFrame';
+import {cn, timecode} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {SegmentedControl, SegmentedControlItem} from '../ui/segmented-control';
@@ -68,18 +71,23 @@ import {Switch} from '../ui/switch';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
 import {Toggle} from '../ui/toggle';
 import {EffectsSection} from './EffectsSection';
+import {FramesSection} from './FramesSection';
+import {SketchSection} from './SketchSection';
+import type {ItemCommand} from './ItemMenu';
 import {
   FieldControl,
   FieldRow,
   fieldControl,
   type KeyState,
   NumberInput,
+  SCENE_LAYERS,
   Section,
   Select,
 } from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
+  CheckIcon,
   CodeIcon,
   CopyIcon,
   InspectIcon,
@@ -88,6 +96,8 @@ import {
   SplitIcon,
   TrashIcon,
 } from './icons';
+
+const inspectorPanel = 'scroll-fade min-h-0 overflow-auto p-2';
 
 export type InspectorTab = 'inspect' | 'motion' | 'code';
 
@@ -106,13 +116,16 @@ export function InspectorSidebar({
   itemType,
   store,
   onSelect,
+  onArrange,
   player,
   scene,
   selectedKeyframe,
   onSelectKeyframe,
   onVideoSizeChange,
+  onSceneGrow,
   onConnect,
   targets = [],
+  project,
 }: {
   side: SidebarSide;
   collapsible: SidebarCollapsible;
@@ -122,6 +135,7 @@ export function InspectorSidebar({
   itemType: ItemType | null;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onArrange: (command: ItemCommand) => void;
   player: Player | null;
   /** The scene that is playing, whose frames keyframes count. */
   scene: Scene | null;
@@ -129,10 +143,12 @@ export function InspectorSidebar({
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
   /** Gives the video a new size, in pixels. */
   onVideoSizeChange?: (size: VideoSize) => void;
+  onSceneGrow?: (frames: number) => void;
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
   /** The items of the scene that can be connected, by id. */
   targets?: {value: string; label: string}[];
+  project: Project;
 }) {
   return (
     <Sidebar collapsible={collapsible} side={side}>
@@ -148,26 +164,31 @@ export function InspectorSidebar({
             <TabsTab value="motion">Motion</TabsTab>
             <TabsTab value="code">Script</TabsTab>
           </TabsList>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="inspect">
+          <TabsPanel className={inspectorPanel} value="inspect">
             {item && itemType && player ? (
               <Inspector
                 item={item}
                 itemType={itemType}
                 onConnect={onConnect}
+                onArrange={onArrange}
                 onSelect={onSelect}
+                onSceneGrow={onSceneGrow}
                 onVideoSizeChange={onVideoSizeChange}
                 player={player}
                 scene={scene}
                 store={store}
                 targets={targets}
               />
-            ) : (
-              <p className="px-2 py-1 text-muted-foreground text-xs">
-                {selectItemHint}
-              </p>
-            )}
+            ) : player ? (
+              <ScenePanel
+                onVideoSizeChange={onVideoSizeChange}
+                player={player}
+                project={project}
+                scene={scene}
+              />
+            ) : null}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="motion">
+          <TabsPanel className={inspectorPanel} value="motion">
             {item && itemType && player ? (
               <MotionPanel
                 item={item}
@@ -184,7 +205,7 @@ export function InspectorSidebar({
               </p>
             )}
           </TabsPanel>
-          <TabsPanel className="min-h-0 overflow-auto p-2" value="code">
+          <TabsPanel className={inspectorPanel} value="code">
             {item && itemType ? (
               <CodePanel item={item} itemType={itemType} store={store} />
             ) : (
@@ -263,8 +284,10 @@ function Inspector({
   itemType,
   store,
   onSelect,
+  onArrange,
   onConnect,
   onVideoSizeChange,
+  onSceneGrow,
   player,
   scene,
   targets,
@@ -273,9 +296,11 @@ function Inspector({
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
+  onArrange: (command: ItemCommand) => void;
   onConnect?: (from: string, to: string) => void;
   /** Changes the video size, such as to 9:16 when a video is made vertical. */
   onVideoSizeChange?: (size: VideoSize) => void;
+  onSceneGrow?: (frames: number) => void;
   player: Player;
   scene: Scene | null;
   targets: {value: string; label: string}[];
@@ -342,7 +367,7 @@ function Inspector({
 
   return (
     <div className="flex flex-col">
-      <Section title={itemType.label}>
+      <Section collapsible title={itemType.label}>
         <FieldRow htmlFor={nameId} label="Name">
           <Input
             id={nameId}
@@ -356,13 +381,10 @@ function Inspector({
           />
         </FieldRow>
         {!note && (
-          <FieldRow label="Layer">
+          <FieldRow label="Draw">
             <Select
               onChange={layer => store.update(item.id, {layer})}
-              options={[
-                {value: 'front', label: 'In front'},
-                {value: 'back', label: 'Behind'},
-              ]}
+              options={SCENE_LAYERS}
               value={item.layer}
             />
           </FieldRow>
@@ -392,7 +414,7 @@ function Inspector({
         {fieldControls(ownFields)}
       </Section>
       {[...groups].map(([group, fields]) => (
-        <Section key={group} title={group}>
+        <Section collapsible key={group} title={group}>
           {fieldControls(fields)}
           {group === 'Crop' && (
             <p className="text-muted-foreground text-xs">
@@ -402,8 +424,31 @@ function Inspector({
           )}
         </Section>
       ))}
+      {item.type === 'sketch' && (
+        <Section collapsible defaultOpen={false} title="Transitions">
+          <SketchSection
+            fps={player.status.fps}
+            item={item}
+            now={() => player.status.framesToSeconds(frameNow())}
+            store={store}
+            targets={others}
+          />
+        </Section>
+      )}
       {item.type === 'video' && (
-        <Section title="Screen recording">
+        <Section collapsible defaultOpen={false} title="Frames">
+          <FramesSection
+            item={item}
+            items={store.items}
+            onSceneGrow={onSceneGrow}
+            onSelect={onSelect}
+            player={player}
+            scene={scene}
+          />
+        </Section>
+      )}
+      {item.type === 'video' && (
+        <Section collapsible title="Screen recording">
           <RecordingSection
             fps={player.status.fps}
             item={item}
@@ -419,7 +464,7 @@ function Inspector({
         </Section>
       )}
       {item.type === 'video' && (
-        <Section title="Vertical video">
+        <Section collapsible defaultOpen={false} title="Vertical video">
           <VerticalSection
             fps={player.status.fps}
             item={item}
@@ -431,7 +476,7 @@ function Inspector({
         </Section>
       )}
       {!note && itemType.node !== 'Audio' && (
-        <Section title="Effects">
+        <Section collapsible defaultOpen={false} title="Effects">
           <EffectsSection
             fps={player.status.fps}
             item={item}
@@ -459,22 +504,22 @@ function Inspector({
         {!note && (
           <>
             <Button
-              onClick={() => store.move(item.id, 1)}
+              onClick={() => onArrange('forward')}
               size="sm"
               title="Bring forward"
               variant="outline"
             >
               <ArrowUpIcon />
-              Forward
+              Bring forward
             </Button>
             <Button
-              onClick={() => store.move(item.id, -1)}
+              onClick={() => onArrange('backward')}
               size="sm"
               title="Send backward"
               variant="outline"
             >
               <ArrowDownIcon />
-              Backward
+              Send backward
             </Button>
             <Button
               onClick={() => onSelect(store.duplicate(item.id))}
@@ -492,10 +537,10 @@ function Inspector({
             onSelect(null);
           }}
           size="sm"
-          variant="destructive-outline"
+          variant={note ? 'outline' : 'destructive-outline'}
         >
-          <TrashIcon />
-          {note ? 'Done' : 'Delete'}
+          {note ? <CheckIcon /> : <TrashIcon />}
+          {note ? 'Resolve' : 'Delete'}
         </Button>
       </div>
     </div>
@@ -552,7 +597,8 @@ function RecordingSection({
       },
       {fps},
     );
-  const style = (aspect?: number) => {
+  const [aspect, setAspect] = useState<number>();
+  const style = () => {
     const size = scene?.getSize();
     store.run(
       styleRecording,
@@ -568,10 +614,6 @@ function RecordingSection({
       },
     );
   };
-  // The video's own shape, so a tall or 16:10 recording fits too.
-  const onClick = () => {
-    probeAspect(typeof values.src === 'string' ? values.src : '').then(style);
-  };
 
   return (
     <div className="flex flex-col gap-2 px-2 py-1">
@@ -579,7 +621,7 @@ function RecordingSection({
         Centers the video with room around it, rounds its corners, adds a soft
         shadow and puts a backdrop behind it.
       </p>
-      <Button onClick={onClick} size="sm" variant="outline">
+      <Button onClick={style} size="sm" variant="outline">
         Style as a product demo
       </Button>
       <p className="text-muted-foreground text-xs">
@@ -588,6 +630,8 @@ function RecordingSection({
       </p>
       {typeof values.src === 'string' && values.src && (
         <FocusPicker
+          media={mediaKey(store.items, item.id)}
+          onAspect={setAspect}
           onPick={onFocus}
           src={values.src}
           time={fileTime(values, shownAt)}
@@ -790,23 +834,20 @@ function AutoZoom({
  * point is kept in percent of what the item's crop leaves.
  */
 function FocusPicker({
+  media,
   src,
   time,
   values,
   onPick,
+  onAspect,
 }: {
+  media: string;
   src: string;
   time: number;
   values: ItemValues;
   onPick: (focusX: number, focusY: number) => void;
+  onAspect: (aspect: number) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
-  useEffect(() => {
-    const element = video.current;
-    if (element && Number.isFinite(time)) {
-      element.currentTime = Math.max(0, time);
-    }
-  }, [time]);
   const {x: left, y: top, width, height} = cropRegion(values);
   const focusX = Number(values.focusX ?? 50);
   const focusY = Number(values.focusY ?? 50);
@@ -824,14 +865,12 @@ function FocusPicker({
       }}
       title="Click the point to zoom into"
     >
-      <video
-        className="pointer-events-none block w-full"
-        crossOrigin="anonymous"
-        muted
-        playsInline
-        preload="metadata"
-        ref={video}
+      <VideoFrame
+        className="pointer-events-none block h-auto w-full"
+        media={media}
+        onAspect={onAspect}
         src={src}
+        time={time}
       />
       <span
         className="pointer-events-none absolute size-3 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-primary shadow"
@@ -845,35 +884,6 @@ function FocusPicker({
 }
 
 /** A video's width over its height, read from the file, or `undefined`. */
-function probeAspect(src: string): Promise<number | undefined> {
-  return new Promise(resolve => {
-    if (!src) {
-      resolve(undefined);
-      return;
-    }
-    const probe = document.createElement('video');
-    probe.preload = 'metadata';
-    probe.crossOrigin = 'anonymous';
-    const done = (aspect?: number) => {
-      probe.removeAttribute('src');
-      probe.load();
-      resolve(aspect);
-    };
-    probe.addEventListener(
-      'loadedmetadata',
-      () =>
-        done(
-          probe.videoWidth && probe.videoHeight
-            ? probe.videoWidth / probe.videoHeight
-            : undefined,
-        ),
-      {once: true},
-    );
-    probe.addEventListener('error', () => done(), {once: true});
-    probe.src = src;
-  });
-}
-
 const layoutOptions: {value: VerticalLayout | 'auto'; label: string}[] = [
   {value: 'auto', label: 'Auto'},
   {value: 'split', label: 'Stack two speakers'},
@@ -910,15 +920,7 @@ function VerticalSection({
   });
   const [layout, setLayout] = useState<VerticalLayout | 'auto'>('auto');
   const [aspect, setAspect] = useState<number>();
-  useEffect(() => {
-    let live = true;
-    probeAspect(src).then(found => {
-      if (live) setAspect(found);
-    });
-    return () => {
-      live = false;
-    };
-  }, [src]);
+  const media = mediaKey(store.items, item.id);
   const shape = aspect ?? 16 / 9;
   const chosen = layout === 'auto' ? suggestedLayout(region, shape) : layout;
 
@@ -957,6 +959,8 @@ function VerticalSection({
       {src && (
         <RegionPicker
           aspect={shape}
+          media={media}
+          onAspect={setAspect}
           onChange={setRegion}
           region={region}
           split={chosen === 'split'}
@@ -984,28 +988,25 @@ function VerticalSection({
  * into the two halves that get stacked.
  */
 function RegionPicker({
+  media,
   src,
   time,
   aspect,
   region,
   split,
   onChange,
+  onAspect,
 }: {
+  media: string;
   src: string;
   time: number;
   aspect: number;
   region: Region;
   split: boolean;
   onChange: (region: Region) => void;
+  onAspect: (aspect: number) => void;
 }) {
-  const video = useRef<HTMLVideoElement>(null);
   const from = useRef<{x: number; y: number} | null>(null);
-  useEffect(() => {
-    const element = video.current;
-    if (element && Number.isFinite(time)) {
-      element.currentTime = Math.max(0, time);
-    }
-  }, [time]);
   const point = (event: React.PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect();
     const clamp = (value: number) => Math.min(Math.max(value * 100, 0), 100);
@@ -1046,14 +1047,12 @@ function RegionPicker({
       style={{aspectRatio: String(aspect)}}
       title="Drag over the part to keep"
     >
-      <video
+      <VideoFrame
         className="pointer-events-none block size-full object-cover"
-        crossOrigin="anonymous"
-        muted
-        playsInline
-        preload="metadata"
-        ref={video}
+        media={media}
+        onAspect={onAspect}
         src={src}
+        time={time}
       />
       <span
         className="pointer-events-none absolute border-2 border-white shadow-[0_0_0_9999px_rgb(0_0_0/0.55)]"
@@ -1122,7 +1121,7 @@ function TimingSection({
   );
 
   return (
-    <Section title="Timing">
+    <Section collapsible defaultOpen={false} title="Timing">
       <FieldRow htmlFor={startId} label="Shows from (s)">
         <NumberInput
           id={startId}
@@ -1230,6 +1229,7 @@ function MotionPanel({
         </div>
       </div>
       <MotionSection
+        fps={player.status.fps}
         frame={frame}
         item={item}
         itemType={itemType}
@@ -1240,6 +1240,7 @@ function MotionPanel({
         values={values}
       />
       <KeyframeList
+        fps={player.status.fps}
         frame={frame}
         item={item}
         onSeek={seek}
@@ -1253,12 +1254,14 @@ function MotionPanel({
 /** Every keyframe of the item, in order. Picking one goes to its frame. */
 function KeyframeList({
   item,
+  fps,
   frame,
   selectedKeyframe,
   onSelectKeyframe,
   onSeek,
 }: {
   item: EditorItem;
+  fps: number;
   frame: number;
   selectedKeyframe: string | null;
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
@@ -1269,7 +1272,7 @@ function KeyframeList({
   const labels = new Map(easingOptions.map(({value, label}) => [value, label]));
 
   return (
-    <Section title="Keyframes">
+    <Section collapsible title="Keyframes">
       <ul className="-mx-1 flex flex-col">
         {keyframes.map((keyframe, index) => {
           const active =
@@ -1292,7 +1295,7 @@ function KeyframeList({
                   filled={active}
                 />
                 <span className="w-16 shrink-0 font-medium tabular-nums">
-                  Frame {keyframe.frame}
+                  {timecode(keyframe.frame / fps)}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-muted-foreground">
                   {index === 0
@@ -1357,6 +1360,7 @@ function MotionSection({
   item,
   itemType,
   store,
+  fps,
   frame,
   values,
   selectedKeyframe,
@@ -1366,6 +1370,7 @@ function MotionSection({
   item: EditorItem;
   itemType: ItemType;
   store: ItemsStore;
+  fps: number;
   frame: number;
   values: ItemValues;
   selectedKeyframe: string | null;
@@ -1386,14 +1391,14 @@ function MotionSection({
   };
 
   return (
-    <Section title="Motion">
+    <Section collapsible title="Motion">
       <div className="flex items-center gap-2">
         <Button onClick={addKeyframe} size="sm" variant="outline">
           <KeyframeIcon />
           Add keyframe
         </Button>
         <span className="text-muted-foreground text-xs tabular-nums">
-          Frame {frame} of this scene
+          At {timecode(frame / fps)}
         </span>
       </div>
       {focused ? (
@@ -1402,15 +1407,16 @@ function MotionSection({
             <NumberInput
               id={frameId}
               min={0}
-              onChange={target => {
+              onChange={seconds => {
+                const target = Math.max(0, Math.round(seconds * fps));
                 store.moveKeyframe(item.id, focused.id, target);
                 onSelectKeyframe(item.id, focused.id);
-                onSeek(Math.max(0, Math.round(target)));
+                onSeek(target);
               }}
-              step={1}
-              value={focused.frame}
+              step={0.1}
+              value={Math.round((focused.frame / fps) * 100) / 100}
             />
-            <span className="text-muted-foreground text-xs">frame</span>
+            <span className="text-muted-foreground text-xs">s</span>
           </FieldRow>
           <div className="flex flex-col gap-2">
             <span className="text-muted-foreground text-xs" id={easingId}>
@@ -1445,8 +1451,10 @@ function MotionSection({
             </div>
           </div>
           <p className="text-muted-foreground text-xs">
-            Sets {Object.keys(focused.values).length} of the fields. The easing
-            shapes the move from the keyframe before this one.
+            {Object.keys(focused.values).length === 1
+              ? 'Changes 1 field'
+              : `Changes ${Object.keys(focused.values).length} fields`}
+            . The easing shapes the move into this keyframe.
           </p>
           <div className="flex flex-wrap gap-1">
             <Button
@@ -1482,7 +1490,7 @@ function MotionSection({
               onSelectKeyframe(item.id, null);
             }}
             size="sm"
-            variant="ghost"
+            variant="destructive-outline"
           >
             Remove all motion
           </Button>
@@ -1515,7 +1523,7 @@ function CodePanel({
           <p className="text-muted-foreground text-xs">{itemType.label}</p>
         </div>
       </div>
-      <Section title="Code">
+      <Section collapsible title="Code">
         <textarea
           aria-describedby={hintId}
           aria-label="Code"

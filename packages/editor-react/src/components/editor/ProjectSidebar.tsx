@@ -1,17 +1,19 @@
 import type {Player, Project, Scene} from '@saranatour1/core';
 import type React from 'react';
-import {useState} from 'react';
+import {Fragment, useState} from 'react';
 import {usePersistentState} from '../../hooks/usePersistentState';
 import type {ItemsStore} from '../../items/useItems';
 import {
   type ActivityEntry,
   type ActivityHistory,
+  type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
-  useTranscribe,
   useUploadMedia,
 } from '../../project/store';
-import type {ItemType} from '../../items/types';
+import {toggledSelection} from '../../items/groups';
+import type {EditorItem, ItemType} from '../../items/types';
+import {cn} from '../../lib/utils';
 import {Button} from '../ui/button';
 import {Input} from '../ui/input';
 import {Menu, MenuItem, MenuPopup, MenuTrigger} from '../ui/menu';
@@ -34,15 +36,18 @@ import {
   useSidebarState,
 } from '../ui/sidebar';
 import {Tabs, TabsList, TabsPanel, TabsTab} from '../ui/tabs';
+import {type ItemCommands, ItemMenu} from './ItemMenu';
 import {
   EyeIcon,
   EyeOffIcon,
   CaptionsIcon,
+  GroupIcon,
   LayersIcon,
   MediaIcon,
   PlusIcon,
   ScenesIcon,
   TrashIcon,
+  ScribbleIcon,
 } from './icons';
 import {ActivityPanel} from './ActivityPanel';
 import {ClipsPanel} from './ClipsPanel';
@@ -53,9 +58,10 @@ import {
   type NextStep,
 } from './DiagramPanel';
 import {MediaPanel} from './MediaPanel';
-import {type Voiceover, VoiceRecorder} from './VoiceRecorder';
 
-type LibraryTab =
+const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
+
+export type LibraryTab =
   | 'media'
   | 'captions'
   | 'elements'
@@ -71,6 +77,15 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'activity' ||
   value === 'clips';
 
+/** The library tab that shows, saved in the browser. */
+export function useLibraryTab() {
+  return usePersistentState<LibraryTab>(
+    'motion-canvas-editor:library-tab',
+    'media',
+    stored => (isLibraryTab(stored) ? stored : null),
+  );
+}
+
 /**
  * The library: tabs for the media to add, the items that can be added to the
  * current scene, and the project's scenes with the items already in the scene.
@@ -79,6 +94,8 @@ const isLibraryTab = (value: unknown): value is LibraryTab =>
  */
 export function ProjectSidebar({
   side,
+  tab,
+  onTabChange,
   collapsible,
   project,
   player,
@@ -88,18 +105,24 @@ export function ProjectSidebar({
   itemTypes,
   store,
   selectedId,
+  selectedIds,
   onSelect,
+  onSelectMany,
+  itemCommands,
   onHover,
   onAdd,
   mediaFiles,
   onAddMedia,
-  onVoiceover,
   onAddDiagramShape,
+  onScribbleWipe,
   activity,
   history,
+  checkpoints,
   clips,
 }: {
   side: SidebarSide;
+  tab: LibraryTab;
+  onTabChange: (tab: LibraryTab) => void;
   collapsible: SidebarCollapsible;
   project: Project;
   player: Player | null;
@@ -110,33 +133,31 @@ export function ProjectSidebar({
   itemTypes: ItemType[];
   store: ItemsStore;
   selectedId: string | null;
+  selectedIds: string[];
   onSelect: (id: string | null) => void;
+  onSelectMany: (ids: string[]) => void;
+  itemCommands: ItemCommands;
   /** Tells which layer the pointer is over, so the canvas can outline it. */
   onHover?: (id: string | null) => void;
   onAdd: (type: ItemType) => void;
   /** The media library's files, or `undefined` without a host list. */
   mediaFiles: MediaFile[] | undefined;
   onAddMedia: (file: MediaFile) => void;
-  /** Adds a recorded voiceover where its recording started. */
-  onVoiceover?: (voiceover: Voiceover) => Promise<void>;
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
+  onScribbleWipe?: () => void;
   /**
    * The project's saved changes, newest first, `null` while they load, or
    * `undefined` when the host keeps no log, which hides the Activity tab.
    */
   activity?: ActivityEntry[] | null;
   history?: ActivityHistory;
+  /** Agents' jobs split into checkpoints, shown above the activity log. */
+  checkpoints?: AgentCheckpoints;
   /** The clips agents suggested; without it, the Clips tab is hidden. */
   clips?: ProjectClips;
 }) {
-  const [tab, setTab] = usePersistentState<LibraryTab>(
-    'motion-canvas-editor:library-tab',
-    'media',
-    stored => (isLibraryTab(stored) ? stored : null),
-  );
   const uploadMedia = useUploadMedia();
-  const transcribe = useTranscribe();
   // The item whose name is being edited in the layers list.
   const [renaming, setRenaming] = useState<string | null>(null);
   const rename = (id: string, name: string) => {
@@ -194,14 +215,14 @@ export function ProjectSidebar({
               {addable.map(type => (
                 <SidebarMenuItem key={type.type}>
                   <SidebarMenuButton
-                    className="h-auto flex-col gap-1.5 px-1 py-2.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
+                    className="h-[4.5rem] flex-col justify-center gap-1.5 px-1 py-1.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
                     onClick={() => onAdd(type)}
                     tooltip={`Add a ${type.label.toLowerCase()}`}
                     variant="outline"
                   >
                     <type.icon />
                     <span>
-                      <span className="block whitespace-normal leading-tight">
+                      <span className="line-clamp-2 block whitespace-normal leading-tight">
                         {type.label}
                       </span>
                     </span>
@@ -210,6 +231,20 @@ export function ProjectSidebar({
               ))}
             </SidebarMenu>
             {onAddDiagramShape && <DiagramPanel onAdd={onAddDiagramShape} />}
+            {onScribbleWipe && (
+              <section
+                aria-label="Transitions"
+                className="mt-3 flex flex-col gap-2 group-data-[collapsible=icon]/sidebar:hidden"
+              >
+                <h3 className="flex items-center gap-1.5 px-2 font-medium text-muted-foreground text-xs">
+                  <ScribbleIcon className="size-3.5" />
+                  Transitions
+                </h3>
+                <Button onClick={onScribbleWipe} size="sm" variant="outline">
+                  Scribble wipe at playhead
+                </Button>
+              </section>
+            )}
           </>
         ) : (
           <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
@@ -219,6 +254,85 @@ export function ProjectSidebar({
       </SidebarGroupContent>
     </SidebarGroup>
   );
+
+  const pick = (event: React.MouseEvent, id: string) =>
+    event.shiftKey || event.metaKey || event.ctrlKey
+      ? onSelectMany(toggledSelection(store.items, selectedIds, id))
+      : onSelect(id);
+  const pickForMenu = (id: string) => {
+    if (!selectedIds.includes(id)) onSelect(id);
+  };
+  const stacks = layers.reduce<EditorItem[][]>((runs, item) => {
+    const last = runs.at(-1);
+    if (item.group && last?.[0].group === item.group) last.push(item);
+    else runs.push([item]);
+    return runs;
+  }, []);
+
+  const layerRow = (item: EditorItem, nested: boolean) => {
+    const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
+    return (
+      <SidebarMenuItem
+        key={item.id}
+        onPointerEnter={() => onHover?.(item.id)}
+        onPointerLeave={() => onHover?.(null)}
+      >
+        {renaming === item.id ? (
+          <Input
+            aria-label={`Rename ${item.name}`}
+            autoFocus
+            className="pr-14"
+            defaultValue={item.name}
+            onBlur={event => rename(item.id, event.currentTarget.value)}
+            onFocus={event => event.currentTarget.select()}
+            onKeyDown={event => {
+              if (event.key === 'Enter') {
+                rename(item.id, event.currentTarget.value);
+              } else if (event.key === 'Escape') {
+                setRenaming(null);
+              }
+            }}
+            size="sm"
+          />
+        ) : (
+          <SidebarMenuButton
+            className={cn('pr-14', nested && 'ps-7')}
+            isActive={selectedIds.includes(item.id)}
+            onClick={event => pick(event, item.id)}
+            onContextMenu={() => pickForMenu(item.id)}
+            onDoubleClick={() => setRenaming(item.id)}
+            onKeyDown={event => {
+              if (event.key === 'F2') setRenaming(item.id);
+            }}
+            tooltip={item.name}
+          >
+            <Icon className={item.hidden ? 'opacity-40' : ''} />
+            <span className={item.hidden ? 'opacity-60' : ''}>{item.name}</span>
+          </SidebarMenuButton>
+        )}
+        <SidebarMenuAction
+          aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
+          className="right-7"
+          onClick={() => store.update(item.id, {hidden: !item.hidden})}
+          showOnHover={!item.hidden}
+          title={item.hidden ? 'Show' : 'Hide'}
+        >
+          {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
+        </SidebarMenuAction>
+        <SidebarMenuAction
+          aria-label={`Delete ${item.name}`}
+          onClick={() => {
+            store.remove(item.id);
+            if (item.id === selectedId) onSelect(null);
+          }}
+          showOnHover
+          title="Delete"
+        >
+          <TrashIcon />
+        </SidebarMenuAction>
+      </SidebarMenuItem>
+    );
+  };
 
   const layersGroup = (
     <SidebarGroup>
@@ -232,102 +346,44 @@ export function ProjectSidebar({
             Items you add to this scene are listed here.
           </p>
         ) : (
-          <SidebarMenu>
-            {layers.map(item => {
-              const Icon = typeMap.get(item.type)?.icon ?? LayersIcon;
-              return (
-                <SidebarMenuItem
-                  key={item.id}
-                  onPointerEnter={() => onHover?.(item.id)}
-                  onPointerLeave={() => onHover?.(null)}
-                >
-                  {renaming === item.id ? (
-                    <Input
-                      aria-label={`Rename ${item.name}`}
-                      autoFocus
-                      className="pr-14"
-                      defaultValue={item.name}
-                      onBlur={event =>
-                        rename(item.id, event.currentTarget.value)
-                      }
-                      onFocus={event => event.currentTarget.select()}
-                      onKeyDown={event => {
-                        if (event.key === 'Enter') {
-                          rename(item.id, event.currentTarget.value);
-                        } else if (event.key === 'Escape') {
-                          setRenaming(null);
-                        }
-                      }}
-                      size="sm"
-                    />
-                  ) : (
-                    <SidebarMenuButton
-                      className="pr-14"
-                      isActive={item.id === selectedId}
-                      onClick={() => onSelect(item.id)}
-                      onDoubleClick={() => setRenaming(item.id)}
-                      onKeyDown={event => {
-                        if (event.key === 'F2') setRenaming(item.id);
-                      }}
-                      tooltip={item.name}
-                    >
-                      <Icon className={item.hidden ? 'opacity-40' : ''} />
-                      <span className={item.hidden ? 'opacity-60' : ''}>
-                        {item.name}
-                      </span>
-                    </SidebarMenuButton>
-                  )}
-                  <SidebarMenuAction
-                    aria-label={`${item.hidden ? 'Show' : 'Hide'} ${item.name}`}
-                    className="right-7"
-                    onClick={() =>
-                      store.update(item.id, {hidden: !item.hidden})
-                    }
-                    showOnHover={!item.hidden}
-                    title={item.hidden ? 'Show' : 'Hide'}
-                  >
-                    {item.hidden ? <EyeOffIcon /> : <EyeIcon />}
-                  </SidebarMenuAction>
-                  <SidebarMenuAction
-                    aria-label={`Delete ${item.name}`}
-                    onClick={() => {
-                      store.remove(item.id);
-                      if (item.id === selectedId) onSelect(null);
-                    }}
-                    showOnHover
-                    title="Delete"
-                  >
-                    <TrashIcon />
-                  </SidebarMenuAction>
-                </SidebarMenuItem>
-              );
-            })}
-          </SidebarMenu>
+          <ItemMenu commands={itemCommands}>
+            <SidebarMenu>
+              {stacks.map(stack =>
+                stack[0].group ? (
+                  <Fragment key={`group:${stack[0].group}`}>
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        isActive={stack.every(item =>
+                          selectedIds.includes(item.id),
+                        )}
+                        onClick={event => pick(event, stack[0].id)}
+                        onContextMenu={() => pickForMenu(stack[0].id)}
+                        tooltip={stack[0].group}
+                      >
+                        <GroupIcon />
+                        <span>{stack[0].group}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                    {stack.map(item => layerRow(item, true))}
+                  </Fragment>
+                ) : (
+                  layerRow(stack[0], false)
+                ),
+              )}
+            </SidebarMenu>
+          </ItemMenu>
         )}
       </SidebarGroupContent>
     </SidebarGroup>
   );
 
   const media = (
-    <>
-      {uploadMedia && player && onVoiceover && canAddItems === true && (
-        <div className="px-2 pt-2">
-          <VoiceRecorder
-            canTranscribe={transcribe !== null}
-            onDone={onVoiceover}
-            player={player}
-            scene={currentScene}
-            upload={uploadMedia}
-          />
-        </div>
-      )}
-      <MediaPanel
-        canAdd={canAddItems}
-        files={mediaFiles}
-        onAdd={onAddMedia}
-        upload={uploadMedia}
-      />
-    </>
+    <MediaPanel
+      canAdd={canAddItems}
+      files={mediaFiles}
+      onAdd={onAddMedia}
+      upload={uploadMedia}
+    />
   );
 
   const captions = (
@@ -344,6 +400,7 @@ export function ProjectSidebar({
   const activityPanel =
     activity === undefined ? null : (
       <ActivityPanel
+        checkpoints={checkpoints}
         entries={activity ?? undefined}
         history={history}
         items={store.items}
@@ -370,7 +427,7 @@ export function ProjectSidebar({
         elements={elementsGroup}
         layers={layersGroup}
         media={media}
-        onTabChange={setTab}
+        onTabChange={onTabChange}
         scenes={sceneList.length > 1 ? scenesGroup : null}
         side={side}
         tab={tab}
@@ -469,26 +526,26 @@ function LibraryContent({
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="media">
+      <TabsPanel className={libraryPanel} value="media">
         {media}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="elements">
+      <TabsPanel className={libraryPanel} value="elements">
         {elements}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="layers">
+      <TabsPanel className={libraryPanel} value="layers">
         {scenes}
         {layers}
       </TabsPanel>
-      <TabsPanel className="min-h-0 flex-1 overflow-auto" value="captions">
+      <TabsPanel className={libraryPanel} value="captions">
         {captions}
       </TabsPanel>
       {clips !== null && (
-        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="clips">
+        <TabsPanel className={libraryPanel} value="clips">
           {clips}
         </TabsPanel>
       )}
       {activity !== null && (
-        <TabsPanel className="min-h-0 flex-1 overflow-auto" value="activity">
+        <TabsPanel className={libraryPanel} value="activity">
           {activity}
         </TabsPanel>
       )}
