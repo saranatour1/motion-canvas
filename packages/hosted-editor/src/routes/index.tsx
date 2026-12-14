@@ -2,70 +2,103 @@ import { Link, createFileRoute, redirect } from '@tanstack/react-router';
 import { buttonBase } from '../components/styles';
 import { SITE_DESCRIPTION, SITE_NAME, pageHead, siteOrigin } from '../seo/site';
 
-const TITLE = `${SITE_NAME}: edit videos in the browser with AI agents`;
+const TITLE = `${SITE_NAME}: the simplest editor out there`;
+
+const REPO = 'https://github.com/saranatour1/motion-canvas';
 
 const HERO_ALT =
   'The editor with a video on a gradient backdrop, the elements panel, the inspector and a multi-track timeline';
 
-const screenshot = (name: string, width: number) =>
-  `/landing/${name}-${width}.webp`;
+const screenshot = (width: number) => `/landing/editor-${width}.webp`;
 
-const srcSet = (name: string, widths: number[]) =>
-  widths.map(width => `${screenshot(name, width)} ${width}w`).join(', ');
+const CORS = `{
+  "rules": [
+    {
+      "allowed": {
+        "origins": ["http://localhost:4173"],
+        "methods": ["GET", "PUT"],
+        "headers": ["Content-Type"]
+      },
+      "maxAgeSeconds": 3600
+    }
+  ]
+}`;
 
-const SHOWCASE = [
+const STEPS = [
   {
-    name: 'vertical',
-    width: 960,
-    height: 640,
-    alt: 'A 9:16 video with two speakers stacked and a word highlighted in the caption',
-    title: 'Vertical clips with captions',
-    text: 'Turn a wide recording into 9:16, stack the speakers, and add word-by-word captions from a transcript.',
+    title: 'Get the code',
+    text: 'You need Node.js, pnpm, a Convex account and a Cloudflare account. Clone the repository, install it and build the packages the editor is made of.',
+    code: `git clone ${REPO}.git
+cd motion-canvas
+pnpm install
+pnpm exec vp run --filter "@saranatour1/*" build`,
   },
   {
-    name: 'clips',
-    width: 960,
-    height: 600,
-    alt: 'The Clips tab listing clips an agent suggested, waiting for review',
-    title: 'Clips suggested by agents',
-    text: 'Connect Claude, ChatGPT or Cursor over MCP. Agents propose clips and edits, and you approve them or send them back with a note.',
+    title: 'Run it on your machine',
+    text: 'This serves the editor at http://localhost:4173. Without a backend, projects stay in the browser and nobody signs in, which is enough to try it.',
+    code: 'pnpm exec vp run --filter @motion-canvas/hosted-editor dev',
   },
   {
-    name: 'effects',
-    width: 960,
-    height: 487,
-    alt: 'A grid of shader effects applied to the same card, from brightness to glow',
-    title: 'Effects and color',
-    text: 'Dozens of GPU effects, from color grades and blurs to wipes and glows, each one keyframed on the timeline.',
+    title: 'Create the backend',
+    text: 'The backend is a Convex deployment: saved projects, sign-in, uploads, history and the MCP server for agents. This links a deployment and writes its URL to .env.local. If it stops on missing variables, finish the next three steps and run it again.',
+    code: `cd packages/hosted-editor
+npx convex dev`,
+  },
+  {
+    title: 'Make a bucket for media',
+    text: 'Uploads go to Cloudflare R2. Create a bucket and let the editor GET and PUT files in it with a Content-Type header, using the rule below as cors.json. Then create an R2 API token with Object Read & Write on that bucket.',
+    code: `npx wrangler r2 bucket create my-editor-media
+npx wrangler r2 bucket cors set my-editor-media --file cors.json`,
+    file: CORS,
+  },
+  {
+    title: 'Add GitHub sign-in',
+    text: 'Create a GitHub OAuth app and set its callback URL to your deployment’s site URL followed by /oauth/github/callback. The site URL ends in .convex.site and is in the Convex dashboard. Passkey sign-in needs no setup.',
+  },
+  {
+    title: 'Set the backend’s variables',
+    text: 'Set each variable in the table below on the deployment, then run npx convex dev again.',
+    variables: true,
+    code: `npx convex env set APP_URLS http://localhost:4173
+npx convex env set AUTH_GITHUB_CLIENT_ID <client id>
+npx convex env set AUTH_GITHUB_CLIENT_SECRET <client secret>
+npx convex env set R2_BUCKET my-editor-media
+npx convex env set R2_ENDPOINT https://<account id>.r2.cloudflarestorage.com
+npx convex env set R2_ACCESS_KEY_ID <access key id>
+npx convex env set R2_SECRET_ACCESS_KEY <secret access key>`,
+  },
+  {
+    title: 'Deploy it',
+    text: 'Give the Worker your own name in wrangler.jsonc at the root of the repository and sign in to Cloudflare. The deploy script pushes the backend to Convex production, builds the editor against it and uploads the Worker. Production has its own variables: set them again with --prod, with the Worker’s address in APP_URLS, its origin in the bucket’s CORS rule, and an OAuth app whose callback uses the production site URL.',
+    code: `npx wrangler login
+pnpm run deploy
+npx convex env set --prod APP_URLS https://<your editor's domain>`,
+  },
+  {
+    title: 'Connect an agent',
+    text: 'The MCP server is at your site URL followed by /mcp. Paste it into Claude, ChatGPT or Cursor as a connector and approve it on the editor’s /connect page. Command-line agents use an API key made on /agents instead. Transcribing captions goes through the Convex AI Gateway, which needs a paid Convex plan.',
+    code: `claude mcp add --transport http motion-canvas \\
+  https://<deployment>.convex.site/mcp \\
+  --header "Authorization: Bearer <api key>"`,
   },
 ];
 
-const FEATURES = [
-  'Keyframes on a multi-track timeline, with comments on any moment',
-  'Speed ramps, freeze frames, trims, splits and crop',
-  'Code blocks with highlighted lines, LaTeX and diagrams',
-  'Product-demo look and auto zoom for screen recordings',
-  'Voiceover recording, audio tracks and sound visualizers',
-  'MP4 export rendered right in the browser',
-  'Version history with a diff and one-click restore',
-  'Large uploads, and sign-in with GitHub or a passkey',
-];
-
-const FAQ = [
+const VARIABLES = [
   {
-    question: 'Do I need to install anything?',
-    answer:
-      'No. The editor runs in a modern browser, and exports MP4 files there too.',
+    name: 'APP_URLS',
+    text: 'The editor’s origins, comma separated. Sign-in returns only to these, and passkeys work on the first one’s domain.',
   },
   {
-    question: 'How do AI agents work on a project?',
-    answer:
-      'Add the editor as a connector or MCP server in your agent, approve it once, and it can look at frames, add media, cut clips and change items. You can disconnect it at any time.',
+    name: 'AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET',
+    text: 'The GitHub OAuth app.',
   },
   {
-    question: 'Where are my projects kept?',
-    answer:
-      'In your account. Projects, uploads and their history are saved as you work, so they open on any device you sign in on.',
+    name: 'R2_BUCKET, R2_ENDPOINT',
+    text: 'The bucket’s name, and https://<account id>.r2.cloudflarestorage.com.',
+  },
+  {
+    name: 'R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY',
+    text: 'The R2 API token with Object Read & Write on the bucket.',
   },
 ];
 
@@ -91,21 +124,28 @@ const jsonLd = (origin: string) =>
         applicationSubCategory: 'Video editor',
         operatingSystem: 'Any',
         browserRequirements: 'Requires JavaScript and WebGL',
+        offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
         image: `${origin}/og.png`,
-        screenshot: [
-          `${origin}${screenshot('editor', 1600)}`,
-          ...SHOWCASE.map(item => `${origin}${screenshot(item.name, 960)}`),
-        ],
-        featureList: FEATURES,
+        screenshot: `${origin}${screenshot(1600)}`,
         isPartOf: { '@id': `${origin}/#website` },
       },
       {
-        '@type': 'FAQPage',
-        '@id': `${origin}/#faq`,
-        mainEntity: FAQ.map(({ question, answer }) => ({
-          '@type': 'Question',
-          name: question,
-          acceptedAnswer: { '@type': 'Answer', text: answer },
+        '@type': 'HowTo',
+        '@id': `${origin}/#self-host`,
+        name: `Host ${SITE_NAME} yourself`,
+        tool: [
+          'Node.js',
+          'pnpm',
+          'Convex',
+          'Cloudflare Workers',
+          'Cloudflare R2',
+        ],
+        step: STEPS.map(({ title, text }, index) => ({
+          '@type': 'HowToStep',
+          position: index + 1,
+          name: title,
+          text,
+          url: `${origin}/#step-${index + 1}`,
         })),
       },
     ],
@@ -130,6 +170,18 @@ export const Route = createFileRoute('/')({
 
 const primary = `${buttonBase} whitespace-nowrap bg-primary px-4 text-primary-foreground hover:bg-primary/90`;
 const secondary = `${buttonBase} whitespace-nowrap border border-input px-4 hover:bg-accent`;
+const link = 'underline underline-offset-4 hover:text-foreground';
+
+function Code({ children, label }: { children: string; label: string }) {
+  return (
+    <pre
+      aria-label={label}
+      className="overflow-x-auto rounded-lg border border-border bg-muted/40 px-4 py-3 text-[13px] leading-relaxed"
+    >
+      <code>{children}</code>
+    </pre>
+  );
+}
 
 function Landing() {
   return (
@@ -140,7 +192,7 @@ function Landing() {
       >
         Skip to content
       </a>
-      <header className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-5">
+      <header className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-5">
         <Link
           className="flex min-w-0 items-center gap-2.5 font-semibold"
           to="/"
@@ -149,9 +201,9 @@ function Landing() {
           {SITE_NAME}
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2">
-          <Link className={`${secondary} hidden sm:flex`} to="/agents">
-            AI agents
-          </Link>
+          <a className={`${secondary} hidden sm:flex`} href="#self-host">
+            Self-host
+          </a>
           <Link className={primary} to="/editor">
             Open the editor
           </Link>
@@ -161,142 +213,106 @@ function Landing() {
       <main id="main">
         <section
           aria-labelledby="hero-title"
-          className="mx-auto flex max-w-6xl flex-col items-center gap-6 px-6 pt-12 pb-16 text-center sm:pt-20"
+          className="mx-auto flex max-w-5xl flex-col items-center gap-6 px-6 pt-12 pb-16 text-center sm:pt-20"
         >
           <h1
             className="max-w-3xl text-balance font-bold text-4xl tracking-tight sm:text-6xl"
             id="hero-title"
           >
-            Edit videos in the browser, with AI agents that help
+            The simplest editor out there
           </h1>
-          <p className="max-w-2xl text-pretty text-lg text-muted-foreground">
-            A timeline editor for talks, demos and social clips. Add media,
-            captions and effects, let an agent cut the clips, and export MP4
-            without installing anything.
+          <p className="max-w-xl text-pretty text-lg text-muted-foreground">
+            Drop in media, line it up on a timeline and export MP4, all in the
+            browser. Use it here, or run your own copy.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link className={primary} to="/editor">
               Open the editor
             </Link>
-            <Link className={secondary} to="/agents">
-              Connect an AI agent
-            </Link>
+            <a className={secondary} href="#self-host">
+              Host it yourself
+            </a>
           </div>
           <img
             alt={HERO_ALT}
             className="mt-8 w-full rounded-xl border border-border shadow-2xl"
             fetchPriority="high"
             height={950}
-            sizes="(min-width: 1200px) 1152px, calc(100vw - 48px)"
-            src={screenshot('editor', 1600)}
-            srcSet={srcSet('editor', [640, 960, 1600])}
+            sizes="(min-width: 1072px) 1024px, calc(100vw - 48px)"
+            src={screenshot(1600)}
+            srcSet={[640, 960, 1600]
+              .map(width => `${screenshot(width)} ${width}w`)
+              .join(', ')}
             width={1600}
           />
         </section>
 
         <section
-          aria-labelledby="showcase-title"
-          className="mx-auto max-w-6xl px-6 py-16"
-        >
-          <h2
-            className="mb-10 text-center font-semibold text-3xl tracking-tight"
-            id="showcase-title"
-          >
-            What it does
-          </h2>
-          <div className="grid gap-6 md:grid-cols-3">
-            {SHOWCASE.map(item => (
-              <article
-                className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
-                key={item.name}
-              >
-                <img
-                  alt={item.alt}
-                  className="aspect-[3/2] w-full border-border border-b object-cover object-top"
-                  decoding="async"
-                  height={item.height}
-                  loading="lazy"
-                  sizes="(min-width: 1200px) 368px, (min-width: 768px) 30vw, calc(100vw - 48px)"
-                  src={screenshot(item.name, 960)}
-                  srcSet={srcSet(item.name, [480, 960])}
-                  width={item.width}
-                />
-                <div className="flex flex-col gap-2 p-5">
-                  <h3 className="font-semibold">{item.title}</h3>
-                  <p className="text-muted-foreground text-sm">{item.text}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="features-title"
-          className="mx-auto max-w-4xl px-6 py-16"
-        >
-          <h2
-            className="mb-8 text-center font-semibold text-3xl tracking-tight"
-            id="features-title"
-          >
-            Also in the box
-          </h2>
-          <ul className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
-            {FEATURES.map(feature => (
-              <li className="flex gap-3 text-sm" key={feature}>
-                <span
-                  aria-hidden
-                  className="mt-1.5 size-2 shrink-0 rotate-45 rounded-[2px] bg-violet-400"
-                />
-                {feature}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section
-          aria-labelledby="faq-title"
+          aria-labelledby="self-host"
           className="mx-auto max-w-3xl px-6 py-16"
         >
           <h2
-            className="mb-8 text-center font-semibold text-3xl tracking-tight"
-            id="faq-title"
+            className="scroll-mt-6 font-semibold text-3xl tracking-tight"
+            id="self-host"
           >
-            Questions
+            Host it yourself
           </h2>
-          <div className="flex flex-col divide-y divide-border rounded-xl border border-border">
-            {FAQ.map(({ question, answer }) => (
-              <details className="px-5 py-4" key={question}>
-                <summary className="cursor-pointer font-medium">
-                  {question}
-                </summary>
-                <p className="mt-2 text-muted-foreground text-sm">{answer}</p>
-              </details>
+          <p className="mt-3 text-muted-foreground">
+            The editor is open source. It runs as a Cloudflare Worker, keeps
+            projects in Convex and stores uploads in R2. The code is on{' '}
+            <a className={link} href={REPO}>
+              GitHub
+            </a>
+            .
+          </p>
+          <ol className="mt-10 flex flex-col gap-10">
+            {STEPS.map(({ title, text, code, file, variables }, index) => (
+              <li
+                className="flex scroll-mt-6 gap-4"
+                id={`step-${index + 1}`}
+                key={title}
+              >
+                <span
+                  aria-hidden
+                  className="flex size-7 shrink-0 items-center justify-center rounded-full bg-violet-400/15 font-semibold text-sm text-violet-300"
+                >
+                  {index + 1}
+                </span>
+                <div className="flex min-w-0 flex-1 flex-col gap-3">
+                  <h3 className="font-semibold text-lg">{title}</h3>
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {text}
+                  </p>
+                  {code && <Code label={`${title}: commands`}>{code}</Code>}
+                  {file && <Code label="cors.json">{file}</Code>}
+                  {variables && (
+                    <dl className="divide-y divide-border rounded-lg border border-border text-sm">
+                      {VARIABLES.map(({ name, text }) => (
+                        <div
+                          className="flex flex-col gap-1 px-4 py-3"
+                          key={name}
+                        >
+                          <dt className="break-words font-medium font-mono text-[13px]">
+                            {name}
+                          </dt>
+                          <dd className="text-muted-foreground">{text}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </div>
+              </li>
             ))}
-          </div>
-        </section>
-
-        <section
-          aria-labelledby="cta-title"
-          className="mx-auto flex max-w-6xl flex-col items-center gap-5 px-6 py-20 text-center"
-        >
-          <h2 className="font-semibold text-3xl tracking-tight" id="cta-title">
-            Pick up where you left off
-          </h2>
-          <Link className={primary} to="/editor">
-            Open the editor
-          </Link>
+          </ol>
         </section>
       </main>
 
       <footer className="border-border border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-muted-foreground text-sm">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-muted-foreground text-sm">
           <p>{SITE_NAME}</p>
           <p>
             Built on{' '}
-            <a
-              className="underline underline-offset-4 hover:text-foreground"
-              href="https://motioncanvas.io"
-            >
+            <a className={link} href="https://motioncanvas.io">
               Motion Canvas
             </a>
           </p>
