@@ -52,6 +52,10 @@ export const formatBytes = (bytes: number) =>
  */
 export const UPLOAD_EXPIRY = 7 * 24 * 60 * 60 * 1000;
 
+export const UPLOAD_LINK_LIFETIME = 15 * 60;
+
+export const RESERVATION_EXPIRY = 24 * 60 * 60 * 1000;
+
 /** The kinds of files that can be uploaded, by the start of their type. */
 export const UPLOAD_TYPES = ['image/', 'video/', 'audio/', 'font/'];
 

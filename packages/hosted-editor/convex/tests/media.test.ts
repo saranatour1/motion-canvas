@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
 import { hashBytes } from '../lib/importMedia';
-import { MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES } from '../lib/limits';
+import {
+  MAX_UPLOAD_SIZE,
+  MAX_UPLOADED_BYTES,
+  RESERVATION_EXPIRY,
+} from '../lib/limits';
 import { packSound, unpackSound } from '../lib/sound';
 import { setup, signIn } from './test.setup';
 
@@ -12,11 +16,9 @@ const bucket = vi.hoisted(
 );
 vi.mock('../lib/media', async original => ({
   ...(await original<typeof import('../lib/media')>()),
+  uploadUrl: async (key: string, size: number, type: string) =>
+    `https://r2.test/upload/${key}?size=${size}&type=${type}`,
   r2: {
-    generateUploadUrl: async (key: string) => ({
-      key,
-      url: `https://r2.test/upload/${key}`,
-    }),
     getUrl: async (key: string) => `https://r2.test/signed/${key}`,
     syncMetadata: async () => {},
     getMetadata: async (_: unknown, key: string) => {
@@ -91,6 +93,133 @@ describe('media', () => {
     await alice.as.mutation(api.api.media.release, { hash: other });
     rows = await t.run(ctx => ctx.db.query('media').collect());
     expect(rows.map(row => row.hash)).toEqual([hash]);
+  });
+
+  test('signs the upload link for the reserved size and type', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const { uploadUrl } = await alice.as.mutation(api.api.media.reserve, {
+      hash,
+      type: 'image/png',
+      size: 10,
+    });
+    expect(uploadUrl).toBe(
+      `https://r2.test/upload/${alice.userId}/${hash}?size=10&type=image/png`,
+    );
+  });
+
+  test('refuses a stored file bigger than reserved, and frees its space', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = `${alice.userId}/${hash}`;
+    await alice.as.mutation(api.api.media.reserve, {
+      hash,
+      type: 'video/mp4',
+      size: 1,
+    });
+    put(key, MAX_UPLOAD_SIZE, 'video/mp4');
+    await expect(
+      alice.as.action(api.api.media.confirm, { hash }),
+    ).rejects.toThrow('size it was reserved at');
+    expect(bucket.has(key)).toBe(false);
+    expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
+    const user = await t.run(ctx => ctx.db.get('users', alice.userId));
+    expect(user?.uploadedBytes).toBe(0);
+  });
+
+  test('keeps a running total of the space used', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const used = async () =>
+      (await t.run(ctx => ctx.db.get('users', alice.userId)))?.uploadedBytes;
+    await t.run(ctx =>
+      ctx.db.insert('media', {
+        owner: alice.userId,
+        hash: 'c'.repeat(64),
+        type: 'video/mp4',
+        size: 100,
+        confirmedAt: 1,
+      }),
+    );
+    await alice.as.mutation(api.api.media.reserve, {
+      hash,
+      type: 'image/png',
+      size: 10,
+    });
+    expect(await used()).toBe(110);
+    await alice.as.mutation(api.api.media.release, { hash });
+    expect(await used()).toBe(100);
+
+    await t.run(ctx =>
+      ctx.db.patch('users', alice.userId, {
+        uploadedBytes: MAX_UPLOADED_BYTES - 5,
+      }),
+    );
+    await expect(
+      alice.as.mutation(api.api.media.reserve, {
+        hash,
+        type: 'image/png',
+        size: 10,
+      }),
+    ).rejects.toThrow('upload space');
+  });
+
+  test('drops a reservation that was never confirmed', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      const alice = await signIn(t, 'Alice');
+      const key = `${alice.userId}/${hash}`;
+      await alice.as.mutation(api.api.media.reserve, {
+        hash,
+        type: 'image/png',
+        size: 10,
+      });
+      put(key);
+      vi.advanceTimersByTime(RESERVATION_EXPIRY + 1000);
+      await t.finishInProgressScheduledFunctions();
+      expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
+      expect(bucket.has(key)).toBe(false);
+      const user = await t.run(ctx => ctx.db.get('users', alice.userId));
+      expect(user?.uploadedBytes).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('drops old reservations left from before they expired', async () => {
+    vi.useFakeTimers();
+    try {
+      const t = setup();
+      const alice = await signIn(t, 'Alice');
+      const old = 'd'.repeat(64);
+      await t.run(ctx =>
+        ctx.db.insert('media', {
+          owner: alice.userId,
+          hash: old,
+          key: `${alice.userId}/${old}`,
+          type: 'image/png',
+          size: 10,
+        }),
+      );
+      vi.advanceTimersByTime(RESERVATION_EXPIRY + 1000);
+      await t.run(ctx =>
+        ctx.db.insert('media', {
+          owner: alice.userId,
+          hash,
+          key: `${alice.userId}/${hash}`,
+          type: 'image/png',
+          size: 10,
+        }),
+      );
+      await t.mutation(internal.model.media.expireReservations, {
+        cursor: null,
+      });
+      const rows = await t.run(ctx => ctx.db.query('media').collect());
+      expect(rows.map(row => row.hash)).toEqual([hash]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   test('refuses uploads that break the rules', async () => {

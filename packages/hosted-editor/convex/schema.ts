@@ -19,6 +19,7 @@ export default defineSchema({
     // GitHub's numeric user id, which stays the same when the login changes.
     githubId: v.optional(v.string()),
     githubLogin: v.optional(v.string()),
+    uploadedBytes: v.optional(v.number()),
   }),
 
   projects: defineTable({

@@ -11,6 +11,7 @@ import {
   internalAction,
   internalMutation,
   internalQuery,
+  type MutationCtx,
   mutation,
   query,
 } from '../_generated/server';
@@ -18,7 +19,14 @@ import { requireUser } from '../lib/access';
 import { MAX_UPLOAD_SIZE, UPLOAD_EXPIRY, formatBytes } from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { mediaPath, r2 } from '../lib/media';
-import { allowedType, findUpload, keyOf, reserveFile } from './media';
+import {
+  allowedType,
+  changeUsedSpace,
+  deleteFile,
+  findUpload,
+  keyOf,
+  reserveFile,
+} from './media';
 
 // Large files, uploaded in parts straight from the browser to R2. The bytes
 // never pass through Convex. For each file:
@@ -89,6 +97,9 @@ export const start = internalMutation({
       // Kept only when R2 still knows it; `begin` found it didn't otherwise.
       if (current.state === 'finishing') return current.id;
       await workflow.cancel(ctx, current.workflowId as WorkflowId);
+    }
+    if (current?.state === 'failed') {
+      await changeUsedSpace(ctx, record.owner, record.size);
     }
     const workflowId = await workflow.start(
       ctx,
@@ -198,6 +209,12 @@ export const finishUpload = workflow.define({
   },
 });
 
+async function releaseSpace(ctx: MutationCtx, record: Doc<'media'>) {
+  if (record.upload?.state !== 'failed') {
+    await changeUsedSpace(ctx, record.owner, -record.size);
+  }
+}
+
 /** A record and its upload, when the upload is still the one given. */
 async function current(
   ctx: { db: { get(id: Id<'media'>): Promise<Doc<'media'> | null> } },
@@ -264,6 +281,7 @@ export const fail = internalMutation({
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
     logFailure('upload.failed', { media: id, uploadId, reason: error });
+    await releaseSpace(ctx, record);
     await ctx.db.patch('media', id, {
       upload: { ...record.upload, state: 'failed', error },
     });
@@ -284,7 +302,7 @@ export const expire = internalMutation({
     const record = await current(ctx, id, uploadId);
     if (!record?.upload || record.confirmedAt !== undefined) return;
     if (record.upload.state === 'failed') {
-      await ctx.db.delete('media', id);
+      await deleteFile(ctx, record);
     } else if (record.upload.state === 'uploading') {
       await workflow.sendEvent(ctx, {
         workflowId: record.upload.workflowId as WorkflowId,
@@ -309,6 +327,7 @@ export const ended = internalMutation({
     if (result.kind === 'failed') {
       const record = await current(ctx, id, uploadId);
       if (record?.upload && record.confirmedAt === undefined) {
+        await releaseSpace(ctx, record);
         await ctx.db.patch('media', id, {
           upload: {
             ...record.upload,

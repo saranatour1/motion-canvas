@@ -18,11 +18,20 @@ import {
   MAX_SOUND_BYTES,
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
+  PURGE_BATCH,
+  RESERVATION_EXPIRY,
   UPLOAD_TYPES,
   formatBytes,
 } from '../lib/limits';
 import { decodeData, download, hashBytes } from '../lib/importMedia';
-import { LINK_LIFETIME, isHash, mediaKey, mediaPath, r2 } from '../lib/media';
+import {
+  LINK_LIFETIME,
+  isHash,
+  mediaKey,
+  mediaPath,
+  r2,
+  uploadUrl,
+} from '../lib/media';
 import { logFailure } from '../lib/log';
 import {
   type PackedSound,
@@ -56,6 +65,42 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
 export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
   const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
   return row?.packed ?? null;
+}
+
+const holdsSpace = (file: Doc<'media'>) => file.upload?.state !== 'failed';
+
+async function usedSpace(ctx: MutationCtx, owner: Id<'users'>) {
+  const user = await ctx.db.get('users', owner);
+  if (user?.uploadedBytes !== undefined) return user.uploadedBytes;
+  let used = 0;
+  for await (const file of ctx.db
+    .query('media')
+    .withIndex('by_owner_hash', q => q.eq('owner', owner))) {
+    if (holdsSpace(file)) used += file.size;
+  }
+  return used;
+}
+
+export async function changeUsedSpace(
+  ctx: MutationCtx,
+  owner: Id<'users'>,
+  change: number,
+) {
+  const used = await usedSpace(ctx, owner);
+  await ctx.db.patch('users', owner, {
+    uploadedBytes: Math.max(0, used + change),
+  });
+}
+
+export async function deleteFile(ctx: MutationCtx, file: Doc<'media'>) {
+  if (holdsSpace(file)) await changeUsedSpace(ctx, file.owner, -file.size);
+  await ctx.db.delete('media', file._id);
+}
+
+async function expireReservation(ctx: MutationCtx, file: Doc<'media'>) {
+  if (file.confirmedAt !== undefined || file.upload) return;
+  await r2.deleteObject(ctx, keyOf(file));
+  await deleteFile(ctx, file);
 }
 
 async function saveSound(
@@ -105,18 +150,13 @@ export async function reserveFile(
   }
   // A failed upload in parts holds no space, so trying it again is checked.
   if (!existing || existing.upload?.state === 'failed') {
-    let used = 0;
-    for await (const file of ctx.db
-      .query('media')
-      .withIndex('by_owner_hash', q => q.eq('owner', owner))) {
-      if (file.upload?.state !== 'failed') used += file.size;
-    }
-    if (used + size > MAX_UPLOADED_BYTES) {
+    if ((await usedSpace(ctx, owner)) + size > MAX_UPLOADED_BYTES) {
       throw new ConvexError('You have used all your upload space.');
     }
   }
   let id = existing?._id;
   if (!id) {
+    await changeUsedSpace(ctx, owner, size);
     id = await ctx.db.insert('media', {
       owner,
       hash,
@@ -125,6 +165,11 @@ export async function reserveFile(
       size,
       name: name?.trim().slice(0, MAX_NAME_LENGTH) || undefined,
     });
+    await ctx.scheduler.runAfter(
+      RESERVATION_EXPIRY,
+      internal.model.media.expire,
+      { id },
+    );
   }
   return {
     key: existing ? keyOf(existing) : mediaKey(owner, hash),
@@ -148,8 +193,10 @@ const reserve = mutation({
     const owner = await requireUser(ctx);
     const { key, stored } = await reserveFile(ctx, owner, args);
     if (stored) return { src: mediaPath(key), uploadUrl: null };
-    const { url } = await r2.generateUploadUrl(key);
-    return { src: mediaPath(key), uploadUrl: url };
+    return {
+      src: mediaPath(key),
+      uploadUrl: await uploadUrl(key, args.size, args.type),
+    };
   },
 });
 
@@ -175,6 +222,11 @@ export const upload = internalQuery({
 export const stored = internalMutation({
   args: { id: v.id('media'), size: v.number(), type: v.string() },
   handler: async (ctx, { id, size, type }) => {
+    const file = await ctx.db.get('media', id);
+    if (!file) return;
+    if (holdsSpace(file)) {
+      await changeUsedSpace(ctx, file.owner, size - file.size);
+    }
     await ctx.db.patch('media', id, { size, type, confirmedAt: Date.now() });
   },
 });
@@ -184,8 +236,35 @@ export const drop = internalMutation({
   args: { id: v.id('media') },
   handler: async (ctx, { id }) => {
     const file = await ctx.db.get('media', id);
-    if (file && file.confirmedAt === undefined) {
-      await ctx.db.delete('media', id);
+    if (file && file.confirmedAt === undefined) await deleteFile(ctx, file);
+  },
+});
+
+export const expire = internalMutation({
+  args: { id: v.id('media') },
+  returns: v.null(),
+  handler: async (ctx, { id }) => {
+    const file = await ctx.db.get('media', id);
+    if (file) await expireReservation(ctx, file);
+    return null;
+  },
+});
+
+export const expireReservations = internalMutation({
+  args: { cursor: v.union(v.string(), v.null()) },
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db
+      .query('media')
+      .paginate({ cursor, numItems: PURGE_BATCH });
+    for (const file of page.page) {
+      if (file._creationTime < Date.now() - RESERVATION_EXPIRY) {
+        await expireReservation(ctx, file);
+      }
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.model.media.expireReservations, {
+        cursor: page.continueCursor,
+      });
     }
   },
 });
@@ -213,19 +292,17 @@ const confirm = action({
     const metadata = await r2.getMetadata(ctx, key);
     const size = metadata?.size ?? 0;
     const type = metadata?.contentType ?? '';
-    if (
-      !metadata ||
-      size <= 0 ||
-      size > MAX_UPLOAD_SIZE ||
-      !allowedType(type)
-    ) {
+    const refused = !metadata
+      ? "The file didn't reach storage. Try again."
+      : size <= 0 || size > MAX_UPLOAD_SIZE || !allowedType(type)
+        ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
+        : size !== file.size
+          ? "The file was refused: it isn't the size it was reserved at. Upload it again."
+          : null;
+    if (refused) {
       if (metadata) await r2.deleteObject(ctx, key);
       await ctx.runMutation(internal.model.media.drop, { id: file._id });
-      throw new ConvexError(
-        metadata
-          ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
-          : "The file didn't reach storage. Try again.",
-      );
+      throw new ConvexError(refused);
     }
     await ctx.runMutation(internal.model.media.stored, {
       id: file._id,
@@ -340,7 +417,7 @@ const release = mutation({
     const file = await findUpload(ctx, owner, hash);
     // Uploads in parts are dropped by their workflow, which also drops the parts.
     if (file && file.confirmedAt === undefined && !file.upload) {
-      await ctx.db.delete('media', file._id);
+      await deleteFile(ctx, file);
     }
   },
 });
