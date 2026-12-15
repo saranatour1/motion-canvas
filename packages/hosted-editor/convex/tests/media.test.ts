@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
 import { hashBytes } from '../lib/importMedia';
 import { MAX_UPLOAD_SIZE, MAX_UPLOADED_BYTES } from '../lib/limits';
+import { packSound, unpackSound } from '../lib/sound';
 import { setup, signIn } from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys to what R2 would report stands
@@ -131,44 +132,6 @@ describe('media', () => {
     ).rejects.toThrow('upload space');
   });
 
-  test('moves sounds kept on media rows into their own table', async () => {
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    const sound = {
-      bpm: 120,
-      beats: [0.5],
-      onsets: [0.5],
-      levels: [0.2],
-      rate: 20,
-      duration: 1,
-    };
-    const key = `${alice.userId}/${hash}`;
-    await t.run(ctx =>
-      ctx.db.insert('media', {
-        owner: alice.userId,
-        hash,
-        key,
-        type: 'audio/mpeg',
-        size: 10,
-        confirmedAt: 1,
-        sound,
-      }),
-    );
-    await t.mutation(internal.model.media.moveSounds, { cursor: null });
-    const [row] = await t.run(ctx => ctx.db.query('media').collect());
-    expect(row.sound).toBeUndefined();
-    expect(row.soundId).toBeDefined();
-    expect(
-      await t.query(internal.model.media.soundForUser, {
-        userId: alice.userId,
-        key,
-      }),
-    ).toEqual({ sound });
-    expect((await alice.as.query(api.api.media.list, {}))[0].listened).toBe(
-      true,
-    );
-  });
-
   test('lists your stored files, newest first', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -232,6 +195,43 @@ describe('media', () => {
     ).rejects.toThrow('5 GB');
     expect(bucket.has(key)).toBe(false);
     expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
+  });
+
+  test('keeps the sound of an hour-long file, packed', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = `${alice.userId}/${hash}`;
+    await t.run(ctx =>
+      ctx.db.insert('media', {
+        owner: alice.userId,
+        hash,
+        key,
+        type: 'audio/mpeg',
+        size: 10,
+        confirmedAt: 1,
+      }),
+    );
+    const beats = Array.from({ length: 7200 }, (_, index) => index / 2);
+    const sound = {
+      bpm: 120,
+      beats,
+      onsets: beats,
+      levels: Array.from({ length: 72_000 }, (_, index) => (index % 5) / 4),
+      rate: 20,
+      duration: 3600,
+    };
+    await alice.as.mutation(api.api.media.listen, {
+      hash,
+      sound: packSound(sound),
+    });
+    const found = await t.query(internal.model.media.soundForUser, {
+      userId: alice.userId,
+      key,
+    });
+    const heard = unpackSound(found!.sound!);
+    expect(heard.levels).toHaveLength(72_000);
+    expect(heard.levels.slice(0, 5)).toEqual([0, 0.251, 0.502, 0.749, 1]);
+    expect(heard.beats.at(-1)).toBe(3599.5);
   });
 
   test('files load through a signed link', async () => {

@@ -3,7 +3,6 @@ import {
   diffItems,
 } from '@motion-canvas/editor-react/operations';
 import { ConvexError, v } from 'convex/values';
-import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
@@ -22,14 +21,13 @@ import {
   detailedSince,
   diffOf,
   itemsAt,
-  moveChange,
   snapshotAt,
   touched,
   vVia,
   withDetails,
 } from '../lib/changes';
 import { MAX_KEPT_CHANGES } from '../lib/limits';
-import { movePage } from '../lib/moves';
+import { takeSnapshot } from '../lib/snapshots';
 import {
   applyToProject,
   deleteProject,
@@ -106,19 +104,16 @@ export const checkpointForUser = internalMutation({
       .collect();
     for (const row of old) await deleteChange(ctx, row);
     const rev = project.rev ?? 0;
-    const detailsId = await ctx.db.insert('changeDetails', {
-      operations: [],
-      before: [],
-      document: await documentOf(ctx, project),
-    });
+    const { items } = await documentOf(ctx, project);
     await ctx.db.insert('changes', {
       project: project._id,
       rev,
       by: by ?? 'agent',
       checkpoint: name,
-      detailsId,
       at: Date.now(),
     });
+    const current = await requireProject(ctx, userId, projectName);
+    await takeSnapshot(ctx, current, rev, items);
     return { rev };
   },
 });
@@ -146,7 +141,7 @@ async function restoreTo(
     );
   }
   const before =
-    (await snapshotAt(ctx, project._id, target)) ??
+    (await snapshotAt(ctx, project, target)) ??
     itemsAt(items, await detailedSince(ctx, project._id, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
@@ -363,15 +358,3 @@ const restore = mutation({
 });
 
 export const historyApi = { activity, diff, restore };
-
-export const moveChanges = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'changes',
-      cursor,
-      moveChange,
-      internal.model.history.moveChanges,
-    ),
-});

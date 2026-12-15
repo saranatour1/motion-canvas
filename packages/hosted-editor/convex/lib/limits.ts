@@ -1,7 +1,26 @@
 // Every cap in one place.
 
-/** Convex documents hold at most 1 MiB; this leaves room for the other fields. */
-export const MAX_PROJECT_LENGTH = 900_000;
+/** The largest project, in characters, so loading or copying one fits in a function's 16 MiB. */
+export const MAX_PROJECT_LENGTH = 8 * 1024 * 1024;
+
+/** The largest item, so it fits in a snapshot part under Convex's 1 MiB a row. */
+export const MAX_ITEM_LENGTH = 800_000;
+
+/** The most characters of items in one snapshot row. */
+export const SNAPSHOT_PART_LENGTH = 800_000;
+
+export const MAX_SNAPSHOT_PARTS = 64;
+
+/** A new snapshot is taken after this many changes since the last one. */
+export const SNAPSHOT_EVERY = 100;
+
+/** Or once the changes since the last snapshot hold this many characters. */
+export const SNAPSHOT_CHANGES_LENGTH = 256 * 1024;
+
+export const SNAPSHOT_DROP_BATCH = 4;
+
+/** The most an editor catching up on changes reads before it loads the project again instead. */
+export const SYNC_READ_BUDGET = 4 * 1024 * 1024;
 
 /**
  * The largest file a person can upload. Files go straight to R2, large ones in
@@ -69,8 +88,8 @@ export const MAX_SHARDS = 50;
 /** How long a claimed shard stays with its agent without being finished, before another can claim it. */
 export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
 
-/** The most beats, onsets or loudness values kept for one file. */
-export const MAX_SOUND_POINTS = 20_000;
+/** The most bytes of beats, onsets and loudness kept for one file, under Convex's 1 MiB a row. */
+export const MAX_SOUND_BYTES = 900_000;
 
 /**
  * The largest file an agent can add from a link or as data. The whole file is
@@ -100,8 +119,6 @@ export const MAX_HANDBACK_NAME = 40;
 export const MAX_HANDBACK_NOTE = 80;
 /** How many of a project's media links the check looks up. */
 export const MAX_MEDIA_CHECKED = 2000;
-
-export const MOVE_BATCH = 8;
 
 /** The most clips one project can have, so a busy agent can't fill the list. */
 export const MAX_CLIPS = 100;

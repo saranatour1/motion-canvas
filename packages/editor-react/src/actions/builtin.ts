@@ -46,6 +46,7 @@ export interface AddItemArgs {
   name?: string;
   layer?: 'front' | 'back';
   id?: string;
+  code?: string;
 }
 
 export const addItem = defineAction<AddItemArgs>({
@@ -64,6 +65,7 @@ export const addItem = defineAction<AddItemArgs>({
       hidden: false,
       layer: args.layer ?? 'front',
       values: (args.values ?? {}) as ItemValues,
+      ...(args.code?.trim() ? { code: args.code } : {}),
     };
     return [...items, item];
   },
@@ -74,21 +76,24 @@ export interface UpdateItemArgs {
   name?: string;
   hidden?: boolean;
   values?: Record<string, ActionValue>;
+  code?: string;
 }
 
 export const updateItem = defineAction<UpdateItemArgs>({
   name: 'item.update',
   title: 'Change an item',
   description:
-    "Changes an item's name, whether it is hidden, or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
-  apply(items, { id, name, hidden, values }) {
+    "Changes an item's name, whether it is hidden, its code (an empty string removes it), or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
+  apply(items, { id, name, hidden, values, code }) {
     const index = findItem(items, id);
-    const item = items[index];
+    const { code: before, ...item } = items[index];
+    const kept = code === undefined ? before : code.trim() ? code : undefined;
     return replaced(items, index, {
       ...item,
       ...(name === undefined ? {} : { name }),
       ...(hidden === undefined ? {} : { hidden }),
       values: { ...item.values, ...(values as ItemValues | undefined) },
+      ...(kept === undefined ? {} : { code: kept }),
     });
   },
 });

@@ -11,6 +11,7 @@ import {
   MAX_KEPT_CHANGES,
 } from './limits';
 import type { vItemOperation } from './projects';
+import { isCheckpoint, readSnapshot, releaseSnapshot } from './snapshots';
 
 // Each project's recent history, in `changes`: a row per revision with the
 // operations it applied and the items they replaced. Agents read it as a
@@ -94,40 +95,32 @@ export async function recordChange(
     )
     .take(8);
   for (const row of old) await deleteChange(ctx, row);
+  return detailsId !== undefined;
 }
 
 export async function deleteChange(ctx: MutationCtx, change: Doc<'changes'>) {
   if (change.detailsId) await ctx.db.delete('changeDetails', change.detailsId);
   await ctx.db.delete('changes', change._id);
+  if (change.checkpoint !== undefined) {
+    await releaseSnapshot(ctx, change.project, change.rev);
+  }
 }
+
+export type DetailedChange = Doc<'changes'> & {
+  operations?: Operation[];
+  before?: Before;
+};
 
 export async function withDetails(
   ctx: QueryCtx,
   change: Doc<'changes'>,
-): Promise<Doc<'changes'>> {
+): Promise<DetailedChange> {
   const details = change.detailsId
     ? await ctx.db.get('changeDetails', change.detailsId)
     : null;
   return details
     ? { ...change, operations: details.operations, before: details.before }
     : change;
-}
-
-export async function moveChange(ctx: MutationCtx, change: Doc<'changes'>) {
-  if (change.operations === undefined && change.before === undefined) return;
-  const detailsId =
-    change.operations && change.before
-      ? await ctx.db.insert('changeDetails', {
-          operations: change.operations,
-          before: change.before,
-        })
-      : undefined;
-  await ctx.db.patch('changes', change._id, {
-    items: touched(change),
-    detailsId,
-    operations: undefined,
-    before: undefined,
-  });
 }
 
 /** A project's changes after a revision, oldest first. */
@@ -146,7 +139,7 @@ export async function detailedSince(
   project: Id<'projects'>,
   rev: number,
 ) {
-  const rows: Doc<'changes'>[] = [];
+  const rows: DetailedChange[] = [];
   for await (const row of changesSince(ctx, project, rev).order('desc')) {
     rows.push(await withDetails(ctx, row));
     const { bytesRead } = await ctx.meta.getTransactionMetrics();
@@ -162,12 +155,21 @@ export async function detailedSince(
 /** The items a checkpoint at a revision kept, when one did. */
 export async function snapshotAt(
   ctx: QueryCtx,
-  project: Id<'projects'>,
+  project: Doc<'projects'>,
   rev: number,
 ) {
+  if (
+    rev === project.snapshotRev ||
+    (await isCheckpoint(ctx, project._id, rev))
+  ) {
+    const snapshot = await readSnapshot(ctx, project._id, rev);
+    if (snapshot) return snapshot.items;
+  }
   const rows = await ctx.db
     .query('changes')
-    .withIndex('by_project_rev', q => q.eq('project', project).eq('rev', rev))
+    .withIndex('by_project_rev', q =>
+      q.eq('project', project._id).eq('rev', rev),
+    )
     .take(MAX_KEPT_CHANGES);
   for (const row of rows) {
     if (row.checkpoint === undefined || !row.detailsId) continue;
@@ -183,7 +185,7 @@ export async function snapshotAt(
  */
 export function itemsAt(
   items: readonly Item[],
-  since: Doc<'changes'>[],
+  since: DetailedChange[],
 ): Item[] | string {
   let current = [...items];
   for (const change of [...since].sort((a, b) => b.rev - a.rev)) {
@@ -204,7 +206,7 @@ export function itemsAt(
 
 /** The ids of the items a change touched. */
 export function touched(change: Doc<'changes'>): string[] {
-  return change.items ?? idsOf(change.operations ?? []);
+  return change.items ?? [];
 }
 
 function idsOf(operations: Operation[]) {
@@ -259,7 +261,7 @@ function changedFields(before: Fields, after: Fields): string[] {
  * What a change did to each item it touched: added, removed, or which fields
  * changed. Empty for a checkpoint, or a change too large to keep.
  */
-export function diffOf(change: Doc<'changes'>): ItemDiff[] {
+export function diffOf(change: DetailedChange): ItemDiff[] {
   const after = new Map<string, Fields | undefined>();
   const moved = new Map<string, number>();
   for (const operation of change.operations ?? []) {

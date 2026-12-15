@@ -15,15 +15,16 @@ import {
   DELETED_SWEEP_SIZE,
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
+  SNAPSHOT_DROP_BATCH,
+  SNAPSHOT_EVERY,
+  SYNC_READ_BUDGET,
 } from '../lib/limits';
-import { changesSince, deleteChange } from '../lib/changes';
-import { movePage } from '../lib/moves';
+import { changesSince, deleteChange, withDetails } from '../lib/changes';
 import {
   applyToProject,
   createProject,
   findProject,
   loadProject,
-  moveDocument,
   newProjectName,
   purgeProject,
   setProjectSize,
@@ -261,9 +262,40 @@ const head = query({
   },
 });
 
+/**
+ * The changes to the signed-in person's project after a revision, oldest
+ * first, so an open editor can catch up without loading it again. `reload`
+ * when they are too many, or some aren't kept.
+ */
+const since = query({
+  args: { ...vProjectArgs, rev: v.number() },
+  handler: async (ctx, { name, rev }) => {
+    const project = await findProject(ctx, await requireUser(ctx), name);
+    if (!project) return null;
+    const head = {
+      rev: project.rev ?? 0,
+      ...(project.size ? { size: project.size } : {}),
+    };
+    const reload = { ...head, reload: true as const };
+    if (head.rev - rev > SNAPSHOT_EVERY) return reload;
+    const changes: { rev: number; operations: unknown[] }[] = [];
+    for await (const row of changesSince(ctx, project._id, rev)) {
+      if (row.checkpoint !== undefined) continue;
+      const { operations } = await withDetails(ctx, row);
+      if (!operations) return reload;
+      changes.push({ rev: row.rev, operations });
+      const { bytesRead } = await ctx.meta.getTransactionMetrics();
+      if (bytesRead.used > SYNC_READ_BUDGET) return reload;
+    }
+    if (changes.length !== head.rev - rev) return reload;
+    return { ...head, changes };
+  },
+});
+
 export const projectsApi = {
   load,
   head,
+  since,
   apply,
   list,
   create,
@@ -317,14 +349,23 @@ export const listForUser = internalQuery({
   },
 });
 
-export const moveDocuments = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'projects',
-      cursor,
-      moveDocument,
-      internal.model.projects.moveDocuments,
-    ),
+export const dropSnapshot = internalMutation({
+  args: { project: v.id('projects'), rev: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { project, rev }): Promise<null> => {
+    const rows = await ctx.db
+      .query('snapshots')
+      .withIndex('by_project_rev_part', q =>
+        q.eq('project', project).eq('rev', rev),
+      )
+      .take(SNAPSHOT_DROP_BATCH);
+    for (const row of rows) await ctx.db.delete('snapshots', row._id);
+    if (rows.length === SNAPSHOT_DROP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.dropSnapshot, {
+        project,
+        rev,
+      });
+    }
+    return null;
+  },
 });

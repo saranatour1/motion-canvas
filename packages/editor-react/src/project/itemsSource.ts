@@ -6,7 +6,7 @@ import {
   createCollection,
   createPacedMutations,
   createTransaction,
-  debounceStrategy,
+  throttleStrategy,
   localOnlyCollectionOptions,
 } from '@tanstack/db';
 import type { EditorItem } from '../items/types';
@@ -39,7 +39,7 @@ interface Pending {
   keep: string | null;
 }
 
-const SAVE_DELAY = 800;
+const SAVE_DELAY = 1000;
 const STORE_DELAY = 250;
 const RETRY_DELAYS = [1000, 2000, 5000, 10000, 30000];
 
@@ -230,6 +230,7 @@ interface ItemsSource {
   write(next: EditorItem[]): void;
   subscribe(listener: () => void): () => void;
   status(): SyncStatus;
+  saved(): Promise<void>;
   dispose(): void;
 }
 
@@ -259,6 +260,7 @@ export function createItemsSource(
   const stored = readJson(outboxKey(project));
   const legacy = stored === 1;
   const outbox: Outbox = legacy ? {} : ((stored as Outbox | null) ?? {});
+  let confirm: (operations: ItemOperation<EditorItem>[]) => void = () => {};
   const local = store
     ? null
     : createCollection(
@@ -313,6 +315,8 @@ export function createItemsSource(
     };
     replace(snapshot);
     markReady();
+    confirm = operations =>
+      replace(applyOperations(sorted(synced.values()), operations));
     store!.load(project).then(
       saved => {
         if (!live) return;
@@ -389,6 +393,7 @@ export function createItemsSource(
         .sort((a, b) => a.index - b.index),
     ];
     await applyUntilSaved(operations);
+    confirm(operations);
     const sent: Outbox = {};
     for (const operation of operations) {
       const id = operation.op === 'put' ? operation.item.id : operation.id;
@@ -412,7 +417,7 @@ export function createItemsSource(
           sending = run.catch(() => {});
           return run;
         },
-        strategy: debounceStrategy({ wait: SAVE_DELAY }),
+        strategy: throttleStrategy({ wait: SAVE_DELAY, trailing: true }),
       })
     : null;
 
@@ -473,6 +478,11 @@ export function createItemsSource(
     },
     status: () =>
       unkept && status !== 'saved' && status !== 'loading' ? 'unkept' : status,
+    async saved() {
+      await Promise.allSettled(
+        [...open].map(transaction => transaction.when('settled')),
+      );
+    },
     dispose() {
       disposed = true;
       storeNow();

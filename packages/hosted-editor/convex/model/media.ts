@@ -15,7 +15,7 @@ import {
 } from '../_generated/server';
 import { requireUser } from '../lib/access';
 import {
-  MAX_SOUND_POINTS,
+  MAX_SOUND_BYTES,
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
   UPLOAD_TYPES,
@@ -24,8 +24,14 @@ import {
 import { decodeData, download, hashBytes } from '../lib/importMedia';
 import { LINK_LIFETIME, isHash, mediaKey, mediaPath, r2 } from '../lib/media';
 import { logFailure } from '../lib/log';
-import { movePage } from '../lib/moves';
-import { type Sound, vSound } from '../lib/sound';
+import {
+  type PackedSound,
+  isPacked,
+  packSound,
+  packedSize,
+  vPackedSound,
+  vSound,
+} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
@@ -49,16 +55,20 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
 
 export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
   const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
-  return row?.sound ?? file.sound ?? null;
+  return row?.packed ?? null;
 }
 
-async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
+async function saveSound(
+  ctx: MutationCtx,
+  file: Doc<'media'>,
+  packed: PackedSound,
+) {
   if (file.soundId) {
-    await ctx.db.replace('sounds', file.soundId, { sound });
+    await ctx.db.replace('sounds', file.soundId, { packed });
     return;
   }
-  const soundId = await ctx.db.insert('sounds', { sound });
-  await ctx.db.patch('media', file._id, { soundId, sound: undefined });
+  const soundId = await ctx.db.insert('sounds', { packed });
+  await ctx.db.patch('media', file._id, { soundId });
 }
 
 /**
@@ -360,7 +370,7 @@ const list = query({
       type: file.type,
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
-      listened: file.soundId !== undefined || file.sound !== undefined,
+      listened: file.soundId !== undefined,
     }));
   },
 });
@@ -399,7 +409,7 @@ const link = action({
  * audio files, for agents to time animations to.
  */
 const listen = mutation({
-  args: { hash: v.string(), sound: vSound },
+  args: { hash: v.string(), sound: v.union(vPackedSound, vSound) },
   handler: async (ctx, { hash, sound }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
@@ -409,15 +419,11 @@ const listen = mutation({
     if (!/^(audio|video)\//.test(file.type)) {
       throw new ConvexError('Only video and audio files have sound.');
     }
-    const points = Math.max(
-      sound.beats.length,
-      sound.onsets.length,
-      sound.levels.length,
-    );
-    if (points > MAX_SOUND_POINTS) {
+    const packed = isPacked(sound) ? sound : packSound(sound);
+    if (packedSize(packed) > MAX_SOUND_BYTES) {
       throw new ConvexError('The sound analysis is too long to keep.');
     }
-    await saveSound(ctx, file, sound);
+    await saveSound(ctx, file, packed);
   },
 });
 
@@ -431,18 +437,6 @@ export const soundForUser = internalQuery({
     }
     return { sound: await soundOf(ctx, file) };
   },
-});
-
-export const moveSounds = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'media',
-      cursor,
-      async (ctx, file) => file.sound && saveSound(ctx, file, file.sound),
-      internal.model.media.moveSounds,
-    ),
 });
 
 export const mediaApi = { reserve, confirm, release, list, link, listen };
