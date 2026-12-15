@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useState } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import { scriptParts } from '../../items/script';
 import { cn, isTyping } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -10,15 +10,20 @@ const PREVIOUS = new Set(['ArrowLeft', 'ArrowUp', 'PageUp']);
 export function Teleprompter({
   text,
   paused,
+  part,
+  onPartChange,
 }: {
   text: string;
   paused: boolean;
+  part: number;
+  onPartChange: (part: number) => void;
 }) {
   const parts = scriptParts(text);
-  const [index, setIndex] = useState(0);
-  const at = Math.min(index, Math.max(parts.length - 1, 0));
-  const go = (step: number) =>
-    setIndex(Math.min(Math.max(at + step, 0), parts.length - 1));
+  const at = Math.min(part, Math.max(parts.length - 1, 0));
+  const go = (step: number) => {
+    const next = Math.min(Math.max(at + step, 0), parts.length - 1);
+    if (next !== at) onPartChange(next);
+  };
 
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;

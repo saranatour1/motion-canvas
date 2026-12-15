@@ -2,6 +2,8 @@ import type { EditorItem } from './types';
 
 export const SCRIPT_TYPE = 'script';
 
+export const SCRIPT_PART_TYPE = 'scriptPart';
+
 export function scriptParts(text: string) {
   return text
     .split(/^\s*(?:-{3,}\s*)?$/m)

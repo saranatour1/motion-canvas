@@ -54,7 +54,7 @@ import {
 import { type VisualizerStyle, visualizerPath } from '../sound/visualizer';
 import { type CropShares, zoomDefaults, zoomFields, zoomedCrop } from './zoom';
 import type { ItemBounds, ItemField, ItemType, ItemValues } from './types';
-import { SCRIPT_TYPE } from './script';
+import { SCRIPT_PART_TYPE, SCRIPT_TYPE } from './script';
 
 const transform: ItemField[] = [
   { key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform' },
@@ -1874,5 +1874,22 @@ export const defaultItemTypes: ItemType[] = [
       },
     ],
     defaults: { text: '' },
+  },
+  {
+    type: SCRIPT_PART_TYPE,
+    label: 'Script part',
+    icon: NotesIcon,
+    node: 'Node',
+    annotation: true,
+    fields: [
+      {
+        key: 'text',
+        label: 'Said',
+        type: 'text',
+        multiline: true,
+        group: 'Script part',
+      },
+    ],
+    defaults: { text: '', part: 1, heard: 1 },
   },
 ];

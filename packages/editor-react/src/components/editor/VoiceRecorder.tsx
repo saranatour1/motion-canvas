@@ -1,6 +1,7 @@
 import type { Player, Scene } from '@saranatour1/core';
 import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { sceneFrameOf } from '../../hooks/useSceneFrame';
+import type { PartMark } from '../../items/scriptAlign';
 import type { UploadMedia } from '../../project/store';
 import { cn, isTyping } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -17,6 +18,7 @@ export interface Voiceover {
   seconds: number;
   /** Whether to transcribe it into captions. */
   transcribe: boolean;
+  marks: PartMark[];
 }
 
 const clock = new Intl.NumberFormat(undefined, {
@@ -50,6 +52,7 @@ interface Recording {
   started: number;
   before: number;
   wasMuted: boolean;
+  marks: PartMark[];
 }
 
 const secondsOf = (current: Recording) =>
@@ -89,6 +92,7 @@ export function useVoiceRecording({
   const [state, setState] = useState<RecordingState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [part, setPart] = useState(0);
   const recording = useRef<Recording | null>(null);
 
   // Stops the microphone if the editor closes mid-recording.
@@ -145,6 +149,7 @@ export function useVoiceRecording({
       started: performance.now(),
       before: 0,
       wasMuted: playerState.muted,
+      marks: [{ part: 0, at: 0 }],
     };
     recording.current = current;
     recorder.onstop = () => {
@@ -155,6 +160,7 @@ export function useVoiceRecording({
         new Blob(chunks, { type: recorder.mimeType }),
         seconds,
         current.frame,
+        current.marks,
       );
     };
     recorder.start(250);
@@ -162,7 +168,14 @@ export function useVoiceRecording({
     player.toggleAudio(false);
     if (player.onStateChanged.current.paused) player.togglePlayback(true);
     setElapsed(0);
+    setPart(0);
     setState('recording');
+  };
+
+  const showPart = (next: number) => {
+    const current = recording.current;
+    if (current) current.marks.push({ part: next, at: secondsOf(current) });
+    setPart(next);
   };
 
   const stop = () => {
@@ -212,7 +225,12 @@ export function useVoiceRecording({
     };
   }, [live]);
 
-  const finish = async (blob: Blob, seconds: number, frame: number) => {
+  const finish = async (
+    blob: Blob,
+    seconds: number,
+    frame: number,
+    marks: PartMark[],
+  ) => {
     if (!upload) return;
     if (blob.size === 0 || seconds < 0.2) {
       setState('idle');
@@ -231,7 +249,14 @@ export function useVoiceRecording({
       const making = canTranscribe;
       setState(making ? 'transcribing' : 'idle');
       try {
-        await onDone({ url, name, frame, seconds, transcribe: making });
+        await onDone({
+          url,
+          name,
+          frame,
+          seconds,
+          transcribe: making,
+          marks,
+        });
       } catch (thrown) {
         setError(
           `The voiceover was added, but its captions weren’t made: ${messageOf(thrown)}`,
@@ -250,6 +275,8 @@ export function useVoiceRecording({
     elapsed,
     error,
     clearError: () => setError(null),
+    part,
+    showPart,
     start,
     stop,
     togglePause,
