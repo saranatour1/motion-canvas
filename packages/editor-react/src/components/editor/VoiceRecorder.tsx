@@ -1,11 +1,11 @@
 import type { Player, Scene } from '@saranatour1/core';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { sceneFrameOf } from '../../hooks/useSceneFrame';
 import type { UploadMedia } from '../../project/store';
-import { cn } from '../../lib/utils';
+import { cn, isTyping } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Popover, PopoverPopup } from '../ui/popover';
-import { MicIcon, StopIcon } from './icons';
+import { MicIcon, PauseIcon, StopIcon } from './icons';
 
 /** A recording, uploaded, and where in its scene it was started. */
 export interface Voiceover {
@@ -43,6 +43,28 @@ function recordingType() {
   ].find(type => MediaRecorder.isTypeSupported(type));
 }
 
+interface Recording {
+  recorder: MediaRecorder;
+  stream: MediaStream;
+  frame: number;
+  started: number;
+  before: number;
+  wasMuted: boolean;
+}
+
+const secondsOf = (current: Recording) =>
+  current.recorder.state === 'paused'
+    ? current.before
+    : current.before + (performance.now() - current.started) / 1000;
+
+export type RecordingState =
+  | 'idle'
+  | 'starting'
+  | 'recording'
+  | 'paused'
+  | 'uploading'
+  | 'transcribing';
+
 /**
  * Records a voiceover from the microphone while the preview plays, from the
  * playhead, then uploads it to be added as an audio item where it started.
@@ -50,35 +72,26 @@ function recordingType() {
  * @remarks
  * The preview plays muted while recording, so its sound isn't recorded too.
  */
-export function VoiceRecorder({
+export function useVoiceRecording({
   player,
   scene,
   upload,
   canTranscribe,
   onDone,
 }: {
-  player: Player;
+  player: Player | null;
   scene: Scene | null;
-  upload: UploadMedia;
+  upload: UploadMedia | undefined;
   canTranscribe: boolean;
   /** Adds the voiceover, and resolves once its captions are made. */
   onDone: (voiceover: Voiceover) => Promise<void>;
 }) {
-  const [state, setState] = useState<
-    'idle' | 'starting' | 'recording' | 'uploading' | 'transcribing'
-  >('idle');
+  const [state, setState] = useState<RecordingState>('idle');
   const [error, setError] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
-  const button = useRef<HTMLButtonElement>(null);
-  const recording = useRef<{
-    recorder: MediaRecorder;
-    stream: MediaStream;
-    frame: number;
-    started: number;
-    wasMuted: boolean;
-  } | null>(null);
+  const recording = useRef<Recording | null>(null);
 
-  // Stops the microphone if the panel closes mid-recording.
+  // Stops the microphone if the editor closes mid-recording.
   useEffect(
     () => () => {
       const current = recording.current;
@@ -95,12 +108,13 @@ export function VoiceRecorder({
     if (state !== 'recording') return;
     const timer = setInterval(() => {
       const current = recording.current;
-      if (current) setElapsed((performance.now() - current.started) / 1000);
+      if (current) setElapsed(secondsOf(current));
     }, 250);
     return () => clearInterval(timer);
   }, [state]);
 
   const start = async () => {
+    if (!player || !upload) return;
     if (typeof MediaRecorder === 'undefined' || !navigator.mediaDevices) {
       setError('This browser can’t record sound.');
       return;
@@ -129,12 +143,13 @@ export function VoiceRecorder({
       stream,
       frame: sceneFrameOf(player, scene),
       started: performance.now(),
+      before: 0,
       wasMuted: playerState.muted,
     };
     recording.current = current;
     recorder.onstop = () => {
       for (const track of stream.getTracks()) track.stop();
-      const seconds = (performance.now() - current.started) / 1000;
+      const seconds = current.before;
       recording.current = null;
       void finish(
         new Blob(chunks, { type: recorder.mimeType }),
@@ -152,13 +167,53 @@ export function VoiceRecorder({
 
   const stop = () => {
     const current = recording.current;
-    if (!current) return;
+    if (!current || !player) return;
+    current.before = secondsOf(current);
     if (!player.onStateChanged.current.paused) player.togglePlayback(false);
     player.toggleAudio(!current.wasMuted);
     current.recorder.stop();
   };
 
+  const togglePause = () => {
+    const current = recording.current;
+    if (!current || !player) return;
+    if (current.recorder.state === 'recording') {
+      current.before = secondsOf(current);
+      current.recorder.pause();
+      if (!player.onStateChanged.current.paused) player.togglePlayback(false);
+      setElapsed(current.before);
+      setState('paused');
+    } else if (current.recorder.state === 'paused') {
+      current.started = performance.now();
+      current.recorder.resume();
+      if (player.onStateChanged.current.paused) player.togglePlayback(true);
+      setState('recording');
+    }
+  };
+
+  const live = state === 'recording' || state === 'paused';
+  const onSpace = useEffectEvent(togglePause);
+  useEffect(() => {
+    if (!live) return;
+    const handle = (event: KeyboardEvent) => {
+      if (event.key !== ' ' || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (isTyping(event.target)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (event.type === 'keydown' && !event.repeat) onSpace();
+    };
+    window.addEventListener('keydown', handle, true);
+    window.addEventListener('keyup', handle, true);
+    return () => {
+      window.removeEventListener('keydown', handle, true);
+      window.removeEventListener('keyup', handle, true);
+    };
+  }, [live]);
+
   const finish = async (blob: Blob, seconds: number, frame: number) => {
+    if (!upload) return;
     if (blob.size === 0 || seconds < 0.2) {
       setState('idle');
       setError('Nothing was recorded.');
@@ -189,10 +244,35 @@ export function VoiceRecorder({
     }
   };
 
-  const recordingNow = state === 'recording';
-  const minutes = Math.floor(elapsed / 60);
-  const label = recordingNow
-    ? `Stop recording, ${clock.format(minutes)}:${clock.format(Math.floor(elapsed % 60))} so far`
+  return {
+    state,
+    live,
+    elapsed,
+    error,
+    clearError: () => setError(null),
+    start,
+    stop,
+    togglePause,
+  };
+}
+
+export type VoiceRecording = ReturnType<typeof useVoiceRecording>;
+
+const timeOf = (seconds: number) =>
+  `${clock.format(Math.floor(seconds / 60))}:${clock.format(Math.floor(seconds % 60))}`;
+
+export function VoiceRecorder({
+  recording,
+  scene,
+}: {
+  recording: VoiceRecording;
+  scene: Scene | null;
+}) {
+  const { state, live, elapsed, error } = recording;
+  const button = useRef<HTMLButtonElement>(null);
+  const time = timeOf(elapsed);
+  const label = live
+    ? `Stop recording, ${time} so far`
     : state === 'uploading'
       ? 'Uploading the voiceover…'
       : state === 'transcribing'
@@ -203,42 +283,63 @@ export function VoiceRecorder({
   return (
     <Popover
       onOpenChange={open => {
-        if (!open) setError(null);
+        if (!open) recording.clearError();
       }}
       open={error !== null}
     >
-      <Button
-        aria-label={label}
-        className="tabular-nums"
-        disabled={(state !== 'idle' && !recordingNow) || !scene}
-        onClick={recordingNow ? stop : () => void start()}
-        ref={button}
-        size={recordingNow ? 'sm' : 'icon-sm'}
-        title={
-          recordingNow
-            ? 'Stop recording'
-            : 'Record a voiceover from the playhead. The preview plays without its sound.'
-        }
-        variant={recordingNow ? 'destructive' : 'ghost'}
-      >
-        {recordingNow ? (
-          <>
-            <StopIcon className="animate-pulse" />
-            <span aria-hidden="true" className="text-xs">
-              {clock.format(minutes)}:{clock.format(Math.floor(elapsed % 60))}
-            </span>
-          </>
-        ) : (
-          <MicIcon className={cn(state !== 'idle' && 'animate-pulse')} />
+      <div className="flex items-center gap-1">
+        {live && (
+          <Button
+            aria-label={
+              state === 'paused' ? 'Resume recording' : 'Pause recording'
+            }
+            onClick={recording.togglePause}
+            size="icon-sm"
+            title={
+              state === 'paused'
+                ? 'Resume recording (Space)'
+                : 'Pause recording (Space)'
+            }
+            variant="ghost"
+          >
+            {state === 'paused' ? <MicIcon /> : <PauseIcon />}
+          </Button>
         )}
-      </Button>
+        <Button
+          aria-label={label}
+          className="tabular-nums"
+          disabled={(state !== 'idle' && !live) || !scene}
+          onClick={live ? recording.stop : () => void recording.start()}
+          ref={button}
+          size={live ? 'sm' : 'icon-sm'}
+          title={
+            live
+              ? 'Stop recording'
+              : 'Record a voiceover from the playhead. The preview plays without its sound.'
+          }
+          variant={live ? 'destructive' : 'ghost'}
+        >
+          {live ? (
+            <>
+              <StopIcon
+                className={cn(state === 'recording' && 'animate-pulse')}
+              />
+              <span aria-hidden="true" className="text-xs">
+                {time}
+              </span>
+            </>
+          ) : (
+            <MicIcon className={cn(state !== 'idle' && 'animate-pulse')} />
+          )}
+        </Button>
+      </div>
       <PopoverPopup
         align="end"
         anchor={button}
         className="w-64 flex-row items-start justify-between gap-2 p-3 text-xs"
       >
         <p className="text-destructive-foreground">{error}</p>
-        <Button onClick={() => setError(null)} size="xs" variant="ghost">
+        <Button onClick={recording.clearError} size="xs" variant="ghost">
           OK
         </Button>
       </PopoverPopup>
