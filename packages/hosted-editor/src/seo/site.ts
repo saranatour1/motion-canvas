@@ -4,7 +4,7 @@ import { getRequestUrl } from '@tanstack/react-start/server';
 export const SITE_NAME = 'Motion Canvas editor';
 
 export const SITE_DESCRIPTION =
-  'Edit videos in the browser with a timeline, captions, effects and MP4 export, and let AI agents such as Claude cut clips and draft edits for you.';
+  'The simplest video editor out there: a timeline, captions and MP4 export in the browser. Use it online, or host your own copy on Cloudflare and Convex.';
 
 export const siteOrigin = createIsomorphicFn()
   .server(() => getRequestUrl().origin)

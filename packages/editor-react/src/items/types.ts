@@ -213,8 +213,18 @@ export type NodeConstructor = new (props: Record<string, unknown>) => SceneNode;
  */
 export type NodeLibrary = Record<
   string,
-  NodeConstructor | LazyNodeConstructor | undefined
+  NodeConstructor | LazyNodeConstructor | MotionLibrary | undefined
 >;
+
+export interface MotionLibrary {
+  runtime: {
+    playback(fps: number): unknown;
+    startPlayback(status: unknown): void;
+    endPlayback(status: unknown): void;
+    threads(factory: () => Generator): Generator;
+  };
+  scope: Record<string, unknown>;
+}
 
 /**
  * A node class that is loaded the first time an item needs it, for classes

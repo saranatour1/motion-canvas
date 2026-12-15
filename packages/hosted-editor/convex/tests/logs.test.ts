@@ -1,6 +1,11 @@
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { internal } from '../_generated/api';
-import { LOG_RETENTION } from '../lib/limits';
+import {
+  GUEST_LOG_LINES_PER_MINUTE,
+  LOG_RETENTION,
+  MAX_LOG_ENTRIES,
+  USER_LOG_LINES_PER_MINUTE,
+} from '../lib/limits';
 import { setup, signIn } from './test.setup';
 
 const send = (
@@ -18,6 +23,11 @@ const send = (
     },
     body: JSON.stringify(body),
   });
+
+const batch = Array.from({ length: MAX_LOG_ENTRIES }, () => ({
+  level: 'info',
+  event: 'spam',
+}));
 
 describe('logs', () => {
   test('records who sent each line: user, IP and user agent', async () => {
@@ -81,6 +91,43 @@ describe('logs', () => {
     expect(response.headers.get('access-control-allow-origin')).toBe(
       'http://localhost:4173',
     );
+    vi.restoreAllMocks();
+  });
+
+  test('caps how many lines each signed-in user can send', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const t = setup();
+    const ada = await signIn(t, 'Ada');
+    const grace = await signIn(t, 'Grace');
+    for (let sent = 0; sent < USER_LOG_LINES_PER_MINUTE; sent += batch.length) {
+      expect((await send(ada.as, batch)).status).toBe(204);
+    }
+    const refused = await send(ada.as, batch);
+    expect(refused.status).toBe(429);
+    expect(Number(refused.headers.get('retry-after'))).toBeGreaterThan(0);
+    expect((await send(grace.as, batch)).status).toBe(204);
+    const logs = await t.run(ctx => ctx.db.query('logs').collect());
+    expect(logs).toHaveLength(USER_LOG_LINES_PER_MINUTE + batch.length);
+    vi.restoreAllMocks();
+  });
+
+  test('caps lines from signed-out senders together, whatever IP they give', async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const t = setup();
+    const { as } = await signIn(t, 'Ada');
+    for (
+      let sent = 0;
+      sent < GUEST_LOG_LINES_PER_MINUTE;
+      sent += batch.length
+    ) {
+      const ip = `198.51.100.${sent / batch.length}`;
+      expect((await send(t, batch, { 'x-forwarded-for': ip })).status).toBe(
+        204,
+      );
+    }
+    const refused = await send(t, batch, { 'x-forwarded-for': '192.0.2.1' });
+    expect(refused.status).toBe(429);
+    expect((await send(as, batch)).status).toBe(204);
     vi.restoreAllMocks();
   });
 

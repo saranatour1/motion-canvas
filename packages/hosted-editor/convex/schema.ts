@@ -1,6 +1,6 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
-import { vSound } from './lib/sound';
+import { vPackedSound } from './lib/sound';
 import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
 import { vSuggestion } from './lib/clips';
@@ -26,12 +26,10 @@ export default defineSchema({
     owner: v.id('users'),
     // The project's name, which the editor keys its saves by.
     name: v.string(),
-    // The project document, in `documents`, so lists of projects don't
-    // read it. Changes arrive as item operations (`model/projects.ts`).
-    // `document` is where projects saved before kept it, as an object or
-    // JSON text, until `model/projects:moveDocuments` moves it.
-    document: v.optional(v.union(v.string(), vProjectDocument)),
-    documentId: v.optional(v.id('documents')),
+    // The project's items are its latest snapshot, at `snapshotRev`, with
+    // the changes after it applied. Changes arrive as item operations
+    // (`model/projects.ts`).
+    snapshotRev: v.optional(v.number()),
     // Goes up with every change, so an open editor can tell a change made
     // elsewhere from its own. Missing on projects saved before it existed.
     rev: v.optional(v.number()),
@@ -53,7 +51,6 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
   })
     .index('by_owner_name', ['owner', 'name'])
-    .index('by_owner_updated', ['owner', 'updatedAt'])
     .index('by_owner_listed', [
       'owner',
       'deletedAt',
@@ -78,11 +75,8 @@ export default defineSchema({
     items: v.optional(v.array(v.string())),
     // The item operations, and the items they replaced, in `changeDetails`,
     // so the activity log doesn't read them. Left out when they don't fit in
-    // a row, and the change can't be undone. `operations` and `before` are
-    // where changes kept them before `model/history:moveChanges`.
+    // a row, and the change can't be undone.
     detailsId: v.optional(v.id('changeDetails')),
-    operations: v.optional(v.array(v.any())),
-    before: v.optional(vBefore),
     checkpoint: v.optional(v.string()),
     at: v.number(),
   })
@@ -93,6 +87,7 @@ export default defineSchema({
   changeDetails: defineTable({
     operations: v.array(v.any()),
     before: vBefore,
+    document: v.optional(vProjectDocument),
   }),
 
   media: defineTable({
@@ -126,16 +121,19 @@ export default defineSchema({
     // What the editor heard in a video or audio file: its tempo, beats,
     // onsets and loudness, in seconds of the file, in `sounds`. Agents time
     // animations to it. Missing until an editor has listened to the file.
-    // `sound` is where files kept it before `model/media:moveSounds`.
-    sound: v.optional(vSound),
     soundId: v.optional(v.id('sounds')),
   })
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner_confirmed', ['owner', 'confirmedAt']),
 
-  documents: defineTable({ document: vProjectDocument }),
+  snapshots: defineTable({
+    project: v.id('projects'),
+    rev: v.number(),
+    part: v.number(),
+    items: v.array(v.any()),
+  }).index('by_project_rev_part', ['project', 'rev', 'part']),
 
-  sounds: defineTable({ sound: vSound }),
+  sounds: defineTable({ packed: vPackedSound }),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
   // of edits waiting for the batch worker. A job ends `done`, with its
@@ -210,7 +208,5 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
-  logs: defineTable(vLog)
-    .index('by_at', ['at'])
-    .index('by_user_at', ['user', 'at']),
+  logs: defineTable(vLog).index('by_at', ['at']),
 });

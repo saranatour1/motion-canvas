@@ -23,7 +23,12 @@ import {
 } from '../../hooks/useEditorShortcuts';
 import { withGroupMates } from '../../items/groups';
 import { type ItemCommands, ItemMenu } from './ItemMenu';
-import { type Voiceover, VoiceRecorder } from './VoiceRecorder';
+import { Teleprompter } from './Teleprompter';
+import {
+  type Voiceover,
+  VoiceRecorder,
+  useVoiceRecording,
+} from './VoiceRecorder';
 import { useSceneItems } from '../../hooks/useSceneItems';
 import { useScenes } from '../../hooks/useScenes';
 import { useSoundLevels } from '../../hooks/useSoundLevels';
@@ -41,6 +46,8 @@ import {
 } from '../../items/graph';
 import { canHoldItems } from '../../items/sceneItems';
 import { freeSpot } from '../../items/placement';
+import { sceneScript, scriptParts } from '../../items/script';
+import { lineUpScriptAction } from '../../actions/script';
 import type {
   EditorItem,
   ItemType,
@@ -243,15 +250,19 @@ export function Editor({
     name,
   );
   const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
+  const [settings, setSettings] = useEditorSettings();
+  const store = useItems(name, projectStore);
+  const itemsSaved = store.saved;
   const transcribeHere = useMemo(
     () =>
       transcribe
-        ? (item: string, fps: number) => transcribe(name, item, fps)
+        ? async (item: string, fps: number) => {
+            await itemsSaved();
+            return transcribe(name, item, fps);
+          }
         : null,
-    [transcribe, name],
+    [transcribe, name, itemsSaved],
   );
-  const [settings, setSettings] = useEditorSettings();
-  const store = useItems(name, projectStore);
   const runItems = store.run;
 
   const fittedProject = useRef<string | null>(null);
@@ -580,7 +591,8 @@ export function Editor({
   /**
    * Adds a recorded voiceover as an audio item, from the frame its recording
    * started at, growing the scene to fit it, and transcribes it into captions
-   * when asked. Resolves once the captions are written.
+   * when asked. Resolves once the captions are written and the voiceover is
+   * lined up with the scene's speaker notes.
    */
   const addVoiceover = async (voiceover: Voiceover) => {
     const type = itemTypes.find(other => other.type === 'audio');
@@ -599,10 +611,43 @@ export function Editor({
       clip: { start, end },
     });
     select(id);
+    const scene = current.name;
+    const cuesNow = () =>
+      store
+        .latest()
+        .find(item => item.type === 'captions' && item.scene === scene)?.values
+        .cues;
+    const before = cuesNow();
+    let failed: unknown = null;
     if (voiceover.transcribe && transcribeHere) {
-      await transcribeHere(id, player.status.fps);
+      try {
+        await transcribeHere(id, player.status.fps);
+        for (let waited = 0; cuesNow() === before && waited < 10_000;) {
+          await new Promise(resolve => setTimeout(resolve, 250));
+          waited += 250;
+        }
+      } catch (thrown) {
+        failed = thrown;
+      }
     }
+    const notes = sceneScript(store.latest(), scene);
+    if (scriptParts(String(notes?.values.text ?? '')).length > 0) {
+      editorActions.run(lineUpScriptAction.name, {
+        id,
+        marks: voiceover.marks,
+      });
+    }
+    if (failed) throw failed;
   };
+
+  const recording = useVoiceRecording({
+    player,
+    scene: current,
+    upload: uploadMedia,
+    canTranscribe: transcribeHere !== null,
+    onDone: addVoiceover,
+  });
+  const script = current ? sceneScript(store.items, current.name) : undefined;
 
   /**
    * Once a new video's length is known, makes the scene at least that long,
@@ -949,13 +994,7 @@ export function Editor({
         uploadMedia &&
         player &&
         canAddItems === true && (
-          <VoiceRecorder
-            canTranscribe={transcribeHere !== null}
-            onDone={addVoiceover}
-            player={player}
-            scene={current}
-            upload={uploadMedia}
-          />
+          <VoiceRecorder recording={recording} scene={current} />
         )
       }
       onThemeChange={theme => changeSettings({ theme })}
@@ -970,26 +1009,53 @@ export function Editor({
     />
   );
 
+  const canvas = (
+    <div className="relative h-full min-h-0 flex-1">
+      <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
+      {recording.live && script && (
+        <Teleprompter
+          onPartChange={recording.showPart}
+          part={recording.part}
+          paused={recording.state === 'paused'}
+          text={String(script.values.text ?? '')}
+        />
+      )}
+      {canAddItems === true && sceneItemsHere.length === 0 && (
+        <EmptySceneHint
+          onAddElement={() => openLibraryTab('elements')}
+          onUpload={quickMedia.sendAll}
+        />
+      )}
+    </div>
+  );
+
   const workspace = (
     <MainLayout
       center={
         <SidebarInset>
           {!fullPage && topBar}
-          <div className="relative min-h-0 flex-1">
-            <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
-            {canAddItems === true && sceneItemsHere.length === 0 && (
-              <EmptySceneHint
-                onAddElement={() => openLibraryTab('elements')}
-                onUpload={quickMedia.sendAll}
+          {settings.showTimeline && timeline ? (
+            <div className="min-h-0 flex-1">
+              <WorkspaceLayout
+                bottom={timeline}
+                collapsed={settings.timelineCollapsed}
+                onCollapsedChange={timelineCollapsed =>
+                  changeSettings({ timelineCollapsed })
+                }
+                top={canvas}
               />
-            )}
-          </div>
-          {handle && !(settings.showTimeline && timeline) && (
-            <PlaybackBar
-              onSizeChange={setVideoSize}
-              player={handle.player}
-              project={project}
-            />
+            </div>
+          ) : (
+            <>
+              {canvas}
+              {handle && (
+                <PlaybackBar
+                  onSizeChange={setVideoSize}
+                  player={handle.player}
+                  project={project}
+                />
+              )}
+            </>
           )}
         </SidebarInset>
       }
@@ -1047,18 +1113,7 @@ export function Editor({
                     settings={settings}
                   />
                 )}
-                {settings.showTimeline && timeline ? (
-                  <WorkspaceLayout
-                    bottom={timeline}
-                    collapsed={settings.timelineCollapsed}
-                    onCollapsedChange={timelineCollapsed =>
-                      changeSettings({ timelineCollapsed })
-                    }
-                    top={workspace}
-                  />
-                ) : (
-                  workspace
-                )}
+                {workspace}
               </div>
               {quickMedia.dragging && (
                 <QuickMediaDropHint canAdd={canAddItems} />
@@ -1171,8 +1226,7 @@ function SidebarPanel({
 const TIMELINE_HEADER = 44;
 
 /**
- * The sidebars and the canvas on top, and the timeline across the whole width
- * under them.
+ * The canvas on top and the timeline under it, between the sidebars.
  */
 function WorkspaceLayout({
   top,

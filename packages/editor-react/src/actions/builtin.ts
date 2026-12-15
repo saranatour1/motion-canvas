@@ -21,7 +21,9 @@ import {
   styleRecording,
   zoomRecording,
 } from './recording';
-import { type ActionContext, defineAction } from './types';
+import { rangeTarget } from './range';
+import { closeScriptGapsAction, lineUpScriptAction } from './script';
+import { defineAction } from './types';
 import { speedOf } from '../items/sound';
 
 /** A value an action can set, such as a size, a color or a flag. */
@@ -44,6 +46,7 @@ export interface AddItemArgs {
   name?: string;
   layer?: 'front' | 'back';
   id?: string;
+  code?: string;
 }
 
 export const addItem = defineAction<AddItemArgs>({
@@ -62,6 +65,7 @@ export const addItem = defineAction<AddItemArgs>({
       hidden: false,
       layer: args.layer ?? 'front',
       values: (args.values ?? {}) as ItemValues,
+      ...(args.code?.trim() ? { code: args.code } : {}),
     };
     return [...items, item];
   },
@@ -72,21 +76,24 @@ export interface UpdateItemArgs {
   name?: string;
   hidden?: boolean;
   values?: Record<string, ActionValue>;
+  code?: string;
 }
 
 export const updateItem = defineAction<UpdateItemArgs>({
   name: 'item.update',
   title: 'Change an item',
   description:
-    "Changes an item's name, whether it is hidden, or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
-  apply(items, { id, name, hidden, values }) {
+    "Changes an item's name, whether it is hidden, its code (an empty string removes it), or some of its values. Values given replace the item's values for the whole scene; keyframed values keep their keyframes.",
+  apply(items, { id, name, hidden, values, code }) {
     const index = findItem(items, id);
-    const item = items[index];
+    const { code: before, ...item } = items[index];
+    const kept = code === undefined ? before : code.trim() ? code : undefined;
     return replaced(items, index, {
       ...item,
       ...(name === undefined ? {} : { name }),
       ...(hidden === undefined ? {} : { hidden }),
       values: { ...item.values, ...(values as ItemValues | undefined) },
+      ...(kept === undefined ? {} : { code: kept }),
     });
   },
 });
@@ -242,28 +249,6 @@ export const cutRangeAction = defineAction<CutRangeArgs>({
     });
   },
 });
-
-function rangeTarget(
-  items: readonly EditorItem[],
-  scene: string | undefined,
-  refs: string[] | undefined,
-  context: ActionContext,
-) {
-  const ids = refs?.map(ref => items[findItem(items, ref)].id);
-  const where =
-    scene ?? (ids ? items.find(item => item.id === ids[0])?.scene : undefined);
-  if (where === undefined) {
-    throw new Error('Name a `scene` or some `items` to change.');
-  }
-  return {
-    scene: where,
-    ids,
-    sceneLength: context.sceneLength?.(where) ?? Number.MAX_SAFE_INTEGER,
-    typeOf: (item: EditorItem) => context.itemType?.(item.type),
-    framesToSeconds: (frames: number) => frames / context.fps,
-    newId: () => context.newId(),
-  };
-}
 
 export interface RetimeRangeArgs {
   scene?: string;
@@ -469,4 +454,6 @@ export const builtinActions = [
   followPath,
   pointWithSketch,
   scribbleWipe,
+  lineUpScriptAction,
+  closeScriptGapsAction,
 ];

@@ -8,7 +8,9 @@ import {
 import { type Step, actions, runActions } from '../lib/actions';
 import { vVia } from '../lib/changes';
 import { type Problem, checkItems } from '../lib/check';
+import { keyFromSrc } from '../lib/media';
 import { PROJECT_SCENES, documentOf, findProject } from '../lib/projects';
+import { ownsKey } from './media';
 import {
   MAX_HANDBACK_NAME,
   MAX_HANDBACK_NOTE,
@@ -35,12 +37,21 @@ async function checkProject(
 ): Promise<Problem[]> {
   const stored = await findProject(ctx, userId, project);
   if (!stored) throw new ConvexError(`There is no project named ${project}.`);
-  const files = await ctx.db
-    .query('media')
-    .withIndex('by_owner_hash', q => q.eq('owner', userId))
-    .take(MAX_MEDIA_CHECKED);
-  const media = new Set(files.map(file => file.key ?? file.hash));
-  return checkItems((await documentOf(ctx, stored)).items, media, canvas);
+  const { items } = await documentOf(ctx, stored);
+  const keys = [
+    ...new Set(
+      items.flatMap(item => {
+        const src = item.values?.src;
+        const key = typeof src === 'string' ? keyFromSrc(src.trim()) : null;
+        return key ? [key] : [];
+      }),
+    ),
+  ];
+  const media = new Set(keys.slice(MAX_MEDIA_CHECKED));
+  for (const key of keys.slice(0, MAX_MEDIA_CHECKED)) {
+    if (await ownsKey(ctx, userId, key)) media.add(key);
+  }
+  return checkItems(items, media, canvas);
 }
 
 /** What the check finds in a project, for agents. */

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vite-plus/test';
 import { internal } from '../_generated/api';
 import { JOB_RETENTION, JOB_SWEEP_SIZE } from '../lib/limits';
+import { STALE_JOB_ERROR } from '../model/jobs';
 import { setup, type Test } from './test.setup';
 
 beforeEach(() => vi.useFakeTimers());
@@ -39,9 +40,20 @@ test('deletes finished jobs older than the retention, keeps the rest', async () 
   await addJobs(t, 1, 'failed', JOB_RETENTION + day);
   await addJobs(t, 1, 'done', day);
   await addJobs(t, 1, 'failed', day);
-  await addJobs(t, 1, 'running', JOB_RETENTION + day);
+  await addJobs(t, 1, 'running', day);
   await t.mutation(internal.model.jobs.sweep, {});
   expect(await statuses(t)).toEqual(['done', 'failed', 'running']);
+});
+
+test('stops jobs left running for a week, then deletes them a week later', async () => {
+  const t = setup();
+  await addJobs(t, 1, 'running', JOB_RETENTION + day);
+  await t.mutation(internal.model.jobs.sweep, {});
+  const [job] = await t.run(ctx => ctx.db.query('jobs').collect());
+  expect(job).toMatchObject({ status: 'failed', error: STALE_JOB_ERROR });
+  vi.advanceTimersByTime(JOB_RETENTION + day);
+  await t.mutation(internal.model.jobs.sweep, {});
+  expect(await statuses(t)).toEqual([]);
 });
 
 test('keeps sweeping until every old job is gone', async () => {

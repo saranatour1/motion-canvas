@@ -90,6 +90,12 @@ export {
   sketchPaces,
   sketchShapes,
 } from './sketch';
+export {
+  type CloseScriptGapsArgs,
+  type LineUpScriptArgs,
+  closeScriptGapsAction,
+  lineUpScriptAction,
+} from './script';
 export { type ActionContext, type EditorAction, defineAction } from './types';
 export { findItem } from '../items/find';
 export { verticalLayouts } from '../items/vertical';

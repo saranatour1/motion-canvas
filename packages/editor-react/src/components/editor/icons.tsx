@@ -405,6 +405,13 @@ export const CommentIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const NotesIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z" />
+    <path d="M14 3v6h6M8 13h8M8 17h5" />
+  </LineIcon>
+);
+
 export const ReviewIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />

@@ -466,6 +466,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
   return useMemo(
     () => ({
       items,
+      latest: source.items,
       add,
       update,
       setValues,
@@ -489,9 +490,11 @@ export function useItems(projectName: string, store?: ProjectStore) {
       canUndo,
       canRedo,
       sync,
+      saved: source.saved,
     }),
     [
       items,
+      source,
       add,
       update,
       setValues,

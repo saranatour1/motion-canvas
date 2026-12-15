@@ -95,65 +95,7 @@ describe('projects', () => {
     expect(project?.document.items).toEqual([item('c'), item('a', 'renamed')]);
   });
 
-  test('reads and upgrades projects saved as JSON text', async () => {
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    await t.run(ctx =>
-      ctx.db.insert('projects', {
-        owner: alice.userId,
-        name: 'old',
-        document: JSON.stringify({ schemaVersion: 1, items: [item('a')] }),
-        updatedAt: 0,
-      }),
-    );
-    expect(
-      await alice.as.query(api.api.projects.load, { name: 'old' }),
-    ).toEqual({
-      document: { schemaVersion: 1, items: [item('a')] },
-      rev: 0,
-    });
-    await alice.as.mutation(api.api.projects.apply, {
-      name: 'old',
-      operations: [{ op: 'put', item: item('b'), index: 1 }],
-    });
-    const [row] = await t.run(ctx => ctx.db.query('projects').collect());
-    expect(row.document).toBeUndefined();
-    const stored = await t.run(ctx => ctx.db.get('documents', row.documentId!));
-    expect(stored?.document).toEqual({
-      schemaVersion: 1,
-      items: [item('a'), item('b')],
-    });
-  });
-
-  test('moves documents saved on project rows into their own table', async () => {
-    vi.useFakeTimers();
-    const t = setup();
-    const alice = await signIn(t, 'Alice');
-    const names = Array.from({ length: 20 }, (_, index) => `p${index}`);
-    await t.run(async ctx => {
-      for (const name of names) {
-        await ctx.db.insert('projects', {
-          owner: alice.userId,
-          name,
-          document: { schemaVersion: 1, items: [item(name)] },
-          updatedAt: 0,
-        });
-      }
-    });
-    await t.mutation(internal.model.projects.moveDocuments, { cursor: null });
-    await t.finishAllScheduledFunctions(vi.runAllTimers);
-    vi.useRealTimers();
-    const rows = await t.run(ctx => ctx.db.query('projects').collect());
-    expect(rows.filter(row => row.document !== undefined)).toEqual([]);
-    expect(
-      await alice.as.query(api.api.projects.load, { name: 'p13' }),
-    ).toEqual({
-      document: { schemaVersion: 1, items: [item('p13')] },
-      rev: 0,
-    });
-  });
-
-  test('keeps change details apart and moves ones saved on change rows', async () => {
+  test('keeps change details apart from change rows', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const apply = (operations: { op: 'put'; item: unknown; index: number }[]) =>
@@ -172,33 +114,10 @@ describe('projects', () => {
       ],
     });
     const rows = await t.run(ctx => ctx.db.query('changes').collect());
-    expect(rows.map(row => [row.items, row.operations])).toEqual([
-      [['a'], undefined],
-      [['a'], undefined],
+    expect(rows.map(row => [row.items, row.detailsId !== undefined])).toEqual([
+      [['a'], true],
+      [['a'], true],
     ]);
-    await t.run(async ctx => {
-      for (const row of rows) {
-        const details = await ctx.db.get('changeDetails', row.detailsId!);
-        await ctx.db.delete('changeDetails', row.detailsId!);
-        await ctx.db.replace('changes', row._id, {
-          project: row.project,
-          rev: row.rev,
-          by: row.by,
-          at: row.at,
-          operations: details!.operations,
-          before: details!.before,
-        });
-      }
-    });
-    await t.mutation(internal.model.history.moveChanges, { cursor: null });
-    const moved = await t.run(ctx => ctx.db.query('changes').collect());
-    expect(moved.map(row => [row.items, row.operations])).toEqual([
-      [['a'], undefined],
-      [['a'], undefined],
-    ]);
-    expect(
-      await alice.as.query(api.api.history.diff, { project: 'demo', rev: 2 }),
-    ).toEqual(diff);
   });
 
   test('head tells the revision and size without the document', async () => {
@@ -330,6 +249,65 @@ describe('projects', () => {
     vi.useRealTimers();
   });
 
+  test('lists only open projects for agents, without drafts or clips', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    for (const name of ['One', 'Two']) {
+      await alice.as.mutation(api.api.projects.create, { name });
+    }
+    await t.mutation(internal.model.history.draftForUser, {
+      userId: alice.userId,
+      project: 'One',
+      draft: 'try',
+    });
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Two',
+      deleted: true,
+    });
+    const listed = await t.query(internal.model.projects.listForUser, {
+      userId: alice.userId,
+    });
+    expect(listed.map(project => project.name)).toEqual(['One']);
+  });
+
+  test('checks the name of a project that saving starts', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'a~b',
+        operations: [{ op: 'put', item: item('x'), index: 0 }],
+      }),
+    ).rejects.toThrow("can't have a ~");
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'x'.repeat(81),
+        operations: [{ op: 'put', item: item('x'), index: 0 }],
+      }),
+    ).rejects.toThrow('at most 80');
+  });
+
+  test('refuses more items than a project can hold', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const puts = (from: number) =>
+      Array.from({ length: 4100 }, (_, i) => ({
+        op: 'put' as const,
+        item: { id: `i${from + i}` },
+        index: from + i,
+      }));
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'Many',
+      operations: puts(0),
+    });
+    await expect(
+      alice.as.mutation(api.api.projects.apply, {
+        name: 'Many',
+        operations: puts(4100),
+      }),
+    ).rejects.toThrow('at most 8192 items');
+  });
+
   test('purges a long history in batches', async () => {
     vi.useFakeTimers();
     const t = setup();
@@ -351,6 +329,37 @@ describe('projects', () => {
       details: (await ctx.db.query('changeDetails').collect()).length,
     }));
     expect(left).toEqual({ changes: 0, details: 0 });
+    vi.useRealTimers();
+  });
+
+  test("deletes a purged project's jobs, not a new one's of the same name", async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
+    const job = (kind: 'shard' | 'batch') =>
+      t.run(ctx =>
+        ctx.db.insert('jobs', {
+          owner: alice.userId,
+          project: 'Demo',
+          kind,
+          status: 'running',
+          updatedAt: Date.now(),
+        }),
+      );
+    await job('shard');
+    await job('batch');
+    await alice.as.mutation(api.api.projects.setDeleted, {
+      name: 'Demo',
+      deleted: true,
+    });
+    await alice.as.mutation(api.api.projects.purge, { names: ['Demo'] });
+    vi.advanceTimersByTime(1000);
+    await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
+    const kept = await job('shard');
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    const left = await t.run(ctx => ctx.db.query('jobs').collect());
+    expect(left.map(row => row._id)).toEqual([kept]);
     vi.useRealTimers();
   });
 

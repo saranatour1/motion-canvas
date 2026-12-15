@@ -3,6 +3,7 @@ import { ConvexError, type Infer, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
+  type ActionCtx,
   type MutationCtx,
   type QueryCtx,
   action,
@@ -14,9 +15,10 @@ import {
 } from '../_generated/server';
 import { requireUser } from '../lib/access';
 import {
-  MAX_SOUND_POINTS,
+  MAX_SOUND_BYTES,
   MAX_UPLOAD_SIZE,
   MAX_UPLOADED_BYTES,
+  PURGE_BATCH,
   RESERVATION_EXPIRY,
   UPLOAD_TYPES,
   formatBytes,
@@ -31,8 +33,14 @@ import {
   uploadUrl,
 } from '../lib/media';
 import { logFailure } from '../lib/log';
-import { movePage } from '../lib/moves';
-import { type Sound, vSound } from '../lib/sound';
+import {
+  type PackedSound,
+  isPacked,
+  packSound,
+  packedSize,
+  vPackedSound,
+  vSound,
+} from '../lib/sound';
 
 /** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
@@ -56,7 +64,7 @@ export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
 
 export async function soundOf(ctx: QueryCtx, file: Doc<'media'>) {
   const row = file.soundId ? await ctx.db.get('sounds', file.soundId) : null;
-  return row?.sound ?? file.sound ?? null;
+  return row?.packed ?? null;
 }
 
 const holdsSpace = (file: Doc<'media'>) => file.upload?.state !== 'failed';
@@ -95,13 +103,17 @@ async function expireReservation(ctx: MutationCtx, file: Doc<'media'>) {
   await deleteFile(ctx, file);
 }
 
-async function saveSound(ctx: MutationCtx, file: Doc<'media'>, sound: Sound) {
+async function saveSound(
+  ctx: MutationCtx,
+  file: Doc<'media'>,
+  packed: PackedSound,
+) {
   if (file.soundId) {
-    await ctx.db.replace('sounds', file.soundId, { sound });
+    await ctx.db.replace('sounds', file.soundId, { packed });
     return;
   }
-  const soundId = await ctx.db.insert('sounds', { sound });
-  await ctx.db.patch('media', file._id, { soundId, sound: undefined });
+  const soundId = await ctx.db.insert('sounds', { packed });
+  await ctx.db.patch('media', file._id, { soundId });
 }
 
 /**
@@ -240,16 +252,21 @@ export const expire = internalMutation({
 
 export const expireReservations = internalMutation({
   args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'media',
-      cursor,
-      async (ctx, file) =>
-        file._creationTime < Date.now() - RESERVATION_EXPIRY &&
-        expireReservation(ctx, file),
-      internal.model.media.expireReservations,
-    ),
+  handler: async (ctx, { cursor }) => {
+    const page = await ctx.db
+      .query('media')
+      .paginate({ cursor, numItems: PURGE_BATCH });
+    for (const file of page.page) {
+      if (file._creationTime < Date.now() - RESERVATION_EXPIRY) {
+        await expireReservation(ctx, file);
+      }
+    }
+    if (!page.isDone) {
+      await ctx.scheduler.runAfter(0, internal.model.media.expireReservations, {
+        cursor: page.continueCursor,
+      });
+    }
+  },
 });
 
 /**
@@ -309,6 +326,77 @@ export const vImported = v.object({
  * data, and returns its path for an item's `src`. The same checks apply as
  * to the person's own uploads.
  */
+export async function importFile(
+  ctx: Pick<ActionCtx, 'runQuery' | 'runMutation' | 'runAction'>,
+  {
+    userId,
+    url,
+    data,
+    type,
+    name: given,
+  }: {
+    userId: Id<'users'>;
+    url?: string;
+    data?: string;
+    type?: string;
+    name?: string;
+  },
+): Promise<Infer<typeof vImported>> {
+  if ((url === undefined) === (data === undefined)) {
+    throw new ConvexError('Give either `url` or `data`.');
+  }
+  const file =
+    url !== undefined ? await download(url, type) : decodeData(data!, type);
+  if (!allowedType(file.type)) {
+    throw new ConvexError(
+      `That is ${file.type || 'a file of unknown type'}, but only images, videos, audio and fonts can be added. Use a link straight to the file, not to a page showing it.`,
+    );
+  }
+  if (file.bytes.byteLength === 0) {
+    throw new ConvexError('The file is empty.');
+  }
+  const name = given?.trim() || file.name || undefined;
+  const hash = await hashBytes(file.bytes);
+  const reserved: { key: string; stored: boolean } = await ctx.runMutation(
+    internal.model.media.reserveForUser,
+    {
+      owner: userId,
+      hash,
+      type: file.type,
+      size: file.bytes.byteLength,
+      name,
+    },
+  );
+  const result = {
+    src: mediaPath(reserved.key),
+    type: file.type,
+    size: file.bytes.byteLength,
+    name: name?.slice(0, MAX_NAME_LENGTH) ?? null,
+  };
+  if (reserved.stored) return result;
+  const record = await ctx.runQuery(internal.model.media.upload, {
+    owner: userId,
+    hash,
+  });
+  if (!record) throw new ConvexError("The file couldn't be recorded.");
+  try {
+    // A file whose earlier store didn't finish may already be there.
+    if (!(await r2.getMetadata(ctx, reserved.key))) {
+      await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
+    }
+  } catch (error) {
+    logFailure('media.store', { media: record._id, type: file.type }, error);
+    await ctx.runMutation(internal.model.media.drop, { id: record._id });
+    throw new ConvexError("The file couldn't be stored. Try again.");
+  }
+  await ctx.runMutation(internal.model.media.stored, {
+    id: record._id,
+    size: file.bytes.byteLength,
+    type: file.type,
+  });
+  return result;
+}
+
 export const importForUser = internalAction({
   args: {
     userId: v.id('users'),
@@ -318,64 +406,7 @@ export const importForUser = internalAction({
     name: v.optional(v.string()),
   },
   returns: vImported,
-  handler: async (
-    ctx,
-    { userId, url, data, type, name: given },
-  ): Promise<Infer<typeof vImported>> => {
-    if ((url === undefined) === (data === undefined)) {
-      throw new ConvexError('Give either `url` or `data`.');
-    }
-    const file =
-      url !== undefined ? await download(url, type) : decodeData(data!, type);
-    if (!allowedType(file.type)) {
-      throw new ConvexError(
-        `That is ${file.type || 'a file of unknown type'}, but only images, videos, audio and fonts can be added. Use a link straight to the file, not to a page showing it.`,
-      );
-    }
-    if (file.bytes.byteLength === 0) {
-      throw new ConvexError('The file is empty.');
-    }
-    const name = given?.trim() || file.name || undefined;
-    const hash = await hashBytes(file.bytes);
-    const reserved: { key: string; stored: boolean } = await ctx.runMutation(
-      internal.model.media.reserveForUser,
-      {
-        owner: userId,
-        hash,
-        type: file.type,
-        size: file.bytes.byteLength,
-        name,
-      },
-    );
-    const result = {
-      src: mediaPath(reserved.key),
-      type: file.type,
-      size: file.bytes.byteLength,
-      name: name?.slice(0, MAX_NAME_LENGTH) ?? null,
-    };
-    if (reserved.stored) return result;
-    const record = await ctx.runQuery(internal.model.media.upload, {
-      owner: userId,
-      hash,
-    });
-    if (!record) throw new ConvexError("The file couldn't be recorded.");
-    try {
-      // A file whose earlier store didn't finish may already be there.
-      if (!(await r2.getMetadata(ctx, reserved.key))) {
-        await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
-      }
-    } catch (error) {
-      logFailure('media.store', { media: record._id, type: file.type }, error);
-      await ctx.runMutation(internal.model.media.drop, { id: record._id });
-      throw new ConvexError("The file couldn't be stored. Try again.");
-    }
-    await ctx.runMutation(internal.model.media.stored, {
-      id: record._id,
-      size: file.bytes.byteLength,
-      type: file.type,
-    });
-    return result;
-  },
+  handler: importFile,
 });
 
 /** Drops a reserved upload whose file couldn't be put. */
@@ -416,20 +447,16 @@ const list = query({
       type: file.type,
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
-      listened: file.soundId !== undefined || file.sound !== undefined,
+      listened: file.soundId !== undefined,
     }));
   },
 });
 
 /** Whether a user has stored the file at a key, for jobs that read it. */
-export const ownsKey = internalQuery({
-  args: { owner: v.id('users'), key: v.string() },
-  handler: async (ctx, { owner, key }) => {
-    const hash = key.slice(-64);
-    const file = await findUpload(ctx, owner, hash);
-    return file?.confirmedAt !== undefined && keyOf(file) === key;
-  },
-});
+export async function ownsKey(ctx: QueryCtx, owner: Id<'users'>, key: string) {
+  const file = await findUpload(ctx, owner, key.slice(-64));
+  return file?.confirmedAt !== undefined && keyOf(file) === key;
+}
 
 /**
  * A signed link to one of the signed-in person's files, for the editor to
@@ -459,7 +486,7 @@ const link = action({
  * audio files, for agents to time animations to.
  */
 const listen = mutation({
-  args: { hash: v.string(), sound: vSound },
+  args: { hash: v.string(), sound: v.union(vPackedSound, vSound) },
   handler: async (ctx, { hash, sound }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
@@ -469,15 +496,11 @@ const listen = mutation({
     if (!/^(audio|video)\//.test(file.type)) {
       throw new ConvexError('Only video and audio files have sound.');
     }
-    const points = Math.max(
-      sound.beats.length,
-      sound.onsets.length,
-      sound.levels.length,
-    );
-    if (points > MAX_SOUND_POINTS) {
+    const packed = isPacked(sound) ? sound : packSound(sound);
+    if (packedSize(packed) > MAX_SOUND_BYTES) {
       throw new ConvexError('The sound analysis is too long to keep.');
     }
-    await saveSound(ctx, file, sound);
+    await saveSound(ctx, file, packed);
   },
 });
 
@@ -491,18 +514,6 @@ export const soundForUser = internalQuery({
     }
     return { sound: await soundOf(ctx, file) };
   },
-});
-
-export const moveSounds = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'media',
-      cursor,
-      async (ctx, file) => file.sound && saveSound(ctx, file, file.sound),
-      internal.model.media.moveSounds,
-    ),
 });
 
 export const mediaApi = { reserve, confirm, release, list, link, listen };

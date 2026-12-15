@@ -15,15 +15,16 @@ import {
   DELETED_SWEEP_SIZE,
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
+  SNAPSHOT_DROP_BATCH,
+  SNAPSHOT_EVERY,
+  SYNC_READ_BUDGET,
 } from '../lib/limits';
-import { changesSince, deleteChange } from '../lib/changes';
-import { movePage } from '../lib/moves';
+import { changesSince, deleteChange, withDetails } from '../lib/changes';
 import {
   applyToProject,
   createProject,
   findProject,
   loadProject,
-  moveDocument,
   newProjectName,
   purgeProject,
   setProjectSize,
@@ -90,15 +91,6 @@ const list = query({
     };
   },
 });
-
-/** A user's projects, newest change first, up to a limit. */
-function newestProjects(ctx: QueryCtx, owner: Id<'users'>) {
-  return ctx.db
-    .query('projects')
-    .withIndex('by_owner_updated', q => q.eq('owner', owner))
-    .order('desc')
-    .take(PROJECT_LIST_LIMIT);
-}
 
 /** One of the signed-in person's own projects, not a draft or a clip. */
 async function requireOwnProject(
@@ -195,10 +187,18 @@ export const sweepDeleted = internalMutation({
   },
 });
 
+const JOB_KINDS = ['transcribe', 'batch', 'shard', 'frame'] as const;
+
 export const purgeHistory = internalMutation({
-  args: { project: v.id('projects') },
+  args: {
+    project: v.id('projects'),
+    owner: v.optional(v.id('users')),
+    name: v.optional(v.string()),
+    before: v.optional(v.number()),
+  },
   returns: v.null(),
-  handler: async (ctx, { project }): Promise<null> => {
+  handler: async (ctx, args): Promise<null> => {
+    const { project, owner, name, before } = args;
     const rows = await changesSince(ctx, project, -1).take(PURGE_BATCH);
     for (const row of rows) await deleteChange(ctx, row);
     const clips = await ctx.db
@@ -206,10 +206,29 @@ export const purgeHistory = internalMutation({
       .withIndex('by_clip_of', q => q.eq('clipOf', project))
       .take(PURGE_BATCH);
     for (const clip of clips) await purgeProject(ctx, clip);
-    if (rows.length === PURGE_BATCH || clips.length === PURGE_BATCH) {
-      await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
-        project,
-      });
+    let more = rows.length === PURGE_BATCH || clips.length === PURGE_BATCH;
+    if (owner !== undefined && name !== undefined && before !== undefined) {
+      for (const kind of JOB_KINDS) {
+        const jobs = await ctx.db
+          .query('jobs')
+          .withIndex('by_owner_project_kind', q =>
+            q
+              .eq('owner', owner)
+              .eq('project', name)
+              .eq('kind', kind)
+              .lt('_creationTime', before + 1),
+          )
+          .take(PURGE_BATCH);
+        for (const job of jobs) await ctx.db.delete('jobs', job._id);
+        more ||= jobs.length === PURGE_BATCH;
+      }
+    }
+    if (more) {
+      await ctx.scheduler.runAfter(
+        0,
+        internal.model.projects.purgeHistory,
+        args,
+      );
     }
     return null;
   },
@@ -243,9 +262,40 @@ const head = query({
   },
 });
 
+/**
+ * The changes to the signed-in person's project after a revision, oldest
+ * first, so an open editor can catch up without loading it again. `reload`
+ * when they are too many, or some aren't kept.
+ */
+const since = query({
+  args: { ...vProjectArgs, rev: v.number() },
+  handler: async (ctx, { name, rev }) => {
+    const project = await findProject(ctx, await requireUser(ctx), name);
+    if (!project) return null;
+    const head = {
+      rev: project.rev ?? 0,
+      ...(project.size ? { size: project.size } : {}),
+    };
+    const reload = { ...head, reload: true as const };
+    if (head.rev - rev > SNAPSHOT_EVERY) return reload;
+    const changes: { rev: number; operations: unknown[] }[] = [];
+    for await (const row of changesSince(ctx, project._id, rev)) {
+      if (row.checkpoint !== undefined) continue;
+      const { operations } = await withDetails(ctx, row);
+      if (!operations) return reload;
+      changes.push({ rev: row.rev, operations });
+      const { bytesRead } = await ctx.meta.getTransactionMetrics();
+      if (bytesRead.used > SYNC_READ_BUDGET) return reload;
+    }
+    if (changes.length !== head.rev - rev) return reload;
+    return { ...head, changes };
+  },
+});
+
 export const projectsApi = {
   load,
   head,
+  since,
   apply,
   list,
   create,
@@ -284,21 +334,38 @@ export const loadForUser = internalQuery({
 export const listForUser = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, { userId }) => {
-    const projects = await newestProjects(ctx, userId);
-    return projects
-      .filter(project => project.deletedAt === undefined)
-      .map(project => ({ name: project.name, updatedAt: project.updatedAt }));
+    const projects = await ctx.db
+      .query('projects')
+      .withIndex('by_owner_listed', q =>
+        q
+          .eq('owner', userId)
+          .eq('deletedAt', undefined)
+          .eq('clipOf', undefined)
+          .eq('draftOf', undefined),
+      )
+      .order('desc')
+      .take(PROJECT_LIST_LIMIT);
+    return projects.map(({ name, updatedAt }) => ({ name, updatedAt }));
   },
 });
 
-export const moveDocuments = internalMutation({
-  args: { cursor: v.union(v.string(), v.null()) },
-  handler: (ctx, { cursor }): Promise<void> =>
-    movePage(
-      ctx,
-      'projects',
-      cursor,
-      moveDocument,
-      internal.model.projects.moveDocuments,
-    ),
+export const dropSnapshot = internalMutation({
+  args: { project: v.id('projects'), rev: v.number() },
+  returns: v.null(),
+  handler: async (ctx, { project, rev }): Promise<null> => {
+    const rows = await ctx.db
+      .query('snapshots')
+      .withIndex('by_project_rev_part', q =>
+        q.eq('project', project).eq('rev', rev),
+      )
+      .take(SNAPSHOT_DROP_BATCH);
+    for (const row of rows) await ctx.db.delete('snapshots', row._id);
+    if (rows.length === SNAPSHOT_DROP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.dropSnapshot, {
+        project,
+        rev,
+      });
+    }
+    return null;
+  },
 });

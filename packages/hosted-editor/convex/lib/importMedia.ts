@@ -33,6 +33,49 @@ function nameFromUrl(url: URL) {
   }
 }
 
+function privateHost(hostname: string) {
+  const host = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (
+    host === 'localhost' ||
+    host.endsWith('.localhost') ||
+    host.endsWith('.internal')
+  ) {
+    return true;
+  }
+  const v4 = host.match(/^(\d+)\.(\d+)\.\d+\.\d+$/);
+  if (v4) {
+    const [a, b] = [Number(v4[1]), Number(v4[2])];
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168)
+    );
+  }
+  return (
+    host.includes(':') &&
+    (host === '::' ||
+      host === '::1' ||
+      host.startsWith('::ffff:') ||
+      /^f[cd]/.test(host) ||
+      /^fe[89ab]/.test(host))
+  );
+}
+
+function checkLink(url: URL) {
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
+    throw new ConvexError('Only http and https links can be added.');
+  }
+  if (privateHost(url.hostname)) {
+    throw new ConvexError(
+      'Links to private or local addresses can’t be added.',
+    );
+  }
+}
+
 /** Reads a response's body, refusing it once it passes the size limit. */
 async function readCapped(response: Response) {
   const reader = response.body?.getReader();
@@ -105,9 +148,7 @@ export async function download(
   } catch {
     throw new ConvexError('The link isn’t a valid URL.');
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') {
-    throw new ConvexError('Only http and https links can be added.');
-  }
+  checkLink(url);
   const response = await fetch(url, {
     redirect: 'follow',
     signal: AbortSignal.timeout(IMPORT_TIMEOUT),
@@ -116,6 +157,14 @@ export async function download(
     return null;
   });
   if (!response) throw new ConvexError('The link could not be reached.');
+  if (response.url) {
+    try {
+      checkLink(new URL(response.url));
+    } catch (error) {
+      await response.body?.cancel();
+      throw error;
+    }
+  }
   if (!response.ok) {
     await response.body?.cancel();
     throw new ConvexError(

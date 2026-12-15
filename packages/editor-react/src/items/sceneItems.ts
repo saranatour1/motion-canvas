@@ -16,6 +16,7 @@ import {
   keepCodeErrors,
   setCodeError,
 } from './itemCode';
+import { ItemMotion, isMotionCode, motionOf } from './itemMotion';
 import { effectProps, effectsMove, hasEffects } from './effects';
 import { hasKeyframes, valuesAt } from './keyframes';
 import type { ItemBox } from './resize';
@@ -217,12 +218,15 @@ export class SceneItems {
   private readonly unsubscribers: (() => void)[] = [];
   private frameRequest: number | null = null;
   private disposed = false;
+  private readonly motion: ItemMotion | null;
 
   public constructor(
     private readonly player: SceneHost,
     private readonly library: NodeLibrary,
     private types: Map<string, ItemType>,
   ) {
+    const motion = motionOf(library);
+    this.motion = motion && new ItemMotion(motion);
     this.unsubscribers.push(
       player.playback.onScenesRecalculated.subscribe(scenes => {
         this.watchScenes(scenes);
@@ -238,9 +242,11 @@ export class SceneItems {
   /** Replaces the items and redraws the current frame. */
   public setItems(items: EditorItem[], types?: Map<string, ItemType>) {
     this.items = items;
-    keepCodeErrors(
-      new Set(items.filter(item => hasCode(item.code)).map(item => item.id)),
+    const coded = new Set(
+      items.filter(item => hasCode(item.code)).map(item => item.id),
     );
+    keepCodeErrors(coded);
+    this.motion?.keep(coded);
     if (types) this.types = types;
     this.scheduleUpdate();
   }
@@ -692,10 +698,17 @@ export class SceneItems {
         resolution,
         entry.applied.has('shaders'),
       );
+      const moving = code !== null && isMotionCode(code);
+      const local = Math.max(0, frame - clipStart(item));
+      const continuing =
+        moving &&
+        !!this.motion?.continues(item.id, code, entry.node, item.values, local);
+      if (moving && !continuing) this.motion?.rewind(item.id);
       // Code may have changed any prop on the frame before, so every prop is
       // set again before it runs.
-      if (props) this.setProps(entry, props, code !== null);
-      if (code) this.runCode(entry, code, frame, values);
+      if (props) this.setProps(entry, props, code !== null && !continuing);
+      if (moving) this.playMotion(scene, entry, code, local);
+      else if (code) this.runCode(entry, code, frame, values);
     }
   }
 
@@ -740,6 +753,28 @@ export class SceneItems {
     } catch (thrown) {
       setCodeError(entry.item.id, errorMessage(thrown));
     }
+  }
+
+  private playMotion(
+    scene: EditableScene,
+    entry: PlacedItem,
+    code: string,
+    frame: number,
+  ) {
+    const { id, values } = entry.item;
+    if (!this.motion) {
+      setCodeError(
+        id,
+        'Code with yield needs the motion runtime in the node library.',
+      );
+      return;
+    }
+    const motion = this.motion;
+    const fps = 1 / this.player.status.framesToSeconds(1);
+    const error = scene.execute(() =>
+      motion.play(id, code, entry.node, values, frame, fps),
+    );
+    setCodeError(id, error);
   }
 
   /**
@@ -893,7 +928,8 @@ export class SceneItems {
    */
   private nodeClass(name: string): NodeConstructor | null {
     const entry = this.library[name];
-    if (!entry || typeof entry === 'function') return entry ?? null;
+    if (typeof entry === 'function') return entry;
+    if (!entry || !('load' in entry)) return null;
 
     const state = this.classes.get(name);
     if (typeof state === 'function') return state;

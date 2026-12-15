@@ -460,6 +460,36 @@ describe('mcp', () => {
     expect(project.items[0].values).toEqual({ fill: '#ff0000', width: 300 });
   });
 
+  test('an agent gives an item code and takes it away', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const code = 'yield* node.opacity(0, 1);';
+    const added = await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'rect',
+      scene: 'example',
+      name: 'Bars',
+      code,
+    });
+    expect(added.structuredContent.items[0].code).toBe(code);
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'Bars',
+      values: { width: 200 },
+    });
+    const read = async () =>
+      (await tool(t, key, 'get_project', { project: 'demo' })).structuredContent
+        .items[0];
+    expect(await read()).toMatchObject({ code, values: { width: 200 } });
+    await tool(t, key, 'update_item', {
+      project: 'demo',
+      id: 'Bars',
+      code: '',
+    });
+    expect((await read()).code).toBeUndefined();
+  });
+
   test('an agent reads only what it needs and sees what its edits did', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -1568,6 +1598,29 @@ describe('mcp', () => {
     expect(wide.some((p: { id: string }) => p.id === 'off-canvas:far')).toBe(
       false,
     );
+    await t.run(async ctx => {
+      for (let i = 0; i < 2001; i++) {
+        await ctx.db.insert('media', {
+          owner: alice.userId,
+          hash: i.toString(16).padStart(64, '0'),
+          type: 'image/png',
+          size: 1,
+          confirmedAt: 1,
+        });
+      }
+      await ctx.db.insert('media', {
+        owner: alice.userId,
+        hash: 'a'.repeat(64),
+        type: 'image/png',
+        size: 1,
+        confirmedAt: 1,
+      });
+    });
+    const stored = (await tool(t, key, 'check_project', { project: 'demo' }))
+      .structuredContent.problems;
+    expect(
+      stored.some((p: { id: string }) => p.id === 'missing-media:pic'),
+    ).toBe(false);
 
     const note = { at: 1, name: 'The new photo' };
     const refused = await tool(t, key, 'hand_back', {

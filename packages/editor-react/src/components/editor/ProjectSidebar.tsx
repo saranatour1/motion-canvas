@@ -58,12 +58,14 @@ import {
   type NextStep,
 } from './DiagramPanel';
 import { MediaPanel } from './MediaPanel';
+import { NotesPanel } from './NotesPanel';
 
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
 
 export type LibraryTab =
   | 'media'
   | 'captions'
+  | 'notes'
   | 'elements'
   | 'layers'
   | 'activity'
@@ -72,6 +74,7 @@ export type LibraryTab =
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
   value === 'captions' ||
+  value === 'notes' ||
   value === 'elements' ||
   value === 'layers' ||
   value === 'activity' ||
@@ -397,6 +400,17 @@ export function ProjectSidebar({
     />
   );
 
+  const notes = (
+    <NotesPanel
+      canEdit={canAddItems === true}
+      itemTypes={itemTypes}
+      onSelect={onSelect}
+      player={player}
+      scene={currentScene}
+      store={store}
+    />
+  );
+
   const activityPanel =
     activity === undefined ? null : (
       <ActivityPanel
@@ -424,6 +438,7 @@ export function ProjectSidebar({
         activity={activityPanel}
         clips={clips ? <ClipsPanel clips={clips} /> : null}
         captions={captions}
+        notes={notes}
         elements={elementsGroup}
         layers={layersGroup}
         media={media}
@@ -442,6 +457,7 @@ function LibraryContent({
   onTabChange,
   media,
   captions,
+  notes,
   elements,
   scenes,
   layers,
@@ -453,6 +469,7 @@ function LibraryContent({
   onTabChange: (tab: LibraryTab) => void;
   media: React.ReactNode;
   captions: React.ReactNode;
+  notes: React.ReactNode;
   elements: React.ReactNode;
   scenes: React.ReactNode;
   layers: React.ReactNode;
@@ -523,6 +540,7 @@ function LibraryContent({
         <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
         <TabsTab value="captions">Captions</TabsTab>
+        <TabsTab value="notes">Notes</TabsTab>
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
       </TabsList>
@@ -538,6 +556,9 @@ function LibraryContent({
       </TabsPanel>
       <TabsPanel className={libraryPanel} value="captions">
         {captions}
+      </TabsPanel>
+      <TabsPanel className={libraryPanel} value="notes">
+        {notes}
       </TabsPanel>
       {clips !== null && (
         <TabsPanel className={libraryPanel} value="clips">
