@@ -1,6 +1,6 @@
 {
   "name": "@saranatour1/create",
-  "version": "3.24.0",
+  "version": "3.25.0",
   "description": "Quickly scaffold Motion Canvas projects",
   "main": "index.js",
   "author": "motion-canvas",
