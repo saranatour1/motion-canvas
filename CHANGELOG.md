@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.26.0](https://github.com/saranatour1/motion-canvas/compare/v3.25.0...v3.26.0) (2026-12-17)
+
+
+### Features
+
+* **editor-react:** line up voiceovers with the speaker notes ([#312](https://github.com/saranatour1/motion-canvas/issues/312)) ([90ad054](https://github.com/saranatour1/motion-canvas/commit/90ad054c0a422acecf9881226bd6d26cd002ae12))
+
+
+### Bug Fixes
+
+* **hosted-editor:** hold uploads to the size reserved for them ([#301](https://github.com/saranatour1/motion-canvas/issues/301)) ([32d75e2](https://github.com/saranatour1/motion-canvas/commit/32d75e247d7be895c38033678f597f0760a4311c))
+
 ## [3.25.0](https://github.com/saranatour1/motion-canvas/compare/v3.24.0...v3.25.0) (2026-12-15)
 
 
