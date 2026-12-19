@@ -61,6 +61,7 @@ import type {
 } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
 import { mediaKey } from '../../items/sceneItems';
+import { revealInCode } from './CodeEditor';
 import { VideoFrame } from './VideoFrame';
 import { cn, timecode } from '../../lib/utils';
 import { Button } from '../ui/button';
@@ -1537,6 +1538,18 @@ function attributeField({ name, value }: CodeAttribute): ItemField | null {
     : { key: name, label: name, type: 'text' };
 }
 
+function CodeLink({ at, children }: { at: number; children: string }) {
+  return (
+    <button
+      className="w-fit text-left text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
+      onClick={() => revealInCode(at)}
+      type="button"
+    >
+      {children}
+    </button>
+  );
+}
+
 function CodeElementSection({
   id,
   source,
@@ -1559,9 +1572,9 @@ function CodeElementSection({
   };
   return (
     <Section collapsible title="Picked shape">
-      <p className="text-muted-foreground text-xs">
+      <CodeLink at={element.at}>
         {`<${element.tag}> on line ${element.line}`}
-      </p>
+      </CodeLink>
       {element.attributes.map(attribute => {
         const field = attributeField(attribute);
         return field ? (
@@ -1573,7 +1586,7 @@ function CodeElementSection({
           />
         ) : (
           <FieldRow key={attribute.name} label={attribute.name}>
-            <span className="text-muted-foreground text-xs">Set in code</span>
+            <CodeLink at={attribute.start}>Set in code</CodeLink>
           </FieldRow>
         );
       })}

@@ -50,7 +50,7 @@ export function useDrawFrames(
         });
         return { image: await dataUrl(image), note };
       }
-      const blob = await renderStill({
+      const { image, note } = await renderStill({
         project,
         items,
         itemTypes: defaultItemTypes,
@@ -59,7 +59,7 @@ export function useDrawFrames(
         frame: next.frame,
         width: next.width,
       });
-      return { image: await dataUrl(blob) };
+      return { image: await dataUrl(image), note };
     };
     draw()
       .then(
