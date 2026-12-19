@@ -11,6 +11,7 @@ import {
   GridIcon,
   HtmlIcon,
   ImageIcon,
+  SceneCodeIcon,
   LabeledShapeIcon,
   MathIcon,
   PolygonIcon,
@@ -55,6 +56,7 @@ import { type VisualizerStyle, visualizerPath } from '../sound/visualizer';
 import { type CropShares, zoomDefaults, zoomFields, zoomedCrop } from './zoom';
 import type { ItemBounds, ItemField, ItemType, ItemValues } from './types';
 import { SCRIPT_PART_TYPE, SCRIPT_TYPE } from './script';
+import { SCENE_CODE_STARTER } from './sceneCode';
 
 const transform: ItemField[] = [
   { key: 'x', label: 'X', type: 'number', step: 1, group: 'Transform' },
@@ -1283,6 +1285,28 @@ export const defaultItemTypes: ItemType[] = [
             muted: false,
           }
         : null,
+  },
+  {
+    type: 'sceneCode',
+    label: 'Scene code',
+    icon: SceneCodeIcon,
+    node: 'SceneCode',
+    background: true,
+    sandboxed: true,
+    timed: true,
+    fields: [
+      {
+        key: 'source',
+        label: 'Code',
+        type: 'text',
+        multiline: true,
+        code: true,
+        typescript: true,
+        group: 'Scene code',
+      },
+    ],
+    defaults: { source: SCENE_CODE_STARTER },
+    toProps: () => ({}),
   },
   {
     type: 'backdrop',
