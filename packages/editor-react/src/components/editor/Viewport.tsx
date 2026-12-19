@@ -23,6 +23,24 @@ import {
   resizeTo,
 } from '../../items/resize';
 import { canCrop, cropTo, uncroppedBox } from '../../items/crop';
+import {
+  type CodeEdit,
+  type CodeValues,
+  canResize,
+  movedValues,
+  withValues,
+} from '../../items/codeEdits';
+import {
+  codeElementsNow,
+  knowCodeElements,
+  knownCodeElements,
+  pickCodeElement,
+  pickedCodeElement,
+  shapeAt,
+  shapeBox,
+  shapeCorners,
+  useCodeElements,
+} from '../../items/codeShapes';
 import { toggledSelection, withGroupMates } from '../../items/groups';
 import {
   SKETCH_DEFAULTS,
@@ -125,6 +143,11 @@ const editsText = (type: ItemType | undefined) =>
 
 type Change = { id: string; values: ItemValues };
 
+interface CodeTarget {
+  element: number;
+  start: CodeEdit;
+}
+
 type Drag =
   | {
       kind: 'resize' | 'crop';
@@ -136,6 +159,16 @@ type Drag =
       box: ItemBox;
       /** The item's values when the drag started. */
       values: ItemValues;
+      code?: CodeTarget;
+    }
+  | {
+      kind: 'code';
+      pointer: number;
+      id: string;
+      startCanvas: Point;
+      toParent: DOMMatrix;
+      code: CodeTarget;
+      moved: boolean;
     }
   | {
       kind: 'move';
@@ -352,6 +385,34 @@ export function Viewport({
     return width > 0 ? stage.finalBuffer.width / width : 1;
   }, [stage]);
 
+  const codes = useCodeElements();
+
+  /** The shapes of the picked element of the selected scene code. */
+  const codeShapes = useCallback(() => {
+    if (!sceneItems || selectedIds.length !== 1 || !settings.showSelection) {
+      return null;
+    }
+    const item = items.find(other => other.id === selectedIds[0]);
+    const element = item ? pickedCodeElement(codes, item.id) : null;
+    if (!item || element === null || !typeOf(item)?.sandboxed) return null;
+    const shown = sceneItems.codeFrame(item.id);
+    const source = String(currentValues(item).source ?? '');
+    const elements = knownCodeElements(codes, item.id, source);
+    if (!shown || !elements?.[element]) return null;
+    const boxes = shown.frame.shapes
+      .filter(shape => shape.element === element)
+      .map(shape => shapeBox(shape, shown.toCanvas));
+    return { item, boxes, code: { element, start: { source, elements } } };
+  }, [
+    sceneItems,
+    selectedIds,
+    settings.showSelection,
+    items,
+    typeOf,
+    currentValues,
+    codes,
+  ]);
+
   /** The selected item, when it's the only one and can be resized. */
   const resizable = useCallback(() => {
     if (!sceneItems || selectedIds.length !== 1 || !settings.showSelection) {
@@ -359,10 +420,37 @@ export function Viewport({
     }
     const item = items.find(other => other.id === selectedIds[0]);
     const type = item && typeOf(item);
-    if (!item || !type?.resize) return null;
+    if (!item || !type) return null;
+    if (type.sandboxed) {
+      const shapes = codeShapes();
+      if (!shapes || shapes.boxes.length !== 1) return null;
+      const { code } = shapes;
+      if (!canResize(code.start.elements[code.element])) return null;
+      return { item, type, box: shapes.boxes[0], code };
+    }
+    if (!type.resize) return null;
     const box = sceneItems.itemBox(item.id);
     return box ? { item, type, box } : null;
-  }, [sceneItems, selectedIds, settings.showSelection, items, typeOf]);
+  }, [
+    sceneItems,
+    selectedIds,
+    settings.showSelection,
+    items,
+    typeOf,
+    codeShapes,
+  ]);
+
+  const writeCode = (id: string, code: CodeTarget, values: CodeValues) => {
+    const edit = withValues(
+      code.start.source,
+      code.start.elements,
+      code.element,
+      values,
+    );
+    sceneItems?.hurryCode(id);
+    knowCodeElements(id, edit.source, edit.elements);
+    onChange([{ id, values: { source: edit.source } }]);
+  };
 
   const croppable = useCallback(() => {
     const target = resizable();
@@ -490,6 +578,7 @@ export function Viewport({
         (!settings.showSelection ||
           (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
+        !codeShapes() &&
         ends.length === 0 &&
         !drag.current);
     if (empty && !overlayDrawn.current) return;
@@ -509,6 +598,26 @@ export function Viewport({
           label: PLACEHOLDERS[type.node],
         },
       );
+    }
+
+    const picked = codeShapes();
+    if (picked) {
+      context.save();
+      context.strokeStyle = ACCENT;
+      context.lineWidth = 1.5 * ratio;
+      context.setLineDash([5 * ratio, 3 * ratio]);
+      for (const box of picked.boxes) {
+        const corners = shapeCorners(box);
+        context.beginPath();
+        corners.forEach((corner, index) =>
+          index === 0
+            ? context.moveTo(corner.x, corner.y)
+            : context.lineTo(corner.x, corner.y),
+        );
+        context.closePath();
+        context.stroke();
+      }
+      context.restore();
     }
 
     if (settings.showSelection) {
@@ -708,6 +817,7 @@ export function Viewport({
     croppable,
     cropping,
     currentValues,
+    codeShapes,
   ]);
 
   useEffect(() => {
@@ -963,6 +1073,7 @@ export function Viewport({
         type: sizing.type,
         box: sizing.box,
         values: currentValues(sizing.item),
+        code: sizing.code,
       };
       capture();
       event.currentTarget.style.cursor = cursorFor(sizing.box, sizing.handle);
@@ -1003,7 +1114,28 @@ export function Viewport({
 
     const id = itemAt(canvas);
     const grabbed = entries.find(entry => entry.item.id === id);
-    if (!id || !grabbed) {
+    const shown = id && grabbed?.type.sandboxed && sceneItems.codeFrame(id);
+    const shape = shown && shapeAt(shown.frame, shown.toCanvas, canvas);
+    const source = String(grabbed?.values.source ?? '');
+    const elements = id && knownCodeElements(codeElementsNow(), id, source);
+    pickCodeElement(id && shape ? { id, element: shape.element } : null);
+    if (id && shown && shape && elements && !event.shiftKey) {
+      if (!selectedIds.includes(id) || selectedIds.length > 1) onSelect(id);
+      const box = shapeBox(shape, shown.toCanvas);
+      drag.current = {
+        kind: 'code',
+        pointer,
+        id,
+        startCanvas: canvas,
+        toParent: box.toScene.multiply(box.toCanvas.inverse()),
+        code: { element: shape.element, start: { source, elements } },
+        moved: false,
+      };
+      capture();
+      event.currentTarget.style.cursor = 'grabbing';
+      return;
+    }
+    if (!id || !grabbed || grabbed.type.sandboxed) {
       drag.current = {
         kind: 'marquee',
         pointer,
@@ -1056,6 +1188,57 @@ export function Viewport({
     }
     if (current.pointer !== event.pointerId || !sceneItems) return;
     const canvas = canvasPoint(event);
+
+    if (current.kind === 'code') {
+      if (!current.moved) {
+        if (distance(current.startCanvas, canvas) < DRAG_START * pixelRatio()) {
+          return;
+        }
+        current.moved = true;
+      }
+      const from = current.toParent.transformPoint(
+        new DOMPoint(current.startCanvas.x, current.startCanvas.y),
+      );
+      const to = current.toParent.transformPoint(
+        new DOMPoint(canvas.x, canvas.y),
+      );
+      const element = current.code.start.elements[current.code.element];
+      const values = movedValues(
+        element,
+        Math.round(to.x - from.x),
+        Math.round(to.y - from.y),
+      );
+      if (values) writeCode(current.id, current.code, values);
+      return;
+    }
+
+    if (current.kind === 'resize' && current.code) {
+      const local = current.box.toCanvas
+        .inverse()
+        .transformPoint(new DOMPoint(canvas.x, canvas.y));
+      const { factor, center } = resizeTo(
+        current.box,
+        current.handle,
+        local,
+        event.shiftKey,
+      );
+      const from = current.box.toScene.transformPoint(new DOMPoint(0, 0));
+      const to = current.box.toScene.transformPoint(
+        new DOMPoint(center.x, center.y),
+      );
+      const element = current.code.start.elements[current.code.element];
+      const position = movedValues(
+        element,
+        Math.round(to.x - from.x),
+        Math.round(to.y - from.y),
+      );
+      writeCode(current.id, current.code, {
+        ...position,
+        width: Math.round(current.box.width * factor.x),
+        height: Math.round(current.box.height * factor.y),
+      });
+      return;
+    }
 
     if (current.kind === 'crop' || current.kind === 'resize') {
       const local = current.box.toCanvas

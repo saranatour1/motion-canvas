@@ -2,9 +2,34 @@ export type SceneRunnerRequest =
   | ({ type: 'frame'; seq: number; id: string } & SceneCodeRequest)
   | { type: 'keep'; ids: string[] };
 
+export type CodeValue = number | string | number[];
+
+export interface CodeAttribute {
+  name: string;
+  start: number;
+  end: number;
+  value: CodeValue | null;
+}
+
+export interface CodeElement {
+  tag: string;
+  line: number;
+  at: number;
+  attributes: CodeAttribute[];
+}
+
+export interface CodeShape {
+  element: number;
+  box: { x: number; y: number; width: number; height: number };
+  matrix: number[];
+  toParent: number[];
+}
+
 export interface SceneRunnerReply {
   seq: number;
   picture?: ImageBitmap;
+  shapes?: CodeShape[];
+  elements?: CodeElement[];
   error?: string;
 }
 
@@ -17,9 +42,17 @@ export interface SceneCodeRequest {
   frame: number;
 }
 
+export interface CodeFrame {
+  source: string;
+  picture: ImageBitmap;
+  shapes: CodeShape[];
+  elements: CodeElement[];
+}
+
 interface Sent {
   id: string;
   key: string;
+  source: string;
   frame: number;
   done: () => void;
 }
@@ -28,9 +61,9 @@ interface State {
   key: string;
   source: string;
   changed: number;
-  frames: Map<number, ImageBitmap>;
+  frames: Map<number, CodeFrame>;
   waiting: Map<number, Promise<void>>;
-  shown: ImageBitmap | null;
+  shown: CodeFrame | null;
   stalled: string | null;
   failed: string | null;
 }
@@ -60,6 +93,7 @@ export class SceneRunner {
   private readonly sent = new Map<number, Sent>();
   private readonly states = new Map<string, State>();
   private readonly retired: ImageBitmap[] = [];
+  private readonly hurried = new Set<string>();
   private progress = 0;
   private watchdog: ReturnType<typeof setInterval> | null = null;
   private settling: ReturnType<typeof setTimeout> | null = null;
@@ -80,7 +114,7 @@ export class SceneRunner {
       const wait = state.changed + SETTLE - performance.now();
       if (wait > 0) {
         this.settleIn(wait);
-        return { picture: state.shown, pending: null };
+        return { picture: state.shown?.picture ?? null, pending: null };
       }
       this.switchTo(state, key);
     }
@@ -92,13 +126,23 @@ export class SceneRunner {
         this.onError(id, null);
       }
       this.prefetch(id, state, request);
-      return { picture: ready, pending: null };
+      return { picture: ready.picture, pending: null };
     }
-    if (state.stalled === key) return { picture: state.shown, pending: null };
+    if (state.stalled === key) {
+      return { picture: state.shown?.picture ?? null, pending: null };
+    }
     const pending =
       state.waiting.get(request.frame) ?? this.send(id, state, request);
     this.prefetch(id, state, request);
-    return { picture: state.shown, pending };
+    return { picture: state.shown?.picture ?? null, pending };
+  }
+
+  public shown(id: string): CodeFrame | null {
+    return this.states.get(id)?.shown ?? null;
+  }
+
+  public hurry(id: string) {
+    this.hurried.add(id);
   }
 
   public keep(ids: Set<string>) {
@@ -106,7 +150,7 @@ export class SceneRunner {
     for (const [id, state] of this.states) {
       if (ids.has(id)) continue;
       this.switchTo(state, '');
-      if (state.shown) this.retire(state.shown);
+      if (state.shown) this.retire(state.shown.picture);
       this.states.delete(id);
       dropped = true;
     }
@@ -123,8 +167,8 @@ export class SceneRunner {
     if (this.settling !== null) clearTimeout(this.settling);
     const pictures = new Set(this.retired.splice(0));
     for (const state of this.states.values()) {
-      for (const picture of state.frames.values()) pictures.add(picture);
-      if (state.shown) pictures.add(state.shown);
+      for (const frame of state.frames.values()) pictures.add(frame.picture);
+      if (state.shown) pictures.add(state.shown.picture);
     }
     for (const picture of pictures) picture.close();
     this.states.clear();
@@ -146,27 +190,27 @@ export class SceneRunner {
       this.states.set(id, state);
     } else if (state.source !== source) {
       state.source = source;
-      state.changed = performance.now();
+      state.changed = this.hurried.delete(id) ? -Infinity : performance.now();
     }
     return state;
   }
 
   private switchTo(state: State, key: string) {
-    for (const picture of state.frames.values()) {
-      if (picture !== state.shown) this.retire(picture);
+    for (const frame of state.frames.values()) {
+      if (frame !== state.shown) this.retire(frame.picture);
     }
     state.frames.clear();
     state.waiting.clear();
     state.key = key;
   }
 
-  private show(state: State, picture: ImageBitmap, frame: number) {
-    if (state.shown && state.shown !== picture) this.retire(state.shown);
-    state.shown = picture;
+  private show(state: State, shown: CodeFrame, frame: number) {
+    if (state.shown && state.shown !== shown) this.retire(state.shown.picture);
+    state.shown = shown;
     for (const [other, kept] of state.frames) {
       if (other >= frame && other <= frame + AHEAD) continue;
       state.frames.delete(other);
-      if (kept !== picture) this.retire(kept);
+      if (kept !== shown) this.retire(kept.picture);
     }
   }
 
@@ -194,8 +238,9 @@ export class SceneRunner {
   private send(id: string, state: State, request: SceneCodeRequest) {
     const seq = ++this.seq;
     const { key } = state;
+    const { source } = request;
     const promise = new Promise<void>(done => {
-      this.sent.set(seq, { id, key, frame: request.frame, done });
+      this.sent.set(seq, { id, key, source, frame: request.frame, done });
       void this.connect().then(
         port => {
           if (!this.sent.has(seq)) return;
@@ -250,7 +295,14 @@ export class SceneRunner {
     const state = this.states.get(sent.id);
     if (state?.key === sent.key) {
       state.waiting.delete(sent.frame);
-      if (reply.picture) state.frames.set(sent.frame, reply.picture);
+      if (reply.picture) {
+        state.frames.set(sent.frame, {
+          source: sent.source,
+          picture: reply.picture,
+          shapes: reply.shapes ?? [],
+          elements: reply.elements ?? [],
+        });
+      }
       if (reply.error || state.failed !== null) {
         state.failed = reply.error ? sent.key : null;
         this.onError(sent.id, reply.error ?? null);
