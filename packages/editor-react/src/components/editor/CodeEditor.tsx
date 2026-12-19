@@ -93,6 +93,12 @@ function changeBetween(before: string, after: string) {
   };
 }
 
+const revealers = new Set<(at: number) => void>();
+
+export function revealInCode(at: number) {
+  for (const reveal of revealers) reveal(at);
+}
+
 export function CodeEditor({
   id,
   value,
@@ -141,7 +147,17 @@ export function CodeEditor({
       }),
     });
     view.current = editor;
+    const reveal = (at: number) => {
+      const position = Math.min(at, editor.state.doc.length);
+      editor.dispatch({
+        selection: { anchor: position },
+        effects: EditorView.scrollIntoView(position, { y: 'center' }),
+      });
+      editor.focus();
+    };
+    revealers.add(reveal);
     return () => {
+      revealers.delete(reveal);
       editor.destroy();
       view.current = null;
     };

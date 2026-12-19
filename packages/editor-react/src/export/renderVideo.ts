@@ -25,6 +25,7 @@ import { createFrameReader } from './frameReader';
 import { type SoundRange, decodeSoundRange } from './soundRange';
 import { fileTime, playsSound, soundGain, speedOf } from '../items/sound';
 import { stretch } from '../sound/stretch';
+import { codeErrorOf } from '../items/itemCode';
 import { SceneItems } from '../items/sceneItems';
 import type { EditorItem, ItemType, NodeLibrary } from '../items/types';
 
@@ -490,7 +491,7 @@ export async function renderStill({
   frame,
   width,
   type = 'image/jpeg',
-}: RenderStillOptions): Promise<Blob> {
+}: RenderStillOptions): Promise<{ image: Blob; note?: string }> {
   const base = project.meta.getFullRenderingSettings();
   const scale = width && base.size.x > 0 ? width / base.size.x : 1;
   const settings: RendererSettings = {
@@ -514,7 +515,14 @@ export async function renderStill({
     sceneItems.setItems(items, types);
     await sceneItems.preload();
     const canvas = await renderer.renderStill(settings, scene, frame);
-    return await canvasBlob(canvas, type);
+    const image = await canvasBlob(canvas, type);
+    const problems = items.flatMap(item => {
+      const error = codeErrorOf(item.id);
+      return error ? [`${item.name || item.id}: ${error}`] : [];
+    });
+    return problems.length > 0
+      ? { image, note: `Code errors:\n${problems.join('\n')}` }
+      : { image };
   } finally {
     sceneItems.dispose();
   }

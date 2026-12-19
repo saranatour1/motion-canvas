@@ -69,6 +69,10 @@ export function setCodeError(id: string, message: string | null) {
   for (const listener of listeners) listener();
 }
 
+export function codeErrorOf(id: string) {
+  return errors.get(id) ?? null;
+}
+
 /** Clears the errors of items that no longer have code. */
 export function keepCodeErrors(ids: Set<string>) {
   for (const id of errors.keys()) {
