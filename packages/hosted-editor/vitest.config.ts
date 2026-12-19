@@ -4,7 +4,7 @@ import { defineConfig } from 'vite-plus';
 // `vite.config.ts`, whose Cloudflare and TanStack plugins are for the app.
 export default defineConfig({
   test: {
-    include: ['convex/tests/**/*.test.ts'],
+    include: ['convex/tests/**/*.test.ts', 'runner/**/*.test.ts'],
     // Convex Auth names the issuer of its tokens after the deployment.
     env: {
       CONVEX_CLOUD_URL: 'https://test.convex.cloud',

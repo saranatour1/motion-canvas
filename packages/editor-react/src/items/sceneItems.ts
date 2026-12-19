@@ -17,7 +17,8 @@ import {
   setCodeError,
 } from './itemCode';
 import { ItemMotion, isMotionCode, motionOf } from './itemMotion';
-import { SceneRunner } from './sceneRunner';
+import { knowCodeElements } from './codeShapes';
+import { type CodeFrame, SceneRunner } from './sceneRunner';
 import { effectProps, effectsMove, hasEffects } from './effects';
 import { hasKeyframes, valuesAt } from './keyframes';
 import type { ItemBox } from './resize';
@@ -312,6 +313,28 @@ export class SceneItems {
     } catch {
       return null;
     }
+  }
+
+  public codeFrame(
+    id: string,
+  ): { frame: CodeFrame; toCanvas: DOMMatrix } | null {
+    const frame = this.runner?.shown(id);
+    const scene = this.currentScene();
+    if (!frame || !scene || !this.showsNow(scene, id)) return null;
+    const node = scene.getNode(itemKey(id));
+    if (!isSized(node)) return null;
+    try {
+      const toCanvas = scene.execute(() =>
+        node.localToWorld().translate(-node.width() / 2, -node.height() / 2),
+      );
+      return { frame, toCanvas };
+    } catch {
+      return null;
+    }
+  }
+
+  public hurryCode(id: string) {
+    this.runner?.hurry(id);
   }
 
   /** Converts a point on the canvas, in its pixels, to scene coordinates. */
@@ -811,6 +834,8 @@ export class SceneItems {
     });
     entry.node.picture(picture);
     if (pending) entry.node.hold(pending);
+    const shown = this.runner.shown(id);
+    if (shown) knowCodeElements(id, shown.source, shown.elements);
   }
 
   private playMotion(

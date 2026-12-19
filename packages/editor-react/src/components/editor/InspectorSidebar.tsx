@@ -35,6 +35,14 @@ import {
   suggestedLayout,
 } from '../../items/vertical';
 import { useCodeError } from '../../items/itemCode';
+import { withValues } from '../../items/codeEdits';
+import {
+  knowCodeElements,
+  knownCodeElements,
+  pickedCodeElement,
+  useCodeElements,
+} from '../../items/codeShapes';
+import type { CodeAttribute } from '../../items/sceneRunner';
 import {
   hasKeyframes,
   isAnimated,
@@ -46,7 +54,9 @@ import {
 import type {
   EasingName,
   EditorItem,
+  ItemField,
   ItemType,
+  ItemValue,
   ItemValues,
 } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
@@ -418,6 +428,13 @@ function Inspector({
         {fieldControls(ownFields)}
         {itemType.sandboxed && <CodeErrorNote id={item.id} />}
       </Section>
+      {itemType.sandboxed && (
+        <CodeElementSection
+          id={item.id}
+          onSource={source => store.setValues(item.id, { source }, frameNow())}
+          source={String(values.source ?? '')}
+        />
+      )}
       <ReplaceFileSection item={item} itemType={itemType} store={store} />
       {[...groups].map(([group, fields]) => (
         <Section collapsible key={group} title={group}>
@@ -1504,6 +1521,62 @@ function MotionSection({
           </Button>
         </div>
       )}
+    </Section>
+  );
+}
+
+const HEX = /^#[0-9a-f]{3,8}$/i;
+
+function attributeField({ name, value }: CodeAttribute): ItemField | null {
+  if (typeof value === 'number') {
+    return { key: name, label: name, type: 'number' };
+  }
+  if (typeof value !== 'string') return null;
+  return HEX.test(value)
+    ? { key: name, label: name, type: 'color' }
+    : { key: name, label: name, type: 'text' };
+}
+
+function CodeElementSection({
+  id,
+  source,
+  onSource,
+}: {
+  id: string;
+  source: string;
+  onSource: (source: string) => void;
+}) {
+  const codes = useCodeElements();
+  const index = pickedCodeElement(codes, id);
+  const elements = knownCodeElements(codes, id, source);
+  const element = index === null ? undefined : elements?.[index];
+  if (index === null || !elements || !element) return null;
+  const set = (name: string, value: ItemValue) => {
+    if (typeof value !== 'number' && typeof value !== 'string') return;
+    const edit = withValues(source, elements, index, { [name]: value });
+    knowCodeElements(id, edit.source, edit.elements);
+    onSource(edit.source);
+  };
+  return (
+    <Section collapsible title="Picked shape">
+      <p className="text-muted-foreground text-xs">
+        {`<${element.tag}> on line ${element.line}`}
+      </p>
+      {element.attributes.map(attribute => {
+        const field = attributeField(attribute);
+        return field ? (
+          <FieldControl
+            field={field}
+            key={attribute.name}
+            onChange={value => set(attribute.name, value)}
+            value={attribute.value as ItemValue}
+          />
+        ) : (
+          <FieldRow key={attribute.name} label={attribute.name}>
+            <span className="text-muted-foreground text-xs">Set in code</span>
+          </FieldRow>
+        );
+      })}
     </Section>
   );
 }
