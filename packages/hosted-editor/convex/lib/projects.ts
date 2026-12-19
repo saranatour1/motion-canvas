@@ -291,6 +291,26 @@ export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
 export const MAX_PROJECT_NAME = 80;
 
 /**
+ * A free name for a project kept under another, such as a clip or a version,
+ * from its parent's name and its title, such as `Talk / Hook`, numbered
+ * when that is taken.
+ */
+export async function childName(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  parent: string,
+  title: string,
+) {
+  const base = `${parent} / ${title.replaceAll('~', '-')}`;
+  for (let n = 1; ; n++) {
+    const suffix = n === 1 ? '' : ` (${n})`;
+    const name =
+      base.slice(0, MAX_PROJECT_NAME - suffix.length).trimEnd() + suffix;
+    if (!(await findProject(ctx, owner, name))) return name;
+  }
+}
+
+/**
  * A name for a new project, trimmed. Refuses a name that is taken, blank,
  * too long or has a `~`, which drafts' names use.
  */

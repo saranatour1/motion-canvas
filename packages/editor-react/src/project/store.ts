@@ -233,3 +233,57 @@ export interface ProjectClips {
   /** Deletes a clip. */
   onDelete: (project: string) => Promise<unknown>;
 }
+
+/** The original video or one of its versions, as a tab and a media tile. */
+export interface ProjectVersion {
+  /** Its project name, which opens it. */
+  project: string;
+  /** Shown on its tab, such as "Original" or "Version 2". */
+  title: string;
+  /** When it last changed, in milliseconds since 1970. */
+  updatedAt: number;
+  /** Its first video or picture, for its tile. */
+  poster?: VersionPoster;
+}
+
+/** A video or a picture that stands for a version in the media library. */
+export interface VersionPoster {
+  src: string;
+  kind: 'video' | 'image';
+}
+
+/**
+ * The versions of the video the open project belongs to, each a project of
+ * its own under the original, for the tabs over the canvas and the media
+ * library.
+ */
+export interface ProjectVersions {
+  /** `undefined` while they load, `null` when the project has none to show. */
+  state:
+    | { original: ProjectVersion; versions: ProjectVersion[] }
+    | null
+    | undefined;
+  /** Opens a project by its name. */
+  onOpen: (project: string) => void;
+  /** Copies a project into a new version, and resolves to its name. */
+  onCreate: (from: string) => Promise<string>;
+  onRename: (project: string, title: string) => Promise<unknown>;
+  /** Deletes a version for good. */
+  onDelete: (project: string) => Promise<unknown>;
+  /** Keeps a project's first video or picture, for its tile. */
+  onPoster: (project: string, poster: VersionPoster | undefined) => void;
+}
+
+/** Every version of the video, the original first. */
+export function allVersions(state: NonNullable<ProjectVersions['state']>) {
+  return [state.original, ...state.versions];
+}
+
+export const MediaFilesContext = createContext<MediaFile[] | undefined>(
+  undefined,
+);
+
+/** The media library's files the editor was given, if any. */
+export function useMediaFiles() {
+  return useContext(MediaFilesContext);
+}

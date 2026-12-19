@@ -127,6 +127,12 @@ export const MAX_MEDIA_CHECKED = 2000;
 /** The most clips one project can have, so a busy agent can't fill the list. */
 export const MAX_CLIPS = 100;
 
+/** The most versions a project can have besides itself. */
+export const MAX_VERSIONS = 30;
+
+/** The longest link a project's poster can have. */
+export const MAX_POSTER_LENGTH = 2048;
+
 /** The longest a clip's pitch or the person's feedback on it can be. */
 export const MAX_PITCH_LENGTH = 2_000;
 

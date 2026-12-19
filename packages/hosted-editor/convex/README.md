@@ -60,7 +60,8 @@ callers in `api/`, without losing jump-to-definition.
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
 `api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
 `api/projects.ts`, `api/shards.ts`, `api/uploadParts.ts`, `api/uploads.ts`,
-`api/users.ts`, each the `…Api` object of the `model/` file with the same name.
+`api/users.ts`, `api/versions.ts`, each the `…Api` object of the `model/` file
+with the same name.
 
 ### model/
 
@@ -82,6 +83,7 @@ callers in `api/`, without losing jump-to-definition.
 | `model/uploads.ts`     | Large uploads, sent in parts straight from the browser to R2: `finish` hands it to the `finishUpload` workflow (workflow component), which puts the parts together, checks the file and marks it stored, retrying each step. `state` is what the editor watches. Unfinished uploads expire.                                                      |
 | `model/uploadParts.ts` | The steps of a large upload that call R2's S3 API, in Node (`"use node"`), because the S3 SDK parses XML with `DOMParser`, which Convex's runtime lacks: `begin` starts or resumes an upload, `parts` signs links per part, and the workflow's `complete` and `abort` steps.                                                                     |
 | `model/users.ts`       | The signed-in person (`me`), picking a username (`setUsername`), and the users GitHub and passkey sign-in create.                                                                                                                                                                                                                                |
+| `model/versions.ts`    | Versions of a video the person keeps in one project: each a copy kept under the original (`projects.clipOf` with `projects.version`). `forProject` (the original and its versions, for the tabs and media library), `create`, `rename`, `remove` and `setPoster`.                                                                                |
 
 ### lib/ (helpers, no functions)
 
@@ -93,7 +95,7 @@ callers in `api/`, without losing jump-to-definition.
 | `lib/actions.ts`     | Every action the backend runs, with its validators (`served`), and running one on a stored project.                                                                                                                                        |
 | `lib/check.ts`       | The check before a hand-back: items off the canvas, clips under a frame, missing media, empty text, keyframes outside a clip, broken connectors and open comments, found from the items alone.                                             |
 | `lib/changes.ts`     | Writing each change into `changes`, reading the feed, working out a project's items at an earlier revision, and what one change did to each item (`diffOf`).                                                                               |
-| `lib/clips.ts`       | What a suggested clip stores (`vSuggestion`): the agent's title and pitch, and the person's decision and feedback; and the canvas sizes a clip can ask for.                                                                                |
+| `lib/clips.ts`       | What a suggested clip stores (`vSuggestion`): the agent's title and pitch, and the person's decision and feedback; the canvas sizes a clip can ask for; and a version's title (`vVersion`) and tile picture (`vPoster`).                   |
 | `lib/shards.ts`      | What a shard lets an agent change, and finding a shard that is still open.                                                                                                                                                                 |
 | `lib/transcribe.ts`  | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.                                                                                                                                    |
 | `lib/media.ts`       | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths.                                                                                                                            |

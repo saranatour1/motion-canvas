@@ -77,6 +77,8 @@ import {
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
+  type ProjectVersions,
+  MediaFilesContext,
   type TranscribeItem,
   TranscribeContext,
   type UploadMedia,
@@ -95,6 +97,9 @@ import {
   SHAPE_PRESETS,
 } from './DiagramPanel';
 import { type InspectorTab, InspectorSidebar } from './InspectorSidebar';
+import { VersionTabs } from './VersionTabs';
+import { useLastView } from '../../hooks/useLastView';
+import { useVersionPoster } from '../../hooks/useVersionPoster';
 import { type SettingsSection, SettingsView } from './SettingsView';
 import { CommandPalette } from './CommandPalette';
 import { editorCommands } from './commands';
@@ -197,6 +202,11 @@ export interface EditorProps {
    * the person opens, approves or rejects each. Without it, the tab is hidden.
    */
   clips?: ProjectClips;
+  /**
+   * The original video and its versions, for the tabs over the canvas and
+   * the media library. Without it, both are hidden.
+   */
+  versions?: ProjectVersions;
 }
 
 /** The space between a diagram step and the next. */
@@ -239,6 +249,7 @@ export function Editor({
   history,
   checkpoints,
   clips,
+  versions,
 }: EditorProps) {
   const name = projectName ?? project.name;
   const handle = usePlayer(project);
@@ -382,6 +393,14 @@ export function Editor({
     },
     [selectMany],
   );
+
+  const loaded = store.sync !== 'loading';
+  const itemIds = useMemo(
+    () => store.items.map(item => item.id),
+    [store.items],
+  );
+  useLastView(name, player, loaded, itemIds, selectedIds, selectMany);
+  useVersionPoster(name, store.items, loaded, versions);
 
   const selectKeyframe = useCallback((id: string, keyframe: string | null) => {
     setSelectedIds([id]);
@@ -862,6 +881,8 @@ export function Editor({
       history={history}
       checkpoints={checkpoints}
       clips={clips}
+      versions={versions}
+      projectName={name}
       canAddItems={canAddItems}
       collapsible={settings.collapseTo}
       currentScene={current}
@@ -1034,6 +1055,9 @@ export function Editor({
       center={
         <SidebarInset>
           {!fullPage && topBar}
+          {!fullPage && versions && (
+            <VersionTabs current={name} versions={versions} />
+          )}
           {settings.showTimeline && timeline ? (
             <div className="min-h-0 flex-1">
               <WorkspaceLayout
@@ -1079,52 +1103,54 @@ export function Editor({
   return (
     <EditorActionsContext.Provider value={editorActions}>
       <UploadMediaContext.Provider value={uploadMedia ?? null}>
-        <TranscribeContext.Provider value={transcribeHere}>
-          <SidebarProvider
-            onOpenChange={sidebars => changeSettings({ sidebars })}
-            open={settings.sidebars}
-          >
-            <div
-              className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
-              {...quickMedia.dropTarget}
+        <MediaFilesContext.Provider value={media}>
+          <TranscribeContext.Provider value={transcribeHere}>
+            <SidebarProvider
+              onOpenChange={sidebars => changeSettings({ sidebars })}
+              open={settings.sidebars}
             >
-              {fullPage && topBar}
-              <CommandPalette
-                commands={commands}
-                onOpenChange={setPaletteOpen}
-                open={paletteOpen}
-              />
-              <div className="relative min-h-0 flex-1">
-                {projects && projectsOpen && (
-                  <ProjectsView
-                    current={name}
-                    onClose={closeProjects}
-                    projects={projects}
-                  />
+              <div
+                className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
+                {...quickMedia.dropTarget}
+              >
+                {fullPage && topBar}
+                <CommandPalette
+                  commands={commands}
+                  onOpenChange={setPaletteOpen}
+                  open={paletteOpen}
+                />
+                <div className="relative min-h-0 flex-1">
+                  {projects && projectsOpen && (
+                    <ProjectsView
+                      current={name}
+                      onClose={closeProjects}
+                      projects={projects}
+                    />
+                  )}
+                  {settingsSection && (
+                    <SettingsView
+                      agents={agents}
+                      onChange={changeSettings}
+                      onClose={closeSettings}
+                      onReset={resetAll}
+                      onSectionChange={setSettingsSection}
+                      section={settingsSection}
+                      settings={settings}
+                    />
+                  )}
+                  {workspace}
+                </div>
+                {quickMedia.dragging && (
+                  <QuickMediaDropHint canAdd={canAddItems} />
                 )}
-                {settingsSection && (
-                  <SettingsView
-                    agents={agents}
-                    onChange={changeSettings}
-                    onClose={closeSettings}
-                    onReset={resetAll}
-                    onSectionChange={setSettingsSection}
-                    section={settingsSection}
-                    settings={settings}
-                  />
-                )}
-                {workspace}
+                <QuickMediaStatus
+                  onDismiss={quickMedia.dismiss}
+                  pending={quickMedia.pending}
+                />
               </div>
-              {quickMedia.dragging && (
-                <QuickMediaDropHint canAdd={canAddItems} />
-              )}
-              <QuickMediaStatus
-                onDismiss={quickMedia.dismiss}
-                pending={quickMedia.pending}
-              />
-            </div>
-          </SidebarProvider>
-        </TranscribeContext.Provider>
+            </SidebarProvider>
+          </TranscribeContext.Provider>
+        </MediaFilesContext.Provider>
       </UploadMediaContext.Provider>
     </EditorActionsContext.Provider>
   );

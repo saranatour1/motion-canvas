@@ -20,6 +20,7 @@ import type * as api_shards from "../api/shards.js";
 import type * as api_uploadParts from "../api/uploadParts.js";
 import type * as api_uploads from "../api/uploads.js";
 import type * as api_users from "../api/users.js";
+import type * as api_versions from "../api/versions.js";
 import type * as auth from "../auth.js";
 import type * as crons from "../crons.js";
 import type * as http from "../http.js";
@@ -56,6 +57,7 @@ import type * as model_shards from "../model/shards.js";
 import type * as model_uploadParts from "../model/uploadParts.js";
 import type * as model_uploads from "../model/uploads.js";
 import type * as model_users from "../model/users.js";
+import type * as model_versions from "../model/versions.js";
 
 import type {
   ApiFromModules,
@@ -76,6 +78,7 @@ declare const fullApi: ApiFromModules<{
   "api/uploadParts": typeof api_uploadParts;
   "api/uploads": typeof api_uploads;
   "api/users": typeof api_users;
+  "api/versions": typeof api_versions;
   auth: typeof auth;
   crons: typeof crons;
   http: typeof http;
@@ -112,6 +115,7 @@ declare const fullApi: ApiFromModules<{
   "model/uploadParts": typeof model_uploadParts;
   "model/uploads": typeof model_uploads;
   "model/users": typeof model_users;
+  "model/versions": typeof model_versions;
 }>;
 
 /**

@@ -9,6 +9,7 @@ import {
   type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
+  type ProjectVersions,
   useUploadMedia,
 } from '../../project/store';
 import { toggledSelection } from '../../items/groups';
@@ -122,6 +123,8 @@ export function ProjectSidebar({
   history,
   checkpoints,
   clips,
+  versions,
+  projectName,
 }: {
   side: SidebarSide;
   tab: LibraryTab;
@@ -159,6 +162,10 @@ export function ProjectSidebar({
   checkpoints?: AgentCheckpoints;
   /** The clips agents suggested; without it, the Clips tab is hidden. */
   clips?: ProjectClips;
+  /** The versions of this video, shown first in the media library. */
+  versions?: ProjectVersions;
+  /** The open project's name. */
+  projectName: string;
 }) {
   const uploadMedia = useUploadMedia();
   // The item whose name is being edited in the layers list.
@@ -383,9 +390,11 @@ export function ProjectSidebar({
   const media = (
     <MediaPanel
       canAdd={canAddItems}
+      current={projectName}
       files={mediaFiles}
       onAdd={onAddMedia}
       upload={uploadMedia}
+      versions={versions}
     />
   );
 

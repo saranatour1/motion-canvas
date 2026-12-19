@@ -3,7 +3,7 @@ import { v } from 'convex/values';
 import { vPackedSound } from './lib/sound';
 import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
-import { vSuggestion } from './lib/clips';
+import { vPoster, vSuggestion, vVersion } from './lib/clips';
 import { vLog } from './lib/log';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
@@ -41,11 +41,15 @@ export default defineSchema({
     // or discards. `baseRev` is the project's revision when it was copied.
     draftOf: v.optional(v.id('projects')),
     baseRev: v.optional(v.number()),
-    // A clip: a shorter cut of this project that an agent suggested, kept
-    // as a project of its own under it, which the person approves, rejects
-    // or edits. `baseRev` is the parent's revision when it was cut.
+    // A project kept under this one: a clip an agent suggested, which the
+    // person approves, rejects or edits (`suggestion`), or a version the
+    // person made (`version`). `baseRev` is the parent's revision when it
+    // was copied.
     clipOf: v.optional(v.id('projects')),
     suggestion: v.optional(vSuggestion),
+    version: v.optional(vVersion),
+    // The first video or picture in it, for its tile in the media library.
+    poster: v.optional(vPoster),
     // When the person moved it to Recently deleted. It is removed for good
     // 30 days later, unless they restore it.
     deletedAt: v.optional(v.number()),

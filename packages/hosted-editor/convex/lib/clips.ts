@@ -43,3 +43,16 @@ export const vSuggestion = v.object({
   reviewedAt: v.optional(v.number()),
 });
 export type Suggestion = Infer<typeof vSuggestion>;
+
+/** A version the person made of a project, kept under it like a clip. */
+export const vVersion = v.object({
+  // Shown on the version's tab, such as "Version 2" or "Shorter intro".
+  title: v.string(),
+  at: v.number(),
+});
+
+/** A project's first video or picture, for its tile in the media library. */
+export const vPoster = v.object({
+  src: v.string(),
+  kind: v.union(v.literal('video'), v.literal('image')),
+});
