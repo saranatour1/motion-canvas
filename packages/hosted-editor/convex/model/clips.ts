@@ -17,9 +17,9 @@ import {
   vClipSize,
   vClipStatus,
 } from '../lib/clips';
-import { MAX_CLIPS, MAX_PITCH_LENGTH } from '../lib/limits';
+import { MAX_CLIPS, MAX_PITCH_LENGTH, MAX_VERSIONS } from '../lib/limits';
 import {
-  MAX_PROJECT_NAME,
+  childName,
   findProject,
   newProjectName,
   purgeProject,
@@ -91,25 +91,6 @@ async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
     .map(clipView);
 }
 
-/**
- * A free name for a clip, from its parent's name and its title, such as
- * `Talk / Hook`, numbered when that is taken.
- */
-async function clipName(
-  ctx: QueryCtx,
-  owner: Id<'users'>,
-  parent: string,
-  title: string,
-) {
-  const base = `${parent} / ${title.replaceAll('~', '-')}`;
-  for (let n = 1; ; n++) {
-    const suffix = n === 1 ? '' : ` (${n})`;
-    const name =
-      base.slice(0, MAX_PROJECT_NAME - suffix.length).trimEnd() + suffix;
-    if (!(await findProject(ctx, owner, name))) return name;
-  }
-}
-
 /** What an agent sends to suggest a clip. */
 export const vSuggestArgs = {
   project: v.string(),
@@ -169,7 +150,7 @@ async function suggestClip(
   if (parent.clipOf) {
     const root = await ctx.db.get('projects', parent.clipOf);
     throw new ConvexError(
-      `${project} is already a clip. Suggest clips on ${root?.name ?? 'its project'} instead.`,
+      `${project} is ${parent.version ? 'a version' : 'already a clip'}. Suggest clips on ${root?.name ?? 'its project'} instead.`,
     );
   }
   const title = rawTitle.trim();
@@ -200,15 +181,15 @@ async function suggestClip(
   const existing = await ctx.db
     .query('projects')
     .withIndex('by_clip_of', q => q.eq('clipOf', parent._id))
-    .take(MAX_CLIPS);
-  if (existing.length >= MAX_CLIPS) {
+    .take(MAX_CLIPS + MAX_VERSIONS);
+  if (existing.filter(child => child.suggestion).length >= MAX_CLIPS) {
     throw new ConvexError(
       `${project} has ${MAX_CLIPS} clips, the most it can have. Ask the person to delete the ones they rejected.`,
     );
   }
   const clip =
     name === undefined
-      ? await clipName(ctx, owner, parent.name, title)
+      ? await childName(ctx, owner, parent.name, title)
       : await newProjectName(ctx, owner, name);
   const steps = actions?.length ? stepsOf(actions) : [];
   const trimmedKind = kind?.trim();

@@ -1,14 +1,18 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import type {
-  MediaFile,
-  UploadMedia,
-  UploadProgress,
+import {
+  type MediaFile,
+  type ProjectVersion,
+  type ProjectVersions,
+  type UploadMedia,
+  type UploadProgress,
+  allVersions,
 } from '../../project/store';
 import { cn } from '../../lib/utils';
 import { reportError } from '../../report';
 import { Button } from '../ui/button';
 import { ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon } from './icons';
 import { isPlaceable, uploadLabel } from './QuickMedia';
+import { useNewVersion } from './VersionTabs';
 
 /** The kinds of files the media library takes and can add to a scene. */
 const ACCEPT = 'image/*,video/*,audio/*';
@@ -37,6 +41,8 @@ export function MediaPanel({
   upload,
   canAdd,
   onAdd,
+  versions,
+  current,
 }: {
   /** The host's files, or `undefined` while they load or without a host list. */
   files: MediaFile[] | undefined;
@@ -44,6 +50,10 @@ export function MediaPanel({
   /** Why files can't be added to the scene, or `true` when they can. */
   canAdd: true | string;
   onAdd: (file: MediaFile) => void;
+  /** The versions of this video, shown first, each opening where it was left. */
+  versions?: ProjectVersions;
+  /** The open project's name. */
+  current: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
@@ -109,6 +119,13 @@ export function MediaPanel({
 
   return (
     <div className="flex flex-col gap-3 px-2 py-2">
+      {versions?.state && (
+        <VersionShelf
+          current={current}
+          state={versions.state}
+          versions={versions}
+        />
+      )}
       {upload && (
         <div
           className={cn(
@@ -247,10 +264,10 @@ function MediaTile({
   canAdd: boolean;
   onAdd: () => void;
 }) {
-  const video = file.type.startsWith('video/');
-  const sound = file.type.startsWith('audio/');
-  const name = file.name ?? (video ? 'Video' : sound ? 'Audio' : 'Image');
-  const Icon = video ? VideoIcon : sound ? SoundIcon : ImageIcon;
+  const kind = kindOf(file.type);
+  const name =
+    file.name ??
+    (kind === 'video' ? 'Video' : kind === 'sound' ? 'Audio' : 'Image');
 
   return (
     <button
@@ -264,24 +281,7 @@ function MediaTile({
       type="button"
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-md border bg-muted">
-        {sound ? (
-          <span className="flex size-full items-center justify-center text-muted-foreground">
-            <SoundIcon className="size-6" />
-          </span>
-        ) : video ? (
-          <LazyVideo url={file.url} />
-        ) : (
-          <img
-            alt=""
-            className="size-full object-cover"
-            decoding="async"
-            loading="lazy"
-            src={file.url}
-          />
-        )}
-        <span className="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded bg-background/80 text-foreground">
-          <Icon className="size-3" />
-        </span>
+        <Preview kind={kind} url={file.url} />
         {canAdd && (
           <span className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
             <PlusIcon />
@@ -289,6 +289,142 @@ function MediaTile({
         )}
       </span>
       <span className="truncate text-xs">{name}</span>
+    </button>
+  );
+}
+
+type PreviewKind = 'video' | 'image' | 'sound';
+
+function kindOf(type: string): PreviewKind {
+  return type.startsWith('video/')
+    ? 'video'
+    : type.startsWith('audio/')
+      ? 'sound'
+      : 'image';
+}
+
+const KIND_ICON = { video: VideoIcon, image: ImageIcon, sound: SoundIcon };
+
+/** What a tile shows: a video's first frame, a picture, or a sound icon. */
+function Preview({ kind, url }: { kind: PreviewKind; url?: string }) {
+  const Icon = KIND_ICON[kind];
+  return (
+    <>
+      {kind === 'sound' || !url ? (
+        <span className="flex size-full items-center justify-center text-muted-foreground">
+          <Icon className="size-6" />
+        </span>
+      ) : kind === 'video' ? (
+        <LazyVideo url={url} />
+      ) : (
+        <img
+          alt=""
+          className="size-full object-cover"
+          decoding="async"
+          loading="lazy"
+          src={url}
+        />
+      )}
+      <span className="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded bg-background/80 text-foreground">
+        <Icon className="size-3" />
+      </span>
+    </>
+  );
+}
+
+const edited = new Intl.DateTimeFormat(undefined, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+/**
+ * The original video and its versions, as tiles: each opens the way it was
+ * last edited, and the last one copies the open version into a new one.
+ */
+function VersionShelf({
+  state,
+  versions,
+  current,
+}: {
+  state: NonNullable<ProjectVersions['state']>;
+  versions: ProjectVersions;
+  current: string;
+}) {
+  const fresh = useNewVersion(versions, current);
+  return (
+    <section
+      aria-label="Versions of this video"
+      className="flex flex-col gap-2"
+    >
+      <h3 className="text-muted-foreground text-xs">Versions of this video</h3>
+      <ul className="grid grid-cols-2 gap-2">
+        {allVersions(state).map(version => (
+          <li key={version.project}>
+            <VersionTile
+              open={version.project === current}
+              onOpen={() => versions.onOpen(version.project)}
+              version={version}
+            />
+          </li>
+        ))}
+        <li>
+          <button
+            aria-busy={fresh.busy}
+            className="flex aspect-video w-full flex-col items-center justify-center gap-1 rounded-md border border-dashed border-input text-muted-foreground text-xs outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            onClick={() => void fresh.create()}
+            title="Copy this version into a new one"
+            type="button"
+          >
+            <PlusIcon />
+            New version
+          </button>
+        </li>
+      </ul>
+      {fresh.error && (
+        <p className="text-destructive-foreground text-xs">{fresh.error}</p>
+      )}
+    </section>
+  );
+}
+
+function VersionTile({
+  version,
+  open,
+  onOpen,
+}: {
+  version: ProjectVersion;
+  open: boolean;
+  onOpen: () => void;
+}) {
+  return (
+    <button
+      aria-current={open ? 'page' : undefined}
+      className="flex w-full flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      onClick={open ? undefined : onOpen}
+      title={open ? 'Open now' : `Open ${version.title} where you left it`}
+      type="button"
+    >
+      <span
+        className={cn(
+          'relative block aspect-video w-full overflow-hidden rounded-md border bg-muted',
+          open && 'border-primary ring-1 ring-primary',
+        )}
+      >
+        <Preview
+          kind={version.poster?.kind ?? 'video'}
+          url={version.poster?.src}
+        />
+      </span>
+      <span className="flex min-w-0 items-baseline gap-1 text-xs">
+        <span className="truncate font-medium">{version.title}</span>
+        {open && <span className="shrink-0 text-muted-foreground">Open</span>}
+      </span>
+      <time
+        className="truncate text-muted-foreground text-xs"
+        dateTime={new Date(version.updatedAt).toISOString()}
+      >
+        {edited.format(version.updatedAt)}
+      </time>
     </button>
   );
 }

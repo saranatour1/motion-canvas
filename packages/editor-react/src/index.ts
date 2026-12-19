@@ -46,10 +46,13 @@ export type {
   MediaFile,
   ProjectClips,
   ProjectStore,
+  ProjectVersion,
+  ProjectVersions,
   StoredProject,
   TranscribeItem,
   UploadMedia,
   UploadProgress,
+  VersionPoster,
 } from './project/store';
 export { activityKey } from './project/store';
 export {

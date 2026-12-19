@@ -251,7 +251,7 @@ function KeyButton({
 }
 
 /** Picks a file, uploads it and hands back its URL. */
-function UploadButton({
+export function UploadButton({
   accept,
   label,
   upload,
