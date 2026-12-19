@@ -14,6 +14,7 @@ import {
   SidebarGroupLabel,
 } from '../ui/sidebar';
 import { Switch } from '../ui/switch';
+import { CodeEditor } from './CodeEditor';
 import { ChevronDownIcon, KeyframeIcon, UploadIcon } from './icons';
 
 export const fieldControl =
@@ -390,7 +391,14 @@ export function FieldControl({
       );
       break;
     case 'text':
-      control = field.multiline ? (
+      control = field.typescript ? (
+        <CodeEditor
+          id={id}
+          label={field.label}
+          onChange={onChange}
+          value={String(value ?? '')}
+        />
+      ) : field.multiline ? (
         <textarea
           className={cn(
             fieldControl,

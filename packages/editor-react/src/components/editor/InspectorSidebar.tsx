@@ -347,7 +347,7 @@ function Inspector({
         keyframe={
           // Which items a connector joins doesn't animate, nor does a
           // comment.
-          field.type === 'item' || note
+          field.type === 'item' || note || itemType.sandboxed
             ? undefined
             : {
                 state: keyState(field.key),
@@ -416,6 +416,7 @@ function Inspector({
           </FieldRow>
         )}
         {fieldControls(ownFields)}
+        {itemType.sandboxed && <CodeErrorNote id={item.id} />}
       </Section>
       <ReplaceFileSection item={item} itemType={itemType} store={store} />
       {[...groups].map(([group, fields]) => (
@@ -1504,6 +1505,16 @@ function MotionSection({
         </div>
       )}
     </Section>
+  );
+}
+
+function CodeErrorNote({ id }: { id: string }) {
+  const error = useCodeError(id);
+  if (!error) return null;
+  return (
+    <p className="text-destructive-foreground text-xs" role="alert">
+      {error}
+    </p>
   );
 }
 

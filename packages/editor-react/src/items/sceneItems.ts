@@ -17,6 +17,7 @@ import {
   setCodeError,
 } from './itemCode';
 import { ItemMotion, isMotionCode, motionOf } from './itemMotion';
+import { SceneRunner } from './sceneRunner';
 import { effectProps, effectsMove, hasEffects } from './effects';
 import { hasKeyframes, valuesAt } from './keyframes';
 import type { ItemBox } from './resize';
@@ -75,8 +76,8 @@ interface EditableScene {
   };
   getView(): { add(node: SceneNode): unknown; localToParent?(): DOMMatrix };
   /** The scene's size, and its size in pixels of the canvas. */
-  getSize?(): { x: number };
-  getRealSize?(): { x: number };
+  getSize?(): { x: number; y: number };
+  getRealSize?(): { x: number; y: number };
   getNode(key: unknown): SceneNode | null;
   inspectPosition(x: number, y: number): unknown;
   drawOverlay(
@@ -138,6 +139,21 @@ function isDrawable(node: unknown): node is DrawableNode {
     isOutlined(node) &&
     typeof candidate?.render === 'function' &&
     typeof candidate?.parent === 'function'
+  );
+}
+
+interface SandboxedNode {
+  picture(value: ImageBitmap | null): unknown;
+  hold(promise: Promise<unknown>): unknown;
+}
+
+function isSandboxed(node: unknown): node is SandboxedNode {
+  const candidate = node as Partial<
+    Record<keyof SandboxedNode, unknown>
+  > | null;
+  return (
+    typeof candidate?.picture === 'function' &&
+    typeof candidate?.hold === 'function'
   );
 }
 
@@ -219,6 +235,7 @@ export class SceneItems {
   private frameRequest: number | null = null;
   private disposed = false;
   private readonly motion: ItemMotion | null;
+  private readonly runner: SceneRunner | null;
 
   public constructor(
     private readonly player: SceneHost,
@@ -227,6 +244,13 @@ export class SceneItems {
   ) {
     const motion = motionOf(library);
     this.motion = motion && new ItemMotion(motion);
+    this.runner = motion?.sceneRunner
+      ? new SceneRunner(
+          motion.sceneRunner,
+          () => this.player.requestRender(),
+          setCodeError,
+        )
+      : null;
     this.unsubscribers.push(
       player.playback.onScenesRecalculated.subscribe(scenes => {
         this.watchScenes(scenes);
@@ -242,12 +266,18 @@ export class SceneItems {
   /** Replaces the items and redraws the current frame. */
   public setItems(items: EditorItem[], types?: Map<string, ItemType>) {
     this.items = items;
+    if (types) this.types = types;
+    const sandboxed = new Set(
+      items
+        .filter(item => this.types.get(item.type)?.sandboxed)
+        .map(item => item.id),
+    );
     const coded = new Set(
       items.filter(item => hasCode(item.code)).map(item => item.id),
     );
-    keepCodeErrors(coded);
+    keepCodeErrors(new Set([...coded, ...sandboxed]));
     this.motion?.keep(coded);
-    if (types) this.types = types;
+    this.runner?.keep(sandboxed);
     this.scheduleUpdate();
   }
 
@@ -547,6 +577,7 @@ export class SceneItems {
     this.disposed = true;
     if (this.frameRequest !== null) cancelAnimationFrame(this.frameRequest);
     for (const unsubscribe of this.unsubscribers) unsubscribe();
+    this.runner?.dispose();
     for (const placed of this.placed.values()) this.removeNodes(placed);
     this.placed.clear();
     this.player.requestRender();
@@ -707,6 +738,7 @@ export class SceneItems {
       // Code may have changed any prop on the frame before, so every prop is
       // set again before it runs.
       if (props) this.setProps(entry, props, code !== null && !continuing);
+      if (entry.type.sandboxed) this.drawSandboxed(scene, entry, values, local);
       if (moving) this.playMotion(scene, entry, code, local);
       else if (code) this.runCode(entry, code, frame, values);
     }
@@ -753,6 +785,32 @@ export class SceneItems {
     } catch (thrown) {
       setCodeError(entry.item.id, errorMessage(thrown));
     }
+  }
+
+  private drawSandboxed(
+    scene: EditableScene,
+    entry: PlacedItem,
+    values: ItemValues,
+    frame: number,
+  ) {
+    const { id } = entry.item;
+    if (!isSandboxed(entry.node)) return;
+    if (!this.runner) {
+      setCodeError(id, 'Scene code needs the sandboxed runner.');
+      return;
+    }
+    const size = scene.getSize?.();
+    if (!size) return;
+    const { picture, pending } = this.runner.picture(id, {
+      source: String(values.source ?? ''),
+      width: size.x,
+      height: size.y,
+      scale: resolutionScale(scene),
+      fps: 1 / this.player.status.framesToSeconds(1),
+      frame,
+    });
+    entry.node.picture(picture);
+    if (pending) entry.node.hold(pending);
   }
 
   private playMotion(

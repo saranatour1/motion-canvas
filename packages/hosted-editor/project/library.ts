@@ -16,6 +16,7 @@ export {
   Video,
 } from '@saranatour1/2d';
 export { Backdrop } from './Backdrop';
+export { SceneCode } from './SceneCode';
 export { CaptionText } from './CaptionText';
 export { DiagramShape } from './DiagramShape';
 export { TextBox } from './TextBox';

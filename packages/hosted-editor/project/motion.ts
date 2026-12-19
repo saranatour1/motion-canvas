@@ -157,3 +157,5 @@ export const scope = {
   useTime,
   waitFor,
 };
+
+export const sceneRunner = '/scene-runner/';

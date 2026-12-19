@@ -19,6 +19,7 @@ export type ItemField = {
       multiline?: boolean;
       /** Shows the text in a monospace font, for code such as HTML or CSS. */
       code?: boolean;
+      typescript?: boolean;
       placeholder?: string;
       /**
        * Lets a file be uploaded in place of typing a URL, when the editor can
@@ -123,6 +124,7 @@ export interface ItemType {
    * them all.
    */
   background?: boolean;
+  sandboxed?: boolean;
 }
 
 /** When an item shows, in frames counted from the first frame of its scene. */
@@ -224,6 +226,7 @@ export interface MotionLibrary {
     threads(factory: () => Generator): Generator;
   };
   scope: Record<string, unknown>;
+  sceneRunner?: string;
 }
 
 /**

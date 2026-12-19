@@ -155,6 +155,12 @@ export const HtmlIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const SceneCodeIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M3 5h18v14H3zM9 9l-3 3 3 3M15 9l3 3-3 3" />
+  </LineIcon>
+);
+
 export const MathIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M18 5H6l6 7-6 7h12" />

@@ -28,6 +28,7 @@ export type {
   NodeLibrary,
   SceneNode,
 } from './items/types';
+export type { SceneRunnerReply, SceneRunnerRequest } from './items/sceneRunner';
 export { type EditorSettings, defaultSettings } from './settings';
 export {
   PROJECT_SCHEMA_VERSION,
