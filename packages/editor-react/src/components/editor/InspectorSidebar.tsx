@@ -1,7 +1,7 @@
 import type { VideoSize } from '../../hooks/useVideoSize';
 import type { Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
-import { useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import {
   type AutoZoomSensitivity,
   autoZoomSettings,
@@ -1505,6 +1505,18 @@ function MotionSection({
   );
 }
 
+/**
+ * How long typing in the Code tab pauses before the code runs on the canvas.
+ * Running it replays the item from its start, too slow to do per letter.
+ */
+const CODE_DELAY = 400;
+
+interface CodeDraft {
+  id: string;
+  base: string;
+  code: string;
+}
+
 /** The Code tab: the selected item's own code, and the error it last gave. */
 function CodePanel({
   item,
@@ -1517,6 +1529,27 @@ function CodePanel({
 }) {
   const hintId = useId();
   const error = useCodeError(item.id);
+  const saved = item.code ?? '';
+  const [draft, setDraft] = useState<CodeDraft | null>(null);
+  const pending = useRef<CodeDraft | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const { update } = store;
+  const apply = useCallback(() => {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = null;
+    if (next) update(next.id, { code: next.code });
+  }, [update]);
+  useEffect(() => apply, [apply, item.id]);
+  const code =
+    draft?.id === item.id && draft.base === saved ? draft.code : saved;
+  const type = (value: string) => {
+    const next = { id: item.id, base: saved, code: value };
+    setDraft(next);
+    pending.current = next;
+    clearTimeout(timer.current);
+    timer.current = setTimeout(apply, CODE_DELAY);
+  };
   return (
     <div className="flex flex-col">
       <div className="flex items-center gap-2 px-2 pt-1 pb-2">
@@ -1536,12 +1569,11 @@ function CodePanel({
             fieldControl,
             'min-h-40 resize-y py-1.5 font-mono text-xs sm:text-xs',
           )}
-          onChange={event =>
-            store.update(item.id, { code: event.currentTarget.value })
-          }
+          onBlur={apply}
+          onChange={event => type(event.currentTarget.value)}
           placeholder="node.rotation(time * 90);"
           spellCheck={false}
-          value={item.code ?? ''}
+          value={code}
         />
         <p className="text-muted-foreground text-xs" id={hintId}>
           Runs before every frame. Use node, time in seconds, frame and values.
