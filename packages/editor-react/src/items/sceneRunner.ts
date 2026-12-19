@@ -136,7 +136,7 @@ export class SceneRunner {
       state = {
         key: '',
         source,
-        changed: 0,
+        changed: -Infinity,
         frames: new Map(),
         waiting: new Map(),
         shown: null,
