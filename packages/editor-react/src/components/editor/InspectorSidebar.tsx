@@ -76,6 +76,7 @@ import { Toggle } from '../ui/toggle';
 import { EffectsSection } from './EffectsSection';
 import { FramesSection } from './FramesSection';
 import { SketchSection } from './SketchSection';
+import { ReplaceFileSection } from './ReplaceFileSection';
 import type { ItemCommand } from './ItemMenu';
 import {
   FieldControl,
@@ -416,6 +417,7 @@ function Inspector({
         )}
         {fieldControls(ownFields)}
       </Section>
+      <ReplaceFileSection item={item} itemType={itemType} store={store} />
       {[...groups].map(([group, fields]) => (
         <Section collapsible key={group} title={group}>
           {fieldControls(fields)}

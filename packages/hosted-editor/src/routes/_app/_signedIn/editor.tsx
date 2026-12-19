@@ -4,6 +4,7 @@ import {
   type AgentCheckpoints,
   type MediaFile,
   type ProjectClips,
+  type ProjectVersions,
   type ProjectsMenu,
 } from '@motion-canvas/editor-react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
@@ -70,6 +71,20 @@ export const Route = createFileRoute('/_app/_signedIn/editor')({
 });
 
 const VIDEO_SIZE_KEY = 'motion-canvas-editor:video-size:';
+
+/** What the browser keeps per project that a new version starts from. */
+const VERSION_KEYS = [
+  VIDEO_SIZE_KEY,
+  'motion-canvas-editor:scene-length:',
+  'motion-canvas-editor:view:',
+];
+
+function copyBrowserState(from: string, to: string) {
+  for (const key of VERSION_KEYS) {
+    const value = localStorage.getItem(key + from);
+    if (value !== null) localStorage.setItem(key + to, value);
+  }
+}
 
 async function withMessage<T>(work: Promise<T>, fallback?: string) {
   try {
@@ -248,6 +263,47 @@ function SignedInEditor({
     };
   }, [clipState, clipRows, name, reviewClip, openProject]);
 
+  const versionState = useQuery(api.versions.forProject, { project: name });
+  const createVersion = useMutation(api.versions.create);
+  const renameVersion = useMutation(api.versions.rename);
+  const removeVersion = useMutation(api.versions.remove);
+  const setPoster = useMutation(api.versions.setPoster);
+  const versions = useMemo<ProjectVersions>(
+    () => ({
+      state: versionState,
+      onOpen: openProject,
+      async onCreate(from) {
+        const made = await withMessage(
+          createVersion({ project: from }),
+          "The version couldn't be made.",
+        );
+        copyBrowserState(from, made);
+        return made;
+      },
+      onRename: (project, title) =>
+        withMessage(
+          renameVersion({ project, title }),
+          "The version couldn't be renamed.",
+        ),
+      onDelete: project =>
+        withMessage(
+          removeVersion({ project }),
+          "The version couldn't be deleted.",
+        ),
+      onPoster(project, poster) {
+        setPoster({ project, ...(poster ? { poster } : {}) }).catch(() => {});
+      },
+    }),
+    [
+      versionState,
+      openProject,
+      createVersion,
+      renameVersion,
+      removeVersion,
+      setPoster,
+    ],
+  );
+
   return (
     <Editor
       key={name}
@@ -266,6 +322,7 @@ function SignedInEditor({
       sceneLengthVariable="sceneLength"
       transcribe={transcribe}
       uploadMedia={uploadMedia}
+      versions={versions}
     />
   );
 }
