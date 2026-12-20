@@ -23,8 +23,13 @@ jobs:
       - run: vp run docs:build
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
+      - uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        id: op
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          PERSONAL_TOKEN: op://ci/docs-pages/token
       - uses: peaceiris/actions-gh-pages@v4
         with:
-          personal_token: ${{ secrets.PERSONAL_TOKEN }}
+          personal_token: ${{ steps.op.outputs.PERSONAL_TOKEN }}
           publish_dir: ./packages/docs/build
           external_repository: motion-canvas/motion-canvas.github.io

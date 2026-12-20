@@ -33,10 +33,15 @@ jobs:
     outputs:
       created: ${{ steps.release.outputs.release_created }}
     steps:
+      - uses: 1password/load-secrets-action@55bb48c218ea7595f76ba4566718d9d09d9ab9c8 # v5.0.2
+        id: op
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          PUBLISH_TOKEN: op://ci/release-please/token
       - uses: googleapis/release-please-action@v5.0.1
         id: release
         with:
-          token: ${{secrets.PUBLISH_TOKEN}}
+          token: ${{ steps.op.outputs.PUBLISH_TOKEN }}
 
   publish:
     name: Publish
