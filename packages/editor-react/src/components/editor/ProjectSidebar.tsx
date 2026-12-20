@@ -434,7 +434,7 @@ export function ProjectSidebar({
 
   return (
     <Sidebar collapsible={collapsible} side={side}>
-      <SidebarHeader className="flex-row items-center">
+      <SidebarHeader className="h-12 flex-row items-center border-b">
         <h2 className="min-w-0 flex-1 truncate px-2 font-medium text-sm group-data-[collapsible=icon]/sidebar:hidden">
           Library
         </h2>
@@ -442,7 +442,6 @@ export function ProjectSidebar({
           <AddItemMenu itemTypes={itemTypes} onAdd={onAdd} side={side} />
         )}
       </SidebarHeader>
-      <SidebarSeparator />
       <LibraryContent
         activity={activityPanel}
         clips={clips ? <ClipsPanel clips={clips} /> : null}
@@ -544,7 +543,12 @@ function LibraryContent({
           : tab
       }
     >
-      <TabsList className="px-2" scrollable size="sm" variant="underline">
+      <TabsList
+        className="h-[calc(--spacing(9)-1px)] px-2"
+        scrollable
+        size="sm"
+        variant="underline"
+      >
         <TabsTab value="media">Media</TabsTab>
         <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>

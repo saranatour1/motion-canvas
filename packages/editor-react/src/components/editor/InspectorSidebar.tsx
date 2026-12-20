@@ -174,7 +174,12 @@ export function InspectorSidebar({
           onValueChange={value => onTabChange(value as InspectorTab)}
           value={tab}
         >
-          <TabsList className="px-2" scrollable size="sm" variant="underline">
+          <TabsList
+            className="h-[calc(--spacing(12)-1px)] px-2"
+            scrollable
+            size="sm"
+            variant="underline"
+          >
             <TabsTab value="inspect">Inspect</TabsTab>
             <TabsTab value="motion">Motion</TabsTab>
             <TabsTab value="code">Script</TabsTab>
