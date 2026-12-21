@@ -33,10 +33,19 @@ jobs:
     outputs:
       created: ${{ steps.release.outputs.release_created }}
     steps:
+      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
+      - id: op
+        env:
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
+        run: |
+          token=$(op run --environment "$OP_ENVIRONMENT_ID" --no-masking -- printenv PUBLISH_TOKEN)
+          echo "::add-mask::$token"
+          echo "token=$token" >> "$GITHUB_OUTPUT"
       - uses: googleapis/release-please-action@v5.0.1
         id: release
         with:
-          token: ${{secrets.PUBLISH_TOKEN}}
+          token: ${{ steps.op.outputs.token }}
 
   publish:
     name: Publish
