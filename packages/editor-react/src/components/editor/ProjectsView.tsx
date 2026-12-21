@@ -42,6 +42,21 @@ export interface ProjectsMenu {
   onPurge: (names: string[]) => Promise<void>;
 }
 
+/**
+ * Moves a project to Recently deleted, and opens another project when it was
+ * the one open.
+ */
+export async function deleteProject(
+  projects: ProjectsMenu,
+  name: string,
+  current: string,
+) {
+  await projects.onDelete(name, true);
+  if (name !== current) return;
+  const next = projects.list?.find(project => project.name !== name);
+  if (next) projects.onOpen(next.name);
+}
+
 const DAY = 24 * 60 * 60 * 1000;
 const RETENTION_DAYS = 30;
 
@@ -115,10 +130,8 @@ export function ProjectsView({
 
   const remove = (name: string) =>
     run(async () => {
-      await projects.onDelete(name, true);
+      await deleteProject(projects, name, current);
       setUndo(name);
-      const next = all.find(project => project.name !== name);
-      if (name === current && next) projects.onOpen(next.name);
     });
 
   const rename = (name: string, to: string) =>
