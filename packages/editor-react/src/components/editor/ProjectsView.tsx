@@ -2,18 +2,12 @@ import { useRef, useState } from 'react';
 import { cn, focusOnMount } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import {
-  Menu,
-  MenuItem,
-  MenuPopup,
-  MenuSeparator,
-  MenuTrigger,
-} from '../ui/menu';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import {
   SegmentedControl,
   SegmentedControlItem,
 } from '../ui/segmented-control';
-import { MoreIcon } from './icons';
+import { MoreIcon, TrashIcon } from './icons';
 
 /** One of the person's projects. */
 export interface ProjectSummary {
@@ -305,30 +299,39 @@ export function ProjectsView({
                       </div>
                     )}
                     {project.deletedAt === undefined ? (
-                      <Menu>
-                        <MenuTrigger
-                          aria-label={`Actions for ${project.name}`}
-                          render={<Button size="icon-sm" variant="ghost" />}
+                      <>
+                        <Button
+                          aria-label={`Delete ${project.name}`}
+                          onClick={() => void remove(project.name)}
+                          size="icon-sm"
+                          title="Move to Recently deleted"
+                          variant="ghost"
                         >
-                          <MoreIcon />
-                        </MenuTrigger>
-                        <MenuPopup align="end">
-                          <MenuItem onClick={() => setRenaming(project.name)}>
-                            Rename
-                          </MenuItem>
-                          <MenuItem
-                            onClick={() =>
-                              void run(() => projects.onDuplicate(project.name))
-                            }
+                          <TrashIcon />
+                        </Button>
+                        <Menu>
+                          <MenuTrigger
+                            aria-label={`Actions for ${project.name}`}
+                            render={<Button size="icon-sm" variant="ghost" />}
                           >
-                            Duplicate
-                          </MenuItem>
-                          <MenuSeparator />
-                          <MenuItem onClick={() => void remove(project.name)}>
-                            Delete
-                          </MenuItem>
-                        </MenuPopup>
-                      </Menu>
+                            <MoreIcon />
+                          </MenuTrigger>
+                          <MenuPopup align="end">
+                            <MenuItem onClick={() => setRenaming(project.name)}>
+                              Rename
+                            </MenuItem>
+                            <MenuItem
+                              onClick={() =>
+                                void run(() =>
+                                  projects.onDuplicate(project.name),
+                                )
+                              }
+                            >
+                              Duplicate
+                            </MenuItem>
+                          </MenuPopup>
+                        </Menu>
+                      </>
                     ) : null}
                   </div>
                   {project.deletedAt !== undefined && (
