@@ -18,7 +18,7 @@ import {
 import type { EditorSettings } from '../../settings';
 import { SidebarTrigger } from '../ui/sidebar';
 import { ExportButton } from './ExportButton';
-import type { ProjectsMenu } from './ProjectsView';
+import { deleteProject, type ProjectsMenu } from './ProjectsView';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -30,6 +30,7 @@ import {
   SignOutIcon,
   UndoIcon,
   SearchIcon,
+  TrashIcon,
 } from './icons';
 
 /** Who is signed in, for the menu on their picture. */
@@ -196,7 +197,7 @@ export function TopBar({
  * The project's name, as a menu of the person's other projects to open, and
  * a field to start a new one.
  */
-function ProjectMenu({
+export function ProjectMenu({
   current,
   projects,
   onShowAll,
@@ -222,6 +223,27 @@ function ProjectMenu({
       setCreating(false);
     }
   };
+  const remove = (target: string) => {
+    setError(null);
+    deleteProject(projects, target, current).catch(reason =>
+      setError(reason instanceof Error ? reason.message : String(reason)),
+    );
+  };
+  const deleteButton = (target: string) => (
+    <Button
+      aria-label={`Delete ${target}`}
+      className="-my-1 -me-1 opacity-64 hover:opacity-100"
+      onClick={event => {
+        event.stopPropagation();
+        remove(target);
+      }}
+      size="icon-xs"
+      title="Move to Recently deleted"
+      variant="ghost"
+    >
+      <TrashIcon />
+    </Button>
+  );
   const others = (projects.list ?? [])
     .filter(other => other.name !== current)
     .map(other => other.name);
@@ -241,6 +263,7 @@ function ProjectMenu({
             <FolderIcon />
             <span className="min-w-0 flex-1 truncate">{current}</span>
             <CheckIcon aria-label="Open now" className="opacity-100!" />
+            {deleteButton(current)}
           </MenuItem>
           {projects.list === undefined ? (
             <p className="px-2 py-1.5 text-muted-foreground text-xs">
@@ -251,6 +274,7 @@ function ProjectMenu({
               <MenuItem key={other} onClick={() => projects.onOpen(other)}>
                 <FolderIcon />
                 <span className="min-w-0 flex-1 truncate">{other}</span>
+                {deleteButton(other)}
               </MenuItem>
             ))
           )}
