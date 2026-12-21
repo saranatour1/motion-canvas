@@ -23,17 +23,8 @@ jobs:
       - run: vp run docs:build
         env:
           NODE_OPTIONS: "--max-old-space-size=8192"
-      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
-      - id: op
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
-        run: |
-          token=$(op run --environment "$OP_ENVIRONMENT_ID" --no-masking -- printenv PERSONAL_TOKEN)
-          echo "::add-mask::$token"
-          echo "token=$token" >> "$GITHUB_OUTPUT"
       - uses: peaceiris/actions-gh-pages@v4
         with:
-          personal_token: ${{ steps.op.outputs.token }}
+          personal_token: ${{ secrets.PERSONAL_TOKEN }}
           publish_dir: ./packages/docs/build
           external_repository: motion-canvas/motion-canvas.github.io
