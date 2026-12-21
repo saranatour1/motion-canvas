@@ -27,7 +27,7 @@ const CORS = `{
 const STEPS = [
   {
     title: 'Get the code',
-    text: 'You need Node.js, pnpm, a Convex account and a Cloudflare account. Clone the repository, install it and build the packages the editor is made of.',
+    text: 'You need Node.js, pnpm, a Convex account and a Cloudflare account.',
     code: `git clone ${REPO}.git
 cd motion-canvas
 pnpm install
@@ -35,30 +35,29 @@ pnpm exec vp run --filter "@saranatour1/*" build`,
   },
   {
     title: 'Run it on your machine',
-    text: 'This serves the editor at http://localhost:4173. Without a backend, projects stay in the browser and nobody signs in, which is enough to try it.',
+    text: 'Serves the editor at http://localhost:4173. Without a backend, projects stay in the browser.',
     code: 'pnpm exec vp run --filter @motion-canvas/hosted-editor dev',
   },
   {
     title: 'Create the backend',
-    text: 'The backend is a Convex deployment: saved projects, sign-in, uploads, history and the MCP server for agents. This links a deployment and writes its URL to .env.local. If it stops on missing variables, finish the next three steps and run it again.',
+    text: 'Links a Convex deployment and writes its URL to .env.local. If it stops on missing variables, finish the next three steps and run it again.',
     code: `cd packages/hosted-editor
 npx convex dev`,
   },
   {
     title: 'Make a bucket for media',
-    text: 'Uploads go to Cloudflare R2. Create a bucket and let the editor GET and PUT files in it with a Content-Type header, using the rule below as cors.json. Then create an R2 API token with Object Read & Write on that bucket.',
+    text: 'Create an R2 bucket with the CORS rule below saved as cors.json, then an R2 API token with Object Read & Write on it.',
     code: `npx wrangler r2 bucket create my-editor-media
 npx wrangler r2 bucket cors set my-editor-media --file cors.json`,
     file: CORS,
   },
   {
     title: 'Add GitHub sign-in',
-    text: 'Create a GitHub OAuth app and set its callback URL to your deployment’s site URL followed by /oauth/github/callback. The site URL ends in .convex.site and is in the Convex dashboard. Passkey sign-in needs no setup.',
+    text: 'Create a GitHub OAuth app with the callback URL https://<deployment>.convex.site/oauth/github/callback. Passkeys need no setup.',
   },
   {
     title: 'Set the backend’s variables',
-    text: 'Set each variable in the table below on the deployment, then run npx convex dev again.',
-    variables: true,
+    text: 'APP_URLS lists the editor’s origins, comma separated. Then run npx convex dev again.',
     code: `npx convex env set APP_URLS http://localhost:4173
 npx convex env set AUTH_GITHUB_CLIENT_ID <client id>
 npx convex env set AUTH_GITHUB_CLIENT_SECRET <client secret>
@@ -69,36 +68,17 @@ npx convex env set R2_SECRET_ACCESS_KEY <secret access key>`,
   },
   {
     title: 'Deploy it',
-    text: 'Give the Worker your own name in wrangler.jsonc at the root of the repository and sign in to Cloudflare. The deploy script pushes the backend to Convex production, builds the editor against it and uploads the Worker. Production has its own variables: set them again with --prod, with the Worker’s address in APP_URLS, its origin in the bucket’s CORS rule, and an OAuth app whose callback uses the production site URL.',
+    text: 'Rename the Worker in wrangler.jsonc. The deploy script pushes the backend to Convex production and uploads the Worker. Set the variables again with --prod, add the Worker’s origin to the bucket’s CORS rule and use a production OAuth app.',
     code: `npx wrangler login
 pnpm run deploy
 npx convex env set --prod APP_URLS https://<your editor's domain>`,
   },
   {
     title: 'Connect an agent',
-    text: 'The MCP server is at your site URL followed by /mcp. Paste it into Claude, ChatGPT or Cursor as a connector and approve it on the editor’s /connect page. Command-line agents use an API key made on /agents instead. Transcribing captions goes through the Convex AI Gateway, which needs a paid Convex plan.',
+    text: 'Add https://<deployment>.convex.site/mcp as a connector and approve it on /connect, or use an API key from /agents. Captions need a paid Convex plan.',
     code: `claude mcp add --transport http motion-canvas \\
   https://<deployment>.convex.site/mcp \\
   --header "Authorization: Bearer <api key>"`,
-  },
-];
-
-const VARIABLES = [
-  {
-    name: 'APP_URLS',
-    text: 'The editor’s origins, comma separated. Sign-in returns only to these, and passkeys work on the first one’s domain.',
-  },
-  {
-    name: 'AUTH_GITHUB_CLIENT_ID, AUTH_GITHUB_CLIENT_SECRET',
-    text: 'The GitHub OAuth app.',
-  },
-  {
-    name: 'R2_BUCKET, R2_ENDPOINT',
-    text: 'The bucket’s name, and https://<account id>.r2.cloudflarestorage.com.',
-  },
-  {
-    name: 'R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY',
-    text: 'The R2 API token with Object Read & Write on the bucket.',
   },
 ];
 
@@ -201,9 +181,6 @@ function Landing() {
           {SITE_NAME}
         </Link>
         <nav aria-label="Main" className="flex items-center gap-2">
-          <a className={`${secondary} hidden sm:flex`} href="#self-host">
-            Self-host
-          </a>
           <Link className={primary} to="/editor">
             Open the editor
           </Link>
@@ -223,7 +200,7 @@ function Landing() {
           </h1>
           <p className="max-w-xl text-pretty text-lg text-muted-foreground">
             Drop in media, line it up on a timeline and export MP4, all in the
-            browser. Use it here, or run your own copy.
+            browser.
           </p>
           <div className="flex flex-wrap justify-center gap-2">
             <Link className={primary} to="/editor">
@@ -258,15 +235,14 @@ function Landing() {
             Host it yourself
           </h2>
           <p className="mt-3 text-muted-foreground">
-            The editor is open source. It runs as a Cloudflare Worker, keeps
-            projects in Convex and stores uploads in R2. The code is on{' '}
+            Open source on{' '}
             <a className={link} href={REPO}>
               GitHub
             </a>
-            .
+            . Runs on Cloudflare and Convex.
           </p>
           <ol className="mt-10 flex flex-col gap-10">
-            {STEPS.map(({ title, text, code, file, variables }, index) => (
+            {STEPS.map(({ title, text, code, file }, index) => (
               <li
                 className="flex scroll-mt-6 gap-4"
                 id={`step-${index + 1}`}
@@ -285,21 +261,6 @@ function Landing() {
                   </p>
                   {code && <Code label={`${title}: commands`}>{code}</Code>}
                   {file && <Code label="cors.json">{file}</Code>}
-                  {variables && (
-                    <dl className="divide-y divide-border rounded-lg border border-border text-sm">
-                      {VARIABLES.map(({ name, text }) => (
-                        <div
-                          className="flex flex-col gap-1 px-4 py-3"
-                          key={name}
-                        >
-                          <dt className="break-words font-medium font-mono text-[13px]">
-                            {name}
-                          </dt>
-                          <dd className="text-muted-foreground">{text}</dd>
-                        </div>
-                      ))}
-                    </dl>
-                  )}
                 </div>
               </li>
             ))}
@@ -308,8 +269,7 @@ function Landing() {
       </main>
 
       <footer className="border-border border-t">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-6 py-6 text-muted-foreground text-sm">
-          <p>{SITE_NAME}</p>
+        <div className="mx-auto max-w-5xl px-6 py-6 text-muted-foreground text-sm">
           <p>
             Built on{' '}
             <a className={link} href="https://motioncanvas.io">
