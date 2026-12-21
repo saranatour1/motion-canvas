@@ -1,0 +1,27 @@
+name: Read a secret from 1Password
+description: Reads one secret from the 1Password Environment and masks it.
+inputs:
+  name:
+    description: The secret's name in the Environment.
+    required: true
+  service-account-token:
+    required: true
+  environment-id:
+    required: true
+outputs:
+  value:
+    value: ${{ steps.read.outputs.value }}
+runs:
+  using: composite
+  steps:
+    - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
+    - id: read
+      shell: bash
+      env:
+        OP_SERVICE_ACCOUNT_TOKEN: ${{ inputs.service-account-token }}
+        OP_ENVIRONMENT_ID: ${{ inputs.environment-id }}
+        NAME: ${{ inputs.name }}
+      run: |
+        value=$(op run --environment "$OP_ENVIRONMENT_ID" --no-masking -- printenv "$NAME")
+        echo "::add-mask::$value"
+        echo "value=$value" >> "$GITHUB_OUTPUT"
