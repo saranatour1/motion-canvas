@@ -33,19 +33,17 @@ jobs:
     outputs:
       created: ${{ steps.release.outputs.release_created }}
     steps:
-      - uses: 1password/install-cli-action@1a3160d5e9de1ae0803eaa08a88746f5ae3daa50
-      - id: op
-        env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          OP_ENVIRONMENT_ID: ${{ vars.OP_ENVIRONMENT_ID }}
-        run: |
-          token=$(op run --environment "$OP_ENVIRONMENT_ID" --no-masking -- printenv PUBLISH_TOKEN)
-          echo "::add-mask::$token"
-          echo "token=$token" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/op-secret
+        id: op
+        with:
+          name: PUBLISH_TOKEN
+          service-account-token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
       - uses: googleapis/release-please-action@v5.0.1
         id: release
         with:
-          token: ${{ steps.op.outputs.token }}
+          token: ${{ steps.op.outputs.value }}
 
   publish:
     name: Publish
@@ -54,14 +52,20 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Lets pnpm publish through npm trusted publishing (OIDC). Each package
-      # needs a trusted publisher on npmjs.com for this workflow file.
+      # Signs the npm provenance statement.
       id-token: write
     steps:
       - uses: actions/checkout@v7
+      - uses: ./.github/actions/op-secret
+        id: npm
+        with:
+          name: NPM_AUTH_TOKEN
+          service-account-token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
+          environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
       - uses: actions/setup-node@v7
         with:
           node-version: 26.15.1
+          registry-url: https://registry.npmjs.org
       - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version: 26.15.1
@@ -72,7 +76,9 @@ jobs:
       - run: node packages/create/check-pack.js
       # Publishes each @saranatour1 package whose version isn't on npm yet.
       # Prerelease versions get the alpha tag instead of latest.
-      - run: |
+      - env:
+          NODE_AUTH_TOKEN: ${{ steps.npm.outputs.value }}
+        run: |
           version=$(node -p "require('./packages/core/package.json').version")
           tag=latest
           case "$version" in *-*) tag=alpha ;; esac
