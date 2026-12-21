@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.26.0](https://github.com/saranatour1/motion-canvas/compare/v3.25.0...v3.26.0) (2026-12-21)
+
+
+### Features
+
+* **editor-react:** delete button beside each project in the project list ([#328](https://github.com/saranatour1/motion-canvas/issues/328)) ([38c37a9](https://github.com/saranatour1/motion-canvas/commit/38c37a969c47cd7ecced4f8cee6b2e35f2845a01))
+* **editor-react:** jump from scene code props to their line, report code errors to agents ([#325](https://github.com/saranatour1/motion-canvas/issues/325)) ([3bc60ab](https://github.com/saranatour1/motion-canvas/commit/3bc60ab47dd27d3f0fe34fc2a58adcf846fd36fe))
+* **editor-react:** line up voiceovers with the speaker notes ([#312](https://github.com/saranatour1/motion-canvas/issues/312)) ([90ad054](https://github.com/saranatour1/motion-canvas/commit/90ad054c0a422acecf9881226bd6d26cd002ae12))
+* **editor-react:** move, resize and edit scene code shapes on the canvas ([#324](https://github.com/saranatour1/motion-canvas/issues/324)) ([1582805](https://github.com/saranatour1/motion-canvas/commit/1582805545f7ec36f5dc292a864b1b0b120a46ea))
+* **editor-react:** run scene code in a sandboxed iframe ([#323](https://github.com/saranatour1/motion-canvas/issues/323)) ([2228622](https://github.com/saranatour1/motion-canvas/commit/22286220cb436b4dad236326b25c6c91af0d17f9))
+* **hosted-editor:** cut the fluff from the landing page ([#329](https://github.com/saranatour1/motion-canvas/issues/329)) ([253a74f](https://github.com/saranatour1/motion-canvas/commit/253a74f136ef7cbf1f50ba24d609a882766f4b54))
+* **hosted-editor:** versions of a video in one project, replace a file in place ([#322](https://github.com/saranatour1/motion-canvas/issues/322)) ([8504885](https://github.com/saranatour1/motion-canvas/commit/85048854056c6ef0943a25dc36a39d279b115934))
+
+
+### Bug Fixes
+
+* **editor-react:** line up the sidebar header and tab lines with the top bar ([#326](https://github.com/saranatour1/motion-canvas/issues/326)) ([d99c76e](https://github.com/saranatour1/motion-canvas/commit/d99c76eca82a94cb7334b98cecab665da9cf6aaf))
+* **editor-react:** run Script code after typing pauses, not per letter ([#321](https://github.com/saranatour1/motion-canvas/issues/321)) ([5272c5e](https://github.com/saranatour1/motion-canvas/commit/5272c5eac79c494f4dc438e3d3a3d258503429b2))
+* **hosted-editor:** hold uploads to the size reserved for them ([#301](https://github.com/saranatour1/motion-canvas/issues/301)) ([32d75e2](https://github.com/saranatour1/motion-canvas/commit/32d75e247d7be895c38033678f597f0760a4311c))
+
 ## [3.25.0](https://github.com/saranatour1/motion-canvas/compare/v3.24.0...v3.25.0) (2026-12-15)
 
 
