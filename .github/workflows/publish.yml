@@ -52,20 +52,14 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      # Signs the npm provenance statement.
+      # Lets pnpm publish through npm trusted publishing (OIDC). Each package
+      # needs a trusted publisher on npmjs.com for this workflow file.
       id-token: write
     steps:
       - uses: actions/checkout@v7
-      - uses: ./.github/actions/op-secret
-        id: npm
-        with:
-          name: NPM_AUTH_TOKEN
-          service-account-token: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          environment-id: ${{ vars.OP_ENVIRONMENT_ID }}
       - uses: actions/setup-node@v7
         with:
           node-version: 26.15.1
-          registry-url: https://registry.npmjs.org
       - uses: voidzero-dev/setup-vp@v1.21.2
         with:
           node-version: 26.15.1
@@ -76,9 +70,7 @@ jobs:
       - run: node packages/create/check-pack.js
       # Publishes each @saranatour1 package whose version isn't on npm yet.
       # Prerelease versions get the alpha tag instead of latest.
-      - env:
-          NODE_AUTH_TOKEN: ${{ steps.npm.outputs.value }}
-        run: |
+      - run: |
           version=$(node -p "require('./packages/core/package.json').version")
           tag=latest
           case "$version" in *-*) tag=alpha ;; esac
