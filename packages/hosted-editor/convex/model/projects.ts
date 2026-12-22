@@ -83,10 +83,12 @@ const list = query({
       .paginate(paginationOpts);
     return {
       ...result,
-      page: result.page.map(({ name, updatedAt, deletedAt }) => ({
+      page: result.page.map(({ name, updatedAt, deletedAt, poster, size }) => ({
         name,
         updatedAt,
         ...(deletedAt === undefined ? {} : { deletedAt }),
+        ...(poster ? { poster } : {}),
+        ...(size ? { size } : {}),
       })),
     };
   },

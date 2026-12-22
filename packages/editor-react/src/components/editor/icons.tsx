@@ -173,6 +173,12 @@ export const GridIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const ListIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" />
+  </LineIcon>
+);
+
 export const VideoIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <rect height="14" rx="2" width="13" x="3" y="5" />

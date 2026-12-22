@@ -58,3 +58,17 @@ describe('ProjectsView delete', () => {
     expect(projects.onOpen).toHaveBeenCalledWith('Demo');
   });
 });
+
+describe('ProjectsView layout', () => {
+  afterEach(() => localStorage.clear());
+
+  it('switches to a list and keeps it for next time', async () => {
+    const { host } = mount('Intro');
+    expect(host.querySelector('ul.divide-y')).toBeNull();
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="List"]')!.click(),
+    );
+    expect(host.querySelectorAll('ul.divide-y > li')).toHaveLength(2);
+    expect(localStorage.getItem('projects-layout')).toBe('"list"');
+  });
+});
