@@ -33,7 +33,7 @@ import { PROJECT_SCENES } from '../lib/projects';
 import { vRole } from '../lib/access';
 import { actorOf, shared } from '../lib/sharedTools';
 import { soundInScene, unpackSound } from '../lib/sound';
-import { appName, withSteps } from '../lib/steps';
+import { appName, vAgent, withSteps } from '../lib/steps';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
 import { vExportScale } from './exports';
@@ -172,7 +172,7 @@ function actionTool(
     description: `${action.description} Changes the project named \`project\`.${ITEM_HINT} Returns the items as they are after the change, to check it did what you meant. Working on a shard? Pass its id as \`shard\`, and changes outside it are refused.`,
     args: {
       project: v.string(),
-      agent: v.optional(v.string()),
+      agent: vAgent,
       shard: v.optional(v.id('jobs')),
       ...validators,
     },
@@ -265,12 +265,7 @@ async function withAsks<T extends object>(
 }
 
 const brief = (project: string, group: string) =>
-  `You are one of several agents editing the Motion Canvas project "${project}". Call claim_shard with project "${project}", group "${group}" and agent set to a short name for yourself, such as "subagent 2". Do its task with the edit tools or apply_batch, passing its id as \`shard\`, then call finish_shard with a one-line report as soon as it is done. Claim again and repeat until claim_shard returns no shard.`;
-
-/** Names the agent in the project's history. */
-const vAgent = v.optional(v.string());
-const AGENT_HINT =
-  " `agent` names you in the project's history, such as `subagent 2`.";
+  `You are one of several agents editing the Motion Canvas project "${project}". Call claim_shard with project "${project}", group "${group}" and agent set to a short name for yourself, such as "subagent 2", and pass that same \`agent\` on every call you make. Do its task with the edit tools or apply_batch, passing its id as \`shard\`, then call finish_shard with a one-line report as soon as it is done. Claim again and repeat until claim_shard returns no shard.`;
 
 /** Any served action with its arguments, as one step of a batch. */
 const vStep = v.union(
@@ -570,7 +565,6 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         description:
           `Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Build a whole scene this way, its items, animations, effects and keyframes in one call, rather than one tool call each. Each step is an action by name (${STEP_NAMES}) with the arguments get_actions lists for it. ` +
           "Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. A batch applies right away, or waits in line behind other agents' batches on the same project, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
-          AGENT_HINT +
           ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
         args: {
           project: v.string(),
@@ -693,8 +687,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       create_checkpoint: tool({
         description:
-          'Names the project as it is now, to go back to with restore_checkpoint. A checkpoint with the same name moves here. Only the latest 500 changes are kept, so go back before that many more.' +
-          AGENT_HINT,
+          'Names the project as it is now, to go back to with restore_checkpoint. A checkpoint with the same name moves here. Only the latest 500 changes are kept, so go back before that many more.',
         args: { project: v.string(), name: v.string(), agent: vAgent },
         returns: v.object({ rev: v.number() }),
         annotations: { title: 'Create a checkpoint', ...editHints },
@@ -708,8 +701,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       restore_checkpoint: tool({
         description:
-          "Takes the project back to a checkpoint, by name, or to a revision (`rev`), undoing every change after it, including other agents' and the person's. It is itself a new change, so it can be undone the same way." +
-          AGENT_HINT,
+          "Takes the project back to a checkpoint, by name, or to a revision (`rev`), undoing every change after it, including other agents' and the person's. It is itself a new change, so it can be undone the same way.",
         args: {
           project: v.string(),
           checkpoint: v.optional(v.string()),
@@ -733,8 +725,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       suggest_clip: tool({
         description:
-          "Suggests a clip cut from a project, such as a hook, a highlight, a teaser or a vertical cut of one long video, for the person to approve, reject or open and edit. It copies the project into a new project under it, applies `actions` to the copy as one change (the same steps apply_batch takes: clip.cut with ripple to keep only the moment, video.trim, captions.style, item.add for a title card, animation.add and so on), and returns the clip's `project` name and `url`. Nothing is made if a step fails. Keep editing it with the other tools by its name. Give a short `title`, and a `pitch` saying why the cut works: who it's for, where it would go, what it opens on. `kind` is one word such as hook, highlight, teaser, quote, recap or vertical; `size` asks for another canvas (1080×1080, 1080×1350 or 1080×1920) when the person opens it. Be creative and offer a few different takes rather than one safe one: find moments with export_subtitles (the words and their times, after transcribe_captions), get_sound (beats and loud parts) and get_frame (what it looks like); open on the strongest line, cut to the beat, try a cold open, a question hook or a quote card. Before suggesting more, call list_clips: what the person rejected, and their feedback, says what to do differently. You can only suggest; the person decides." +
-          AGENT_HINT,
+          "Suggests a clip cut from a project, such as a hook, a highlight, a teaser or a vertical cut of one long video, for the person to approve, reject or open and edit. It copies the project into a new project under it, applies `actions` to the copy as one change (the same steps apply_batch takes: clip.cut with ripple to keep only the moment, video.trim, captions.style, item.add for a title card, animation.add and so on), and returns the clip's `project` name and `url`. Nothing is made if a step fails. Keep editing it with the other tools by its name. Give a short `title`, and a `pitch` saying why the cut works: who it's for, where it would go, what it opens on. `kind` is one word such as hook, highlight, teaser, quote, recap or vertical; `size` asks for another canvas (1080×1080, 1080×1350 or 1080×1920) when the person opens it. Be creative and offer a few different takes rather than one safe one: find moments with export_subtitles (the words and their times, after transcribe_captions), get_sound (beats and loud parts) and get_frame (what it looks like); open on the strongest line, cut to the beat, try a cold open, a question hook or a quote card. Before suggesting more, call list_clips: what the person rejected, and their feedback, says what to do differently. You can only suggest; the person decides.",
         args: {
           ...vSuggestArgs,
           actions: v.optional(v.array(vStep)),
@@ -809,8 +800,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       save_skill: tool({
         description:
-          "Writes a skill, so the next video of its kind starts better. After a video, and again after the person's feedback (get_comments, list_clips, what they changed by hand in get_changes), rewrite the skill you followed: keep what worked, fold in what the person asked for or fixed, and drop what they undid. Write the whole `body` as a playbook another agent can follow cold: the look (sizes, fonts, colors, effects), the structure and pacing, the tools and values that worked, and the mistakes to avoid. Keep it short and specific; merge lessons into the steps rather than piling them on the end. `change` says in a line what this version changed and why, such as `Captions one word at a time: the person rewrote them that way`. To rewrite a skill pass the `version` get_skill gave you; a skill that changed since is refused, so read it again. Leave `version` out to start a new skill, with a `name` such as podcast-shorts and a `description` of when to use it. `project` is the video it learned from. The person can read, edit and undo skills in the editor." +
-          AGENT_HINT,
+          "Writes a skill, so the next video of its kind starts better. After a video, and again after the person's feedback (get_comments, list_clips, what they changed by hand in get_changes), rewrite the skill you followed: keep what worked, fold in what the person asked for or fixed, and drop what they undid. Write the whole `body` as a playbook another agent can follow cold: the look (sizes, fonts, colors, effects), the structure and pacing, the tools and values that worked, and the mistakes to avoid. Keep it short and specific; merge lessons into the steps rather than piling them on the end. `change` says in a line what this version changed and why, such as `Captions one word at a time: the person rewrote them that way`. To rewrite a skill pass the `version` get_skill gave you; a skill that changed since is refused, so read it again. Leave `version` out to start a new skill, with a `name` such as podcast-shorts and a `description` of when to use it. `project` is the video it learned from. The person can read, edit and undo skills in the editor.",
         args: { ...vSaveArgs, agent: vAgent },
         returns: v.object({ name: v.string(), version: v.number() }),
         annotations: { title: 'Save a skill', ...editHints },
@@ -838,8 +828,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       merge_draft: tool({
         description:
-          "Applies a draft's changes to its project as one change, then deletes the draft. An item that changed in the project too since the draft was made takes the draft's version; their ids come back as `conflicts`." +
-          AGENT_HINT,
+          "Applies a draft's changes to its project as one change, then deletes the draft. An item that changed in the project too since the draft was made takes the draft's version; their ids come back as `conflicts`.",
         args: { draft: v.string(), agent: vAgent },
         returns: v.object({
           project: v.string(),
@@ -1121,7 +1110,6 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         description:
           `Takes the background out from behind an image or a video item, so only its subject shows over what is behind it. You decide how, as well as you can: look at the item first with get_frame. For a plain backdrop or a green screen, pass \`color\`, the background's hex color, and it is keyed out with the colorKey effect; tune \`tolerance\` (0 to 1.8, default 0.3: higher takes in more shades) and \`softness\` (0 to 1, default 0.1: a softer edge), and check the result with get_frame. For anything else, such as a person in a room, make a cutout yourself from the item's file (its \`src\`; a path such as \`/api/media/…\` is on the editor at ${appOrigins()[0]}): the same picture with a transparent background (with a segmentation model if you can run code, or any tool you have), and pass it as \`url\`, a link straight to the file, or \`data\`, base64 or a \`data:\` URL with \`type\` such as image/png; or as \`cutout\`, the \`src\` add_media returned. Use a PNG or WebP for an image; for a video, a WebM with an alpha channel, the same length and timing as the original. The cutout takes the place of the item's file and the original is kept, so \`restore: true\` puts the background back, whichever way it was removed. Changes the project named \`project\`.` +
           ITEM_HINT +
-          AGENT_HINT +
           ' Returns the item as it is after the change.',
         args: {
           project: v.string(),
