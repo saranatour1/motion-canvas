@@ -1056,6 +1056,92 @@ describe('mcp', () => {
     ).rejects.toThrow('gone');
   });
 
+  test('a first draft takes two calls instead of one per step', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const text = (id: string, value: string, y: number) => ({
+      name: 'item.add',
+      args: { type: 'text', scene: 'example', id, values: { text: value, y } },
+    });
+    const steps = [
+      {
+        name: 'item.add',
+        args: {
+          type: 'rect',
+          scene: 'example',
+          id: 'backdrop',
+          values: { width: 1080, height: 1920, fill: '#101820' },
+        },
+      },
+      text('title', 'Launch day', -600),
+      text('subtitle', 'Three things we shipped', -450),
+      text('one', 'Faster edits', -100),
+      text('two', 'Smaller reads', 100),
+      text('three', 'One-call scenes', 300),
+      {
+        name: 'item.effect',
+        args: { id: 'title', effect: 'glow', values: { strength: 2 } },
+      },
+      {
+        name: 'keyframes.set',
+        args: {
+          id: 'title',
+          keyframes: [
+            { time: 0, values: { opacity: 0 } },
+            { time: 0.5, values: { opacity: 1 } },
+          ],
+        },
+      },
+      {
+        name: 'animation.add',
+        args: {
+          ids: ['one', 'two', 'three'],
+          preset: 'bounce',
+          order: 'sequence',
+        },
+      },
+    ];
+    const toolFor: Record<string, string> = {
+      'item.add': 'add_item',
+      'item.effect': 'set_effect',
+      'keyframes.set': 'set_keyframes',
+      'animation.add': 'animate',
+    };
+    const size = { width: 1080, height: 1920 };
+
+    let stepCalls = 0;
+    const counted = async (name: string, args: Record<string, unknown>) => {
+      stepCalls++;
+      const result = await tool(t, key, name, args);
+      expect(result.isError, JSON.stringify(result)).toBeFalsy();
+      return result;
+    };
+    await counted('create_project', { project: 'by step' });
+    await counted('set_video_size', { project: 'by step', ...size });
+    for (const step of steps) {
+      await counted(toolFor[step.name], { project: 'by step', ...step.args });
+    }
+
+    const made = await tool(t, key, 'create_project', {
+      project: 'one call',
+      size,
+    });
+    expect(made.structuredContent.project).toBe('one call');
+    const built = await tool(t, key, 'apply_batch', {
+      project: 'one call',
+      actions: steps,
+    });
+    expect(built.structuredContent).toEqual({ rev: 1 });
+
+    const read = async (project: string) =>
+      (await tool(t, key, 'get_project', { project })).structuredContent;
+    const [byStep, oneCall] = [await read('by step'), await read('one call')];
+    expect(oneCall.size).toEqual(size);
+    expect(oneCall.items).toEqual(byStep.items);
+    expect(stepCalls).toBe(11);
+  });
+
   test('a batch applies at once, or behind one already waiting', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');

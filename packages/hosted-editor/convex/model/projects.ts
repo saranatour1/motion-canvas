@@ -321,9 +321,13 @@ export const createForUser = internalMutation({
     userId: v.id('users'),
     name: v.string(),
     from: v.optional(v.string()),
+    size: v.optional(v.object({ width: v.number(), height: v.number() })),
   },
-  handler: (ctx, { userId, name, from }) =>
-    createProject(ctx, userId, name, from),
+  handler: async (ctx, { userId, name, from, size }) => {
+    const project = await createProject(ctx, userId, name, from);
+    if (size) await setProjectSize(ctx, userId, project, size);
+    return project;
+  },
 });
 
 /** `load` for a user that an agent acts for. */
