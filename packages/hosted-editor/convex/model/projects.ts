@@ -10,6 +10,7 @@ import {
   type QueryCtx,
 } from '../_generated/server';
 import { requireProject, requireUser } from '../lib/access';
+import { renameProject } from './board';
 import {
   DELETED_RETENTION,
   DELETED_SWEEP_SIZE,
@@ -124,7 +125,7 @@ async function requireOwnProject(
   return project;
 }
 
-/** Renames a project, and moves its agents' jobs to the new name. */
+/** Renames a project, and moves its agents' jobs and issues to the new name. */
 const rename = mutation({
   args: { name: v.string(), to: v.string() },
   handler: async (ctx, { name, to }) => {
@@ -141,6 +142,7 @@ const rename = mutation({
     for (const job of jobs) {
       await ctx.db.patch('jobs', job._id, { project: next });
     }
+    await renameProject(ctx, owner, name, next);
     return next;
   },
 });

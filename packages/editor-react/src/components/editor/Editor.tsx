@@ -63,7 +63,9 @@ import type {
 } from '../../items/types';
 import { type ItemsStore, useItems } from '../../items/useItems';
 import { type Account, TopBar } from './TopBar';
-import { type ProjectsMenu, ProjectsView } from './ProjectsView';
+import { type ProjectsMenu, ProjectsView, titleOf } from './ProjectsView';
+import { BoardView } from './BoardView';
+import type { TaskBoard } from '../../project/board';
 import { builtinActions, rippleDeleteAction } from '../../actions/builtin';
 import { addDiagramShape as addDiagramShapeAction } from '../../actions/diagram';
 import { scribbleWipe } from '../../actions/sketch';
@@ -219,6 +221,11 @@ export interface EditorProps {
    */
   checkpoints?: AgentCheckpoints;
   /**
+   * The person's board of issues for their videos, opened from the Activity
+   * tab and the command palette. This video's open issues show in the tab.
+   */
+  board?: TaskBoard;
+  /**
    * The clips agents suggested from the project, for the Clips tab, where
    * the person opens, approves or rejects each. Without it, the tab is hidden.
    */
@@ -271,6 +278,7 @@ export function Editor({
   agentSteps,
   history,
   checkpoints,
+  board,
   clips,
   versions,
 }: EditorProps) {
@@ -359,6 +367,8 @@ export function Editor({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [projectsOpen, setProjectsOpen] = useState(false);
   const closeProjects = useCallback(() => setProjectsOpen(false), []);
+  const [boardOpen, setBoardOpen] = useState<{ focus?: string } | null>(null);
+  const closeBoard = useCallback(() => setBoardOpen(null), []);
   const [libraryTab, setLibraryTab] = useLibraryTab();
 
   const changeSettings = useCallback(
@@ -879,6 +889,7 @@ export function Editor({
           ...(activity === undefined ? [] : (['activity'] as const)),
         ],
         onLibraryTab: openLibraryTab,
+        openBoard: board ? () => setBoardOpen({}) : undefined,
         itemTypes: canAddItems === true ? itemTypes : [],
         onAdd: type => addItem(type),
         items: sceneItemsHere,
@@ -911,6 +922,13 @@ export function Editor({
       steps={agentSteps}
       history={history}
       checkpoints={checkpoints}
+      board={
+        board && {
+          board,
+          video: titleOf(projects, name),
+          onOpen: focus => setBoardOpen(focus ? { focus } : {}),
+        }
+      }
       clips={clips}
       versions={versions}
       projectName={name}
@@ -1045,7 +1063,10 @@ export function Editor({
     />
   );
 
-  const fullPage = settingsSection !== null || (projects && projectsOpen);
+  const fullPage =
+    settingsSection !== null ||
+    (projects && projectsOpen) ||
+    (board && boardOpen);
   const topBar = (
     <TopBar
       account={account}
@@ -1063,6 +1084,7 @@ export function Editor({
       onSearch={() => setPaletteOpen(true)}
       onShowProjects={() => {
         setSettingsSection(null);
+        setBoardOpen(null);
         setProjectsOpen(true);
       }}
       onSettingsOpenChange={open =>
@@ -1191,6 +1213,13 @@ export function Editor({
                       current={name}
                       onClose={closeProjects}
                       projects={projects}
+                    />
+                  )}
+                  {board && boardOpen && (
+                    <BoardView
+                      board={board}
+                      focus={boardOpen.focus}
+                      onClose={closeBoard}
                     />
                   )}
                   {settingsSection && (

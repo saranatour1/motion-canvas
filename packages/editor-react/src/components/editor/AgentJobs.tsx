@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type {
   ActivityEntry,
   ActivityHistory,
@@ -56,11 +56,7 @@ const plural = (count: number, word: string) =>
 
 function metaOf(checkpoint: AgentCheckpoint) {
   const { status, claimedBy, result } = checkpoint;
-  if (status === 'open') {
-    return checkpoint.ask
-      ? 'Goes to the next agent that works on this project'
-      : 'Waiting for an agent';
-  }
+  if (status === 'open') return 'Waiting for an agent';
   if (status === 'failed') return result || 'Failed';
   return [claimedBy, result].filter(Boolean).join(' · ');
 }
@@ -267,10 +263,9 @@ export function AgentJobs({
   ).length;
   const shown = jobs.size > 0 || others.length > 0;
 
-  if (!shown && !checkpoints?.ask) return null;
+  if (!shown) return null;
   return (
     <div className="flex flex-col gap-3">
-      {checkpoints?.ask && <AskBox ask={checkpoints.ask} />}
       {shown && (
         <h3 className="flex items-center gap-2 px-1 font-semibold text-sm">
           <span
@@ -320,7 +315,6 @@ export function AgentJobs({
                     />
                   ) : undefined
                 }
-                cancel={checkpoints?.cancel}
                 checkpoint={checkpoint}
                 entries={entries}
                 history={history}
@@ -350,75 +344,18 @@ export function AgentJobs({
   );
 }
 
-const messageOf = (error: unknown) =>
-  error instanceof Error ? error.message : String(error);
-
-function AskBox({ ask }: { ask: NonNullable<AgentCheckpoints['ask']> }) {
-  const id = useId();
-  const [text, setText] = useState('');
-  const [error, setError] = useState<string | null>(null);
-  const send = () => {
-    if (!text.trim()) return;
-    ask(text).then(
-      () => {
-        setText('');
-        setError(null);
-      },
-      (e: unknown) => setError(messageOf(e)),
-    );
-  };
-  return (
-    <form
-      className="flex flex-col gap-1.5"
-      onSubmit={event => {
-        event.preventDefault();
-        send();
-      }}
-    >
-      <label className="font-semibold text-sm" htmlFor={id}>
-        Ask your agents
-      </label>
-      <textarea
-        className="min-h-16 resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24"
-        id={id}
-        onChange={event => setText(event.currentTarget.value)}
-        onKeyDown={event => {
-          if (event.key === 'Enter' && !event.shiftKey) {
-            event.preventDefault();
-            send();
-          }
-        }}
-        placeholder="Also make the title red"
-        value={text}
-      />
-      <div className="flex items-center gap-2">
-        <p className="flex-1 text-muted-foreground text-xs">
-          An agent working on this project picks it up at its next step, without
-          waiting to finish what it is on.
-        </p>
-        <Button size="xs" type="submit">
-          Ask
-        </Button>
-      </div>
-      {error && <p className="text-destructive-foreground text-xs">{error}</p>}
-    </form>
-  );
-}
-
 function CheckpointRow({
   checkpoint,
   agent,
   entries,
   history,
   retry,
-  cancel,
 }: {
   checkpoint: AgentCheckpoint;
   agent?: React.ReactNode;
   entries: ActivityEntry[];
   history?: ActivityHistory;
   retry: AgentCheckpoints['retry'];
-  cancel: AgentCheckpoints['cancel'];
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -427,7 +364,7 @@ function CheckpointRow({
   const report = (action: Promise<unknown>) =>
     action.then(
       () => setError(null),
-      (e: unknown) => setError(messageOf(e)),
+      (e: unknown) => setError(e instanceof Error ? e.message : String(e)),
     );
   const content = (
     <>
@@ -497,16 +434,6 @@ function CheckpointRow({
             variant="outline"
           >
             Retry
-          </Button>
-        )}
-        {cancel && checkpoint.ask && checkpoint.status === 'open' && (
-          <Button
-            className="mr-1.5 shrink-0"
-            onClick={() => report(cancel(checkpoint.id))}
-            size="xs"
-            variant="outline"
-          >
-            Cancel
           </Button>
         )}
       </div>

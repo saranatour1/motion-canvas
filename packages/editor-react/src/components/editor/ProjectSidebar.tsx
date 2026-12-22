@@ -1,5 +1,6 @@
 import type { Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
+import type { VideoBoard } from './ActivityPanel';
 import { Fragment, Suspense, lazy, useState } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import type { ItemsStore } from '../../items/useItems';
@@ -124,6 +125,7 @@ export function ProjectSidebar({
   steps,
   history,
   checkpoints,
+  board,
   clips,
   versions,
   projectName,
@@ -166,6 +168,8 @@ export function ProjectSidebar({
   steps?: AgentStep[];
   /** Agents' jobs split into checkpoints, shown above the activity log. */
   checkpoints?: AgentCheckpoints;
+  /** The board's issues for this video, above the agents. */
+  board?: VideoBoard;
   /** The clips agents suggested; without it, the Clips tab is hidden. */
   clips?: ProjectClips;
   /** The versions of this video, shown first in the media library. */
@@ -384,6 +388,7 @@ export function ProjectSidebar({
       <Suspense>
         <ActivityPanel
           checkpoints={checkpoints}
+          board={board}
           entries={activity ?? undefined}
           history={history}
           items={store.items}

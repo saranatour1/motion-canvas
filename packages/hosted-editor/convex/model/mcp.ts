@@ -40,6 +40,7 @@ import { vExportScale } from './exports';
 import { vClip, vSuggestArgs } from './clips';
 import { importFile, vImported } from './media';
 import { vCanvas, vHandBackNote } from './reviews';
+import { vMember, vReview, vStatus } from '../components/board/validators';
 import { vSaveArgs, vSkill, vSkillSummary } from './skills';
 
 /** The video's size when nobody has picked one: the project's own. */
@@ -214,8 +215,42 @@ async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
 }
 
 const vAsks = {
-  asks: v.optional(v.array(v.object({ id: v.id('jobs'), task: v.string() }))),
+  asks: v.optional(
+    v.array(
+      v.object({
+        id: v.string(),
+        number: v.number(),
+        task: v.string(),
+        changesAsked: v.optional(v.boolean()),
+      }),
+    ),
+  ),
 };
+
+async function asksFor(
+  ctx: ToolCtx,
+  user: McpUser<Id<'users'>>,
+  project?: string,
+) {
+  return ctx.runQuery(internal.model.board.asksForUser, {
+    userId: user.userId,
+    agent: user.connectionId,
+    project,
+  });
+}
+
+async function agentMember(
+  ctx: ToolCtx,
+  user: McpUser<Id<'users'>>,
+  agent?: string,
+) {
+  const app = await appName(ctx, user);
+  return {
+    kind: 'agent' as const,
+    id: user.connectionId,
+    name: agent ? `${app} · ${agent}` : app,
+  };
+}
 
 async function withAsks<T extends object>(
   ctx: ToolCtx,
@@ -225,10 +260,7 @@ async function withAsks<T extends object>(
   shard?: Id<'jobs'>,
 ) {
   if (shard) return result;
-  const asks = await ctx.runQuery(internal.model.shards.asksForUser, {
-    userId: user.userId,
-    project,
-  });
+  const asks = await asksFor(ctx, user, project);
   return asks.length > 0 ? { ...result, asks } : result;
 }
 
@@ -898,10 +930,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         annotations: { title: 'Finish a shard', ...editHints },
         scope: 'projects:edit',
         handler: async (ctx, { shard, ...args }, user) => {
-          const asks = await ctx.runMutation(
+          const project = await ctx.runMutation(
             internal.model.shards.finishForUser,
             { userId: user.userId, id: shard, ...args },
           );
+          const asks = await asksFor(ctx, user, project);
           return asks.length > 0 ? { asks } : {};
         },
       }),
@@ -918,6 +951,79 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             ...args,
           }),
         }),
+      }),
+      list_issues: tool({
+        description:
+          "The person's board: issues for their videos, newest first, each with its `number`, status (todo, in_progress, done, cancelled, failed), review (needed, reviewing, approved, changes), who it is assigned to, its `parent` for sub-issues, and the `draft` its changes wait in. Give `project` for one video's issues, or `id` for one issue with its sub-issues and history, which holds the reviewers' notes when they asked for changes.",
+        args: { project: v.optional(v.string()), id: v.optional(v.string()) },
+        returns: v.object({
+          issues: v.array(v.any()),
+          events: v.optional(v.array(v.any())),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        scope: 'projects:read',
+        handler: async (ctx, { project, id }, user) => {
+          if (id === undefined) {
+            return {
+              issues: await ctx.runQuery(internal.model.board.listForUser, {
+                userId: user.userId,
+                project,
+              }),
+            };
+          }
+          const found = await ctx.runQuery(internal.model.board.issueForUser, {
+            userId: user.userId,
+            id,
+            project,
+          });
+          return {
+            issues: [found.issue, ...found.children],
+            events: found.events,
+          };
+        },
+      }),
+      save_issues: tool({
+        description:
+          "Adds issues to the person's board, or changes them, many at once. An entry with `id` changes that issue; one without adds it and needs a `title`. `project` puts them on a video. Set `status`, `assignee` ({kind: 'agent'} for any agent, or a person or agent from list_issues), `parent` (an issue id) to make a sub-issue, `result` for a one-line report, `review` needed when the person should check it, and `note` to leave a comment. Put a draft's name in `draft` so approving the review merges it into the video.",
+        args: {
+          project: v.optional(v.string()),
+          agent: vAgent,
+          issues: v.array(
+            v.object({
+              id: v.optional(v.string()),
+              title: v.optional(v.string()),
+              notes: v.optional(v.union(v.string(), v.null())),
+              status: v.optional(vStatus),
+              review: v.optional(v.union(vReview, v.null())),
+              draft: v.optional(v.union(v.string(), v.null())),
+              parent: v.optional(v.union(v.string(), v.null())),
+              assignee: v.optional(v.union(vMember, v.null())),
+              result: v.optional(v.string()),
+              note: v.optional(v.string()),
+            }),
+          ),
+        },
+        returns: v.object({
+          created: v.array(v.object({ id: v.string(), number: v.number() })),
+          updated: v.array(v.any()),
+          ...vAsks,
+        }),
+        annotations: { title: 'Save issues', ...editHints },
+        scope: 'projects:edit',
+        handler: async (ctx, { project, agent, issues }, user) => {
+          const saved = await ctx.runMutation(
+            internal.model.board.saveForUser,
+            {
+              userId: user.userId,
+              person: actorOf(user),
+              agent: await agentMember(ctx, user, agent),
+              project,
+              issues,
+            },
+          );
+          const asks = await asksFor(ctx, user, project);
+          return asks.length > 0 ? { ...saved, asks } : saved;
+        },
       }),
       get_sound: tool({
         description:

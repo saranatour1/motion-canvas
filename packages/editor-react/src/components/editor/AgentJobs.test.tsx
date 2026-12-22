@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import type { BoardIssue, TaskBoard } from '../../project/board';
 import type { AgentCheckpoint } from '../../project/store';
 import { ActivityPanel } from './ActivityPanel';
 
@@ -25,10 +26,30 @@ const checkpoint = (
   ...extra,
 });
 
-function mount(list: AgentCheckpoint[]) {
+const issue = (extra: Partial<BoardIssue>): BoardIssue => ({
+  id: 'i1',
+  number: 1,
+  title: 'Make the title red',
+  status: 'todo',
+  project: 'Launch',
+  by: { kind: 'person', name: 'Ada' },
+  updatedAt: 0,
+  ...extra,
+});
+
+function mount(list: AgentCheckpoint[], issues: BoardIssue[] = []) {
   const retry = vi.fn(() => Promise.resolve());
-  const ask = vi.fn(() => Promise.resolve());
-  const cancel = vi.fn(() => Promise.resolve());
+  const add = vi.fn(() => Promise.resolve());
+  const onOpen = vi.fn();
+  const board: TaskBoard = {
+    issues,
+    team: [],
+    videos: ['Launch'],
+    history: () => Promise.resolve([]),
+    add,
+    change: () => Promise.resolve(),
+    remove: () => Promise.resolve(),
+  };
   const restore = vi.fn(() => Promise.resolve());
   const host = document.createElement('div');
   document.body.append(host);
@@ -36,7 +57,8 @@ function mount(list: AgentCheckpoint[]) {
   act(() =>
     root.render(
       <ActivityPanel
-        checkpoints={{ list, retry, ask, cancel }}
+        board={{ board, video: 'Launch', onOpen }}
+        checkpoints={{ list, retry }}
         entries={[
           {
             rev: 4,
@@ -58,7 +80,7 @@ function mount(list: AgentCheckpoint[]) {
     act(() => root.unmount());
     host.remove();
   });
-  return { host, retry, restore, ask, cancel };
+  return { host, retry, restore, add, onOpen };
 }
 
 const click = (element: Element | null | undefined) =>
@@ -81,20 +103,32 @@ describe('agent checkpoints in the Activity tab', () => {
     expect(host.querySelector('h4')?.textContent).toBe(
       'Polish the launch video',
     );
-    expect(host.querySelector('h3')?.textContent).toBe('1 agent working');
+    expect([...host.querySelectorAll('h3')].map(h => h.textContent)).toContain(
+      '1 agent working',
+    );
     expect(host.textContent).toContain('1 of 4 checkpoints done · 1 failed');
     expect(host.textContent).toContain('Agent 1 · 52 cues');
     expect(host.textContent).toContain('Waiting for an agent');
     expect(host.textContent).toContain('Step 2WorkingAgent 2 ·');
   });
 
-  it('sends an ask to the agents and cancels one nobody took', async () => {
-    const { host, ask, cancel } = mount([
-      checkpoint('5', 'open', { group: 'Asks from the editor', ask: true }),
-    ]);
-    expect(host.textContent).toContain(
-      'Goes to the next agent that works on this project',
+  it("asks the agents through the board and lists this video's issues", async () => {
+    const { host, add, onOpen } = mount(
+      [],
+      [
+        issue({
+          id: 'i2',
+          number: 2,
+          title: 'Fix the logo',
+          review: 'needed',
+          rounds: 2,
+        }),
+        issue({ id: 'i3', number: 3, title: 'Old', status: 'done' }),
+        issue({ id: 'i4', number: 4, title: 'Elsewhere', project: 'Other' }),
+      ],
     );
+    const open = host.querySelector('[aria-label="Open issues"]')!;
+    expect(open.textContent).toBe('Fix the logoNeeds re-review');
     const box = host.querySelector('textarea')!;
     const setValue = Object.getOwnPropertyDescriptor(
       HTMLTextAreaElement.prototype,
@@ -105,10 +139,16 @@ describe('agent checkpoints in the Activity tab', () => {
       box.dispatchEvent(new Event('input', { bubbles: true }));
     });
     await act(async () => button(host, 'Ask')!.click());
-    expect(ask).toHaveBeenCalledWith('Also make the title red');
+    expect(add).toHaveBeenCalledWith([
+      {
+        title: 'Also make the title red',
+        project: 'Launch',
+        assignee: { kind: 'agent', name: 'Any agent' },
+      },
+    ]);
     expect(box.value).toBe('');
-    click(button(host, 'Cancel'));
-    expect(cancel).toHaveBeenCalledWith('5');
+    click(open.querySelector('button'));
+    expect(onOpen).toHaveBeenCalledWith('i2');
   });
 
   it('retries a failed checkpoint', () => {

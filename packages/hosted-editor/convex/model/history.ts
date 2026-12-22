@@ -2,7 +2,7 @@ import {
   applyOperations,
   diffItems,
 } from '@motion-canvas/editor-react/operations';
-import { ConvexError, v } from 'convex/values';
+import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
   type MutationCtx,
@@ -229,6 +229,47 @@ async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
  * draft. An item changed in both keeps the draft's version; those are listed
  * as conflicts.
  */
+export async function mergeDraft(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  name: string,
+  by?: string,
+  via?: Infer<typeof vVia>,
+) {
+  const { draft, base } = await requireDraft(ctx, userId, name);
+  const edits = (await changesSince(ctx, draft._id, 0).collect()).filter(
+    change => change.checkpoint === undefined,
+  );
+  const items = (await documentOf(ctx, base)).items as Item[];
+  const drafted = (await documentOf(ctx, draft)).items as Item[];
+  const ids = new Set(edits.flatMap(touched));
+  const kept = new Set(drafted.map(item => item.id));
+  const merged = applyOperations(items, [
+    ...[...ids]
+      .filter(id => !kept.has(id))
+      .map(id => ({ op: 'remove' as const, id })),
+    ...drafted.flatMap((item, index) =>
+      ids.has(item.id) ? [{ op: 'put' as const, item, index }] : [],
+    ),
+  ]);
+  const theirs = new Set(
+    (await changesSince(ctx, base._id, draft.baseRev ?? 0).collect()).flatMap(
+      touched,
+    ),
+  );
+  const conflicts = [...ids].filter(id => theirs.has(id));
+  const { rev } = await applyToProject(
+    ctx,
+    userId,
+    base.name,
+    diffItems(items, merged),
+    by ?? `draft ${name}`,
+    via,
+  );
+  await drop(ctx, draft);
+  return { project: base.name, rev, conflicts };
+}
+
 export const mergeDraftForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -236,40 +277,8 @@ export const mergeDraftForUser = internalMutation({
     by: v.optional(v.string()),
     via: v.optional(vVia),
   },
-  handler: async (ctx, { userId, draft: name, by, via }) => {
-    const { draft, base } = await requireDraft(ctx, userId, name);
-    const edits = (await changesSince(ctx, draft._id, 0).collect()).filter(
-      change => change.checkpoint === undefined,
-    );
-    const items = (await documentOf(ctx, base)).items as Item[];
-    const drafted = (await documentOf(ctx, draft)).items as Item[];
-    const ids = new Set(edits.flatMap(touched));
-    const kept = new Set(drafted.map(item => item.id));
-    const merged = applyOperations(items, [
-      ...[...ids]
-        .filter(id => !kept.has(id))
-        .map(id => ({ op: 'remove' as const, id })),
-      ...drafted.flatMap((item, index) =>
-        ids.has(item.id) ? [{ op: 'put' as const, item, index }] : [],
-      ),
-    ]);
-    const theirs = new Set(
-      (await changesSince(ctx, base._id, draft.baseRev ?? 0).collect()).flatMap(
-        touched,
-      ),
-    );
-    const conflicts = [...ids].filter(id => theirs.has(id));
-    const { rev } = await applyToProject(
-      ctx,
-      userId,
-      base.name,
-      diffItems(items, merged),
-      by ?? `draft ${name}`,
-      via,
-    );
-    await drop(ctx, draft);
-    return { project: base.name, rev, conflicts };
-  },
+  handler: (ctx, { userId, draft, by, via }) =>
+    mergeDraft(ctx, userId, draft, by, via),
 });
 
 /** Deletes a draft without changing its project. */

@@ -69,6 +69,16 @@ export type {
   VersionPoster,
 } from './project/store';
 export { activityKey } from './project/store';
+export type {
+  BoardEvent,
+  BoardIssue,
+  BoardMember,
+  IssueChange,
+  IssueReview,
+  IssueStatus,
+  NewIssue,
+  TaskBoard,
+} from './project/board';
 export {
   applyOperations,
   diffItems,

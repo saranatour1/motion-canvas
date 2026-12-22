@@ -9,6 +9,7 @@
  */
 
 import type * as api_actions from "../api/actions.js";
+import type * as api_board from "../api/board.js";
 import type * as api_captions from "../api/captions.js";
 import type * as api_clips from "../api/clips.js";
 import type * as api_exports from "../api/exports.js";
@@ -51,6 +52,7 @@ import type * as lib_transcribe from "../lib/transcribe.js";
 import type * as lib_usernames from "../lib/usernames.js";
 import type * as model_actions from "../model/actions.js";
 import type * as model_batches from "../model/batches.js";
+import type * as model_board from "../model/board.js";
 import type * as model_captions from "../model/captions.js";
 import type * as model_clips from "../model/clips.js";
 import type * as model_exports from "../model/exports.js";
@@ -79,6 +81,7 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   "api/actions": typeof api_actions;
+  "api/board": typeof api_board;
   "api/captions": typeof api_captions;
   "api/clips": typeof api_clips;
   "api/exports": typeof api_exports;
@@ -121,6 +124,7 @@ declare const fullApi: ApiFromModules<{
   "lib/usernames": typeof lib_usernames;
   "model/actions": typeof model_actions;
   "model/batches": typeof model_batches;
+  "model/board": typeof model_board;
   "model/captions": typeof model_captions;
   "model/clips": typeof model_clips;
   "model/exports": typeof model_exports;
@@ -178,4 +182,5 @@ export declare const components: {
   batchWorker: import("@convex-dev/batch-worker/_generated/component.js").ComponentApi<"batchWorker">;
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
+  board: import("../components/board/_generated/component.js").ComponentApi<"board">;
 };
