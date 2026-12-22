@@ -36,7 +36,7 @@ import { useVideoSound } from '../../hooks/useVideoSound';
 import { sceneFrameOf } from '../../hooks/useSceneFrame';
 import { clipOf, withClipTrimmed } from '../../items/clips';
 import { defaultItemTypes } from '../../items/defaults';
-import { valuesAt } from '../../items/keyframes';
+import { valuesAt, withValuesAt } from '../../items/keyframes';
 import {
   entriesContext,
   itemUnder,
@@ -942,12 +942,27 @@ export function Editor({
     />
   );
 
+  const showOnCanvas = (changes: { id: string; values: ItemValues }[]) => {
+    if (!sceneItems) return;
+    const frame = sceneFrame();
+    const byId = new Map(changes.map(change => [change.id, change.values]));
+    sceneItems.setItems(
+      store.items.map(item => {
+        const values = byId.get(item.id);
+        return values
+          ? withValuesAt(item, values, frame, () => crypto.randomUUID())
+          : item;
+      }),
+    );
+  };
+
   const viewport = handle && (
     <Viewport
       currentValues={currentValues}
       itemTypes={itemTypes}
       items={store.items}
       onChange={changes => store.setMany(changes, sceneFrame())}
+      onPreview={showOnCanvas}
       onDrawArrow={
         connectorType && canAddItems === true ? drawArrow : undefined
       }
