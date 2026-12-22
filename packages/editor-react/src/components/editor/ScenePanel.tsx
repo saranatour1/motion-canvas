@@ -36,7 +36,9 @@ export function ScenePanel({
         <Section collapsible title="Scene">
           <ReadOnlyRows
             rows={[
-              ['Name', scene.name],
+              ...(project.scenes.length > 1
+                ? [['Name', scene.name] satisfies [string, string]]
+                : []),
               ['Length', timecode(sceneFrames / fps)],
             ]}
           />

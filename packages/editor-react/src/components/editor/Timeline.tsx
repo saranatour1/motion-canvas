@@ -1644,35 +1644,36 @@ function Ruler({
       role="slider"
       tabIndex={0}
     >
-      {scenes.map(other => (
-        <div
-          className={cn(
-            'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
-            compact ? 'inset-y-px' : 'top-4 bottom-0.5',
-            other === scene
-              ? 'border-primary/40 bg-primary/12 text-foreground'
-              : 'border-border bg-background/40 text-muted-foreground',
-          )}
-          key={other.name}
-          style={{
-            left: percent(Math.max(other.firstFrame, view.start)),
-            width: `calc(${percent(other.lastFrame)} - ${percent(Math.max(other.firstFrame, view.start))})`,
-          }}
-        >
-          {!compact && (
-            <>
-              {other.name}
-              <span className="ms-1.5 text-muted-foreground tabular-nums">
-                {seconds.format(
-                  player.status.framesToSeconds(
-                    other.lastFrame - other.firstFrame,
-                  ),
-                )}
-              </span>
-            </>
-          )}
-        </div>
-      ))}
+      {scenes.length > 1 &&
+        scenes.map(other => (
+          <div
+            className={cn(
+              'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
+              compact ? 'inset-y-px' : 'top-4 bottom-0.5',
+              other === scene
+                ? 'border-primary/40 bg-primary/12 text-foreground'
+                : 'border-border bg-background/40 text-muted-foreground',
+            )}
+            key={other.name}
+            style={{
+              left: percent(Math.max(other.firstFrame, view.start)),
+              width: `calc(${percent(other.lastFrame)} - ${percent(Math.max(other.firstFrame, view.start))})`,
+            }}
+          >
+            {!compact && (
+              <>
+                {other.name}
+                <span className="ms-1.5 text-muted-foreground tabular-nums">
+                  {seconds.format(
+                    player.status.framesToSeconds(
+                      other.lastFrame - other.firstFrame,
+                    ),
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+        ))}
       {!compact && (
         <TimeTicks fps={player.status.fps} percent={percent} view={view} />
       )}

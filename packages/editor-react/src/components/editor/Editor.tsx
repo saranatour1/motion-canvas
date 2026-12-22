@@ -1025,7 +1025,7 @@ export function Editor({
       project={project}
       projectName={name}
       projects={projects}
-      sceneName={current?.name}
+      sceneName={scenes.length > 1 ? current?.name : undefined}
       store={undoable}
     />
   );
