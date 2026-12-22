@@ -62,6 +62,7 @@ interface Known {
   source: string;
   elements: CodeElement[];
   scenes: CodeScene[];
+  scenesSource: string | null;
 }
 
 export interface CodeElements {
@@ -122,7 +123,9 @@ function sameScenes(before: CodeScene[], after: CodeScene[]) {
         scene.name === after[index].name &&
         scene.at === after[index].at &&
         scene.start === after[index].start &&
-        scene.end === after[index].end,
+        scene.end === after[index].end &&
+        JSON.stringify(scene.transition) ===
+          JSON.stringify(after[index].transition),
     )
   );
 }
@@ -146,8 +149,18 @@ export function knowCodeElements(
       source,
       elements,
       scenes: scenes ?? known?.scenes ?? [],
+      scenesSource: scenes ? source : (known?.scenesSource ?? null),
     }),
   });
+}
+
+export function freshCodeScenes(
+  codes: CodeElements,
+  id: string,
+  source: string,
+) {
+  const known = codes.known.get(id);
+  return known?.scenesSource === source ? known.scenes : null;
 }
 
 export function codeElementsNow() {

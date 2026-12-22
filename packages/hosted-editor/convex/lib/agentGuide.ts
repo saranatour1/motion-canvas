@@ -34,7 +34,7 @@ export const TYPE_USES: Record<string, string> = {
   html: 'Cards, lower thirds, tables or styled text. `variables` holds one `name: value` per line, used as {{name}} in the html and var(--name) in the css. Scripts never run, but CSS @keyframes follow the timeline from when the item shows.',
   code: '`lines` highlights lines counted from 1, such as `2-4, 7`, and dims the rest; keyframe `lines` with set_keyframes to walk through the code.',
   sceneCode:
-    "A whole scene as TSX that imports from @motion-canvas/2d and @motion-canvas/core and ends in `export default makeScene2D(function* (view) {...})`; several scenes as `export const intro = makeScene2D(...)` play in the order written. It runs sandboxed in the person's browser and get_frame lists its errors. The person can drag and restyle its shapes, which rewrites `source`, so read it again before changing it.",
+    "A whole scene as TSX that imports from @motion-canvas/2d and @motion-canvas/core and ends in `export default makeScene2D(function* (view) {...})`; several scenes as `export const intro = makeScene2D(...)` play in the order written, and a scene that starts with `yield* fadeTransition(0.6)` or `yield* slideTransition(Direction.Left, 0.6)` (imported from @motion-canvas/core) blends in from the one before. It runs sandboxed in the person's browser and get_frame lists its errors. The person can drag and restyle its shapes, which rewrites `source`, so read it again before changing it.",
   shape:
     'For flowcharts, add_diagram lays out labeled shapes and connectors from Mermaid flowchart text, and `reveal` builds it up step by step.',
   connector: 'Joins `from` and `to` items and follows them as they move.',
