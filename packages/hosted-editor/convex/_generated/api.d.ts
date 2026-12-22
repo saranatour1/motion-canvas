@@ -72,6 +72,7 @@ import type * as model_uploadParts from "../model/uploadParts.js";
 import type * as model_uploads from "../model/uploads.js";
 import type * as model_users from "../model/users.js";
 import type * as model_versions from "../model/versions.js";
+import type * as model_videoFrames from "../model/videoFrames.js";
 
 import type {
   ApiFromModules,
@@ -144,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   "model/uploads": typeof model_uploads;
   "model/users": typeof model_users;
   "model/versions": typeof model_versions;
+  "model/videoFrames": typeof model_videoFrames;
 }>;
 
 /**

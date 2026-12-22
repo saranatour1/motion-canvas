@@ -159,18 +159,18 @@ export interface Transcription {
   cost?: number;
 }
 
+export const fileUrl = async (media: MediaFile) =>
+  'key' in media ? await r2.getUrl(media.key) : media.url;
+
 /**
- * Downloads a file and transcribes it. Throws an `Error` with a message a
- * person can act on.
+ * Downloads a whole file and transcribes it, for files whose sound can't be
+ * read in parts. Throws an `Error` with a message a person can act on.
  */
 export async function transcribe(
   media: MediaFile,
   language: string | undefined,
 ): Promise<Transcription> {
-  const file =
-    'key' in media
-      ? await fetch(await r2.getUrl(media.key))
-      : await fetch(media.url);
+  const file = await fetch(await fileUrl(media));
   if (!file.ok) {
     throw new Error(`The video couldn't be downloaded (${file.status}).`);
   }
@@ -180,8 +180,15 @@ export async function transcribe(
   const length = Number(file.headers.get('content-length'));
   if (length > MAX_TRANSCRIBE_SIZE) throw new Error(tooLarge());
   const bytes = new Uint8Array(await file.arrayBuffer());
-  if (bytes.byteLength > MAX_TRANSCRIBE_SIZE) throw new Error(tooLarge());
+  return transcribeBytes(bytes, format, language);
+}
 
+export async function transcribeBytes(
+  bytes: Uint8Array,
+  format: string,
+  language: string | undefined,
+): Promise<Transcription> {
+  if (bytes.byteLength > MAX_TRANSCRIBE_SIZE) throw new Error(tooLarge());
   const response = await fetch(
     `${await getServiceUrl('ai-gateway')}/v1/audio/transcriptions`,
     {
@@ -233,10 +240,33 @@ export async function transcribe(
   };
 }
 
+export function keepPart(
+  { segments, words, cost }: Transcription,
+  start: number,
+  part: { keepFrom: number; keepTo: number },
+): Transcription {
+  const keep = (pieces: readonly Segment[]) =>
+    pieces
+      .map(piece => ({
+        ...piece,
+        start: piece.start + start,
+        end: piece.end + start,
+      }))
+      .filter(piece => {
+        const middle = (piece.start + piece.end) / 2;
+        return middle >= part.keepFrom && middle < part.keepTo;
+      });
+  return {
+    segments: keep(segments),
+    words: keep(words),
+    ...(cost === undefined ? {} : { cost }),
+  };
+}
+
 const tooLarge = () =>
   `The file is over ${MAX_TRANSCRIBE_SIZE / 1024 / 1024} MB, the most one transcription takes. Upload a shorter clip or just its sound.`;
 
-function toBase64(bytes: Uint8Array) {
+export function toBase64(bytes: Uint8Array) {
   let binary = '';
   for (let index = 0; index < bytes.length; index += 0x8000) {
     binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));

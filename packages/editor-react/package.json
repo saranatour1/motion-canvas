@@ -14,6 +14,7 @@
     "./effects": "./src/items/effects/index.ts",
     "./operations": "./src/project/operations.ts",
     "./render": "./src/export/index.ts",
+    "./pieces": "./src/export/pieces.ts",
     "./sound": "./src/sound/analyze.ts",
     "./sound-stretch": "./src/sound/stretch.ts",
     "./item-sound": "./src/items/sound.ts",

@@ -3,6 +3,7 @@ import { ConvexError, type Infer, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
+  type ActionCtx,
   type MutationCtx,
   type QueryCtx,
   internalAction,
@@ -13,17 +14,29 @@ import {
 } from '../_generated/server';
 import { requireUser } from '../lib/access';
 import { runAction } from '../lib/actions';
-import { JOB_TIMEOUT, MAX_RUNNING_JOBS } from '../lib/limits';
+import {
+  JOB_TIMEOUT,
+  MAX_RUNNING_JOBS,
+  MAX_TRANSCRIBE_SECONDS,
+  PIECE_CONCURRENCY,
+  PIECE_SIZE,
+} from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { documentOf, findProject } from '../lib/projects';
 import { mediaUrl } from '../lib/media';
 import { ownsKey } from './media';
+import { soundParts, soundPiece } from '@motion-canvas/editor-react/pieces';
 import {
   DEFAULT_FPS,
+  type MediaFile,
   type Source,
+  type Transcription,
+  fileUrl,
   findSource,
+  keepPart,
   toCues,
   transcribe,
+  transcribeBytes,
 } from '../lib/transcribe';
 
 // Transcribing a video item into captions. Starting one adds a job and
@@ -128,7 +141,7 @@ async function start(
  * why it can't be used. Uploads are readable by anyone with the hash, so this
  * keeps a job from reading someone else's file.
  */
-async function ownSource(
+export async function ownSource(
   ctx: QueryCtx,
   owner: Id<'users'>,
   source: Source | string,
@@ -204,7 +217,7 @@ export const run = internalAction({
         });
         return;
       }
-      const result = await transcribe(source.file, language);
+      const result = await transcribeSource(ctx, source, language);
       await ctx.runMutation(internal.model.captions.finish, {
         job,
         scene: source.scene,
@@ -221,7 +234,82 @@ export const run = internalAction({
   },
 });
 
+const vMediaFile = v.union(
+  v.object({ key: v.string() }),
+  v.object({ url: v.string() }),
+);
 const vTimed = { start: v.number(), end: v.number(), text: v.string() };
+
+async function transcribeSource(
+  ctx: ActionCtx,
+  source: Source,
+  language: string | undefined,
+): Promise<Transcription> {
+  const parts = await soundParts(
+    await fileUrl(source.file),
+    source.from,
+    source.to,
+    PIECE_SIZE,
+  ).catch(() => null);
+  if (!parts) return transcribe(source.file, language);
+  const length = (parts.at(-1)?.keepTo ?? 0) - (parts[0]?.keepFrom ?? 0);
+  if (length > MAX_TRANSCRIBE_SECONDS) {
+    throw new Error(
+      `The sound is ${Math.round(length / 60)} minutes long, over the ${MAX_TRANSCRIBE_SECONDS / 60} minutes one transcription takes. Trim the video first.`,
+    );
+  }
+  const results: Transcription[] = [];
+  for (let at = 0; at < parts.length; at += PIECE_CONCURRENCY) {
+    results.push(
+      ...(await Promise.all(
+        parts.slice(at, at + PIECE_CONCURRENCY).map(part =>
+          ctx.runAction(internal.model.captions.piece, {
+            file: source.file,
+            ...part,
+            ...(language === undefined ? {} : { language }),
+          }),
+        ),
+      )),
+    );
+  }
+  const costs = results.flatMap(({ cost }) =>
+    cost === undefined ? [] : [cost],
+  );
+  return {
+    segments: results.flatMap(({ segments }) => segments),
+    words: results.flatMap(({ words }) => words),
+    ...(costs.length ? { cost: costs.reduce((sum, cost) => sum + cost) } : {}),
+  };
+}
+
+export const piece = internalAction({
+  args: {
+    file: vMediaFile,
+    keepFrom: v.number(),
+    keepTo: v.number(),
+    language: v.optional(v.string()),
+  },
+  returns: v.object({
+    segments: v.array(v.object(vTimed)),
+    words: v.array(v.object(vTimed)),
+    cost: v.optional(v.number()),
+  }),
+  handler: async (_, { file, language, ...part }): Promise<Transcription> => {
+    const cut = await soundPiece(await fileUrl(file as MediaFile), part);
+    if (!cut) throw new ConvexError("The video's sound couldn't be read.");
+    try {
+      return keepPart(
+        await transcribeBytes(cut.bytes, cut.format, language),
+        cut.start,
+        part,
+      );
+    } catch (error) {
+      throw new ConvexError(
+        error instanceof Error ? error.message : String(error),
+      );
+    }
+  },
+});
 
 /** Writes a finished job's captions and marks it done. */
 export const finish = internalMutation({
