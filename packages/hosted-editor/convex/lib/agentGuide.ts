@@ -1,0 +1,41 @@
+import { ASKS } from './shards';
+
+export const INSTRUCTIONS = [
+  "Edits the user's Motion Canvas video projects. Work in this order:",
+  '1. list_projects, or create_project with the video `size` (give the person the link it returns). get_project shows the items; get_item_types the kinds of items, their fields and how to use each. Set only the fields it lists.',
+  '2. list_skills, then follow the one that fits with get_skill.',
+  '3. For a voiceover, write_script each scene first: short spoken parts, one for each thing on screen, about 2.5 words a second. Build each scene to follow its parts.',
+  '4. Build each scene in one apply_batch: its items, animations, effects and keyframes together. Every call is a slow round trip, so keep the single tools for small fixes.',
+  '5. Look at the result with get_frame and fix what looks wrong.',
+  '6. hand_back the few places the person should watch first, then save_skill with what you learned.',
+  'Any tool that takes an item `id` also takes its name, such as Logo. Several agents can work at once: catch up with get_changes, and create_checkpoint before risky work. To split a job, or to show progress, create_shards; each agent calls claim_shard, passes the shard id to its edits and calls finish_shard as soon as its part is done. When the person asks you to do their comments, read get_comments.',
+  `Results can carry \`asks\`: the person's requests from the editor. Take each with claim_shard (group "${ASKS}") right away, do it or hand it to a subagent, and finish_shard it with a one-line answer.`,
+].join('\n');
+
+export const ITEM_CODE =
+  'Any item can take `code` (add_item, update_item), written like a Motion Canvas scene, for charts, counters and diagrams that build up: it plays from when the item shows, with `node` (the item) and `values`, and each `yield*` plays a step, such as `yield* node.opacity(1, 0.5)`. In scope are all, any, chain, sequence, delay, loop, loopFor, every, run, waitFor, tween, spring, createSignal, createComputed, createRef, map, remap, clamp, range, useTime, Vector2, Color, BBox, Spacing, linear and the easings (easeInOutCubic, easeOutBack and the rest), and the node classes Node, Layout, Rect, Circle, Line, Path, Polygon, Ray, Spline, Grid and Txt, so `node.add(new Rect({...}))` adds bars or labels. Code without `yield` runs before every frame instead, with node, frame, time and values. Check it with get_frame.';
+
+export const TYPE_USES: Record<string, string> = {
+  text: '`boxed: true` puts a box behind it like a highlighter (background, boxPadding, boxRadius); stroke and lineWidth outline it.',
+  image:
+    'Upload a file with add_media first. Crop in percent of its size; zoom with focusX and focusY, which set_keyframes can animate. remove_background cuts out a subject.',
+  video:
+    'Upload a file with add_media first. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze; retime_range and freeze_frame change part of it. trim_video, split_clip and cut_range cut it. style_recording gives a screen recording the product-demo look, zoom_recording zooms into a click, and make_vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
+  audio:
+    'Music or a voiceover, from add_media. transcribe_captions makes captions from it.',
+  captions:
+    'Make with transcribe_captions, set_captions or import_subtitles, and style with style_captions: `display: words` with wordsAtOnce 1 shows word by word, and highlightWord marks the word being spoken.',
+  visualizer:
+    "Bars, a wave or a ring that move with a video's sound: `source` is the video item's id.",
+  html: 'Cards, lower thirds, tables or styled text. `variables` holds one `name: value` per line, used as {{name}} in the html and var(--name) in the css. Scripts never run, but CSS @keyframes follow the timeline from when the item shows.',
+  code: '`lines` highlights lines counted from 1, such as `2-4, 7`, and dims the rest; keyframe `lines` with set_keyframes to walk through the code.',
+  sceneCode:
+    "A whole scene as TSX that imports from @motion-canvas/2d and @motion-canvas/core and ends in `export default makeScene2D(function* (view) {...})`; several scenes as `export const intro = makeScene2D(...)` play in the order written. It runs sandboxed in the person's browser and get_frame lists its errors. The person can drag and restyle its shapes, which rewrites `source`, so read it again before changing it.",
+  shape:
+    'For flowcharts, add_diagram lays out labeled shapes and connectors from Mermaid flowchart text, and `reveal` builds it up step by step.',
+  connector: 'Joins `from` and `to` items and follows them as they move.',
+  sketch:
+    'Hand-drawn marks, made with add_sketch. draw_sketch writes one on or off, point_with_sketch draws it with a cursor at the tip, follow_sketch moves an item along it, and scribble_wipe is a marker-scribble transition.',
+  backdrop:
+    'Covers the scene behind everything; style_recording adds one behind a screen recording.',
+};
