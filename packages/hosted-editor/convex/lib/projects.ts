@@ -128,6 +128,11 @@ export async function deleteProject(
     .withIndex('by_project_user', q => q.eq('project', project._id))
     .take(MAX_MEMBERS);
   for (const member of members) await ctx.db.delete('members', member._id);
+  const present = await ctx.db
+    .query('presence')
+    .withIndex('by_project_user', q => q.eq('project', project._id))
+    .take(MAX_MEMBERS + 1);
+  for (const row of present) await ctx.db.delete('presence', row._id);
   await ctx.db.delete('projects', project._id);
 }
 

@@ -1,6 +1,6 @@
 import type { ProjectSession } from '@motion-canvas/editor-react';
 import { useMutation, useQuery } from 'convex/react';
-import { useMemo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Id } from '../../convex/_generated/dataModel';
 import { api } from '../lib/api';
 import { messageOf } from '../lib/convex';
@@ -45,5 +45,37 @@ export function useProjectSession(
       },
     }),
     [state, project, start, end, newLinks, setRole, remove, onLeave],
+  );
+}
+
+const BEAT = 20_000;
+
+interface Look {
+  scene?: string;
+  item?: string;
+}
+
+/**
+ * Tells the session which scene and item the person is looking at: on each
+ * change and every little while, only while the project is shared.
+ */
+export function useLook(project: string, live: boolean) {
+  const here = useMutation(api.sessions.here);
+  const [look, setLook] = useState<Look>({});
+  useEffect(() => {
+    if (!live) return;
+    const send = () => void here({ project, ...look }).catch(() => {});
+    send();
+    const timer = setInterval(send, BEAT);
+    return () => clearInterval(timer);
+  }, [here, project, live, look]);
+  return useCallback(
+    (next: Look) =>
+      setLook(current =>
+        current.scene === next.scene && current.item === next.item
+          ? current
+          : next,
+      ),
+    [],
   );
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '../ui/button';
 import { Popover, PopoverPopup, PopoverTrigger } from '../ui/popover';
 
@@ -8,6 +8,8 @@ export interface SessionPerson {
   id: string;
   name: string;
   image?: string;
+  /** Where they last were in the project, and when. */
+  here?: { at: number; view?: string; scene?: string; item?: string };
 }
 
 /** A project's session, as the person sees it. */
@@ -57,6 +59,34 @@ function Avatar({ person }: { person: SessionPerson }) {
   );
 }
 
+const HERE_FOR = 45_000;
+
+const isHere = (person: SessionPerson, now: number) =>
+  (person.here?.at ?? 0) >= now - HERE_FOR;
+
+function useNow(every: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(timer);
+  }, [every]);
+  return now;
+}
+
+function Here({ person, now }: { person: SessionPerson; now: number }) {
+  if (!person.here || !isHere(person, now)) return null;
+  const { view, scene, item } = person.here;
+  const where = [view, scene, item].filter(Boolean).join(' · ');
+  return (
+    <span
+      className="block truncate text-emerald-600 text-xs dark:text-emerald-400"
+      title={where}
+    >
+      Here now{where && ` · ${where}`}
+    </span>
+  );
+}
+
 function useCopy() {
   const [copied, setCopied] = useState<string | null>(null);
   const copy = (what: string, text: string) => {
@@ -86,6 +116,7 @@ export function ShareButton({
 }) {
   const { state } = session;
   const { copied, copy } = useCopy();
+  const now = useNow(15_000);
   const [error, setError] = useState<string | null>(null);
   const run = (work: Promise<void>) => {
     setError(null);
@@ -97,18 +128,30 @@ export function ShareButton({
   const owner = state?.role === 'owner';
   const live = owner ? state.links !== undefined : state !== undefined;
   const count = state?.people.length ?? 0;
+  const present = state
+    ? [state.owner, ...state.people].filter(
+        person => person.id !== state.you && isHere(person, now),
+      )
+    : [];
 
   return (
     <Popover>
       <PopoverTrigger
         render={<Button size="sm" variant={live ? 'secondary' : 'ghost'} />}
       >
+        {present.length > 0 && (
+          <span className="flex -space-x-1.5 *:ring-2 *:ring-background">
+            {present.slice(0, 3).map(person => (
+              <Avatar key={person.id} person={person} />
+            ))}
+          </span>
+        )}
         Share
         {live && count > 0 && (
           <span className="text-muted-foreground text-xs">{count + 1}</span>
         )}
       </PopoverTrigger>
-      <PopoverPopup align="end" className="w-80 gap-3 p-3 text-sm">
+      <PopoverPopup align="end" className="w-96 gap-3 p-3 text-sm">
         {state === undefined ? (
           <p className="text-muted-foreground">Loading…</p>
         ) : !live ? (
@@ -164,15 +207,19 @@ export function ShareButton({
             <ul className="flex flex-col gap-1.5 border-t pt-2">
               <li className="flex items-center gap-2">
                 <Avatar person={state.owner} />
-                <span className="flex-1 truncate">{state.owner.name}</span>
+                <span className="min-w-0 flex-1 truncate">
+                  {state.owner.name}
+                  <Here now={now} person={state.owner} />
+                </span>
                 <span className="text-muted-foreground text-xs">Owner</span>
               </li>
               {state.people.map(person => (
                 <li className="flex items-center gap-2" key={person.id}>
                   <Avatar person={person} />
-                  <span className="flex-1 truncate">
+                  <span className="min-w-0 flex-1 truncate">
                     {person.name}
                     {person.id === state.you && ' (you)'}
+                    <Here now={now} person={person} />
                   </span>
                   {owner ? (
                     <>

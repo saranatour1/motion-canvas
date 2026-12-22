@@ -67,6 +67,7 @@ export function TopBar({
   record,
   share,
   activity,
+  readOnly = false,
 }: {
   project: Project;
   sceneName?: string;
@@ -84,6 +85,8 @@ export function TopBar({
   record?: React.ReactNode;
   /** Sharing the project with other people, beside Export. */
   share?: React.ReactNode;
+  /** Shown as watching, without undo and redo. */
+  readOnly?: boolean;
   activity?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
@@ -123,27 +126,37 @@ export function TopBar({
           )}
         </nav>
         <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-        <Button
-          aria-label="Undo"
-          className={store.canUndo ? undefined : 'opacity-50'}
-          onClick={store.undo}
-          size="icon-sm"
-          title={`Undo (${MOD_KEY}+Z)`}
-          variant="ghost"
-        >
-          <UndoIcon />
-        </Button>
-        <Button
-          aria-label="Redo"
-          className={store.canRedo ? undefined : 'opacity-50'}
-          onClick={store.redo}
-          size="icon-sm"
-          title={`Redo (${MOD_KEY}+Shift+Z)`}
-          variant="ghost"
-        >
-          <RedoIcon />
-        </Button>
-        <SyncLabel status={store.sync} />
+        {!readOnly && (
+          <>
+            <Button
+              aria-label="Undo"
+              className={store.canUndo ? undefined : 'opacity-50'}
+              onClick={store.undo}
+              size="icon-sm"
+              title={`Undo (${MOD_KEY}+Z)`}
+              variant="ghost"
+            >
+              <UndoIcon />
+            </Button>
+            <Button
+              aria-label="Redo"
+              className={store.canRedo ? undefined : 'opacity-50'}
+              onClick={store.redo}
+              size="icon-sm"
+              title={`Redo (${MOD_KEY}+Shift+Z)`}
+              variant="ghost"
+            >
+              <RedoIcon />
+            </Button>
+          </>
+        )}
+        {readOnly ? (
+          <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
+            Watching
+          </span>
+        ) : (
+          <SyncLabel status={store.sync} />
+        )}
       </div>
 
       <button

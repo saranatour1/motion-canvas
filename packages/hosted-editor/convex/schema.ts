@@ -238,6 +238,15 @@ export default defineSchema({
     .index('by_project_user', ['project', 'user'])
     .index('by_user', ['user']),
 
+  presence: defineTable({
+    project: v.id('projects'),
+    user: v.id('users'),
+    at: v.number(),
+    view: v.string(),
+    scene: v.optional(v.string()),
+    item: v.optional(v.string()),
+  }).index('by_project_user', ['project', 'user']),
+
   logs: defineTable(vLog)
     .index('by_at', ['at'])
     .index('by_user_project_at', ['user', 'project', 'at']),
