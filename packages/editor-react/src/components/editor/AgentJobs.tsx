@@ -1,12 +1,22 @@
+import type React from 'react';
 import { useId, useState } from 'react';
 import type {
   ActivityEntry,
   ActivityHistory,
   AgentCheckpoint,
   AgentCheckpoints,
+  AgentStep,
 } from '../../project/store';
 import { Button } from '../ui/button';
-import { cn, timecode } from '../../lib/utils';
+import { cn } from '../../lib/utils';
+import {
+  ACTIVE,
+  type AgentColor,
+  WINDOW,
+  endOf,
+  isRunning,
+  sinceLabel,
+} from './agents';
 import { DetailsBox, GoBack, laterThan } from './GoBack';
 
 type Status = AgentCheckpoint['status'];
@@ -44,101 +54,298 @@ const LOOK: Record<
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
-const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
-
-function metaOf(checkpoint: AgentCheckpoint, entries: ActivityEntry[]) {
-  const { status, claimedBy, claimedAt, result, scene, from, to } = checkpoint;
+function metaOf(checkpoint: AgentCheckpoint) {
+  const { status, claimedBy, result } = checkpoint;
   if (status === 'open') {
     return checkpoint.ask
       ? 'Goes to the next agent that works on this project'
       : 'Waiting for an agent';
   }
   if (status === 'failed') return result || 'Failed';
-  if (status === 'done') return [claimedBy, result].filter(Boolean).join(' · ');
-  const range =
-    from === undefined
-      ? undefined
-      : `${timecode(from)}${to === undefined ? '' : `–${timecode(to)}`}`;
-  const last = entries.find(
-    entry => entry.by === claimedBy && (claimedAt ?? 0) <= entry.at,
-  );
-  const step = last
-    ? `Last step ${last.via?.tool ?? 'edit'} at ${clock.format(last.at)}`
-    : claimedAt !== undefined && `Started at ${clock.format(claimedAt)}`;
-  return [scene, range, step].filter(Boolean).join(' · ');
+  return [claimedBy, result].filter(Boolean).join(' · ');
 }
 
 function summaryOf(checkpoints: AgentCheckpoint[]) {
   const count = (status: Status) =>
     checkpoints.filter(c => c.status === status).length;
-  const agents = new Set(
-    checkpoints.filter(c => c.status === 'claimed').map(c => c.claimedBy),
-  ).size;
   return [
     `${count('done')} of ${plural(checkpoints.length, 'checkpoint')} done`,
-    agents > 0 && `${plural(agents, 'agent')} working`,
     count('failed') > 0 && `${count('failed')} failed`,
   ]
     .filter(Boolean)
     .join(' · ');
 }
 
+/** What the person sees of the agents' work right now. */
+export interface AgentsNow {
+  steps: AgentStep[];
+  colors: Map<string, AgentColor>;
+  now: number;
+  focus: string | null;
+  onFocus: (agent: string | null) => void;
+  /** What a step did, in plain words with the items it touched. */
+  describe: (step: AgentStep, done: boolean) => string;
+  /** An agent's name, or its job's when it is on one. */
+  nameOf: (agent: string) => string;
+}
+
+const BAR: Record<AgentStep['kind'], string> = {
+  read: 'opacity-40',
+  edit: '',
+  coordinate: 'ring-1 ring-foreground/40',
+};
+
+/** The ten minutes the strips show, ending now while anyone works. */
+function clockOf(steps: AgentStep[], now: number) {
+  const latest = steps.reduce(
+    (end, step) => Math.max(end, endOf(step, now)),
+    0,
+  );
+  const live = steps.some(step => isRunning(step, now));
+  const end = live || now - latest < WINDOW ? now : latest;
+  return { start: end - WINDOW, end };
+}
+
+const isWorking = (own: AgentStep[], now: number, claimed: boolean) =>
+  own.length === 0
+    ? claimed
+    : isRunning(own[0], now) || now - endOf(own[0], now) < ACTIVE;
+
 /**
- * The jobs agents split into checkpoints, newest first: how far each got,
- * and each checkpoint, ticked off as an agent finishes it. A finished one
- * can take the project back to how it was then, and a failed one can be
- * handed to the next agent again.
+ * One agent: what it is doing right now in plain words, and a strip of its
+ * tool calls over the last ten minutes, faint for reading, solid for edits
+ * and outlined for coordinating. Picking it shows only its work below.
+ */
+function AgentCard({
+  title,
+  agent,
+  own,
+  live,
+  claimed = false,
+  start,
+}: {
+  title: string;
+  agent: string;
+  own: AgentStep[];
+  live: AgentsNow;
+  claimed?: boolean;
+  start: number;
+}) {
+  const { colors, now, focus, onFocus, describe } = live;
+  const last = own[0];
+  const running = last !== undefined && isRunning(last, now);
+  const working = isWorking(own, now, claimed);
+  const color = colors.get(agent);
+  const pressed = focus === agent;
+  return (
+    <button
+      aria-pressed={pressed}
+      className={cn(
+        'flex w-full min-w-0 flex-1 cursor-pointer flex-col gap-1.5 rounded-md px-2 py-2 text-left text-sm hover:bg-accent',
+        pressed && 'bg-accent',
+      )}
+      onClick={() => onFocus(pressed ? null : agent)}
+      type="button"
+    >
+      <span className="flex items-center gap-2">
+        <span className="relative flex size-2.5 shrink-0">
+          {running && (
+            <span
+              className={cn(
+                'absolute inline-flex size-full animate-ping rounded-full opacity-60',
+                color?.dot,
+              )}
+            />
+          )}
+          <span
+            className={cn(
+              'relative inline-flex size-2.5 rounded-full',
+              color?.dot ?? 'bg-blue-500',
+            )}
+          />
+        </span>
+        <span className="min-w-0 flex-1 truncate font-medium">{title}</span>
+        <span className="shrink-0 text-muted-foreground text-xs">
+          {working
+            ? 'Working'
+            : last
+              ? sinceLabel(now - endOf(last, now))
+              : undefined}
+        </span>
+      </span>
+      {(last || title !== agent) && (
+        <span className="flex min-w-0 gap-1 ps-4.5 text-xs">
+          {title !== agent && (
+            <span className="shrink-0 text-muted-foreground">{agent} ·</span>
+          )}
+          {last && (
+            <span
+              className={cn(
+                'truncate',
+                last.status === 'failed'
+                  ? 'text-destructive-foreground'
+                  : 'text-foreground/80',
+              )}
+            >
+              {describe(last, !running)}
+            </span>
+          )}
+        </span>
+      )}
+      {own.length > 0 && (
+        <span
+          aria-hidden
+          className="relative ms-4.5 h-1.5 overflow-hidden rounded-full bg-muted"
+        >
+          {own.map(step => {
+            const from = Math.max(step.at, start);
+            const end = endOf(step, now);
+            if (end < start) return null;
+            return (
+              <span
+                className={cn(
+                  'absolute inset-y-0 min-w-0.5 rounded-full',
+                  step.status === 'failed' ? 'bg-destructive' : color?.dot,
+                  step.status !== 'failed' && BAR[step.kind],
+                  isRunning(step, now) && 'animate-pulse',
+                )}
+                key={step.id}
+                style={{
+                  left: `${((from - start) / WINDOW) * 100}%`,
+                  width: `${((end - from) / WINDOW) * 100}%`,
+                }}
+              />
+            );
+          })}
+        </span>
+      )}
+    </button>
+  );
+}
+
+/**
+ * The agents at work and the jobs they split into checkpoints, newest
+ * first. An agent on a checkpoint shows inside it, named after it; other
+ * agents show on their own. A finished checkpoint can take the project back
+ * to how it was then, and a failed one can be handed out again.
  */
 export function AgentJobs({
   checkpoints,
   entries,
   history,
+  live,
 }: {
-  checkpoints: AgentCheckpoints;
+  checkpoints?: AgentCheckpoints;
   entries: ActivityEntry[];
   history?: ActivityHistory;
+  live: AgentsNow;
 }) {
+  const { steps, now } = live;
+  const list = checkpoints?.list ?? [];
   const jobs = new Map<string, AgentCheckpoint[]>();
-  for (const checkpoint of checkpoints.list ?? []) {
+  for (const checkpoint of list) {
     jobs.set(checkpoint.group, [
       ...(jobs.get(checkpoint.group) ?? []),
       checkpoint,
     ]);
   }
-  if (jobs.size === 0 && !checkpoints.ask) return null;
+  const { start } = clockOf(steps, now);
+  const ownSteps = (agent: string) =>
+    steps.filter(step => step.agent === agent && endOf(step, now) >= start);
+  const claimed = new Set(
+    list.filter(c => c.status === 'claimed').flatMap(c => c.claimedBy ?? []),
+  );
+  const others = [
+    ...new Set(
+      steps
+        .filter(step => endOf(step, now) >= start && !claimed.has(step.agent))
+        .map(step => step.agent),
+    ),
+  ];
+  const working = [...claimed, ...others].filter(agent =>
+    isWorking(ownSteps(agent), now, claimed.has(agent)),
+  ).length;
+  const shown = jobs.size > 0 || others.length > 0;
+
+  if (!shown && !checkpoints?.ask) return null;
   return (
     <div className="flex flex-col gap-3">
-      {checkpoints.ask && <AskBox ask={checkpoints.ask} />}
-      {[...jobs].reverse().map(([group, list]) => (
+      {checkpoints?.ask && <AskBox ask={checkpoints.ask} />}
+      {shown && (
+        <h3 className="flex items-center gap-2 px-1 font-semibold text-sm">
+          <span
+            className={cn(
+              'size-2 rounded-full',
+              working > 0 ? 'bg-emerald-500' : 'bg-muted-foreground/40',
+            )}
+          />
+          {working > 0
+            ? `${plural(working, 'agent')} working`
+            : 'No agents working right now'}
+        </h3>
+      )}
+      {[...jobs].reverse().map(([group, items]) => (
         <section aria-label={group} className="flex flex-col gap-1" key={group}>
           <div className="flex flex-col gap-2 rounded-lg bg-muted p-2.5">
-            <h3 className="truncate font-semibold text-sm">{group}</h3>
+            <h4 className="truncate font-semibold text-sm">{group}</h4>
             <div aria-hidden="true" className="flex gap-0.5">
-              {list.map(c => (
+              {items.map(c => (
                 <span
-                  className={cn('h-1 flex-1 rounded-full', LOOK[c.status].bar)}
+                  className={cn(
+                    'h-1 flex-1 rounded-full',
+                    c.status === 'claimed' && c.claimedBy
+                      ? (live.colors.get(c.claimedBy)?.dot ?? LOOK.claimed.bar)
+                      : LOOK[c.status].bar,
+                  )}
                   key={c.id}
                 />
               ))}
             </div>
             <p className="text-muted-foreground text-xs tabular-nums">
-              {summaryOf(list)}
+              {summaryOf(items)}
             </p>
           </div>
           <ol aria-label="Checkpoints" className="flex flex-col gap-0.5">
-            {list.map(checkpoint => (
+            {items.map(checkpoint => (
               <CheckpointRow
+                agent={
+                  checkpoint.status === 'claimed' && checkpoint.claimedBy ? (
+                    <AgentCard
+                      agent={checkpoint.claimedBy}
+                      claimed
+                      live={live}
+                      own={ownSteps(checkpoint.claimedBy)}
+                      start={start}
+                      title={checkpoint.name}
+                    />
+                  ) : undefined
+                }
+                cancel={checkpoints?.cancel}
                 checkpoint={checkpoint}
                 entries={entries}
                 history={history}
-                cancel={checkpoints.cancel}
                 key={checkpoint.id}
-                retry={checkpoints.retry}
+                retry={checkpoints!.retry}
               />
             ))}
           </ol>
         </section>
       ))}
+      {others.length > 0 && (
+        <ol aria-label="Agents" className="flex flex-col gap-0.5">
+          {others.map(agent => (
+            <li key={agent}>
+              <AgentCard
+                agent={agent}
+                live={live}
+                own={ownSteps(agent)}
+                start={start}
+                title={live.nameOf(agent)}
+              />
+            </li>
+          ))}
+        </ol>
+      )}
     </div>
   );
 }
@@ -200,12 +407,14 @@ function AskBox({ ask }: { ask: NonNullable<AgentCheckpoints['ask']> }) {
 
 function CheckpointRow({
   checkpoint,
+  agent,
   entries,
   history,
   retry,
   cancel,
 }: {
   checkpoint: AgentCheckpoint;
+  agent?: React.ReactNode;
   entries: ActivityEntry[];
   history?: ActivityHistory;
   retry: AgentCheckpoints['retry'];
@@ -214,7 +423,7 @@ function CheckpointRow({
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const look = LOOK[checkpoint.status];
-  const meta = metaOf(checkpoint, entries);
+  const meta = metaOf(checkpoint);
   const report = (action: Promise<unknown>) =>
     action.then(
       () => setError(null),
@@ -261,29 +470,25 @@ function CheckpointRow({
       <div
         className={cn(
           'flex items-center gap-1',
-          checkpoint.status === 'claimed' && 'rounded-md bg-accent',
+          checkpoint.status === 'claimed' && 'rounded-md bg-accent/60',
         )}
       >
-        {canOpen ? (
-          <button
-            aria-expanded={open}
-            className={cn(row, 'cursor-pointer hover:bg-accent')}
-            onClick={() => setOpen(!open)}
-            title={checkpoint.task}
-            type="button"
-          >
-            {content}
-          </button>
-        ) : (
-          <div className={row} title={checkpoint.task}>
-            {content}
-          </div>
-        )}
-        {checkpoint.status === 'claimed' && checkpoint.claimedBy && (
-          <span className="mr-2 max-w-24 shrink-0 truncate rounded-full bg-blue-500 px-1.5 text-white text-xs leading-5">
-            {checkpoint.claimedBy}
-          </span>
-        )}
+        {agent ??
+          (canOpen ? (
+            <button
+              aria-expanded={open}
+              className={cn(row, 'cursor-pointer hover:bg-accent')}
+              onClick={() => setOpen(!open)}
+              title={checkpoint.task}
+              type="button"
+            >
+              {content}
+            </button>
+          ) : (
+            <div className={row} title={checkpoint.task}>
+              {content}
+            </div>
+          ))}
         {checkpoint.status === 'failed' && (
           <Button
             className="mr-1.5 shrink-0"

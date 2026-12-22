@@ -217,6 +217,15 @@ describe('sessions', () => {
     expect(activity.find(entry => entry.by === 'bob sub 1')?.person).toBe(
       'Bob',
     );
+    const steps = await bob.as.query(api.api.steps.forProject, {
+      project: shared,
+    });
+    expect(
+      steps.some(step => step.tool === 'animate' && step.agent === 'bob sub 1'),
+    ).toBe(true);
+    expect(
+      await alice.as.query(api.api.steps.forProject, { project: 'Launch' }),
+    ).toHaveLength(steps.length);
   });
 
   test('a project name that looks shared reaches nobody else', async () => {

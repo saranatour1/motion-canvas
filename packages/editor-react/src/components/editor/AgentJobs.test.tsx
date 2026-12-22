@@ -78,15 +78,14 @@ describe('agent checkpoints in the Activity tab', () => {
       checkpoint('3', 'failed', { result: 'No clear background' }),
       checkpoint('4', 'open'),
     ]);
-    expect(host.querySelector('h3')?.textContent).toBe(
+    expect(host.querySelector('h4')?.textContent).toBe(
       'Polish the launch video',
     );
-    expect(host.textContent).toContain(
-      '1 of 4 checkpoints done · 1 agent working · 1 failed',
-    );
+    expect(host.querySelector('h3')?.textContent).toBe('1 agent working');
+    expect(host.textContent).toContain('1 of 4 checkpoints done · 1 failed');
     expect(host.textContent).toContain('Agent 1 · 52 cues');
     expect(host.textContent).toContain('Waiting for an agent');
-    expect(host.textContent).toContain('Last step set_keyframes at');
+    expect(host.textContent).toContain('Step 2WorkingAgent 2 ·');
   });
 
   it('sends an ask to the agents and cancels one nobody took', async () => {

@@ -72,8 +72,9 @@ callers in `api/`, without losing jump-to-definition.
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
 `api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
 `api/projects.ts`, `api/sessions.ts`, `api/shards.ts`, `api/skills.ts`,
-`api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`, `api/versions.ts`, each
-the `…Api` object of the `model/` file with the same name.
+`api/steps.ts`, `api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`,
+`api/versions.ts`, each the `…Api` object of the `model/` file with the same
+name.
 
 ### model/
 
@@ -83,6 +84,7 @@ the `…Api` object of the `model/` file with the same name.
 | `model/batches.ts`     | Batches of agents' edits: queued as `jobs` rows and applied one after another by the batch worker component, each as one change. `enqueueForUser` and `batchForUser` are for agents.                                                                                                                                                             |
 | `model/history.ts`     | A project's history: the change feed for agents, checkpoints and restoring them, drafts (copies merged back or discarded), and for the editor `activity` (who changed what, through which AI app and tool), `diff` (what one change did) and `restore` (go back to right after a change). Operations live in `changeDetails`.                    |
 | `model/shards.ts`      | Splitting a job among agents: a coordinator creates shards in a group, agents claim them, edit inside them and finish them with a report. The editor shows them as checkpoints and can retry a failed one.                                                                                                                                       |
+| `model/steps.ts`       | Every tool call an agent makes on a project, as a `logs` row with a `step`: `start` writes it while the call runs and `finish` adds its evlog wide event. The editor's `forProject` lists the latest, which the Activity tab shows live.                                                                                                         |
 | `model/captions.ts`    | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                                                  |
 | `model/clips.ts`       | Clips agents suggest from a project (a hook, a highlight, a vertical teaser): each a copy of it, cut by the agent's edits, kept as a project under it (`projects.clipOf`). The editor's `forProject`, `review` (approve, reject with feedback) and `remove`; `suggestForUser` and `listForUser` for agents.                                      |
 | `model/frames.ts`      | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                                                         |
@@ -110,6 +112,7 @@ the `…Api` object of the `model/` file with the same name.
 | `lib/changes.ts`     | Writing each change into `changes`, reading the feed, working out a project's items at an earlier revision, and what one change did to each item (`diffOf`).                                                                               |
 | `lib/clips.ts`       | What a suggested clip stores (`vSuggestion`): the agent's title and pitch, and the person's decision and feedback; the canvas sizes a clip can ask for; and a version's title (`vVersion`) and tile picture (`vPoster`).                   |
 | `lib/shards.ts`      | What a shard lets an agent change, and finding a shard that is still open.                                                                                                                                                                 |
+| `lib/steps.ts`       | `withSteps`: wraps every MCP tool so each call emits one evlog wide event and, on a project, is kept as a step; `appName`, the AI app a call comes through.                                                                                |
 | `lib/skills.ts`      | What one version of a skill stores (`vSkillVersion`), and the form names are stored in.                                                                                                                                                    |
 | `lib/transcribe.ts`  | Downloads a video, transcribes it through the AI Gateway, and times the lines to where the video plays.                                                                                                                                    |
 | `lib/media.ts`       | The R2 component client, and where uploads are stored: `<user>/<hash>` keys and their `/api/media/<key>` paths.                                                                                                                            |

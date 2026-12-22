@@ -182,3 +182,7 @@ export const MAX_SKILL_VERSIONS = 10;
 
 /** The most people a project's session holds, besides its owner. */
 export const MAX_MEMBERS = 50;
+
+export const AGENT_STEPS_SHOWN = 300;
+
+export const MAX_STEP_ITEMS = 12;

@@ -1,0 +1,101 @@
+import { v } from 'convex/values';
+import type { Doc } from '../_generated/dataModel';
+import { internalMutation, query } from '../_generated/server';
+import { requireProject } from '../lib/access';
+import { AGENT_STEPS_SHOWN } from '../lib/limits';
+import { vAgentStep, vAgentStepKind, vLevel } from '../lib/log';
+
+const vStarted = v.object({
+  tool: v.string(),
+  kind: vAgentStepKind,
+  app: v.string(),
+  agent: v.optional(v.string()),
+  shard: v.optional(v.id('jobs')),
+  scene: v.optional(v.string()),
+  frame: v.optional(v.number()),
+  items: v.optional(v.array(v.string())),
+  steps: v.optional(v.number()),
+});
+
+export const start = internalMutation({
+  args: { userId: v.id('users'), project: v.string(), step: vStarted },
+  returns: v.id('logs'),
+  handler: async (ctx, { userId, project, step }) => {
+    const shard = step.shard && (await ctx.db.get('jobs', step.shard));
+    const agent =
+      step.agent ??
+      (shard?.owner === userId ? shard.shard?.claimedBy : undefined) ??
+      step.app;
+    return await ctx.db.insert('logs', {
+      level: 'info',
+      event: `mcp.${step.tool}`,
+      at: Date.now(),
+      user: userId,
+      project,
+      step: { ...step, agent, status: 'running' },
+    });
+  },
+});
+
+export const finish = internalMutation({
+  args: {
+    id: v.id('logs'),
+    level: vLevel,
+    failed: v.boolean(),
+    durationMs: v.number(),
+    message: v.optional(v.string()),
+    data: v.string(),
+    items: v.optional(v.array(v.string())),
+    rev: v.optional(v.number()),
+  },
+  handler: async (ctx, { id, failed, durationMs, items, rev, ...rest }) => {
+    const row = await ctx.db.get('logs', id);
+    if (!row?.step) return;
+    await ctx.db.patch('logs', id, {
+      ...rest,
+      step: {
+        ...row.step,
+        status: failed ? 'failed' : 'done',
+        durationMs,
+        ...(items?.length ? { items } : {}),
+        ...(rev === undefined ? {} : { rev }),
+      },
+    });
+  },
+});
+
+const vStepView = v.object({
+  id: v.id('logs'),
+  at: v.number(),
+  level: vLevel,
+  message: v.optional(v.string()),
+  data: v.optional(v.string()),
+  ...vAgentStep.fields,
+});
+
+const view = ({ _id, at, level, message, data, step }: Doc<'logs'>) => ({
+  id: _id,
+  at,
+  level,
+  ...(message === undefined ? {} : { message }),
+  ...(data === undefined ? {} : { data }),
+  ...step!,
+});
+
+const forProject = query({
+  args: { project: v.string() },
+  returns: v.array(vStepView),
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    const rows = await ctx.db
+      .query('logs')
+      .withIndex('by_user_project_at', q =>
+        q.eq('user', owner).eq('project', name),
+      )
+      .order('desc')
+      .take(AGENT_STEPS_SHOWN);
+    return rows.filter(row => row.step).map(view);
+  },
+});
+
+export const stepsApi = { forProject };

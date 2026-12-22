@@ -52,6 +52,7 @@ export type {
   ActivityHistory,
   AgentCheckpoint,
   AgentCheckpoints,
+  AgentStep,
   ClipStatus,
   ClipSuggestion,
   MediaFile,
