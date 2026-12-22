@@ -273,6 +273,36 @@ export const expireReservations = internalMutation({
  * Checks an upload once its file is in R2, and returns its path. A file over
  * the size limit, or of another type than reserved, is deleted.
  */
+export async function confirmFile(
+  ctx: ActionCtx,
+  file: Doc<'media'>,
+): Promise<string> {
+  const key = keyOf(file);
+  if (file.confirmedAt !== undefined) return mediaPath(key);
+  await r2.syncMetadata(ctx, key);
+  const metadata = await r2.getMetadata(ctx, key);
+  const size = metadata?.size ?? 0;
+  const type = metadata?.contentType ?? '';
+  const refused = !metadata
+    ? "The file didn't reach storage. Try again."
+    : size <= 0 || size > MAX_UPLOAD_SIZE || !allowedType(type)
+      ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
+      : size !== file.size
+        ? "The file was refused: it isn't the size it was reserved at. Upload it again."
+        : null;
+  if (refused) {
+    if (metadata) await r2.deleteObject(ctx, key);
+    await ctx.runMutation(internal.model.media.drop, { id: file._id });
+    throw new ConvexError(refused);
+  }
+  await ctx.runMutation(internal.model.media.stored, {
+    id: file._id,
+    size,
+    type,
+  });
+  return mediaPath(key);
+}
+
 const confirm = action({
   args: { hash: v.string() },
   handler: async (ctx, { hash }): Promise<string> => {
@@ -286,30 +316,7 @@ const confirm = action({
       hash,
     });
     if (!file) throw new ConvexError('Reserve the upload first.');
-    const key = keyOf(file);
-    if (file.confirmedAt !== undefined) return mediaPath(key);
-    await r2.syncMetadata(ctx, key);
-    const metadata = await r2.getMetadata(ctx, key);
-    const size = metadata?.size ?? 0;
-    const type = metadata?.contentType ?? '';
-    const refused = !metadata
-      ? "The file didn't reach storage. Try again."
-      : size <= 0 || size > MAX_UPLOAD_SIZE || !allowedType(type)
-        ? `The file was refused: files can be at most ${formatBytes(MAX_UPLOAD_SIZE)} and must be images, videos, audio or fonts.`
-        : size !== file.size
-          ? "The file was refused: it isn't the size it was reserved at. Upload it again."
-          : null;
-    if (refused) {
-      if (metadata) await r2.deleteObject(ctx, key);
-      await ctx.runMutation(internal.model.media.drop, { id: file._id });
-      throw new ConvexError(refused);
-    }
-    await ctx.runMutation(internal.model.media.stored, {
-      id: file._id,
-      size,
-      type,
-    });
-    return mediaPath(key);
+    return confirmFile(ctx, file);
   },
 });
 

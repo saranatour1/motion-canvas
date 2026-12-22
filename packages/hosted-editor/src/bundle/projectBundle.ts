@@ -1,8 +1,13 @@
-import type { NodeLibrary } from '@motion-canvas/editor-react';
-import type { Project } from '@saranatour1/core';
+import {
+  type NodeLibrary,
+  fittedSceneLength,
+} from '@motion-canvas/editor-react';
+import { type Project, Vector2 } from '@saranatour1/core';
 
 const PROJECT_SRC = '/project/project.js';
 const LIBRARY_SRC = '/project/library.js';
+
+export const SCENE_LENGTH_VARIABLE = 'sceneLength';
 
 export interface ProjectBundle {
   project: Project;
@@ -52,4 +57,37 @@ export function openInBundle(name: string | undefined) {
   if ((last.name ?? own) === (name ?? own)) return;
   defaults.project.meta.shared.size.set(defaults.size);
   defaults.project.variables = { ...defaults.variables };
+}
+
+let rendering: Promise<Project> | null = null;
+
+export async function loadRenderBundle(
+  size: { width: number; height: number } | undefined,
+  lastFrame: number,
+): Promise<ProjectBundle> {
+  const { library } = await loadProjectBundle();
+  rendering ??= import(
+    /* @vite-ignore */ new URL(`${PROJECT_SRC}?render`, location.origin).href
+  ).then(
+    module => module.default as Project,
+    error => {
+      rendering = null;
+      throw error;
+    },
+  );
+  const project = await rendering;
+  const own = defaults!;
+  project.meta.shared.size.set(
+    size ? new Vector2(size.width, size.height) : own.size,
+  );
+  const { fps } = project.meta.getFullPreviewSettings();
+  project.variables = {
+    ...own.variables,
+    ...(lastFrame > 0
+      ? {
+          [SCENE_LENGTH_VARIABLE]: fittedSceneLength(lastFrame / fps),
+        }
+      : {}),
+  };
+  return { project, library };
 }

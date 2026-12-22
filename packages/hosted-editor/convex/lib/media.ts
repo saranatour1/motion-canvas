@@ -3,6 +3,7 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { R2 } from '@convex-dev/r2';
 import type { Id } from '../_generated/dataModel';
 import { components } from '../_generated/api';
+import { appOrigins } from './appUrl';
 import { UPLOAD_LINK_LIFETIME } from './limits';
 
 // Uploaded media lives in R2, through the R2 component. Each upload is stored
@@ -40,6 +41,8 @@ export const uploadUrl = (key: string, size: number, type: string) =>
 
 /** The path the editor uses for a stored file. */
 export const mediaPath = (key: string) => `/api/media/${key}`;
+
+export const mediaUrl = (src: string) => new URL(src, appOrigins()[0]).href;
 
 /** A stored file's key, when it is a valid one. */
 export const isMediaKey = (key: string) => KEY.test(key);

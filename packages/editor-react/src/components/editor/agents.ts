@@ -38,6 +38,7 @@ const WORDS: Record<string, (step: AgentStep) => [string, string]> = {
       ? ['Looking at a frame', 'Looked at a frame']
       : [`Looking at frame ${frame}`, `Looked at frame ${frame}`],
   get_sound: () => ['Listening to the sound', 'Listened to the sound'],
+  export_video: () => ['Exporting the video', 'Exported the video'],
   get_changes: () => ['Catching up on changes', 'Caught up on changes'],
   get_diff: () => ['Reading a change', 'Read a change'],
   get_keyframes: () => ['Reading keyframes', 'Read keyframes'],

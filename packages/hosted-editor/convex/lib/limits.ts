@@ -186,3 +186,7 @@ export const MAX_MEMBERS = 50;
 export const AGENT_STEPS_SHOWN = 300;
 
 export const MAX_STEP_ITEMS = 12;
+
+export const EXPORT_AGE = 30 * 60 * 1000;
+
+export const EXPORT_LEASE = 60 * 1000;

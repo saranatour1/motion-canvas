@@ -11,7 +11,7 @@ export const INSTRUCTIONS = [
   '3. For a voiceover, write_script each scene first: short spoken parts, one for each thing on screen, about 2.5 words a second. Build each scene to follow its parts.',
   '4. Build each scene in one apply_batch (get_actions describes its steps): its items, animations, effects and keyframes together. Every call is a slow round trip, so keep the single tools for small fixes.',
   '5. Look at the result with get_frame and fix what looks wrong.',
-  '6. hand_back the few places the person should watch first, then save_skill with what you learned.',
+  '6. hand_back the few places the person should watch first, then save_skill with what you learned. When the person wants the video file, export_video it and give them its `url`.',
   'Any tool that takes an item `id` also takes its name, such as Logo. Several agents can work at once: catch up with get_changes, and create_checkpoint before risky work. To split a job, or to show progress, create_shards; each agent calls claim_shard, passes the shard id to its edits and calls finish_shard as soon as its part is done. When the person asks you to do their comments, read get_comments.',
   `Results can carry \`asks\`: the person's requests from the editor. Take each with claim_shard (group "${ASKS}") right away, do it or hand it to a subagent, and finish_shard it with a one-line answer.`,
 ].join('\n');

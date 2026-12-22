@@ -36,6 +36,7 @@ import { soundInScene, unpackSound } from '../lib/sound';
 import { appName, withSteps } from '../lib/steps';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
+import { vExportScale } from './exports';
 import { vClip, vSuggestArgs } from './clips';
 import { importFile, vImported } from './media';
 import { vCanvas, vHandBackNote } from './reviews';
@@ -1259,6 +1260,27 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           throw new ConvexError(message);
         },
       }),
+      export_video: tool({
+        description:
+          "Renders a project to an MP4, with its sound, exactly as the editor's Export does, and stores it in the person's media library. Returns a job id: call get_job with it until its status is done or failed; a done export has `url`, a link to download the video that you can give the person, and `progress` from 0 to 1 while it renders. It renders in an editor the person has open in a browser (any project, even in a background tab), so if it stays at no progress, ask them to open the editor. Rendering takes a few times as long as the video plays. `scale` 0.5 renders it at half the video's size.",
+        args: { project: v.string(), scale: v.optional(vExportScale) },
+        returns: v.object({ job: v.id('jobs') }),
+        annotations: {
+          title: 'Export the video',
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+        scope: 'projects:edit',
+        handler: async (ctx, { project, scale }, user) => ({
+          job: await ctx.runMutation(internal.model.exports.requestForUser, {
+            userId: user.userId,
+            project,
+            ...(scale === undefined ? {} : { scale }),
+          }),
+        }),
+      }),
       get_keyframes: tool({
         description:
           "An item's keyframes, earliest first: each one's id, its time in seconds and frame in its scene, the fields it sets, and its easing. `id` is the item's id or name. Pass `fps`, the project's frame rate, when it isn't 60.",
@@ -1331,7 +1353,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       get_job: tool({
         description:
-          "A job's status: running, done or failed. A done transcription names the captions item it wrote; a failed one says why. `cost` is what it cost, in US dollars.",
+          "A job's status: running, done or failed. A done transcription names the captions item it wrote, a done export has the `url` of its video, and a failed one says why. `cost` is what it cost, in US dollars.",
         args: { job: v.id('jobs') },
         returns: v.object({ job: v.union(vJob, v.null()) }),
         annotations: { readOnlyHint: true, openWorldHint: false },
