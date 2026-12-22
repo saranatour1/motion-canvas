@@ -9,4 +9,5 @@ export const {
   remove,
   join,
   joined,
+  here,
 } = sessionsApi;

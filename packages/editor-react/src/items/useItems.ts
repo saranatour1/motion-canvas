@@ -110,7 +110,11 @@ function typingKind(id: string, values: object): string | undefined {
 
 export type { SyncStatus } from '../project/itemsSource';
 
-export function useItems(projectName: string, store?: ProjectStore) {
+export function useItems(
+  projectName: string,
+  store?: ProjectStore,
+  readOnly = false,
+) {
   const source = useMemo(
     () => createItemsSource(projectName, store),
     [projectName, store],
@@ -155,6 +159,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
   const commit = useCallback(
     (apply: (previous: EditorItem[]) => EditorItem[], kind?: string) => {
       const previous = source.items();
+      if (readOnly) return previous;
       const next = apply(previous);
       if (next === previous) return previous;
       const changes = diffItems(previous, next);
@@ -183,7 +188,7 @@ export function useItems(projectName: string, store?: ProjectStore) {
       show(next);
       return next;
     },
-    [source, show],
+    [source, show, readOnly],
   );
 
   /** Takes back the last change. */

@@ -10,12 +10,13 @@ import {
 } from '../_generated/server';
 import {
   accessTo,
+  rootOf,
   requireProject,
   requireUser,
   sharedName,
   vRole,
 } from '../lib/access';
-import { MAX_MEMBERS } from '../lib/limits';
+import { MAX_LOOK_LENGTH, MAX_MEMBERS } from '../lib/limits';
 import { findProject } from '../lib/projects';
 
 // A session opens one project to other people: its owner copies an edit or
@@ -57,10 +58,11 @@ async function ownedProject(ctx: QueryCtx, ref: string) {
   if (access.role !== 'owner') {
     throw new ConvexError("Only the project's owner can change its session.");
   }
-  if (!project || project.draftOf || project.clipOf) {
+  const root = project && (await rootOf(ctx, project));
+  if (!root || root.draftOf) {
     throw new ConvexError('Save the project before you share it.');
   }
-  return project;
+  return root;
 }
 
 const membersOf = (ctx: QueryCtx, project: Id<'projects'>) =>
@@ -93,25 +95,104 @@ const forProject = query({
     const access = await requireProject(ctx, ref, 'view').catch(() => null);
     if (!access) return null;
     const project = await findProject(ctx, access.owner, access.name);
-    const members = project?.session ? await membersOf(ctx, project._id) : [];
+    const root = project && (await rootOf(ctx, project));
+    const members = root?.session ? await membersOf(ctx, root._id) : [];
+    const here = root?.session ? await presenceOf(ctx, root._id) : [];
+    const hereOf = (user: Id<'users'>) => {
+      const row = here.find(entry => entry.user === user);
+      return row
+        ? {
+            here: {
+              at: row.at,
+              ...(row.view === root!.name
+                ? {}
+                : { view: row.view.slice(root!.name.length + 3) }),
+              ...(row.scene === undefined ? {} : { scene: row.scene }),
+              ...(row.item === undefined ? {} : { item: row.item }),
+            },
+          }
+        : {};
+    };
     return {
       role: access.role,
       you: access.person,
-      shared: sharedName(access.owner, access.name),
-      owner: await personOf(ctx, access.owner),
+      shared: sharedName(access.owner, root?.name ?? access.name),
+      owner: {
+        ...(await personOf(ctx, access.owner)),
+        ...hereOf(access.owner),
+      },
       people: await Promise.all(
         members.map(async member => ({
           ...(await personOf(ctx, member.user)),
+          ...hereOf(member.user),
           role: member.role,
           joinedAt: member.joinedAt,
         })),
       ),
-      ...(access.role === 'owner' && project?.session
-        ? { links: project.session }
+      ...(access.role === 'owner' && root?.session
+        ? { links: root.session }
         : {}),
     };
   },
 });
+
+const presenceOf = (ctx: QueryCtx, project: Id<'projects'>) =>
+  ctx.db
+    .query('presence')
+    .withIndex('by_project_user', q => q.eq('project', project))
+    .take(MAX_MEMBERS + 1);
+
+/**
+ * Says the signed-in person has a project open, and which scene and item
+ * they are looking at, while it is in a session. The editor sends it again
+ * every little while, and the Share panel shows who is here.
+ */
+const here = mutation({
+  args: {
+    project: v.string(),
+    scene: v.optional(v.string()),
+    item: v.optional(v.string()),
+  },
+  handler: async (ctx, { project: ref, scene, item }) => {
+    const access = await requireProject(ctx, ref, 'view');
+    const project = await findProject(ctx, access.owner, access.name);
+    const root = project && (await rootOf(ctx, project));
+    if (!root?.session) return null;
+    const row = await ctx.db
+      .query('presence')
+      .withIndex('by_project_user', q =>
+        q.eq('project', root._id).eq('user', access.person),
+      )
+      .unique();
+    const fields = {
+      at: Date.now(),
+      view: access.name,
+      scene: scene?.slice(0, MAX_LOOK_LENGTH),
+      item: item?.slice(0, MAX_LOOK_LENGTH),
+    };
+    if (row) await ctx.db.replace('presence', row._id, { ...row, ...fields });
+    else {
+      await ctx.db.insert('presence', {
+        project: root._id,
+        user: access.person,
+        ...fields,
+      });
+    }
+    return null;
+  },
+});
+
+async function forget(
+  ctx: MutationCtx,
+  project: Id<'projects'>,
+  user?: Id<'users'>,
+) {
+  for (const row of await presenceOf(ctx, project)) {
+    if (user === undefined || row.user === user) {
+      await ctx.db.delete('presence', row._id);
+    }
+  }
+}
 
 /** Starts a session on the signed-in person's project, keeping its links. */
 const start = mutation({
@@ -128,6 +209,7 @@ async function endSession(ctx: MutationCtx, project: Doc<'projects'>) {
   for (const member of await membersOf(ctx, project._id)) {
     await ctx.db.delete('members', member._id);
   }
+  await forget(ctx, project._id);
   await ctx.db.patch('projects', project._id, { session: undefined });
 }
 
@@ -177,8 +259,10 @@ const remove = mutation({
       throw new ConvexError("Only the project's owner can take people out.");
     }
     const project = await findProject(ctx, access.owner, access.name);
-    const member = project && (await memberRow(ctx, project._id, person));
+    const root = project && (await rootOf(ctx, project));
+    const member = root && (await memberRow(ctx, root._id, person));
     if (member) await ctx.db.delete('members', member._id);
+    if (root) await forget(ctx, root._id, person);
     return null;
   },
 });
@@ -264,6 +348,7 @@ export const sessionsApi = {
   remove,
   join,
   joined,
+  here,
 };
 
 /** The projects shared with a user an agent acts for. */

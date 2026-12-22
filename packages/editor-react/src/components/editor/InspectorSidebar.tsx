@@ -128,7 +128,10 @@ export function InspectorSidebar({
   onConnect,
   targets = [],
   project,
+  readOnly = false,
 }: {
+  /** Shows the fields without letting them change. */
+  readOnly?: boolean;
   side: SidebarSide;
   collapsible: SidebarCollapsible;
   tab: InspectorTab;
@@ -172,63 +175,69 @@ export function InspectorSidebar({
             <TabsTab value="code">Script</TabsTab>
           </TabsList>
           <TabsPanel className={inspectorPanel} value="inspect">
-            {item && itemType && player ? (
-              <Inspector
-                item={item}
-                itemType={itemType}
-                onConnect={onConnect}
-                onSelect={onSelect}
-                onOpenCode={() => onTabChange('code')}
-                onSceneGrow={onSceneGrow}
-                onVideoSizeChange={onVideoSizeChange}
-                player={player}
-                scene={scene}
-                store={store}
-                targets={targets}
-              />
-            ) : player ? (
-              <ScenePanel
-                onVideoSizeChange={onVideoSizeChange}
-                player={player}
-                project={project}
-                scene={scene}
-                sceneLength={sceneLength}
-              />
-            ) : null}
+            <fieldset className="contents" disabled={readOnly}>
+              {item && itemType && player ? (
+                <Inspector
+                  item={item}
+                  itemType={itemType}
+                  onConnect={onConnect}
+                  onSelect={onSelect}
+                  onOpenCode={() => onTabChange('code')}
+                  onSceneGrow={onSceneGrow}
+                  onVideoSizeChange={onVideoSizeChange}
+                  player={player}
+                  scene={scene}
+                  store={store}
+                  targets={targets}
+                />
+              ) : player ? (
+                <ScenePanel
+                  onVideoSizeChange={onVideoSizeChange}
+                  player={player}
+                  project={project}
+                  scene={scene}
+                  sceneLength={sceneLength}
+                />
+              ) : null}
+            </fieldset>
           </TabsPanel>
           <TabsPanel className={inspectorPanel} value="motion">
-            {item && itemType && player ? (
-              <MotionPanel
-                item={item}
-                itemType={itemType}
-                onSelectKeyframe={onSelectKeyframe}
-                player={player}
-                scene={scene}
-                selectedKeyframe={selectedKeyframe}
-                store={store}
-              />
-            ) : (
-              <p className="px-2 py-1 text-muted-foreground text-xs">
-                {selectItemHint} Its keyframes and easing are shown here.
-              </p>
-            )}
+            <fieldset className="contents" disabled={readOnly}>
+              {item && itemType && player ? (
+                <MotionPanel
+                  item={item}
+                  itemType={itemType}
+                  onSelectKeyframe={onSelectKeyframe}
+                  player={player}
+                  scene={scene}
+                  selectedKeyframe={selectedKeyframe}
+                  store={store}
+                />
+              ) : (
+                <p className="px-2 py-1 text-muted-foreground text-xs">
+                  {selectItemHint} Its keyframes and easing are shown here.
+                </p>
+              )}
+            </fieldset>
           </TabsPanel>
           <TabsPanel className={inspectorPanel} value="code">
-            {item && itemType?.sandboxed && player ? (
-              <SceneCodePanel
-                item={item}
-                onSceneGrow={onSceneGrow}
-                player={player}
-                scene={scene}
-                store={store}
-              />
-            ) : item && itemType ? (
-              <CodePanel item={item} itemType={itemType} store={store} />
-            ) : (
-              <p className="px-2 py-1 text-muted-foreground text-xs">
-                {selectItemHint} Code that runs on every frame goes here.
-              </p>
-            )}
+            <fieldset className="contents" disabled={readOnly}>
+              {item && itemType?.sandboxed && player ? (
+                <SceneCodePanel
+                  item={item}
+                  onSceneGrow={onSceneGrow}
+                  player={player}
+                  scene={scene}
+                  store={store}
+                />
+              ) : item && itemType ? (
+                <CodePanel item={item} itemType={itemType} store={store} />
+              ) : (
+                <p className="px-2 py-1 text-muted-foreground text-xs">
+                  {selectItemHint} Code that runs on every frame goes here.
+                </p>
+              )}
+            </fieldset>
           </TabsPanel>
         </Tabs>
       </ExpandedOnly>

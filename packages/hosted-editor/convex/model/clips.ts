@@ -8,7 +8,7 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { asRef, requireProject as projectAccess } from '../lib/access';
 import { runActions, stepsOf } from '../lib/actions';
 import { type Via, vVia } from '../lib/changes';
 import {
@@ -245,19 +245,30 @@ export const listForUser = internalQuery({
  */
 const forProject = query({
   args: { project: v.string() },
-  handler: async (ctx, { project: name }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'view');
     const project = await findProject(ctx, owner, name);
     if (!project) return null;
+    const named = <T extends { project: string }>(clip: T) => ({
+      ...clip,
+      project: asRef(ref, owner, clip.project),
+    });
     if (project.clipOf && project.suggestion) {
       const parent = await ctx.db.get('projects', project.clipOf);
       return {
-        clip: clipView(project),
-        parent: parent && { name: parent.name, rev: parent.rev ?? 0 },
+        clip: named(clipView(project)),
+        parent: parent && {
+          name: asRef(ref, owner, parent.name),
+          rev: parent.rev ?? 0,
+        },
         clips: [],
       };
     }
-    return { clip: null, parent: null, clips: await clipsOf(ctx, project) };
+    return {
+      clip: null,
+      parent: null,
+      clips: (await clipsOf(ctx, project)).map(named),
+    };
   },
 });
 
@@ -271,9 +282,9 @@ const review = mutation({
     status: vClipStatus,
     feedback: v.optional(v.string()),
   },
-  handler: async (ctx, { project, status, feedback }) => {
-    const owner = await requireUser(ctx);
-    const clip = await requireClip(ctx, owner, project);
+  handler: async (ctx, { project: ref, status, feedback }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    const clip = await requireClip(ctx, owner, name);
     const said = feedback?.trim();
     if (said && said.length > MAX_PITCH_LENGTH) {
       throw new ConvexError(
@@ -296,9 +307,9 @@ const review = mutation({
 /** Deletes a clip and its history. Its project is left as it is. */
 const remove = mutation({
   args: { project: v.string() },
-  handler: async (ctx, { project }) => {
-    const owner = await requireUser(ctx);
-    await purgeProject(ctx, await requireClip(ctx, owner, project));
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    await purgeProject(ctx, await requireClip(ctx, owner, name));
     return null;
   },
 });

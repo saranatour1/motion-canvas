@@ -186,3 +186,6 @@ export const MAX_MEMBERS = 50;
 export const AGENT_STEPS_SHOWN = 300;
 
 export const MAX_STEP_ITEMS = 12;
+
+/** The longest scene or item name kept for where someone is looking. */
+export const MAX_LOOK_LENGTH = 120;
