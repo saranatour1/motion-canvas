@@ -401,6 +401,10 @@ describe('mcp', () => {
     expect(
       types.types.find((type: { type: string }) => type.type === 'rect'),
     ).toMatchObject({ label: 'Rectangle', defaults: { width: 320 } });
+    expect(types.code).toContain('yield*');
+    expect(
+      types.types.find((type: { type: string }) => type.type === 'html').use,
+    ).toContain('{{name}}');
 
     const error = async (name: string, args: Record<string, unknown>) =>
       (await tool(t, key, name, { project: 'demo', ...args })).content[0].text;
