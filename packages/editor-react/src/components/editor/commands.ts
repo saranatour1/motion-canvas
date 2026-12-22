@@ -33,6 +33,7 @@ export function editorCommands({
   agents,
   libraryTabs,
   onLibraryTab,
+  openBoard,
   itemTypes,
   onAdd,
   items,
@@ -50,6 +51,8 @@ export function editorCommands({
   /** The library tabs that show, which leaves out Clips or Activity without them. */
   libraryTabs: LibraryTab[];
   onLibraryTab: (tab: LibraryTab) => void;
+  /** Opens the board, when there is one. */
+  openBoard?: () => void;
   /** The kinds of item that can be added, or none when items can't be added. */
   itemTypes: ItemType[];
   onAdd: (type: ItemType) => void;
@@ -103,6 +106,9 @@ export function editorCommands({
         run: () => onLibraryTab(tab),
       }),
     ),
+    ...(openBoard
+      ? [{ id: 'board', title: 'Open the board', run: openBoard }]
+      : []),
     {
       id: 'left-sidebar',
       title: settings.sidebars.left

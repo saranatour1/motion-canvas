@@ -139,6 +139,7 @@ export default defineConfig({
       '**/*.d.ts',
       'packages/template',
       'packages/create/template-*',
+      'packages/hosted-editor/convex/components/*/_generated',
     ],
     options: {
       typeAware: false,
@@ -171,6 +172,7 @@ export default defineConfig({
       '/packages/*/build',
       '/packages/docs/src/generated',
       '/packages/hosted-editor/convex/_generated',
+      '/packages/hosted-editor/convex/components/*/_generated',
       '/packages/hosted-editor/src/routeTree.gen.ts',
     ],
   },

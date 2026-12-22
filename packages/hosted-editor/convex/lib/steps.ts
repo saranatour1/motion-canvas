@@ -17,6 +17,8 @@ const COORDINATE = new Set([
   'claim_shard',
   'finish_shard',
   'list_shards',
+  'list_issues',
+  'save_issues',
   'create_checkpoint',
   'create_draft',
   'merge_draft',

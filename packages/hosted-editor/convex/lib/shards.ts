@@ -10,8 +10,6 @@ import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 export type Shard = NonNullable<Doc<'jobs'>['shard']>;
 
-export const ASKS = 'Asks from the editor';
-
 type Item = { id: string; scene?: unknown };
 
 /**

@@ -1228,32 +1228,28 @@ describe('mcp', () => {
       scene: 'example',
       id: 'dot',
     });
-    const made = await tool(t, key, 'create_shards', {
-      project: 'demo',
-      group: 'intro',
-      shards: [{ name: 'dot', task: 'Make the dot bounce', scene: 'example' }],
-    });
-    expect(made.structuredContent.brief).toContain('group "intro"');
-    const refused = await tool(t, key, 'create_shards', {
-      project: 'demo',
-      group: 'Asks from the editor',
-      shards: [{ name: 'x', task: 'x' }],
-    });
-    expect(refused.isError).toBe(true);
     const mine = (
-      await tool(t, key, 'claim_shard', {
+      await tool(t, key, 'create_shards', {
         project: 'demo',
         group: 'intro',
-        agent: 'sub 1',
+        shards: [
+          { name: 'dot', task: 'Make the dot bounce', scene: 'example' },
+        ],
       })
-    ).structuredContent.shard;
-
-    await expect(
-      alice.as.mutation(api.api.shards.ask, { project: 'demo', task: '  ' }),
-    ).rejects.toThrow('Write what');
-    const asked = await alice.as.mutation(api.api.shards.ask, {
+    ).structuredContent.shards[0];
+    await tool(t, key, 'claim_shard', {
       project: 'demo',
-      task: 'Make the title red and move it up a little, then add a soft glow',
+      group: 'intro',
+      agent: 'sub 1',
+    });
+    const [asked] = await alice.as.mutation(api.api.board.add, {
+      issues: [
+        {
+          title: 'Make the dot red',
+          project: 'demo',
+          assignee: { kind: 'agent', name: 'Any agent' },
+        },
+      ],
     });
 
     const inShard = await tool(t, key, 'animate', {
@@ -1270,74 +1266,28 @@ describe('mcp', () => {
       values: { x: 5 },
     });
     expect(outside.structuredContent.asks).toEqual([
-      {
-        id: asked,
-        task: 'Make the title red and move it up a little, then add a soft glow',
-      },
+      { id: asked.id, number: 1, task: 'Make the dot red' },
     ]);
-    const read = await tool(t, key, 'get_project', { project: 'demo' });
-    expect(read.structuredContent.asks).toHaveLength(1);
     const finished = await tool(t, key, 'finish_shard', {
       shard: mine.id,
       result: 'Bounces',
     });
     expect(finished.structuredContent.asks).toHaveLength(1);
 
-    const taken = (
-      await tool(t, key, 'claim_shard', {
-        project: 'demo',
-        group: 'Asks from the editor',
-        agent: 'sub 1',
-      })
-    ).structuredContent.shard;
-    expect(taken).toMatchObject({
-      id: asked,
-      ask: true,
-      name: 'Make the title red and move it up…',
+    const taken = await tool(t, key, 'save_issues', {
+      project: 'demo',
+      agent: 'sub 1',
+      issues: [{ id: asked.id, status: 'in_progress' }],
     });
-    await expect(
-      alice.as.mutation(api.api.shards.cancel, { id: asked }),
-    ).rejects.toThrow('already took');
+    expect(taken.isError, JSON.stringify(taken)).toBeFalsy();
+    expect(taken.structuredContent.asks).toBeUndefined();
     const changes = await tool(t, key, 'get_changes', { project: 'demo' });
     expect(changes.structuredContent.asks).toBeUndefined();
-
-    await t.run(ctx =>
-      ctx.db.patch('jobs', asked, {
-        shard: {
-          group: 'Asks from the editor',
-          name: taken.name,
-          task: taken.task,
-          claimedBy: 'sub 1',
-          claimedAt: 0,
-        },
-      }),
-    );
-    await tool(t, key, 'update_item', {
-      project: 'demo',
-      shard: asked,
-      id: 'dot',
-      values: { fill: 'red' },
+    const [issue] = await alice.as.query(api.api.board.list, {});
+    expect(issue).toMatchObject({
+      status: 'in_progress',
+      by: { kind: 'person', name: 'Alice' },
     });
-    const kept = await alice.as.query(api.api.shards.forProject, {
-      project: 'demo',
-    });
-    expect(kept[1].claimedAt).toBeGreaterThan(0);
-    const other = await tool(t, key, 'claim_shard', {
-      project: 'demo',
-      group: 'Asks from the editor',
-      agent: 'sub 2',
-    });
-    expect(other.structuredContent.shard).toBeUndefined();
-
-    const second = await alice.as.mutation(api.api.shards.ask, {
-      project: 'demo',
-      task: 'Never mind',
-    });
-    await alice.as.mutation(api.api.shards.cancel, { id: second });
-    const left = await alice.as.query(api.api.shards.forProject, {
-      project: 'demo',
-    });
-    expect(left.map(shard => shard.id)).not.toContain(second);
   });
 
   test('an agent times animations to what the editor heard', async () => {
@@ -1487,6 +1437,7 @@ describe('mcp', () => {
       'get_sound',
       'list_clips',
       'list_effects',
+      'list_issues',
       'list_projects',
       'list_shards',
       'list_skills',

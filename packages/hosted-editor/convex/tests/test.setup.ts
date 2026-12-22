@@ -10,12 +10,16 @@ import workflowTest from '@convex-dev/workflow/test';
 import { convexTest } from 'convex-test';
 import { api, components, internal } from '../_generated/api';
 import schema from '../schema';
+import boardSchema from '../components/board/schema';
 
 export const modules = import.meta.glob([
   '../**/*.ts',
   '!../**/*.test.ts',
   '!../**/*.setup.ts',
+  '!../components/**',
 ]);
+
+const boardModules = import.meta.glob('../components/board/**/*.ts');
 
 /** A test deployment with the app and the sign-in components. */
 export function setup() {
@@ -28,6 +32,7 @@ export function setup() {
   batchWorker.register(t);
   workflowTest.register(t);
   rateLimiterTest.register(t);
+  t.registerComponent('board', boardSchema, boardModules);
   return t;
 }
 

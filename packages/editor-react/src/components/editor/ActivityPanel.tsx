@@ -12,6 +12,8 @@ import {
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { AgentJobs } from './AgentJobs';
+import { VideoIssues } from './VideoIssues';
+import type { TaskBoard } from '../../project/board';
 import {
   YOU,
   agentColors,
@@ -118,6 +120,13 @@ const listed = (names: string[]) =>
       (names.length > 3 ? ` and ${names.length - 3} more` : '')
     : undefined;
 
+/** The board, with the open video and how to open the board at an issue. */
+export interface VideoBoard {
+  board: TaskBoard;
+  video: string;
+  onOpen: (issue?: string) => void;
+}
+
 /**
  * The project's activity, live: your agents and what each is doing right
  * now, the jobs they split into checkpoints, and everything that happened,
@@ -133,6 +142,7 @@ export function ActivityPanel({
   onSelect,
   history,
   checkpoints,
+  board,
 }: {
   /** The changes, newest first, or `undefined` while they load. */
   entries: ActivityEntry[] | undefined;
@@ -143,6 +153,7 @@ export function ActivityPanel({
   onSelect: (id: string | null) => void;
   history?: ActivityHistory;
   checkpoints?: AgentCheckpoints;
+  board?: VideoBoard;
 }) {
   const [focus, setFocus] = useState<string | null>(null);
   const [open, setOpen] = useState<string | null>(null);
@@ -170,6 +181,13 @@ export function ActivityPanel({
   if (entries === undefined) {
     return <p className="p-3 text-muted-foreground text-sm">Loading…</p>;
   }
+  const issues = board && (
+    <VideoIssues
+      board={board.board}
+      onOpenBoard={board.onOpen}
+      video={board.video}
+    />
+  );
   const agents = (checkpoints || steps.length > 0) && (
     <AgentJobs
       checkpoints={checkpoints}
@@ -189,6 +207,7 @@ export function ActivityPanel({
   if (rows.length === 0) {
     return (
       <div className="flex flex-col gap-2 p-2">
+        {issues}
         {agents}
         <p className="p-1 text-muted-foreground text-sm">
           Nothing yet. What you and your agents do shows up here as it happens.
@@ -200,6 +219,7 @@ export function ActivityPanel({
 
   return (
     <div className="flex flex-col gap-3 p-2">
+      {issues}
       {agents}
       <section aria-label="History" className="flex flex-col gap-1">
         <h3 className="flex items-baseline gap-2 px-1 font-semibold text-sm">

@@ -116,7 +116,7 @@ export function jobsOf(checkpoints: AgentCheckpoint[] | undefined) {
   const order = { claimed: 2, done: 1, failed: 1, open: 0 };
   for (const checkpoint of checkpoints ?? []) {
     const agent = checkpoint.claimedBy;
-    if (!agent || checkpoint.ask) continue;
+    if (!agent) continue;
     const known = jobs.get(agent);
     if (
       !known ||

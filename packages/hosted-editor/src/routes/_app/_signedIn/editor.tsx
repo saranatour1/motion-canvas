@@ -41,6 +41,7 @@ import { useDrawFrames } from '../../../storage/drawFrames';
 import { useRenderExports } from '../../../storage/renderExports';
 import { createTranscribe } from '../../../storage/transcribe';
 import { createUploadMedia } from '../../../storage/uploadMedia';
+import { useBoard } from '../../../storage/board';
 import {
   joinLink,
   useLook,
@@ -241,17 +242,14 @@ function SignedInEditor({
   );
   const checkpointList = useQuery(api.shards.forProject, { project: name });
   const retryCheckpoint = useMutation(api.shards.retry);
-  const askAgents = useMutation(api.shards.ask);
-  const cancelAsk = useMutation(api.shards.cancel);
   const checkpoints = useMemo<AgentCheckpoints>(
     () => ({
       list: checkpointList,
       retry: id => withMessage(retryCheckpoint({ id: id as Id<'jobs'> })),
-      ask: task => withMessage(askAgents({ project: name, task })),
-      cancel: id => withMessage(cancelAsk({ id: id as Id<'jobs'> })),
     }),
-    [checkpointList, retryCheckpoint, askAgents, cancelAsk, name],
+    [checkpointList, retryCheckpoint],
   );
+  const board = useBoard(client, name, projects);
   const stepRows = useQuery(api.steps.forProject, { project: name });
   const agentSteps = useMemo(
     () =>
@@ -361,6 +359,7 @@ function SignedInEditor({
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
       agentSteps={agentSteps}
+      board={board}
       checkpoints={checkpoints}
       clips={clips}
       history={history}

@@ -8,9 +8,8 @@ import {
   query,
 } from '../_generated/server';
 import { requireProject, requireUser } from '../lib/access';
-import { MAX_ASK_LENGTH, MAX_SHARDS, SHARD_CLAIM_TIMEOUT } from '../lib/limits';
+import { MAX_SHARDS, SHARD_CLAIM_TIMEOUT } from '../lib/limits';
 import { findProject } from '../lib/projects';
-import { ASKS } from '../lib/shards';
 
 // Splitting a job among agents. A coordinating agent cuts the work into
 // shards (by scene, items or time) in a named group; each worker agent claims
@@ -31,7 +30,6 @@ const view = (job: Doc<'jobs'>) => {
   return {
     id: job._id,
     group,
-    ...(group === ASKS ? { ask: true } : {}),
     status:
       job.status === 'running'
         ? shard.claimedBy === undefined
@@ -74,11 +72,6 @@ export const createForUser = internalMutation({
     shards: v.array(vShardInput),
   },
   handler: async (ctx, { userId, project, group, shards }) => {
-    if (group === ASKS) {
-      throw new ConvexError(
-        `The group ${ASKS} holds the person's asks. Name yours another way.`,
-      );
-    }
     if (shards.length === 0) throw new ConvexError('Give at least one shard.');
     if (shards.length > MAX_SHARDS) {
       throw new ConvexError(`A group takes at most ${MAX_SHARDS} shards.`);
@@ -158,21 +151,8 @@ export const finishForUser = internalMutation({
       rev: project?.rev ?? 0,
       updatedAt: Date.now(),
     });
-    return await asksOf(ctx, userId, job.project);
+    return job.project;
   },
-});
-
-async function asksOf(ctx: QueryCtx, owner: Id<'users'>, project: string) {
-  return (await shardsOf(ctx, owner, project, ASKS))
-    .filter(
-      job => job.status === 'running' && job.shard!.claimedBy === undefined,
-    )
-    .map(job => ({ id: job._id, task: job.shard!.task }));
-}
-
-export const asksForUser = internalQuery({
-  args: { userId: v.id('users'), project: v.string() },
-  handler: (ctx, { userId, project }) => asksOf(ctx, userId, project),
 });
 
 /** A project's shards, in the order they were made, with their reports. */
@@ -192,49 +172,6 @@ const forProject = query({
   handler: async (ctx, { project: ref }) => {
     const { owner, name } = await requireProject(ctx, ref, 'view');
     return (await shardsOf(ctx, owner, name)).map(view);
-  },
-});
-
-const nameOf = (task: string) => {
-  const words = task.split(/\s+/).slice(0, 8).join(' ');
-  return words.length < task.length ? `${words}…` : words;
-};
-
-const ask = mutation({
-  args: { project: v.string(), task: v.string() },
-  handler: async (ctx, { project: ref, task }) => {
-    const { owner, name: project } = await requireProject(ctx, ref, 'edit');
-    const text = task.trim();
-    if (!text) throw new ConvexError('Write what you want the agents to do.');
-    if (text.length > MAX_ASK_LENGTH) {
-      throw new ConvexError(
-        `An ask takes at most ${MAX_ASK_LENGTH} characters.`,
-      );
-    }
-    return await ctx.db.insert('jobs', {
-      owner,
-      project,
-      kind: 'shard',
-      status: 'running',
-      shard: { group: ASKS, name: nameOf(text), task: text },
-      updatedAt: Date.now(),
-    });
-  },
-});
-
-const cancel = mutation({
-  args: { id: v.id('jobs') },
-  handler: async (ctx, { id }) => {
-    const owner = await requireUser(ctx);
-    const job = await ctx.db.get('jobs', id);
-    if (!job || job.owner !== owner || job.shard?.group !== ASKS) {
-      throw new ConvexError('This ask is gone.');
-    }
-    if (!isOpen(job, Date.now())) {
-      throw new ConvexError('An agent already took this ask.');
-    }
-    await ctx.db.delete('jobs', id);
-    return null;
   },
 });
 
@@ -266,4 +203,4 @@ const retry = mutation({
   },
 });
 
-export const shardsApi = { forProject, retry, ask, cancel };
+export const shardsApi = { forProject, retry };
