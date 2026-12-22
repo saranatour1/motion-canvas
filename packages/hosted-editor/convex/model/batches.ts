@@ -7,7 +7,7 @@ import { vVia } from '../lib/changes';
 import { documentOf, findProject } from '../lib/projects';
 import { MAX_BATCH_ACTIONS } from '../lib/limits';
 import { logFailure } from '../lib/log';
-import { openShard } from '../lib/shards';
+import { keepClaimed, openShard } from '../lib/shards';
 
 // Batches of edits from agents. Each batch is a `jobs` row that waits in
 // commit order; the batch worker applies them one after another, each as one
@@ -51,6 +51,7 @@ export const enqueueForUser = internalMutation({
     }
     // Refuses unknown names now, rather than when the batch runs.
     stepsOf(actions);
+    if (shard) await keepClaimed(ctx, shard);
     const job = await ctx.db.insert('jobs', {
       owner: userId,
       project,

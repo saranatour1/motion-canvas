@@ -1,6 +1,6 @@
 import { ConvexError } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
-import type { QueryCtx } from '../_generated/server';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
 
 // What a shard lets an agent change. A coordinating agent splits a job into
 // shards by scene or by items; an agent that claims one may only change
@@ -9,6 +9,8 @@ import type { QueryCtx } from '../_generated/server';
 // the scene its work is about.
 
 export type Shard = NonNullable<Doc<'jobs'>['shard']>;
+
+export const ASKS = 'Asks from the editor';
 
 type Item = { id: string; scene?: unknown };
 
@@ -58,4 +60,12 @@ export async function openShard(
     throw new ConvexError(`Shard ${job.shard.name} is already finished.`);
   }
   return job.shard;
+}
+
+export async function keepClaimed(ctx: MutationCtx, id: Id<'jobs'>) {
+  const job = await ctx.db.get('jobs', id);
+  if (job?.shard?.claimedBy === undefined) return;
+  await ctx.db.patch('jobs', id, {
+    shard: { ...job.shard, claimedAt: Date.now() },
+  });
 }

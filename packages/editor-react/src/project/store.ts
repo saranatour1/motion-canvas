@@ -150,6 +150,8 @@ export interface AgentCheckpoint {
   to?: number;
   /** The agent working on it or that finished it. */
   claimedBy?: string;
+  claimedAt?: number;
+  ask?: boolean;
   /** What the agent reported when it finished. */
   result?: string;
   /** The project's revision when it finished, to go back to. */
@@ -162,6 +164,8 @@ export interface AgentCheckpoints {
   list: AgentCheckpoint[] | undefined;
   /** Opens a failed checkpoint again for the next agent to take. */
   retry: (id: string) => Promise<unknown>;
+  ask?: (task: string) => Promise<unknown>;
+  cancel?: (id: string) => Promise<unknown>;
 }
 
 /**
