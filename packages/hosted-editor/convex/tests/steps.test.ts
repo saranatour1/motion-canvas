@@ -118,4 +118,41 @@ describe('agent steps', () => {
       ['create_shards', 'CLI key', 'coordinate'],
     ]);
   });
+
+  test('agents of one app each show by the name they pass to any tool', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
+      userId: alice.userId,
+    });
+    await tool(t, apiKey, 'add_item', {
+      project: 'demo',
+      agent: 'lead',
+      type: 'circle',
+      scene: 'example',
+      name: 'Ball',
+    });
+    const read = await tool(t, apiKey, 'get_project', {
+      project: 'demo',
+      agent: 'sub 1',
+    });
+    expect(read.isError).toBeFalsy();
+    await tool(t, apiKey, 'update_item', {
+      project: 'demo',
+      agent: 'sub 2',
+      id: 'Ball',
+      values: { x: 10 },
+    });
+    await tool(t, apiKey, 'get_changes', { project: 'demo' });
+
+    const steps = await alice.as.query(api.api.steps.forProject, {
+      project: 'demo',
+    });
+    expect(steps.map(step => [step.tool, step.agent])).toEqual([
+      ['get_changes', 'CLI key'],
+      ['update_item', 'sub 2'],
+      ['get_project', 'sub 1'],
+      ['add_item', 'lead'],
+    ]);
+  });
 });
