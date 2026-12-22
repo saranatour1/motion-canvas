@@ -66,7 +66,9 @@ async function forward(request: Request, key: string) {
     console.warn(JSON.stringify({ event: 'media.missing', key }));
     return new Response('Not found', { status: 404 });
   }
-  const upstream = await fetch(url, { method: request.method, headers });
+  const head = request.method === 'HEAD';
+  if (head) headers.set('range', 'bytes=0-0');
+  const upstream = await fetch(url, { headers });
   if (upstream.status >= 500) {
     console.error(
       JSON.stringify({ event: 'media.upstream', key, status: upstream.status }),
@@ -76,6 +78,15 @@ async function forward(request: Request, key: string) {
   for (const name of RESPONSE_HEADERS) {
     const value = upstream.headers.get(name);
     if (value) answer.set(name, value);
+  }
+  const size = upstream.headers.get('content-range')?.split('/')[1];
+  if (head && upstream.ok && size) {
+    await upstream.body?.cancel();
+    answer.delete('content-range');
+    answer.set('content-length', size);
+    answer.set('accept-ranges', 'bytes');
+    answer.set('cache-control', 'public, max-age=31536000, immutable');
+    return new Response(null, { status: 200, headers: answer });
   }
   // A key ends with the hash of the file, so the file there never changes.
   if (upstream.ok) {
@@ -91,6 +102,7 @@ export const Route = createFileRoute('/api/media/$')({
   server: {
     handlers: {
       GET: ({ request, params }) => forward(request, params._splat ?? ''),
+      HEAD: ({ request, params }) => forward(request, params._splat ?? ''),
     },
   },
 });

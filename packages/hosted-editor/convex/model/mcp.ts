@@ -733,7 +733,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       suggest_clip: tool({
         description:
-          "Suggests a clip cut from a project, such as a hook, a highlight, a teaser or a vertical cut of one long video, for the person to approve, reject or open and edit. It copies the project into a new project under it, applies `actions` to the copy as one change (the same steps apply_batch takes: clip.cut with ripple to keep only the moment, video.trim, captions.style, item.add for a title card, animation.add and so on), and returns the clip's `project` name and `url`. Nothing is made if a step fails. Keep editing it with the other tools by its name. Give a short `title`, and a `pitch` saying why the cut works: who it's for, where it would go, what it opens on. `kind` is one word such as hook, highlight, teaser, quote, recap or vertical; `size` asks for another canvas (1080×1080, 1080×1350 or 1080×1920) when the person opens it. Be creative and offer a few different takes rather than one safe one: find moments with export_subtitles (the words and their times, after transcribe_captions), get_sound (beats and loud parts) and get_frame (what it looks like); open on the strongest line, cut to the beat, try a cold open, a question hook or a quote card. Before suggesting more, call list_clips: what the person rejected, and their feedback, says what to do differently. You can only suggest; the person decides." +
+          "Suggests a clip cut from a project, such as a hook, a highlight, a teaser or a vertical cut of one long video, for the person to approve, reject or open and edit. It copies the project into a new project under it, applies `actions` to the copy as one change (the same steps apply_batch takes: clip.cut with ripple to keep only the moment, video.trim, captions.style, item.add for a title card, animation.add and so on), and returns the clip's `project` name and `url`. Nothing is made if a step fails. Keep editing it with the other tools by its name. Give a short `title`, and a `pitch` saying why the cut works: who it's for, where it would go, what it opens on. `kind` is one word such as hook, highlight, teaser, quote, recap or vertical; `size` asks for another canvas (1080×1080, 1080×1350 or 1080×1920) when the person opens it. Be creative and offer a few different takes rather than one safe one: find moments with export_subtitles (the words and their times, after transcribe_captions), get_sound (beats and loud parts), get_video_frames (what a recording shows) and get_frame (what the cut looks like); open on the strongest line, cut to the beat, try a cold open, a question hook or a quote card. Before suggesting more, call list_clips: what the person rejected, and their feedback, says what to do differently. You can only suggest; the person decides." +
           AGENT_HINT,
         args: {
           ...vSuggestArgs,
@@ -1299,6 +1299,34 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             via: await viaFor(ctx, user, 'hand_back'),
           }),
       }),
+      get_video_frames: tool({
+        description:
+          "Shows you frames of a video item's own file (`item` is its id or name), with no editor open, to see what a long recording shows and find its moments. Leave out `times` for an overview: `count` frames (12 at most, 12 by default) spread from `from` to `to`, seconds of the item's scene, the whole part the item plays when left out; each is the nearest keyframe before its time, so it can be a few seconds early. Pass `times`, up to 12 seconds of the scene, to see exactly those frames. Each picture is followed by the second of the scene it shows. `width` is in pixels, 480 by default. Read the words with export_subtitles after transcribe_captions, skim with an overview, then look closer with `times`. Pass `fps`, the project's frame rate, when it isn't 60.",
+        args: {
+          project: v.string(),
+          item: v.string(),
+          times: v.optional(v.array(v.number())),
+          from: v.optional(v.number()),
+          to: v.optional(v.number()),
+          count: v.optional(v.number()),
+          width: v.optional(v.number()),
+          fps: v.optional(v.number()),
+        },
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        scope: 'projects:read',
+        handler: async (ctx, { fps, ...args }, user) => {
+          const frames = await ctx.runAction(
+            internal.model.videoFrames.framesForUser,
+            { userId: user.userId, fps: fps ?? DEFAULT_FPS, ...args },
+          );
+          return callToolResult({
+            content: frames.flatMap(({ data, mimeType, at }) => [
+              { type: 'image' as const, data, mimeType },
+              { type: 'text' as const, text: `${at} s` },
+            ]),
+          });
+        },
+      }),
       get_frame: tool({
         description:
           "Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again. Pass `item` (an image or a video item, by id or name) to see that item's whole picture instead, uncropped, at `frame` of its scene, with a grid every 5% (labelled every 10%) in percent from its top left and its crop now outlined in yellow: read the part to keep, such as each speaker's camera for the `speakers` of the recording.vertical step or a crop, straight off the grid, and the file's `aspect` from the note under it.",
@@ -1436,7 +1464,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       transcribe_captions: tool({
         description:
-          "Starts transcribing the sound of a video or audio item into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is kept, timed to where it plays. Files over 12 MB can't be transcribed yet. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",
+          "Starts transcribing the sound of a video or audio item into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is transcribed, timed to where it plays. Long videos are transcribed in pieces side by side, up to 3 hours of sound, so an hour takes a few minutes. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",
         args: vTranscribeArgs,
         returns: v.object({ job: v.id('jobs') }),
         annotations: {

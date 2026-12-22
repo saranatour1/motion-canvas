@@ -65,6 +65,12 @@ export const UPLOAD_TYPES = ['image/', 'video/', 'audio/', 'font/'];
  */
 export const MAX_TRANSCRIBE_SIZE = 12 * 1024 * 1024;
 
+export const PIECE_SIZE = 8 * 1024 * 1024;
+
+export const PIECE_CONCURRENCY = 6;
+
+export const MAX_TRANSCRIBE_SECONDS = 3 * 60 * 60;
+
 /** How many jobs, such as transcriptions, a person can have running at once. */
 export const MAX_RUNNING_JOBS = 2;
 
@@ -106,6 +112,10 @@ export const IMPORT_TIMEOUT = 60 * 1000;
 
 /** The widest frame an agent can ask to see, in pixels. */
 export const MAX_FRAME_WIDTH = 1920;
+
+export const MAX_VIDEO_FRAMES = 12;
+
+export const FRAME_CUT_LIFETIME = 24 * 60 * 60 * 1000;
 
 /** The longest picture of a frame kept for an agent, as a data URL. */
 export const MAX_FRAME_IMAGE_LENGTH = 800_000;

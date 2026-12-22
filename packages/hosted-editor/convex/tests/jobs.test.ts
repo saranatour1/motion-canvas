@@ -8,20 +8,31 @@ import {
 } from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
 import { JOB_TIMEOUT } from '../lib/limits';
-import { audioFormat, mediaFile, toCues } from '../lib/transcribe';
+import { audioFormat, keepPart, mediaFile, toCues } from '../lib/transcribe';
 import { setup, signIn, type Test } from './test.setup';
 
 // The AI Gateway isn't reachable in tests, so the download and the gateway
 // call are replaced with a fixed transcription.
 const transcribe = vi.hoisted(() => vi.fn());
+const transcribeBytes = vi.hoisted(() => vi.fn());
 vi.mock('../lib/transcribe', async original => ({
   ...(await original<typeof import('../lib/transcribe')>()),
+  fileUrl: async () => 'https://media.test/file',
   transcribe,
+  transcribeBytes,
 }));
+const pieces = vi.hoisted(() => ({
+  soundParts: vi.fn(),
+  soundPiece: vi.fn(),
+}));
+vi.mock('@motion-canvas/editor-react/pieces', () => pieces);
 
 beforeEach(() => {
   vi.useFakeTimers();
   transcribe.mockReset();
+  transcribeBytes.mockReset();
+  pieces.soundParts.mockReset().mockResolvedValue(null);
+  pieces.soundPiece.mockReset();
 });
 afterEach(() => vi.useRealTimers());
 
@@ -108,6 +119,64 @@ describe('jobs', () => {
         ],
       },
       { start: 2.5, end: 4, text: 'General Kenobi.' },
+    ]);
+  });
+
+  test('a long video is transcribed in pieces, joined without repeats', async () => {
+    const t = setup();
+    const alice = await withVideo(t, 'alice');
+    pieces.soundParts.mockResolvedValue([
+      { keepFrom: 0, keepTo: 600 },
+      { keepFrom: 600, keepTo: 1200 },
+    ]);
+    pieces.soundPiece.mockImplementation(
+      async (_url: string, part: { keepFrom: number }) => ({
+        bytes: new Uint8Array(1),
+        format: 'mp4',
+        start: Math.max(0, part.keepFrom - 2),
+      }),
+    );
+    transcribeBytes
+      .mockResolvedValueOnce({
+        segments: [
+          { start: 0, end: 3, text: 'First.' },
+          { start: 598, end: 601, text: 'Across.' },
+        ],
+        words: [],
+        cost: 0.01,
+      })
+      .mockResolvedValueOnce({
+        segments: [
+          { start: 0, end: 3, text: 'Across.' },
+          { start: 10, end: 12, text: 'Second.' },
+        ],
+        words: [],
+        cost: 0.02,
+      });
+    const job = await alice.as.mutation(api.api.captions.transcribe, {
+      project: 'demo',
+      item: 'clip',
+    });
+    await runJob(t);
+
+    expect(transcribe).not.toHaveBeenCalled();
+    expect(
+      await alice.as.query(api.api.captions.job, { id: job }),
+    ).toMatchObject({ status: 'done', cost: 0.03 });
+    const captions = (await items(alice.as)).find(
+      item => item.type === 'captions',
+    );
+    expect(
+      (
+        JSON.parse(String(captions?.values.cues)) as {
+          start: number;
+          text: string;
+        }[]
+      ).map(({ start, text }) => [start, text]),
+    ).toEqual([
+      [0, 'First.'],
+      [598, 'Across.'],
+      [608, 'Second.'],
     ]);
   });
 
@@ -235,6 +304,26 @@ describe('transcription helpers', () => {
     });
     expect(mediaFile('http://localhost:4173/video.mp4')).toBeNull();
     expect(mediaFile('https://127.0.0.1/video.mp4')).toBeNull();
+  });
+
+  test('keeps what starts in the part a piece answers for', () => {
+    expect(
+      keepPart(
+        {
+          segments: [
+            { start: 0, end: 1, text: 'Overlap before' },
+            { start: 3, end: 5, text: 'Kept' },
+            { start: 13, end: 14, text: 'Overlap after' },
+          ],
+          words: [{ start: 3, end: 4, text: 'Kept' }],
+        },
+        8,
+        { keepFrom: 10, keepTo: 20 },
+      ),
+    ).toEqual({
+      segments: [{ start: 11, end: 13, text: 'Kept' }],
+      words: [{ start: 11, end: 12, text: 'Kept' }],
+    });
   });
 
   test('names file encodings the way the gateway does', () => {
