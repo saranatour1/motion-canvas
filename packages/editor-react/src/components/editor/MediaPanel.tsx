@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import {
   type MediaFile,
   type ProjectVersion,
@@ -12,6 +12,7 @@ import { reportError } from '../../report';
 import { Button } from '../ui/button';
 import { ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon } from './icons';
 import { isPlaceable, uploadLabel } from './QuickMedia';
+import { Thumbnail } from './Thumbnail';
 import { useNewVersion } from './VersionTabs';
 
 /** The kinds of files the media library takes and can add to a scene. */
@@ -314,16 +315,8 @@ function Preview({ kind, url }: { kind: PreviewKind; url?: string }) {
         <span className="flex size-full items-center justify-center text-muted-foreground">
           <Icon className="size-6" />
         </span>
-      ) : kind === 'video' ? (
-        <LazyVideo url={url} />
       ) : (
-        <img
-          alt=""
-          className="size-full object-cover"
-          decoding="async"
-          loading="lazy"
-          src={url}
-        />
+        <Thumbnail kind={kind} url={url} />
       )}
       <span className="absolute bottom-1 left-1 flex size-5 items-center justify-center rounded bg-background/80 text-foreground">
         <Icon className="size-3" />
@@ -426,36 +419,5 @@ function VersionTile({
         {edited.format(version.updatedAt)}
       </time>
     </button>
-  );
-}
-
-/**
- * A video tile's first frame, loaded only once the tile scrolls into view,
- * so a long library doesn't fetch every video at once.
- */
-function LazyVideo({ url }: { url: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [seen, setSeen] = useState(false);
-  useEffect(() => {
-    const element = ref.current;
-    if (!element || seen) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry?.isIntersecting) setSeen(true);
-    });
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [seen]);
-  return (
-    <span className="block size-full" ref={ref}>
-      {seen && (
-        <video
-          className="size-full object-cover"
-          muted
-          playsInline
-          preload="metadata"
-          src={`${url}#t=0.1`}
-        />
-      )}
-    </span>
   );
 }

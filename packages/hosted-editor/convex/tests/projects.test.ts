@@ -249,6 +249,25 @@ describe('projects', () => {
     vi.useRealTimers();
   });
 
+  test('lists each project with its poster and size', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await alice.as.mutation(api.api.projects.create, { name: 'Intro' });
+    const poster = { src: 'https://example.com/a.mp4', kind: 'video' as const };
+    const size = { width: 1080, height: 1920 };
+    await t.run(async ctx => {
+      const project = await ctx.db
+        .query('projects')
+        .withIndex('by_owner_name', q =>
+          q.eq('owner', alice.userId).eq('name', 'Intro'),
+        )
+        .unique();
+      await ctx.db.patch('projects', project!._id, { poster, size });
+    });
+    const [listed] = await projectList(alice);
+    expect(listed).toMatchObject({ name: 'Intro', poster, size });
+  });
+
   test('lists only open projects for agents, without drafts or clips', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
