@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.27.0](https://github.com/saranatour1/motion-canvas/compare/v3.26.0...v3.27.0) (2026-12-22)
+
+
+### Features
+
+* **editor-react:** delete button on each project in the top bar project menu ([#331](https://github.com/saranatour1/motion-canvas/issues/331)) ([c57cde0](https://github.com/saranatour1/motion-canvas/commit/c57cde081d82c29eb2f3a31b84cdc0b9fafca774))
+* **hosted-editor:** ask agents from the editor while they work ([#337](https://github.com/saranatour1/motion-canvas/issues/337)) ([68d48ff](https://github.com/saranatour1/motion-canvas/commit/68d48ff0dd6d2fceae00d8f6bfa89878141a04b5))
+* **hosted-editor:** skills agents follow and improve with every video ([#336](https://github.com/saranatour1/motion-canvas/issues/336)) ([6f7974a](https://github.com/saranatour1/motion-canvas/commit/6f7974a0b0f4b3da897b078baa77830b098cee67))
+
+
+### Bug Fixes
+
+* **editor-react:** put tabs that don't fit in a More menu instead of scrolling them ([#334](https://github.com/saranatour1/motion-canvas/issues/334)) ([c70f7c0](https://github.com/saranatour1/motion-canvas/commit/c70f7c0c702a9be9f13426d6a3c6b89af710f84f))
+* **editor-react:** stop text getting selected while dragging the timeline or a panel edge ([#335](https://github.com/saranatour1/motion-canvas/issues/335)) ([5cb10d0](https://github.com/saranatour1/motion-canvas/commit/5cb10d008f72ff15aecc909328d8cf152a80b989))
+
+
+### Performance Improvements
+
+* **hosted-editor:** smaller project reads and instant batches for agents ([#338](https://github.com/saranatour1/motion-canvas/issues/338)) ([965f795](https://github.com/saranatour1/motion-canvas/commit/965f795554248a5fa318ebaf2a2072da07a2de02))
+
 ## [3.26.0](https://github.com/saranatour1/motion-canvas/compare/v3.25.0...v3.26.0) (2026-12-21)
 
 

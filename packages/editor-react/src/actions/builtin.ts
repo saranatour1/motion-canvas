@@ -22,7 +22,11 @@ import {
   zoomRecording,
 } from './recording';
 import { rangeTarget } from './range';
-import { closeScriptGapsAction, lineUpScriptAction } from './script';
+import {
+  closeScriptGapsAction,
+  lineUpScriptAction,
+  writeScriptAction,
+} from './script';
 import { defineAction } from './types';
 import { speedOf } from '../items/sound';
 
@@ -454,6 +458,7 @@ export const builtinActions = [
   followPath,
   pointWithSketch,
   scribbleWipe,
+  writeScriptAction,
   lineUpScriptAction,
   closeScriptGapsAction,
 ];
