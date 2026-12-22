@@ -20,6 +20,7 @@ import {
 import { tags } from '@lezer/highlight';
 import { parser } from '@lezer/javascript';
 import { useEffect, useEffectEvent, useRef } from 'react';
+import { cn } from '../../lib/utils';
 
 const typescript = LRLanguage.define({
   name: 'typescript',
@@ -94,8 +95,13 @@ function changeBetween(before: string, after: string) {
 }
 
 const revealers = new Set<(at: number) => void>();
+let pending: number | null = null;
 
 export function revealInCode(at: number) {
+  if (revealers.size === 0) {
+    pending = at;
+    return;
+  }
   for (const reveal of revealers) reveal(at);
 }
 
@@ -104,11 +110,13 @@ export function CodeEditor({
   value,
   onChange,
   label,
+  className,
 }: {
   id?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
+  className?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
@@ -156,6 +164,10 @@ export function CodeEditor({
       editor.focus();
     };
     revealers.add(reveal);
+    if (pending !== null) {
+      reveal(pending);
+      pending = null;
+    }
     return () => {
       revealers.delete(reveal);
       editor.destroy();
@@ -176,7 +188,10 @@ export function CodeEditor({
 
   return (
     <div
-      className="h-80 min-h-40 w-full resize-y overflow-hidden rounded-lg border border-input bg-background shadow-xs/5 transition-shadow focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/24 dark:bg-input/32"
+      className={cn(
+        'h-80 min-h-40 w-full resize-y overflow-hidden rounded-lg border border-input bg-background shadow-xs/5 transition-shadow focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/24 dark:bg-input/32',
+        className,
+      )}
       ref={host}
     />
   );

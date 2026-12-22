@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { createContext, use, useId } from 'react';
 import {
   type CodeEdit,
   type TweenPart,
@@ -19,11 +19,17 @@ import { ColorInput, FieldRow, NumberInput, Section, Select } from './fields';
 
 const HEX = /^#[0-9a-f]{3,8}$/i;
 
+const OpenCode = createContext<() => void>(() => undefined);
+
 function CodeLink({ at, children }: { at: number; children: string }) {
+  const open = use(OpenCode);
   return (
     <button
       className="w-fit text-left text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
-      onClick={() => revealInCode(at)}
+      onClick={() => {
+        open();
+        revealInCode(at);
+      }}
       type="button"
     >
       {children}
@@ -147,10 +153,12 @@ export function CodeElementSection({
   id,
   source,
   onSource,
+  onOpenCode,
 }: {
   id: string;
   source: string;
   onSource: (source: string) => void;
+  onOpenCode: () => void;
 }) {
   const codes = useCodeElements();
   const index = pickedCodeElement(codes, id);
@@ -165,7 +173,7 @@ export function CodeElementSection({
     write(withValues(source, elements, index, { [name]: value }));
   const addable = addableProps(element);
   return (
-    <>
+    <OpenCode value={onOpenCode}>
       <Section collapsible title="Picked shape">
         <CodeLink at={element.at}>
           {`<${element.tag}> on line ${element.line}`}
@@ -208,6 +216,6 @@ export function CodeElementSection({
           ))}
         </Section>
       )}
-    </>
+    </OpenCode>
   );
 }

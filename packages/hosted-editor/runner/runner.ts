@@ -1,5 +1,6 @@
 import type {
   CodeElement,
+  CodeScene,
   CodeShape,
   SceneRunnerReply,
   SceneRunnerRequest,
@@ -8,7 +9,14 @@ import * as twoD from '@saranatour1/2d';
 import * as jsxRuntime from '@saranatour1/2d/lib/jsx-runtime';
 import * as core from '@saranatour1/core';
 import { ReadOnlyTimeEvents } from '@saranatour1/core/lib/scenes/timeEvents';
-import { CodeError, compile, ELEMENT, elementsOf, evaluate } from './compile';
+import {
+  CodeError,
+  compile,
+  ELEMENT,
+  elementsOf,
+  evaluate,
+  scenesOf,
+} from './compile';
 
 type FrameRequest = Extract<SceneRunnerRequest, { type: 'frame' }>;
 type Scene2D = InstanceType<typeof twoD.Scene2D>;
@@ -18,9 +26,14 @@ type Description = core.FullSceneDescription<
   core.ThreadGeneratorFactory<twoD.View2D>
 >;
 
+interface Part extends CodeScene {
+  scene: Scene2D;
+}
+
 interface Run {
   key: string;
-  scene: Scene2D;
+  parts: Part[];
+  index: number;
   manager: core.PlaybackManager;
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
@@ -89,25 +102,52 @@ function sceneOf(exported: unknown) {
   );
 }
 
+function descriptionsOf(source: string, exported: Record<string, unknown>) {
+  const spots = scenesOf(source);
+  if (spots.length === 0) {
+    return [{ ...FIRST, description: sceneOf(exported.default) }];
+  }
+  return spots.map(({ key, index, scene }) => {
+    const value = exported[key];
+    return {
+      ...scene,
+      description: sceneOf(
+        index === null ? value : (value as unknown[] | null)?.[index],
+      ),
+    };
+  });
+}
+
+const FIRST = { name: 'scene', line: 1, at: 0 };
+
 function create(request: FrameRequest, key: string): Run {
-  const description = sceneOf(
-    evaluate(compile(request.source), MODULES, guard),
-  );
+  const exported = evaluate(compile(request.source), MODULES, guard);
   const manager = new core.PlaybackManager();
   manager.fps = request.fps;
   const logger = new core.Logger();
-  const full: Omit<Description, 'variables' | 'onReplaced'> = {
-    ...description,
-    name: 'scene-code',
-    size: new core.Vector2(request.width, request.height),
-    resolutionScale: request.scale,
-    playback: new core.PlaybackStatus(manager),
-    logger,
-    timeEventsClass: ReadOnlyTimeEvents,
-    sharedWebGLContext: new core.SharedWebGLContext(logger),
-    experimentalFeatures: true,
-  };
-  const scene = new description.klass(full as Description) as Scene2D;
+  const playback = new core.PlaybackStatus(manager);
+  const sharedWebGLContext = new core.SharedWebGLContext(logger);
+  const parts = descriptionsOf(request.source, exported).map(
+    ({ description, ...spot }, index) => {
+      const full: Omit<Description, 'variables' | 'onReplaced'> = {
+        ...description,
+        name: `scene-code-${index}`,
+        size: new core.Vector2(request.width, request.height),
+        resolutionScale: request.scale,
+        playback,
+        logger,
+        timeEventsClass: ReadOnlyTimeEvents,
+        sharedWebGLContext,
+        experimentalFeatures: true,
+      };
+      return {
+        ...spot,
+        scene: new description.klass(full as Description) as Scene2D,
+        start: 0,
+        end: Infinity,
+      };
+    },
+  );
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(request.width * request.scale);
   canvas.height = Math.round(request.height * request.scale);
@@ -115,7 +155,8 @@ function create(request: FrameRequest, key: string): Run {
   if (!context) throw new Error('The runner could not get a 2D canvas.');
   return {
     key,
-    scene,
+    parts,
+    index: 0,
     manager,
     canvas,
     context,
@@ -129,21 +170,72 @@ function create(request: FrameRequest, key: string): Run {
 const runs = new Map<string, Run>();
 const broken = new Map<string, { key: string; message: string }>();
 
-async function restart(run: Run) {
-  run.manager.frame = 0;
-  run.frame = 0;
-  run.failed = null;
-  await run.scene.reset();
+const LONGEST = 600;
+const BREATHE = 120;
+
+const breathe = () => new Promise(resolve => setTimeout(resolve, 0));
+
+async function measure(run: Run) {
+  const limit = run.manager.fps * LONGEST;
+  let start = 0;
+  for (const part of run.parts) {
+    let frames = 0;
+    try {
+      run.manager.frame = start;
+      await part.scene.reset();
+      while (!part.scene.isFinished() && start + frames < limit) {
+        frames++;
+        run.manager.frame = start + frames;
+        await part.scene.next();
+        if (frames % BREATHE === 0) await breathe();
+      }
+    } catch {
+      frames = Math.max(frames, 1);
+    }
+    part.start = start;
+    part.end = start + Math.max(frames, 1);
+    start = part.end;
+  }
+  run.frame = -1;
+}
+
+function partAt(run: Run, frame: number) {
+  const index = run.parts.findIndex(part => frame < part.end);
+  return index < 0 ? run.parts.length - 1 : index;
 }
 
 async function seek(run: Run, frame: number) {
-  if (run.frame < 0 || frame < run.frame) await restart(run);
-  while (run.frame < frame) {
-    run.frame++;
-    if (run.scene.isFinished()) continue;
-    run.manager.frame = run.frame;
-    await run.scene.next();
+  const index = partAt(run, frame);
+  const part = run.parts[index];
+  const local = frame - part.start;
+  if (run.index !== index || run.frame < 0 || local < run.frame) {
+    run.index = index;
+    run.manager.frame = part.start;
+    run.frame = 0;
+    run.failed = null;
+    await part.scene.reset();
   }
+  while (run.frame < local) {
+    run.frame++;
+    if (part.scene.isFinished()) continue;
+    run.manager.frame = part.start + run.frame;
+    await part.scene.next();
+  }
+}
+
+function sceneOfRun(run: Run) {
+  return run.parts[run.index].scene;
+}
+
+function scenesOfRun(run: Run): CodeScene[] | undefined {
+  if (run.parts.length < 2) return undefined;
+  return run.parts.map(({ name, line, at, start, end }) => ({
+    name,
+    line,
+    at,
+    start,
+    end,
+  }));
 }
 
 const matrixOf = ({ a, b, c, d, e, f }: DOMMatrix) => [a, b, c, d, e, f];
@@ -156,11 +248,12 @@ function boxOf(node: Node) {
 
 function shapesOf(run: Run): CodeShape[] {
   const toCode = new DOMMatrix().scale(1 / run.scale);
+  const scene = sceneOfRun(run);
   const execute = (
-    run.scene as unknown as { execute<T>(callback: () => T): T }
-  ).execute.bind(run.scene);
+    scene as unknown as { execute<T>(callback: () => T): T }
+  ).execute.bind(scene);
   return execute(() =>
-    run.scene
+    scene
       .getView()
       .findAll((node): node is Node => tags.has(node))
       .flatMap(node => {
@@ -207,15 +300,19 @@ async function render(
       throw error;
     }
     runs.set(request.id, run);
+    if (run.parts.length > 1) await measure(run);
   }
   if (run.failed && request.frame >= run.failed.frame) {
     throw new CodeError(run.failed.message);
   }
   try {
     await seek(run, request.frame);
-    await run.scene.render(run.context);
+    await sceneOfRun(run).render(run.context);
   } catch (error) {
-    run.failed = { frame: run.frame, message: messageOf(error) };
+    run.failed = {
+      frame: run.parts[run.index].start + run.frame,
+      message: messageOf(error),
+    };
     throw error;
   }
   return { picture: await createImageBitmap(run.canvas), run };
@@ -246,6 +343,7 @@ async function answer(
         picture,
         shapes: shapesOf(run),
         elements: run.elements,
+        scenes: scenesOfRun(run),
       },
       [picture],
     ];

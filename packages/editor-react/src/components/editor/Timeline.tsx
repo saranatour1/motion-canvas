@@ -25,6 +25,7 @@ import {
   withClipMoved,
   withClipTrimmed,
 } from '../../items/clips';
+import { knownCodeScenes, useCodeElements } from '../../items/codeShapes';
 import type { EditorItem, ItemType } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
 import { SCRIPT_TYPE } from '../../items/script';
@@ -335,6 +336,24 @@ export function Timeline({
   };
   const sceneStart = scene?.firstFrame ?? 0;
   const sceneLength = scene ? Math.max(scene.lastFrame - sceneStart, 0) : 0;
+  const codes = useCodeElements();
+  const codeScenes = items
+    .filter(
+      item =>
+        !item.hidden &&
+        itemTypes.find(type => type.type === item.type)?.sandboxed,
+    )
+    .flatMap(item => {
+      const clip = clipOf(item, sceneLength);
+      return knownCodeScenes(codes, item.id)
+        .filter(code => clip.start + code.start < clip.end)
+        .map(code => ({
+          key: `${item.id}:${code.at}`,
+          name: code.name,
+          first: sceneStart + clip.start + code.start,
+          last: sceneStart + Math.min(clip.start + code.end, clip.end),
+        }));
+    });
 
   /** The kinds that have something to show. */
   const available = new Set<TrackKind>(['scenes']);
@@ -951,6 +970,7 @@ export function Timeline({
             frameAt={frameAt}
             percent={percent}
             player={player}
+            codeScenes={codeScenes}
             scene={scene}
             scenes={scenes}
             view={view}
@@ -1565,9 +1585,17 @@ function Waveform({
  * The scenes laid out over the whole animation. Clicking or dragging seeks,
  * and the arrow keys step a frame, or ten with Shift.
  */
+interface Block {
+  key: string;
+  name: string;
+  first: number;
+  last: number;
+}
+
 function Ruler({
   player,
   scenes,
+  codeScenes,
   scene,
   duration,
   compact,
@@ -1577,6 +1605,8 @@ function Ruler({
 }: {
   player: Player;
   scenes: Scene[];
+  /** The scenes scene code plays, shown in place of the project's scenes. */
+  codeScenes: Block[];
   scene: Scene | null;
   duration: number;
   view: View;
@@ -1644,36 +1674,44 @@ function Ruler({
       role="slider"
       tabIndex={0}
     >
-      {scenes.length > 1 &&
-        scenes.map(other => (
-          <div
-            className={cn(
-              'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
-              compact ? 'inset-y-px' : 'top-4 bottom-0.5',
-              other === scene
-                ? 'border-primary/40 bg-primary/12 text-foreground'
-                : 'border-border bg-background/40 text-muted-foreground',
-            )}
-            key={other.name}
-            style={{
-              left: percent(Math.max(other.firstFrame, view.start)),
-              width: `calc(${percent(other.lastFrame)} - ${percent(Math.max(other.firstFrame, view.start))})`,
-            }}
-          >
-            {!compact && (
-              <>
-                {other.name}
-                <span className="ms-1.5 text-muted-foreground tabular-nums">
-                  {seconds.format(
-                    player.status.framesToSeconds(
-                      other.lastFrame - other.firstFrame,
-                    ),
-                  )}
-                </span>
-              </>
-            )}
-          </div>
-        ))}
+      {(codeScenes.length > 0
+        ? codeScenes.map(block => ({ ...block, current: true }))
+        : scenes.length > 1
+          ? scenes.map(other => ({
+              key: other.name,
+              name: other.name,
+              first: other.firstFrame,
+              last: other.lastFrame,
+              current: other === scene,
+            }))
+          : []
+      ).map(block => (
+        <div
+          className={cn(
+            'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
+            compact ? 'inset-y-px' : 'top-4 bottom-0.5',
+            block.current
+              ? 'border-primary/40 bg-primary/12 text-foreground'
+              : 'border-border bg-background/40 text-muted-foreground',
+          )}
+          key={block.key}
+          style={{
+            left: percent(Math.max(block.first, view.start)),
+            width: `calc(${percent(block.last)} - ${percent(Math.max(block.first, view.start))})`,
+          }}
+        >
+          {!compact && (
+            <>
+              {block.name}
+              <span className="ms-1.5 text-muted-foreground tabular-nums">
+                {seconds.format(
+                  player.status.framesToSeconds(block.last - block.first),
+                )}
+              </span>
+            </>
+          )}
+        </div>
+      ))}
       {!compact && (
         <TimeTicks fps={player.status.fps} percent={percent} view={view} />
       )}
