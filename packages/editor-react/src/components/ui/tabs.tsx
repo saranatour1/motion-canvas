@@ -1,6 +1,8 @@
 import { Tabs as TabsPrimitive } from '@base-ui/react/tabs';
 import * as React from 'react';
 import { cn } from '../../lib/utils';
+import { ChevronDownIcon } from '../editor/icons';
+import { Menu, MenuItem, MenuPopup, MenuTrigger } from './menu';
 import {
   type SegmentedControlSize,
   segmentedControlIndicatorSurfaceClassName,
@@ -10,8 +12,6 @@ import {
 
 type TabsVariant = 'default' | 'underline';
 
-/** How long the tab strip's scrollbar stays after the last scroll, in ms. */
-const SCROLLBAR_LINGER = 800;
 type TabsSize = SegmentedControlSize;
 
 const TabsListContext: React.Context<TabsSize> =
@@ -36,7 +36,7 @@ export function Tabs({
 export function TabsList({
   variant = 'default',
   size = 'default',
-  scrollable = false,
+  overflowMenu = false,
   className,
   children,
   ...props
@@ -44,19 +44,18 @@ export function TabsList({
   size?: TabsSize;
   variant?: TabsVariant;
   /**
-   * Lets the tabs scroll sideways when they don't fit, with a thin scrollbar
-   * that shows only while they scroll.
+   * Tabs that don't fit go into a More menu at the end of the strip, and the
+   * open tab always stays in the strip.
    */
-  scrollable?: boolean;
+  overflowMenu?: boolean;
 }): React.ReactElement {
   const list = (
     <TabsPrimitive.List
       className={cn(
         'relative z-0 flex items-center gap-x-0.5 text-muted-foreground',
         'data-[orientation=vertical]:flex-col',
-        // The utilities aren't merged, so a scrolling strip gets its own.
-        scrollable
-          ? 'w-full justify-start overflow-x-auto overscroll-x-contain [scrollbar-width:none] *:data-[slot=tabs-tab]:grow-0 *:data-[slot=tabs-tab]:px-1.5 [&::-webkit-scrollbar]:hidden'
+        overflowMenu
+          ? 'w-full min-w-0 justify-start overflow-hidden *:data-[slot=tabs-tab]:grow-0 *:data-[slot=tabs-tab]:px-1.5'
           : 'w-fit justify-center',
         variant === 'default'
           ? 'rounded-lg bg-muted p-0.5 text-muted-foreground/72'
@@ -81,96 +80,129 @@ export function TabsList({
       />
     </TabsPrimitive.List>
   );
-  return scrollable ? <TabsScroller>{list}</TabsScroller> : list;
+  return overflowMenu ? <TabsOverflow>{list}</TabsOverflow> : list;
 }
 
-/**
- * Wraps a tab strip that scrolls sideways. The wheel scrolls it too, the ends
- * fade while there are more tabs past them, and a thin bar under the tabs
- * shows where the strip is while it scrolls.
- */
-function TabsScroller({
+type OverflowTab = { value: string; label: string };
+
+function tabsToShow(
+  tabs: HTMLElement[],
+  widths: Map<HTMLElement, number>,
+  space: number,
+  room: number,
+  gap: number,
+): Set<HTMLElement> {
+  const width = (tab: HTMLElement) => widths.get(tab) ?? 0;
+  const total = tabs.reduce((sum, tab) => sum + width(tab), 0);
+  if (total + gap * (tabs.length - 1) <= space) return new Set(tabs);
+  const active = tabs.find(tab => tab.hasAttribute('data-active'));
+  const shown = new Set<HTMLElement>(active ? [active] : []);
+  let used = active ? width(active) : -gap;
+  for (const tab of tabs) {
+    if (tab === active) continue;
+    if (used + gap + width(tab) > room) break;
+    used += gap + width(tab);
+    shown.add(tab);
+  }
+  return shown;
+}
+
+function TabsOverflow({
   children,
 }: {
   children: React.ReactElement;
 }): React.ReactElement {
   const root = React.useRef<HTMLDivElement>(null);
-  const thumb = React.useRef<HTMLDivElement>(null);
+  const more = React.useRef<HTMLButtonElement>(null);
+  const [overflow, setOverflow] = React.useState<OverflowTab[]>([]);
 
   React.useLayoutEffect(() => {
     const wrapper = root.current;
     const list = wrapper?.querySelector<HTMLElement>('[data-slot=tabs-list]');
     if (!wrapper || !list) return;
-    let hide: ReturnType<typeof setTimeout> | undefined;
+    const widths = new Map<HTMLElement, number>();
+    let key = '';
 
-    const measure = () => {
-      const { scrollLeft, scrollWidth, clientWidth } = list;
-      const overflow = scrollWidth - clientWidth;
-      wrapper.toggleAttribute('data-start-hidden', scrollLeft > 1);
-      wrapper.toggleAttribute('data-end-hidden', scrollLeft < overflow - 1);
-      const bar = thumb.current;
-      if (!bar) return;
-      if (overflow <= 1) {
-        bar.style.width = '0';
-        return;
+    const fit = () => {
+      const tabs = [
+        ...list.querySelectorAll<HTMLElement>('[data-slot=tabs-tab]'),
+      ];
+      for (const tab of tabs) {
+        if (!tab.hidden) widths.set(tab, tab.offsetWidth);
       }
-      const width = (clientWidth / scrollWidth) * clientWidth;
-      bar.style.width = `${width}px`;
-      bar.style.translate = `${(scrollLeft / overflow) * (clientWidth - width)}px 0`;
-    };
-    const onScroll = () => {
-      measure();
-      wrapper.setAttribute('data-scrolling', '');
-      clearTimeout(hide);
-      hide = setTimeout(
-        () => wrapper.removeAttribute('data-scrolling'),
-        SCROLLBAR_LINGER,
-      );
-    };
-    // A wheel that only scrolls up and down moves the strip sideways, so the
-    // tabs can be reached without a trackpad.
-    const onWheel = (event: WheelEvent) => {
-      if (event.deltaX !== 0 || event.deltaY === 0) return;
-      if (list.scrollWidth <= list.clientWidth) return;
-      event.preventDefault();
-      list.scrollLeft += event.deltaY;
+      const style = getComputedStyle(list);
+      const gap = Number.parseFloat(style.columnGap) || 0;
+      const space =
+        list.clientWidth -
+        Number.parseFloat(style.paddingLeft) -
+        Number.parseFloat(style.paddingRight);
+      const room = space - (more.current?.offsetWidth ?? 0) - gap;
+      const shown = tabsToShow(tabs, widths, space, room, gap);
+      const hidden: OverflowTab[] = [];
+      for (const tab of tabs) {
+        tab.hidden = !shown.has(tab);
+        if (tab.hidden) {
+          hidden.push({
+            value: tab.dataset.value ?? '',
+            label: tab.textContent ?? '',
+          });
+        }
+      }
+      const next = hidden.map(tab => tab.value).join('\n');
+      if (next === key) return;
+      key = next;
+      setOverflow(hidden);
     };
 
-    // The tab that was open last time can be past the end of the strip.
-    list
-      .querySelector<HTMLElement>('[data-slot=tabs-tab][data-active]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(list);
-    for (const child of list.children) observer.observe(child);
-    list.addEventListener('scroll', onScroll, { passive: true });
-    list.addEventListener('wheel', onWheel, { passive: false });
+    fit();
+    const resize = new ResizeObserver(fit);
+    resize.observe(list);
+    const mutations = new MutationObserver(fit);
+    mutations.observe(list, {
+      attributeFilter: ['data-active'],
+      childList: true,
+      subtree: true,
+    });
     return () => {
-      clearTimeout(hide);
-      observer.disconnect();
-      list.removeEventListener('scroll', onScroll);
-      list.removeEventListener('wheel', onWheel);
+      resize.disconnect();
+      mutations.disconnect();
     };
   }, []);
 
+  const open = (value: string) => {
+    root.current
+      ?.querySelector<HTMLElement>(
+        `[data-slot=tabs-tab][data-value="${CSS.escape(value)}"]`,
+      )
+      ?.click();
+  };
+
   return (
     <div
-      className={cn(
-        'group/tabs-scroller relative w-full min-w-0 shrink-0 border-b',
-        // The ends fade where more tabs are hidden.
-        '[--fade:--spacing(6)] data-start-hidden:data-end-hidden:mask-[linear-gradient(to_right,transparent,black_var(--fade),black_calc(100%-var(--fade)),transparent)] data-start-hidden:not-data-end-hidden:mask-[linear-gradient(to_right,transparent,black_var(--fade))] data-end-hidden:not-data-start-hidden:mask-[linear-gradient(to_left,transparent,black_var(--fade))]',
-      )}
-      data-slot="tabs-scroller"
+      className="relative w-full min-w-0 shrink-0 border-b"
+      data-slot="tabs-overflow"
       ref={root}
     >
       {children}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 left-0 h-[3px] rounded-full bg-foreground/24 opacity-0 transition-opacity duration-300 group-data-scrolling/tabs-scroller:opacity-100 group-data-scrolling/tabs-scroller:duration-75"
-        data-slot="tabs-scrollbar"
-        ref={thumb}
-      />
+      <Menu>
+        <MenuTrigger
+          className={cn(
+            'absolute inset-y-0 right-2 my-auto flex h-6.5 cursor-pointer items-center gap-0.5 rounded-md px-1.5 font-medium text-muted-foreground text-sm outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground',
+            overflow.length === 0 && 'invisible',
+          )}
+          ref={more}
+        >
+          More
+          <ChevronDownIcon className="size-3.5" />
+        </MenuTrigger>
+        <MenuPopup align="end">
+          {overflow.map(tab => (
+            <MenuItem key={tab.value} onClick={() => open(tab.value)}>
+              {tab.label}
+            </MenuItem>
+          ))}
+        </MenuPopup>
+      </Menu>
     </div>
   );
 }
@@ -195,6 +227,7 @@ export function TabsTab({
       )}
       data-size={resolvedSize}
       data-slot="tabs-tab"
+      data-value={String(props.value)}
       {...props}
     />
   );
