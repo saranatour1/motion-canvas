@@ -93,8 +93,10 @@ export {
 export {
   type CloseScriptGapsArgs,
   type LineUpScriptArgs,
+  type WriteScriptArgs,
   closeScriptGapsAction,
   lineUpScriptAction,
+  writeScriptAction,
 } from './script';
 export { type ActionContext, type EditorAction, defineAction } from './types';
 export { findItem } from '../items/find';

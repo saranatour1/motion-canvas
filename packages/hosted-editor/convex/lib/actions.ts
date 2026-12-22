@@ -15,6 +15,9 @@ import {
   styleRecording,
   zoomRecording,
   setZooms,
+  closeScriptGapsAction,
+  lineUpScriptAction,
+  writeScriptAction,
   makeVertical,
   verticalLayouts,
   cutRangeAction,
@@ -386,6 +389,15 @@ export const served = {
     roughness: v.optional(v.number()),
     fps: v.optional(v.number()),
   }),
+  writeScript: serve(writeScriptAction, {
+    scene: v.string(),
+    text: v.string(),
+  }),
+  lineUpScript: serve(lineUpScriptAction, {
+    id: v.string(),
+    marks: v.optional(v.array(v.object({ part: v.number(), at: v.number() }))),
+  }),
+  closeScriptGaps: serve(closeScriptGapsAction, { scene: v.string() }),
 };
 
 /** Every action the backend can run, by name. */

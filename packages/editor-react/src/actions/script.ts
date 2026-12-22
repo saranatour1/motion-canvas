@@ -1,7 +1,12 @@
 import { parseCues, serializeCues } from '../items/captions';
 import { cutRange, splitClip } from '../items/clips';
 import { findItem } from '../items/find';
-import { SCRIPT_PART_TYPE, sceneScript, scriptParts } from '../items/script';
+import {
+  SCRIPT_PART_TYPE,
+  SCRIPT_TYPE,
+  sceneScript,
+  scriptParts,
+} from '../items/script';
 import {
   lineUpScript,
   type PartMark,
@@ -168,5 +173,37 @@ export const closeScriptGapsAction = defineAction<CloseScriptGapsArgs>({
       (current, gap) => cutRange(current, { ...target, ...gap, ripple: true }),
       [...items],
     );
+  },
+});
+
+export interface WriteScriptArgs {
+  scene: string;
+  text: string;
+}
+
+export const writeScriptAction = defineAction<WriteScriptArgs>({
+  name: 'script.write',
+  title: 'Write the speaker notes of a scene',
+  description:
+    'Sets the voiceover script of a scene: what the speaker says, which never shows in the video. A blank line starts the next part, one part for each thing that happens on screen, in the order it shows. The person reads it on a teleprompter one part at a time while recording, and lining up the recording later matches it to the parts. Replaces the scene’s notes; an empty `text` clears them.',
+  apply(items, { scene, text }, context) {
+    const script = sceneScript(items, scene);
+    if (script) {
+      return items.map(item =>
+        item === script ? { ...item, values: { ...item.values, text } } : item,
+      );
+    }
+    return [
+      ...items,
+      {
+        id: context.newId(),
+        type: SCRIPT_TYPE,
+        name: context.label?.(SCRIPT_TYPE) ?? 'Speaker notes',
+        scene,
+        hidden: false,
+        layer: 'back' as const,
+        values: { text },
+      },
+    ];
   },
 });

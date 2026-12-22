@@ -4,7 +4,11 @@ import { defaultItemTypes } from '../items/defaults';
 import { SCRIPT_PART_TYPE } from '../items/script';
 import type { EditorItem } from '../items/types';
 import { item } from '../testing/fixtures';
-import { closeScriptGapsAction, lineUpScriptAction } from './script';
+import {
+  closeScriptGapsAction,
+  lineUpScriptAction,
+  writeScriptAction,
+} from './script';
 
 let next = 0;
 const context = {
@@ -112,5 +116,31 @@ describe('script.closeGaps', () => {
     expect(() =>
       closeScriptGapsAction.apply(closed, { scene: 'main' }, context),
     ).toThrow('no gaps');
+  });
+});
+
+describe('script.write', () => {
+  it('replaces the notes of a scene that has them', () => {
+    const items = writeScriptAction.apply(
+      project(),
+      { scene: 'main', text: 'One.\n\nTwo.' },
+      context,
+    );
+    expect(items).toHaveLength(3);
+    expect(items[0].values.text).toBe('One.\n\nTwo.');
+  });
+
+  it('adds notes to a scene without them, behind everything', () => {
+    const items = writeScriptAction.apply(
+      project().slice(1),
+      { scene: 'intro', text: 'Hi.' },
+      context,
+    );
+    expect(items.at(-1)).toMatchObject({
+      type: 'script',
+      scene: 'intro',
+      layer: 'back',
+      values: { text: 'Hi.' },
+    });
   });
 });
