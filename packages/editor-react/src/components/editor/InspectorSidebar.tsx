@@ -176,7 +176,7 @@ export function InspectorSidebar({
         >
           <TabsList
             className="h-[calc(--spacing(12)-1px)] px-2"
-            scrollable
+            overflowMenu
             size="sm"
             variant="underline"
           >
