@@ -32,6 +32,7 @@ export type {
   CodeAttribute,
   CodeElement,
   CodeShape,
+  CodeTween,
   CodeValue,
   SceneRunnerReply,
   SceneRunnerRequest,

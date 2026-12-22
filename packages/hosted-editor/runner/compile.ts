@@ -1,4 +1,9 @@
-import type { CodeElement, CodeValue } from '@motion-canvas/editor-react';
+import type {
+  CodeAttribute,
+  CodeElement,
+  CodeTween,
+  CodeValue,
+} from '@motion-canvas/editor-react';
 import ts from 'typescript';
 
 export const GUARD = '__guardLoop';
@@ -129,6 +134,105 @@ function valueOf(attribute: ts.JsxAttribute): CodeValue | null {
   return null;
 }
 
+function argumentOf(
+  file: ts.SourceFile,
+  name: string,
+  expression: ts.Expression | undefined,
+): CodeAttribute | null {
+  if (!expression) return null;
+  return {
+    name,
+    start: expression.getStart(file),
+    end: expression.end,
+    value: literal(expression),
+  };
+}
+
+function holderOf(node: Opening) {
+  const element = ts.isJsxOpeningElement(node) ? node.parent : node;
+  let holder: ts.Node = element.parent;
+  while (ts.isParenthesizedExpression(holder)) holder = holder.parent;
+  return ts.isVariableDeclaration(holder) && ts.isIdentifier(holder.name)
+    ? holder.name.text
+    : null;
+}
+
+function refOf(node: Opening, file: ts.SourceFile) {
+  const ref = node.attributes.properties.find(
+    (attribute): attribute is ts.JsxAttribute =>
+      ts.isJsxAttribute(attribute) && attribute.name.getText(file) === 'ref',
+  )?.initializer;
+  return ref && ts.isJsxExpression(ref) && ref.expression
+    ? ts.isIdentifier(ref.expression)
+      ? ref.expression.text
+      : null
+    : null;
+}
+
+interface Target {
+  owner: string;
+  name: string;
+}
+
+function targetOf(call: ts.CallExpression): Target | null {
+  const names: string[] = [];
+  let callee: ts.Expression = call.expression;
+  while (ts.isPropertyAccessExpression(callee)) {
+    names.unshift(callee.name.text);
+    callee = callee.expression;
+  }
+  if (names.length === 1 && names[0] === 'to' && ts.isCallExpression(callee)) {
+    return targetOf(callee);
+  }
+  if (names.length === 0) return null;
+  if (ts.isIdentifier(callee)) {
+    return { owner: callee.text, name: names.join('.') };
+  }
+  if (
+    ts.isCallExpression(callee) &&
+    callee.arguments.length === 0 &&
+    ts.isIdentifier(callee.expression)
+  ) {
+    return { owner: `${callee.expression.text}()`, name: names.join('.') };
+  }
+  return null;
+}
+
+function isCode(expression: ts.Expression) {
+  return (
+    ts.isJsxElement(expression) ||
+    ts.isJsxSelfClosingElement(expression) ||
+    ts.isJsxFragment(expression) ||
+    ts.isArrowFunction(expression) ||
+    ts.isFunctionExpression(expression)
+  );
+}
+
+function tweensOf(file: ts.SourceFile) {
+  const found = new Map<string, CodeTween[]>();
+  const visit = (node: ts.Node) => {
+    if (ts.isCallExpression(node) && node.arguments.length > 0) {
+      const target = targetOf(node);
+      const [value, seconds] = node.arguments;
+      const written =
+        target && !isCode(value) && argumentOf(file, target.name, value);
+      if (target && written) {
+        const list = found.get(target.owner) ?? [];
+        list.push({
+          name: target.name,
+          line: lineOf(file, node.getStart(file)),
+          value: written,
+          seconds: argumentOf(file, 'seconds', seconds),
+        });
+        found.set(target.owner, list);
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(file);
+  return found;
+}
+
 export function elementsOf(source: string): CodeElement[] {
   const file = ts.createSourceFile(
     'scene.tsx',
@@ -137,6 +241,15 @@ export function elementsOf(source: string): CodeElement[] {
     true,
     ts.ScriptKind.TSX,
   );
+  const tweens = tweensOf(file);
+  const ownTweens = (node: Opening) => {
+    const ref = refOf(node, file);
+    const holder = holderOf(node);
+    return [
+      ...(ref ? (tweens.get(`${ref}()`) ?? []) : []),
+      ...(holder ? (tweens.get(holder) ?? []) : []),
+    ].sort((a, b) => a.value.start - b.value.start);
+  };
   return openings(file).map(node => ({
     tag: node.tagName.getText(file),
     line: lineOf(file, node.getStart(file)),
@@ -153,6 +266,7 @@ export function elementsOf(source: string): CodeElement[] {
         end: attribute.end,
         value: valueOf(attribute),
       })),
+    tweens: ownTweens(node),
   }));
 }
 

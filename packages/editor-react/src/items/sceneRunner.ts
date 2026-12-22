@@ -11,11 +11,19 @@ export interface CodeAttribute {
   value: CodeValue | null;
 }
 
+export interface CodeTween {
+  name: string;
+  line: number;
+  value: CodeAttribute;
+  seconds: CodeAttribute | null;
+}
+
 export interface CodeElement {
   tag: string;
   line: number;
   at: number;
   attributes: CodeAttribute[];
+  tweens: CodeTween[];
 }
 
 export interface CodeShape {

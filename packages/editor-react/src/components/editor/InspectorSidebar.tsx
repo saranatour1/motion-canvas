@@ -35,14 +35,6 @@ import {
   suggestedLayout,
 } from '../../items/vertical';
 import { useCodeError } from '../../items/itemCode';
-import { withValues } from '../../items/codeEdits';
-import {
-  knowCodeElements,
-  knownCodeElements,
-  pickedCodeElement,
-  useCodeElements,
-} from '../../items/codeShapes';
-import type { CodeAttribute } from '../../items/sceneRunner';
 import {
   hasKeyframes,
   isAnimated,
@@ -54,15 +46,13 @@ import {
 import type {
   EasingName,
   EditorItem,
-  ItemField,
   ItemType,
-  ItemValue,
   ItemValues,
 } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
 import { mediaKey } from '../../items/sceneItems';
-import { revealInCode } from './CodeEditor';
 import { VideoFrame } from './VideoFrame';
+import { CodeElementSection } from './CodeElementSection';
 import { cn, timecode } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -1527,74 +1517,6 @@ function MotionSection({
           </Button>
         </div>
       )}
-    </Section>
-  );
-}
-
-const HEX = /^#[0-9a-f]{3,8}$/i;
-
-function attributeField({ name, value }: CodeAttribute): ItemField | null {
-  if (typeof value === 'number') {
-    return { key: name, label: name, type: 'number' };
-  }
-  if (typeof value !== 'string') return null;
-  return HEX.test(value)
-    ? { key: name, label: name, type: 'color' }
-    : { key: name, label: name, type: 'text' };
-}
-
-function CodeLink({ at, children }: { at: number; children: string }) {
-  return (
-    <button
-      className="w-fit text-left text-muted-foreground text-xs underline-offset-2 hover:text-foreground hover:underline"
-      onClick={() => revealInCode(at)}
-      type="button"
-    >
-      {children}
-    </button>
-  );
-}
-
-function CodeElementSection({
-  id,
-  source,
-  onSource,
-}: {
-  id: string;
-  source: string;
-  onSource: (source: string) => void;
-}) {
-  const codes = useCodeElements();
-  const index = pickedCodeElement(codes, id);
-  const elements = knownCodeElements(codes, id, source);
-  const element = index === null ? undefined : elements?.[index];
-  if (index === null || !elements || !element) return null;
-  const set = (name: string, value: ItemValue) => {
-    if (typeof value !== 'number' && typeof value !== 'string') return;
-    const edit = withValues(source, elements, index, { [name]: value });
-    knowCodeElements(id, edit.source, edit.elements);
-    onSource(edit.source);
-  };
-  return (
-    <Section collapsible title="Picked shape">
-      <CodeLink at={element.at}>
-        {`<${element.tag}> on line ${element.line}`}
-      </CodeLink>
-      {element.attributes.map(attribute => {
-        const field = attributeField(attribute);
-        return field ? (
-          <FieldControl
-            field={field}
-            key={attribute.name}
-            onChange={value => set(attribute.name, value)}
-            value={attribute.value as ItemValue}
-          />
-        ) : (
-          <FieldRow key={attribute.name} label={attribute.name}>
-            <CodeLink at={attribute.start}>Set in code</CodeLink>
-          </FieldRow>
-        );
-      })}
     </Section>
   );
 }

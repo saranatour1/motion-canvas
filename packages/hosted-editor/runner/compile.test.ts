@@ -37,4 +37,40 @@ describe('scene code elements', () => {
     expect(code).toMatch(/__element: 2/);
     expect(code).toMatch(/__guardLoop\(9\)/);
   });
+
+  test('lists the animations of each element, by ref or by variable', () => {
+    const source = `export default makeScene2D(function* (view) {
+  const box = createRef<Rect>();
+  const dot = <Circle size={40} />;
+  view.add(<Rect ref={box} />);
+  view.add(dot);
+  yield* all(box().fill('red', 1).to('#000', 2), dot.position.x(-50, 0.5));
+  yield* box().scale(2, speed);
+  box().opacity(0);
+  view.add(<Txt />);
+  yield* box().rotation(angle, 1);
+});
+`;
+    const [dot, box] = elementsOf(source);
+    const text = ({ start, end }: { start: number; end: number }) =>
+      source.slice(start, end);
+    expect(
+      box.tweens.map(({ name, line, value, seconds }) => [
+        name,
+        line,
+        text(value),
+        value.value,
+        seconds?.value,
+      ]),
+    ).toEqual([
+      ['fill', 6, "'red'", 'red', 1],
+      ['fill', 6, "'#000'", '#000', 2],
+      ['scale', 7, '2', 2, null],
+      ['opacity', 8, '0', 0, undefined],
+      ['rotation', 10, 'angle', null, 1],
+    ]);
+    expect(dot.tweens.map(({ name, value }) => [name, value.value])).toEqual([
+      ['position.x', -50],
+    ]);
+  });
 });
