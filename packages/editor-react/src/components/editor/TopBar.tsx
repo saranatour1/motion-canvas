@@ -68,6 +68,7 @@ export function TopBar({
   share,
   activity,
   readOnly = false,
+  page = false,
 }: {
   project: Project;
   sceneName?: string;
@@ -87,6 +88,7 @@ export function TopBar({
   share?: React.ReactNode;
   /** Shown as watching, without undo and redo. */
   readOnly?: boolean;
+  page?: boolean;
   activity?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
@@ -97,65 +99,69 @@ export function TopBar({
   return (
     <header className="@container grid h-12 shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 border-b bg-sidebar px-2">
       <div className="flex min-w-0 items-center gap-1">
-        <SidebarTrigger side="left">
-          <LeftPanelIcon />
-        </SidebarTrigger>
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-        <nav
-          aria-label="Project and scene"
-          className="flex min-w-0 items-center gap-1.5 px-1 text-sm"
-        >
-          {projects ? (
-            <ProjectMenu
-              current={projectName}
-              onShowAll={onShowProjects}
-              projects={projects}
-            />
-          ) : (
-            <span className="truncate text-muted-foreground">
-              {projectName}
-            </span>
-          )}
-          {sceneName && (
-            <>
-              <span aria-hidden="true" className="text-muted-foreground/48">
-                /
-              </span>
-              <span className="truncate font-medium">{sceneName}</span>
-            </>
-          )}
-        </nav>
-        <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
-        {!readOnly && (
+        {!page && (
           <>
-            <Button
-              aria-label="Undo"
-              className={store.canUndo ? undefined : 'opacity-50'}
-              onClick={store.undo}
-              size="icon-sm"
-              title={`Undo (${MOD_KEY}+Z)`}
-              variant="ghost"
+            <SidebarTrigger side="left">
+              <LeftPanelIcon />
+            </SidebarTrigger>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+            <nav
+              aria-label="Project and scene"
+              className="flex min-w-0 items-center gap-1.5 px-1 text-sm"
             >
-              <UndoIcon />
-            </Button>
-            <Button
-              aria-label="Redo"
-              className={store.canRedo ? undefined : 'opacity-50'}
-              onClick={store.redo}
-              size="icon-sm"
-              title={`Redo (${MOD_KEY}+Shift+Z)`}
-              variant="ghost"
-            >
-              <RedoIcon />
-            </Button>
+              {projects ? (
+                <ProjectMenu
+                  current={projectName}
+                  onShowAll={onShowProjects}
+                  projects={projects}
+                />
+              ) : (
+                <span className="truncate text-muted-foreground">
+                  {projectName}
+                </span>
+              )}
+              {sceneName && (
+                <>
+                  <span aria-hidden="true" className="text-muted-foreground/48">
+                    /
+                  </span>
+                  <span className="truncate font-medium">{sceneName}</span>
+                </>
+              )}
+            </nav>
+            <span aria-hidden="true" className="mx-1 h-5 w-px bg-border" />
+            {!readOnly && (
+              <>
+                <Button
+                  aria-label="Undo"
+                  className={store.canUndo ? undefined : 'opacity-50'}
+                  onClick={store.undo}
+                  size="icon-sm"
+                  title={`Undo (${MOD_KEY}+Z)`}
+                  variant="ghost"
+                >
+                  <UndoIcon />
+                </Button>
+                <Button
+                  aria-label="Redo"
+                  className={store.canRedo ? undefined : 'opacity-50'}
+                  onClick={store.redo}
+                  size="icon-sm"
+                  title={`Redo (${MOD_KEY}+Shift+Z)`}
+                  variant="ghost"
+                >
+                  <RedoIcon />
+                </Button>
+              </>
+            )}
+            {readOnly ? (
+              <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
+                Watching
+              </span>
+            ) : (
+              <SyncLabel status={store.sync} />
+            )}
           </>
-        )}
-        {readOnly ? (
-          <span className="ms-1 rounded-md bg-muted px-1.5 py-0.5 text-muted-foreground text-xs">
-            Watching
-          </span>
-        ) : (
-          <SyncLabel status={store.sync} />
         )}
       </div>
 
@@ -176,7 +182,7 @@ export function TopBar({
       </button>
 
       <div className="flex items-center justify-end gap-1.5">
-        {activity}
+        {!page && activity}
         {account && (
           <AccountMenu
             account={account}
@@ -196,18 +202,22 @@ export function TopBar({
         >
           <SettingsIcon />
         </Button>
-        {record}
-        {share}
-        <ExportButton
-          itemTypes={itemTypes}
-          items={store.items}
-          library={library}
-          name={titleOf(projects, projectName)}
-          project={project}
-        />
-        <SidebarTrigger side="right">
-          <RightPanelIcon />
-        </SidebarTrigger>
+        {!page && (
+          <>
+            {record}
+            {share}
+            <ExportButton
+              itemTypes={itemTypes}
+              items={store.items}
+              library={library}
+              name={titleOf(projects, projectName)}
+              project={project}
+            />
+            <SidebarTrigger side="right">
+              <RightPanelIcon />
+            </SidebarTrigger>
+          </>
+        )}
       </div>
     </header>
   );

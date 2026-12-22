@@ -1129,6 +1129,7 @@ export function Editor({
       sceneName={scenes.length > 1 ? current?.name : undefined}
       share={share}
       readOnly={readOnly}
+      page={Boolean(fullPage)}
       store={undoable}
     />
   );
