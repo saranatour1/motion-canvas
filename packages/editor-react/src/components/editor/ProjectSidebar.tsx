@@ -1,6 +1,6 @@
 import type { Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
-import { Fragment, useState } from 'react';
+import { Fragment, Suspense, lazy, useState } from 'react';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import type { ItemsStore } from '../../items/useItems';
 import {
@@ -51,7 +51,6 @@ import {
   TrashIcon,
   ScribbleIcon,
 } from './icons';
-import { ActivityPanel } from './ActivityPanel';
 import { ClipsPanel } from './ClipsPanel';
 import { CaptionsPanel } from './CaptionsPanel';
 import {
@@ -61,6 +60,10 @@ import {
 } from './DiagramPanel';
 import { MediaPanel } from './MediaPanel';
 import { NotesPanel } from './NotesPanel';
+
+const ActivityPanel = lazy(() =>
+  import('./ActivityPanel').then(module => ({ default: module.ActivityPanel })),
+);
 
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
 
@@ -426,15 +429,17 @@ export function ProjectSidebar({
 
   const activityPanel =
     activity === undefined ? null : (
-      <ActivityPanel
-        checkpoints={checkpoints}
-        entries={activity ?? undefined}
-        history={history}
-        items={store.items}
-        onSelect={onSelect}
-        selectedId={selectedId}
-        steps={steps}
-      />
+      <Suspense>
+        <ActivityPanel
+          checkpoints={checkpoints}
+          entries={activity ?? undefined}
+          history={history}
+          items={store.items}
+          onSelect={onSelect}
+          selectedId={selectedId}
+          steps={steps}
+        />
+      </Suspense>
     );
 
   return (

@@ -15,7 +15,8 @@ import type { EditorItem } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
 import { cn, timecode } from '../../lib/utils';
 import { Button } from '../ui/button';
-import { CodeEditor, revealInCode } from './CodeEditor';
+import { revealInCode } from './codeReveal';
+import { CodeEditor } from './LazyCodeEditor';
 
 /**
  * The Script tab of a scene code item: its code at the panel's full height,
