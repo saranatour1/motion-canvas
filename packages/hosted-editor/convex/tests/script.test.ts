@@ -56,16 +56,14 @@ describe('the voiceover script over MCP', () => {
         },
       ],
     });
-    const lined = await tool(t, key, 'line_up_script', {
+    const lined = await tool(t, key, 'apply_batch', {
       project: 'demo',
-      id: 'Voiceover',
+      actions: [
+        { name: 'script.lineUp', args: { id: 'Voiceover' } },
+        { name: 'script.closeGaps', args: { scene: 'example' } },
+      ],
     });
     expect(lined.isError).toBeFalsy();
-    const closed = await tool(t, key, 'close_script_gaps', {
-      project: 'demo',
-      scene: 'example',
-    });
-    expect(closed.isError).toBeFalsy();
     const { items } = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(

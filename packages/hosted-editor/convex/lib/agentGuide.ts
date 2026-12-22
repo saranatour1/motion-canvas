@@ -1,3 +1,7 @@
+import type {
+  FieldInfo,
+  ItemTypeInfo,
+} from '@motion-canvas/editor-react/item-types';
 import { ASKS } from './shards';
 
 export const INSTRUCTIONS = [
@@ -5,7 +9,7 @@ export const INSTRUCTIONS = [
   '1. list_projects, or create_project with the video `size` (give the person the link it returns). get_project shows the items; get_item_types the kinds of items, their fields and how to use each. Set only the fields it lists.',
   '2. list_skills, then follow the one that fits with get_skill.',
   '3. For a voiceover, write_script each scene first: short spoken parts, one for each thing on screen, about 2.5 words a second. Build each scene to follow its parts.',
-  '4. Build each scene in one apply_batch: its items, animations, effects and keyframes together. Every call is a slow round trip, so keep the single tools for small fixes.',
+  '4. Build each scene in one apply_batch (get_actions describes its steps): its items, animations, effects and keyframes together. Every call is a slow round trip, so keep the single tools for small fixes.',
   '5. Look at the result with get_frame and fix what looks wrong.',
   '6. hand_back the few places the person should watch first, then save_skill with what you learned.',
   'Any tool that takes an item `id` also takes its name, such as Logo. Several agents can work at once: catch up with get_changes, and create_checkpoint before risky work. To split a job, or to show progress, create_shards; each agent calls claim_shard, passes the shard id to its edits and calls finish_shard as soon as its part is done. When the person asks you to do their comments, read get_comments.',
@@ -20,7 +24,7 @@ export const TYPE_USES: Record<string, string> = {
   image:
     'Upload a file with add_media first. Crop in percent of its size; zoom with focusX and focusY, which set_keyframes can animate. remove_background cuts out a subject.',
   video:
-    'Upload a file with add_media first. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze; retime_range and freeze_frame change part of it. trim_video, split_clip and cut_range cut it. style_recording gives a screen recording the product-demo look, zoom_recording zooms into a click, and make_vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
+    'Upload a file with add_media first. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
   audio:
     'Music or a voiceover, from add_media. transcribe_captions makes captions from it.',
   captions:
@@ -35,7 +39,63 @@ export const TYPE_USES: Record<string, string> = {
     'For flowcharts, add_diagram lays out labeled shapes and connectors from Mermaid flowchart text, and `reveal` builds it up step by step.',
   connector: 'Joins `from` and `to` items and follows them as they move.',
   sketch:
-    'Hand-drawn marks, made with add_sketch. draw_sketch writes one on or off, point_with_sketch draws it with a cursor at the tip, follow_sketch moves an item along it, and scribble_wipe is a marker-scribble transition.',
+    'Hand-drawn marks, made with apply_batch steps: sketch.add draws one, sketch.draw writes it on or off, sketch.point draws it with a cursor at the tip, sketch.follow moves an item along it, and sketch.wipe is a marker-scribble transition.',
   backdrop:
-    'Covers the scene behind everything; style_recording adds one behind a screen recording.',
+    'Covers the scene behind everything; the recording.style step of apply_batch adds one behind a screen recording.',
 };
+
+const TRANSFORM = ['x', 'y', 'rotation', 'scale', 'opacity'];
+
+const describeField = (field: FieldInfo, value: unknown) => {
+  const limits =
+    field.min !== undefined || field.max !== undefined
+      ? ` ${field.min ?? ''}..${field.max ?? ''}`
+      : '';
+  const options = field.options ? ` ${field.options.join('|')}` : '';
+  const fallback = value === undefined ? '' : ` = ${String(value)}`;
+  return `${field.label}: ${field.type}${options}${limits}${fallback}`;
+};
+
+const describeFields = (info: ItemTypeInfo, skip: string[] = []) =>
+  Object.fromEntries(
+    info.fields
+      .filter(field => !skip.includes(field.key))
+      .map(field => [
+        field.key,
+        describeField(field, info.defaults[field.key]),
+      ]),
+  );
+
+export function itemTypesForAgents(infos: ItemTypeInfo[], only?: string[]) {
+  const sample = infos.find(info =>
+    TRANSFORM.every(key => info.fields.some(field => field.key === key)),
+  );
+  const transform = sample
+    ? Object.fromEntries(
+        Object.entries(describeFields(sample)).filter(([key]) =>
+          TRANSFORM.includes(key),
+        ),
+      )
+    : {};
+  const shares = (info: ItemTypeInfo) => {
+    const fields = describeFields(info);
+    return (
+      sample !== undefined &&
+      TRANSFORM.every(key => fields[key] === transform[key])
+    );
+  };
+  const types = infos
+    .filter(info => !only || only.includes(info.type))
+    .map(info => {
+      const shared = shares(info);
+      const use = TYPE_USES[info.type];
+      return {
+        type: info.type,
+        label: info.label,
+        ...(shared ? { transform: true } : {}),
+        fields: describeFields(info, shared ? TRANSFORM : []),
+        ...(use ? { use } : {}),
+      };
+    });
+  return { transform, types };
+}

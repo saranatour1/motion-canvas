@@ -187,7 +187,7 @@ describe('making a video vertical', () => {
     expect(shapeOf(one.pieces[0].crop)).toBeCloseTo(1080 / 1920, 3);
   });
 
-  test('make_vertical adds a muted copy for each extra speaker', () => {
+  test('recording.vertical adds a muted copy for each extra speaker', () => {
     const items = makeVertical.apply(
       [video, captions],
       {
