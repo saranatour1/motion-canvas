@@ -66,6 +66,7 @@ export function TopBar({
   onShowProjects,
   record,
   share,
+  activity,
 }: {
   project: Project;
   sceneName?: string;
@@ -83,6 +84,7 @@ export function TopBar({
   record?: React.ReactNode;
   /** Sharing the project with other people, beside Export. */
   share?: React.ReactNode;
+  activity?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
   projects?: ProjectsMenu;
@@ -161,6 +163,7 @@ export function TopBar({
       </button>
 
       <div className="flex items-center justify-end gap-1.5">
+        {activity}
         {account && (
           <AccountMenu
             account={account}

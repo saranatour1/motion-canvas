@@ -10,9 +10,8 @@ import { SHORTCUT_GROUPS } from './Shortcuts';
 
 const LIBRARY_TABS: [LibraryTab, string][] = [
   ['media', 'Media'],
-  ['elements', 'Elements'],
   ['layers', 'Layers'],
-  ['captions', 'Captions'],
+  ['words', 'Script and captions'],
   ['clips', 'Clips'],
   ['activity', 'Activity'],
 ];

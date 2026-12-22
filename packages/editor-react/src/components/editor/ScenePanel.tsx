@@ -7,25 +7,34 @@ import {
   type VideoSize,
   videoSize,
 } from '../../hooks/useVideoSize';
+import { MIN_SCENE_LENGTH } from '../../hooks/useSceneLength';
 import { timecode } from '../../lib/utils';
 import { FieldRow, NumberInput, Section } from './fields';
+
+export interface SceneLengthSetting {
+  seconds: number | null;
+  onChange: (seconds: number) => void;
+}
 
 export function ScenePanel({
   project,
   player,
   scene,
   onVideoSizeChange,
+  sceneLength,
 }: {
   project: Project;
   player: Player;
   scene: Scene | null;
   onVideoSizeChange?: (size: VideoSize) => void;
+  sceneLength?: SceneLengthSetting;
 }) {
   const size = useSubscribableValue(project.meta.shared.size.onChanged);
   const duration = useSubscribableValue(player.onDurationChanged);
   const fps = player.status.fps;
   const widthId = useId();
   const heightId = useId();
+  const lengthId = useId();
   const sceneFrames = scene
     ? Math.max(scene.lastFrame - scene.firstFrame, 0)
     : 0;
@@ -39,9 +48,28 @@ export function ScenePanel({
               ...(project.scenes.length > 1
                 ? [['Name', scene.name] satisfies [string, string]]
                 : []),
-              ['Length', timecode(sceneFrames / fps)],
+              ...(sceneLength
+                ? []
+                : [
+                    ['Length', timecode(sceneFrames / fps)] satisfies [
+                      string,
+                      string,
+                    ],
+                  ]),
             ]}
           />
+          {sceneLength && (
+            <FieldRow htmlFor={lengthId} label="Length">
+              <NumberInput
+                id={lengthId}
+                min={MIN_SCENE_LENGTH}
+                onChange={sceneLength.onChange}
+                step={0.5}
+                value={sceneLength.seconds ?? sceneFrames / fps}
+              />
+              <span className="text-muted-foreground text-xs">s</span>
+            </FieldRow>
+          )}
         </Section>
       )}
       <Section collapsible title="Video">

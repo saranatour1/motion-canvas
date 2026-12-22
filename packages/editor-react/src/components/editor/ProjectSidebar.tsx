@@ -16,9 +16,7 @@ import {
 import { toggledSelection } from '../../items/groups';
 import type { EditorItem, ItemType } from '../../items/types';
 import { cn } from '../../lib/utils';
-import { Button } from '../ui/button';
 import { Input } from '../ui/input';
-import { Menu, MenuItem, MenuPopup, MenuTrigger } from '../ui/menu';
 import {
   Sidebar,
   SidebarContent,
@@ -46,48 +44,45 @@ import {
   GroupIcon,
   LayersIcon,
   MediaIcon,
-  PlusIcon,
   ScenesIcon,
   TrashIcon,
-  ScribbleIcon,
 } from './icons';
 import { ActivityPanel } from './ActivityPanel';
 import { ClipsPanel } from './ClipsPanel';
 import { CaptionsPanel } from './CaptionsPanel';
-import {
-  type DiagramShapeKind,
-  DiagramPanel,
-  type NextStep,
-} from './DiagramPanel';
+import { AddMenu } from './AddMenu';
+import type { DiagramShapeKind, NextStep } from './diagramShapes';
 import { MediaPanel } from './MediaPanel';
 import { NotesPanel } from './NotesPanel';
 
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
+const wordsHeading = 'px-4 pt-3 font-medium text-muted-foreground text-xs';
 
-export type LibraryTab =
-  | 'media'
-  | 'captions'
-  | 'notes'
-  | 'elements'
-  | 'layers'
-  | 'activity'
-  | 'clips';
+export type LibraryTab = 'media' | 'layers' | 'words' | 'activity' | 'clips';
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
-  value === 'captions' ||
-  value === 'notes' ||
-  value === 'elements' ||
   value === 'layers' ||
+  value === 'words' ||
   value === 'activity' ||
   value === 'clips';
 
-/** The library tab that shows, saved in the browser. */
+const OLD_TABS: Record<string, LibraryTab> = {
+  elements: 'layers',
+  captions: 'words',
+  notes: 'words',
+};
+
 export function useLibraryTab() {
   return usePersistentState<LibraryTab>(
     'motion-canvas-editor:library-tab',
     'media',
-    stored => (isLibraryTab(stored) ? stored : null),
+    stored =>
+      isLibraryTab(stored)
+        ? stored
+        : typeof stored === 'string'
+          ? (OLD_TABS[stored] ?? null)
+          : null,
   );
 }
 
@@ -120,6 +115,8 @@ export function ProjectSidebar({
   onAddMedia,
   onAddDiagramShape,
   onScribbleWipe,
+  addMenuOpen,
+  onAddMenuOpenChange,
   activity,
   steps,
   history,
@@ -154,6 +151,8 @@ export function ProjectSidebar({
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
   onScribbleWipe?: () => void;
+  addMenuOpen: boolean;
+  onAddMenuOpenChange: (open: boolean) => void;
   /**
    * The project's saved changes, newest first, `null` while they load, or
    * `undefined` when the host keeps no log, which hides the Activity tab.
@@ -172,6 +171,7 @@ export function ProjectSidebar({
   projectName: string;
 }) {
   const uploadMedia = useUploadMedia();
+  const { collapsed } = useSidebarState();
   // The item whose name is being edited in the layers list.
   const [renaming, setRenaming] = useState<string | null>(null);
   const rename = (id: string, name: string) => {
@@ -189,7 +189,6 @@ export function ProjectSidebar({
         !typeMap.get(item.type)?.annotation,
     )
     .reverse();
-  const addable = itemTypes.filter(type => !type.annotation);
 
   const sceneList = scenes.length > 0 ? scenes : project.scenes;
   const scenesGroup = (
@@ -215,56 +214,6 @@ export function ProjectSidebar({
             </SidebarMenuItem>
           ))}
         </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-
-  const elementsGroup = (
-    <SidebarGroup>
-      <SidebarGroupLabel>Add to the scene</SidebarGroupLabel>
-      <SidebarGroupContent>
-        {canAddItems === true ? (
-          <>
-            <SidebarMenu className="grid grid-cols-3 gap-1.5 group-data-[collapsible=icon]/sidebar:flex">
-              {addable.map(type => (
-                <SidebarMenuItem key={type.type}>
-                  <SidebarMenuButton
-                    className="h-[4.5rem] flex-col justify-center gap-1.5 px-1 py-1.5 text-center text-xs [&>span:last-child]:w-full [&>svg]:size-4.5"
-                    onClick={() => onAdd(type)}
-                    tooltip={`Add a ${type.label.toLowerCase()}`}
-                    variant="outline"
-                  >
-                    <type.icon />
-                    <span>
-                      <span className="line-clamp-2 block whitespace-normal leading-tight">
-                        {type.label}
-                      </span>
-                    </span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-            {onAddDiagramShape && <DiagramPanel onAdd={onAddDiagramShape} />}
-            {onScribbleWipe && (
-              <section
-                aria-label="Transitions"
-                className="mt-3 flex flex-col gap-2 group-data-[collapsible=icon]/sidebar:hidden"
-              >
-                <h3 className="flex items-center gap-1.5 px-2 font-medium text-muted-foreground text-xs">
-                  <ScribbleIcon className="size-3.5" />
-                  Transitions
-                </h3>
-                <Button onClick={onScribbleWipe} size="sm" variant="outline">
-                  Scribble wipe at playhead
-                </Button>
-              </section>
-            )}
-          </>
-        ) : (
-          <p className="px-2 text-muted-foreground text-xs group-data-[collapsible=icon]/sidebar:hidden">
-            {canAddItems}
-          </p>
-        )}
       </SidebarGroupContent>
     </SidebarGroup>
   );
@@ -402,26 +351,29 @@ export function ProjectSidebar({
     />
   );
 
-  const captions = (
-    <CaptionsPanel
-      items={store.items}
-      onSelect={onSelect}
-      player={player}
-      project={project}
-      scene={currentScene}
-      selectedId={selectedId}
-    />
-  );
-
-  const notes = (
-    <NotesPanel
-      canEdit={canAddItems === true}
-      itemTypes={itemTypes}
-      onSelect={onSelect}
-      player={player}
-      scene={currentScene}
-      store={store}
-    />
+  const words = (
+    <>
+      <h3 className={wordsHeading}>Voiceover script</h3>
+      <div className="h-72">
+        <NotesPanel
+          canEdit={canAddItems === true}
+          itemTypes={itemTypes}
+          onSelect={onSelect}
+          player={player}
+          scene={currentScene}
+          store={store}
+        />
+      </div>
+      <h3 className={wordsHeading}>Captions</h3>
+      <CaptionsPanel
+        items={store.items}
+        onSelect={onSelect}
+        player={player}
+        project={project}
+        scene={currentScene}
+        selectedId={selectedId}
+      />
+    </>
   );
 
   const activityPanel =
@@ -444,15 +396,21 @@ export function ProjectSidebar({
           Library
         </h2>
         {canAddItems === true && (
-          <AddItemMenu itemTypes={itemTypes} onAdd={onAdd} side={side} />
+          <AddMenu
+            itemTypes={itemTypes}
+            onAdd={onAdd}
+            onAddDiagramShape={onAddDiagramShape}
+            onOpenChange={onAddMenuOpenChange}
+            onScribbleWipe={onScribbleWipe}
+            open={addMenuOpen}
+            side={collapsed ? (side === 'left' ? 'right' : 'left') : 'bottom'}
+          />
         )}
       </SidebarHeader>
       <LibraryContent
         activity={activityPanel}
         clips={clips ? <ClipsPanel clips={clips} /> : null}
-        captions={captions}
-        notes={notes}
-        elements={elementsGroup}
+        words={words}
         layers={layersGroup}
         media={media}
         onTabChange={onTabChange}
@@ -469,9 +427,7 @@ function LibraryContent({
   tab,
   onTabChange,
   media,
-  captions,
-  notes,
-  elements,
+  words,
   scenes,
   layers,
   activity,
@@ -481,9 +437,7 @@ function LibraryContent({
   tab: LibraryTab;
   onTabChange: (tab: LibraryTab) => void;
   media: React.ReactNode;
-  captions: React.ReactNode;
-  notes: React.ReactNode;
-  elements: React.ReactNode;
+  words: React.ReactNode;
   scenes: React.ReactNode;
   layers: React.ReactNode;
   /** The activity log, or `null` without one. */
@@ -514,21 +468,18 @@ function LibraryContent({
             <SidebarMenuItem>
               <SidebarMenuButton
                 onClick={() => {
-                  onTabChange('captions');
+                  onTabChange('words');
                   setOpen(side, true);
                 }}
-                tooltip="Captions"
+                tooltip="Script and captions"
               >
                 <CaptionsIcon />
-                <span>Captions</span>
+                <span>Words</span>
               </SidebarMenuButton>
             </SidebarMenuItem>
           </SidebarMenu>
         </SidebarGroup>
         {scenes}
-        {elements}
-        {/* In the icon rail, this sets the layers apart from the add buttons
-            above them, since both show item icons. */}
         <SidebarSeparator />
         {layers}
       </SidebarContent>
@@ -555,28 +506,22 @@ function LibraryContent({
         variant="underline"
       >
         <TabsTab value="media">Media</TabsTab>
-        <TabsTab value="elements">Elements</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
-        <TabsTab value="captions">Captions</TabsTab>
-        <TabsTab value="notes">Notes</TabsTab>
+        <TabsTab value="words">Words</TabsTab>
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
-        {activity !== null && <TabsTab value="activity">Activity</TabsTab>}
+        {activity !== null && tab === 'activity' && (
+          <TabsTab value="activity">Activity</TabsTab>
+        )}
       </TabsList>
       <TabsPanel className={libraryPanel} value="media">
         {media}
-      </TabsPanel>
-      <TabsPanel className={libraryPanel} value="elements">
-        {elements}
       </TabsPanel>
       <TabsPanel className={libraryPanel} value="layers">
         {scenes}
         {layers}
       </TabsPanel>
-      <TabsPanel className={libraryPanel} value="captions">
-        {captions}
-      </TabsPanel>
-      <TabsPanel className={libraryPanel} value="notes">
-        {notes}
+      <TabsPanel className={libraryPanel} value="words">
+        {words}
       </TabsPanel>
       {clips !== null && (
         <TabsPanel className={libraryPanel} value="clips">
@@ -589,41 +534,5 @@ function LibraryContent({
         </TabsPanel>
       )}
     </Tabs>
-  );
-}
-
-function AddItemMenu({
-  itemTypes,
-  onAdd,
-  side,
-}: {
-  itemTypes: ItemType[];
-  onAdd: (type: ItemType) => void;
-  side: SidebarSide;
-}) {
-  const { collapsed } = useSidebarState();
-
-  return (
-    <Menu>
-      <MenuTrigger
-        aria-label="Add an item"
-        render={<Button size="icon-sm" title="Add an item" variant="ghost" />}
-      >
-        <PlusIcon />
-      </MenuTrigger>
-      <MenuPopup
-        align="start"
-        side={collapsed ? (side === 'left' ? 'right' : 'left') : 'bottom'}
-      >
-        {itemTypes
-          .filter(type => !type.annotation)
-          .map(type => (
-            <MenuItem key={type.type} onClick={() => onAdd(type)}>
-              <type.icon />
-              {type.label}
-            </MenuItem>
-          ))}
-      </MenuPopup>
-    </Menu>
   );
 }

@@ -10,7 +10,6 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { MIN_SCENE_LENGTH } from '../../hooks/useSceneLength';
 import { analyzeSound } from '../../sound/analyze';
 import { latestClipSound } from '../../sound/clipSound';
 import { useClipSound } from '../../hooks/useClipSound';
@@ -49,7 +48,6 @@ import {
   MenuTrigger,
 } from '../ui/menu';
 import type { AgentMark } from './agents';
-import { NumberInput } from './fields';
 import {
   ArrowDownIcon,
   ArrowUpIcon,
@@ -267,7 +265,6 @@ export function Timeline({
   onSelectKeyframe,
   onHover,
   agentMarks = [],
-  sceneLength: lengthSetting,
   collapsed = false,
   onCollapsedChange,
   transport,
@@ -290,14 +287,6 @@ export function Timeline({
   onHover?: (id: string | null) => void;
   /** Items agents are working on now, ringed in each agent's color. */
   agentMarks?: AgentMark[];
-  /**
-   * The length the editor gives the scenes, in seconds, or `null` to leave it
-   * to them. Without it the timeline doesn't offer to change the length.
-   */
-  sceneLength?: {
-    seconds: number | null;
-    onChange: (seconds: number) => void;
-  };
   /** Whether the timeline is folded down to its header. */
   collapsed?: boolean;
   /** Without it, the timeline has no button to fold it. */
@@ -1139,22 +1128,6 @@ export function Timeline({
             </Button>
           </div>
           {options}
-          {lengthSetting && scene && (
-            <label className="flex items-center gap-2 text-muted-foreground text-xs">
-              <span className="@max-4xl:sr-only">Scene length (s)</span>
-              <span className="w-20 @max-4xl:w-16" title="Scene length (s)">
-                <NumberInput
-                  min={MIN_SCENE_LENGTH}
-                  onChange={lengthSetting.onChange}
-                  step={0.5}
-                  value={
-                    lengthSetting.seconds ??
-                    player.status.framesToSeconds(sceneLength)
-                  }
-                />
-              </span>
-            </label>
-          )}
         </div>
       </div>
       <div
@@ -1191,12 +1164,6 @@ export function Timeline({
             </div>
           );
         })}
-        {items.length === 0 && (
-          <p className="px-4 py-1 text-muted-foreground text-xs">
-            Items you add to this scene get a row here. Press the diamond next
-            to a field in the inspector to give it a keyframe.
-          </p>
-        )}
       </div>
     </div>
   );
