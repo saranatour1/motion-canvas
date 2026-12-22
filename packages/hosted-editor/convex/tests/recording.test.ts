@@ -88,14 +88,21 @@ describe('styling a screen recording over MCP', () => {
       id: 'rec',
       values: { src: 'https://example.com/a.mp4' },
     });
-    const result = await tool(t, key, 'style_recording', {
+    const result = await tool(t, key, 'apply_batch', {
       project: 'demo',
-      id: 'rec',
-      backdrop: {
-        look: 'image',
-        src: 'https://example.com/city.jpg',
-        blur: 12,
-      },
+      actions: [
+        {
+          name: 'recording.style',
+          args: {
+            id: 'rec',
+            backdrop: {
+              look: 'image',
+              src: 'https://example.com/city.jpg',
+              blur: 12,
+            },
+          },
+        },
+      ],
     });
     expect(result.isError).toBeFalsy();
     const project = (await tool(t, key, 'get_project', { project: 'demo' }))

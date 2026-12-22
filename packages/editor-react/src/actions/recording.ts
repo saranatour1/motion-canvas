@@ -216,7 +216,7 @@ export const setZooms = defineAction<SetZoomsArgs>({
   name: 'recording.zooms',
   title: 'Set the zooms of a recording',
   description:
-    'Replaces all the zooms of an image or a video item with a list of them, for a tour of a screen recording: each one zooms into a point and back out, like zoom_recording, with `time` (when it is all the way in, in seconds into the scene), and optional `hold`, `zoom`, `focusX`, `focusY` and `transition`. Keep them apart by at least two transitions. An empty list takes every zoom off.',
+    'Replaces all the zooms of an image or a video item with a list of them, for a tour of a screen recording: each one zooms into a point and back out, like recording.zoom, with `time` (when it is all the way in, in seconds into the scene), and optional `hold`, `zoom`, `focusX`, `focusY` and `transition`. Keep them apart by at least two transitions. An empty list takes every zoom off.',
   apply(items, { id, zooms, fps }, context) {
     const index = findItem(items, id);
     const item = items[index];

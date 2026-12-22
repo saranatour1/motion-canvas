@@ -25,7 +25,7 @@ import { ConvexError, type PropertyValidators, v } from 'convex/values';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { type ServedAction, served, staleMessage } from '../lib/actions';
-import { INSTRUCTIONS, ITEM_CODE, TYPE_USES } from '../lib/agentGuide';
+import { INSTRUCTIONS, ITEM_CODE, itemTypesForAgents } from '../lib/agentGuide';
 import { appOrigins } from '../lib/appUrl';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
@@ -454,43 +454,28 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       get_item_types: tool({
         description:
-          "The kinds of items you can add, and each one's fields: the keys `values` takes, what each holds (number, text, color, font, boolean, select with its options, or item for another item's id), its limits and its default. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in, `use`: how to use a type and the tools made for it, and `code`: how to script any item's motion. x and y count in pixels from the canvas's center, with y going down; the canvas is the project's size, which get_project returns (1920×1080 unless the person or set_video_size picked another).",
-        args: {},
+          "The kinds of items you can add, and each one's fields: the keys `values` takes, each described as `Label: kind options min..max = default`. The kind is number, text, color, font, boolean, select (its options split by |) or item (another item's id). `transform` lists x, y, rotation, scale and opacity once; every type marked `transform: true` takes them too. Any item also takes the parameters of its effects, `fx.<effect>.<param>`, as list_effects shows them. Edits that set a field an item doesn't have, or a value that doesn't suit it, are refused. Also the scenes items can go in, `use`: how to use a type and the tools made for it, and `code`: how to script any item's motion. Pass `types` for just those. x and y count in pixels from the canvas's center, with y going down; the canvas is the project's size, which get_project returns (1920×1080 unless the person or set_video_size picked another).",
+        args: { types: v.optional(v.array(v.string())) },
         returns: v.object({
           scenes: v.array(v.string()),
           code: v.string(),
+          transform: v.record(v.string(), v.string()),
           types: v.array(
             v.object({
               type: v.string(),
               label: v.string(),
-              fields: v.array(
-                v.object({
-                  key: v.string(),
-                  label: v.string(),
-                  type: v.string(),
-                  min: v.optional(v.number()),
-                  max: v.optional(v.number()),
-                  options: v.optional(v.array(v.string())),
-                }),
-              ),
-              defaults: v.record(
-                v.string(),
-                v.union(v.string(), v.number(), v.boolean()),
-              ),
+              transform: v.optional(v.boolean()),
+              fields: v.record(v.string(), v.string()),
               use: v.optional(v.string()),
             }),
           ),
         }),
         annotations: { readOnlyHint: true, openWorldHint: false },
         scope: 'projects:read',
-        handler: async () => ({
+        handler: async (_ctx, { types }) => ({
           scenes: PROJECT_SCENES,
           code: ITEM_CODE,
-          types: describeItemTypes(defaultItemTypes).map(info =>
-            info.type in TYPE_USES
-              ? { ...info, use: TYPE_USES[info.type] }
-              : info,
-          ),
+          ...itemTypesForAgents(describeItemTypes(defaultItemTypes), types),
         }),
       }),
       add_item: actionTool(served.addItem),
@@ -517,24 +502,40 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       update_item: actionTool(served.updateItem),
       remove_item: actionTool(served.removeItem, true),
-      group_items: actionTool(served.groupItems),
-      ungroup_items: actionTool(served.ungroupItems),
-      arrange_items: actionTool(served.arrangeItems),
       set_clip: actionTool(served.setClip),
       trim_video: actionTool(served.trimVideo),
       split_clip: actionTool(served.splitClip),
       cut_range: actionTool(served.cutRange, true),
-      retime_range: actionTool(served.retimeRange),
-      freeze_frame: actionTool(served.freezeFrame),
       ripple_delete: actionTool(served.rippleDelete, true),
       set_captions: actionTool(served.setCaptions),
       style_captions: actionTool(served.styleCaptions),
       write_script: actionTool(served.writeScript),
-      line_up_script: actionTool(served.lineUpScript),
-      close_script_gaps: actionTool(served.closeScriptGaps, true),
+      get_actions: tool({
+        description:
+          'What each apply_batch step does and the arguments it takes, by name, such as recording.zoom or sketch.draw. Pass `names` for just those steps.',
+        args: { names: v.optional(v.array(v.string())) },
+        returns: v.array(
+          v.object({
+            name: v.string(),
+            title: v.string(),
+            description: v.string(),
+          }),
+        ),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        scope: 'projects:read',
+        handler: async (_ctx, { names }) =>
+          Object.values(served)
+            .map(({ action }) => action)
+            .filter(action => !names || names.includes(action.name))
+            .map(({ name, title, description }) => ({
+              name,
+              title,
+              description,
+            })),
+      }),
       apply_batch: tool({
         description:
-          `Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Build a whole scene this way, its items, animations, effects and keyframes in one call, rather than one tool call each. Each step is an action by name (${STEP_NAMES}) with the arguments its own tool takes, minus \`project\`. ` +
+          `Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Build a whole scene this way, its items, animations, effects and keyframes in one call, rather than one tool call each. Each step is an action by name (${STEP_NAMES}) with the arguments get_actions lists for it. ` +
           "Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. A batch applies right away, or waits in line behind other agents' batches on the same project, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
           AGENT_HINT +
           ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
@@ -1070,18 +1071,8 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         },
       }),
       set_keyframes: actionTool(served.setKeyframes),
-      remove_keyframes: actionTool(served.removeKeyframes, true),
       animate: actionTool(served.animate),
       add_diagram: actionTool(served.addDiagram),
-      style_recording: actionTool(served.styleRecording),
-      zoom_recording: actionTool(served.zoomRecording),
-      set_zooms: actionTool(served.setZooms),
-      make_vertical: actionTool(served.makeVertical),
-      add_sketch: actionTool(served.addSketch),
-      draw_sketch: actionTool(served.drawSketch),
-      point_with_sketch: actionTool(served.pointWithSketch),
-      follow_sketch: actionTool(served.followPath),
-      scribble_wipe: actionTool(served.scribbleWipe),
       get_comments: tool({
         description:
           "The person's comments on a project's timeline (`comments`: what they want changed, where), and what an agent last handed back that they haven't watched yet (`toLookAt`). Each has its item `id`, its `scene`, and where it is in frames and seconds from the start of the scene. Do each comment, then take it away with remove_item, or as an `item.remove` step in the apply_batch that does the fix, so one change holds both. Leave a comment you couldn't do and say why when you hand back. Pass `fps` when the project isn't 60.",
@@ -1203,7 +1194,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       get_frame: tool({
         description:
-          "Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again. Pass `item` (an image or a video item, by id or name) to see that item's whole picture instead, uncropped, at `frame` of its scene, with a grid every 5% (labelled every 10%) in percent from its top left and its crop now outlined in yellow: read the part to keep, such as each speaker's camera for make_vertical's `speakers` or a crop, straight off the grid, and the file's `aspect` from the note under it.",
+          "Shows you one frame of a project as a picture, drawn by the editor exactly as the video will look, so you can check your work: text that runs off the canvas, an item hidden behind another, colors that clash. `frame` counts from the start of `scene` (the first scene when left out); `width` is in pixels, 960 by default. The person needs the editor open in a browser (any project), since that is where frames are drawn; if none is open, ask them to open it and try again. Pass `item` (an image or a video item, by id or name) to see that item's whole picture instead, uncropped, at `frame` of its scene, with a grid every 5% (labelled every 10%) in percent from its top left and its crop now outlined in yellow: read the part to keep, such as each speaker's camera for the `speakers` of the recording.vertical step or a crop, straight off the grid, and the file's `aspect` from the note under it.",
         args: {
           project: v.string(),
           scene: v.optional(v.string()),

@@ -236,21 +236,30 @@ describe('mcp', () => {
         name,
       });
     }
-    const grouped = await tool(t, key, 'group_items', {
+    await tool(t, key, 'apply_batch', {
       project: 'demo',
-      items: ['Logo', 'Title'],
-      name: 'Brand',
+      actions: [
+        {
+          name: 'item.group',
+          args: { items: ['Logo', 'Title'], name: 'Brand' },
+        },
+      ],
     });
-    expect(grouped.structuredContent.items).toMatchObject([
+    const grouped = (await tool(t, key, 'get_project', { project: 'demo' }))
+      .structuredContent;
+    expect(
+      grouped.items.filter((item: { group?: string }) => item.group),
+    ).toMatchObject([
       { name: 'Logo', group: 'Brand' },
       { name: 'Title', group: 'Brand' },
     ]);
-    await tool(t, key, 'arrange_items', {
+    await tool(t, key, 'apply_batch', {
       project: 'demo',
-      items: ['Brand'],
-      to: 'front',
+      actions: [
+        { name: 'item.arrange', args: { items: ['Brand'], to: 'front' } },
+        { name: 'item.ungroup', args: { items: ['Logo'] } },
+      ],
     });
-    await tool(t, key, 'ungroup_items', { project: 'demo', items: ['Logo'] });
     const project = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent;
     expect(project.items.map((item: { name: string }) => item.name)).toEqual([
@@ -400,7 +409,23 @@ describe('mcp', () => {
     expect(types.scenes).toEqual(['example']);
     expect(
       types.types.find((type: { type: string }) => type.type === 'rect'),
-    ).toMatchObject({ label: 'Rectangle', defaults: { width: 320 } });
+    ).toMatchObject({ label: 'Rectangle', transform: true });
+    expect(
+      types.types.find((type: { type: string }) => type.type === 'rect').fields
+        .width,
+    ).toMatch(/= 320$/);
+    expect(Object.keys(types.transform)).toEqual([
+      'x',
+      'y',
+      'rotation',
+      'scale',
+      'opacity',
+    ]);
+    const one = (await tool(t, key, 'get_item_types', { types: ['html'] }))
+      .structuredContent;
+    expect(one.types.map((type: { type: string }) => type.type)).toEqual([
+      'html',
+    ]);
     expect(types.code).toContain('yield*');
     expect(
       types.types.find((type: { type: string }) => type.type === 'html').use,
@@ -619,8 +644,13 @@ describe('mcp', () => {
     ]);
 
     // One item per beat, in turn.
-    await tool(t, key, 'remove_keyframes', { project: 'demo', id: 'a' });
-    await tool(t, key, 'remove_keyframes', { project: 'demo', id: 'b' });
+    await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        { name: 'keyframes.remove', args: { id: 'a' } },
+        { name: 'keyframes.remove', args: { id: 'b' } },
+      ],
+    });
     await tool(t, key, 'animate', {
       project: 'demo',
       ids: ['a', 'b'],
@@ -654,10 +684,11 @@ describe('mcp', () => {
       keyframes: [{ time: 2, values: { x: 1 }, easing: 'wobbly' }],
     });
     expect(bad.isError).toBe(true);
-    await tool(t, key, 'remove_keyframes', {
+    await tool(t, key, 'apply_batch', {
       project: 'demo',
-      id: 'b',
-      fields: ['fill'],
+      actions: [
+        { name: 'keyframes.remove', args: { id: 'b', fields: ['fill'] } },
+      ],
     });
     const items = (await tool(t, key, 'get_project', { project: 'demo' }))
       .structuredContent.items;
@@ -1443,6 +1474,7 @@ describe('mcp', () => {
     expect(names.sort()).toEqual([
       'check_project',
       'export_subtitles',
+      'get_actions',
       'get_changes',
       'get_comments',
       'get_diff',
