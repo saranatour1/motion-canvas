@@ -14,6 +14,7 @@ export type {
   SharedProject,
 } from './components/editor/ProjectsView';
 export { defaultItemTypes } from './items/defaults';
+export { fittedSceneLength } from './hooks/useSceneLength';
 export { easingOptions } from './items/easings';
 export { valuesAt } from './items/keyframes';
 export type {
@@ -35,6 +36,7 @@ export type {
   CodeScene,
   CodeSceneSpot,
   CodeShape,
+  CodeTransition,
   CodeTween,
   CodeValue,
   SceneRunnerReply,

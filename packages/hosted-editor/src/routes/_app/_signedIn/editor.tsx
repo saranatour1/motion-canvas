@@ -22,6 +22,7 @@ import { useAccount } from '../../../auth/Account';
 import { AgentSettings } from '../../../auth/AgentSettings';
 import {
   type ProjectBundle,
+  SCENE_LENGTH_VARIABLE,
   loadProjectBundle,
   openInBundle,
 } from '../../../bundle/projectBundle';
@@ -37,6 +38,7 @@ import { convex, mcpUrl } from '../../../lib/convex';
 import { appHead } from '../../../seo/site';
 import { convexProjectStore } from '../../../storage/convexProjectStore';
 import { useDrawFrames } from '../../../storage/drawFrames';
+import { useRenderExports } from '../../../storage/renderExports';
 import { createTranscribe } from '../../../storage/transcribe';
 import { createUploadMedia } from '../../../storage/uploadMedia';
 import {
@@ -114,7 +116,7 @@ function Home() {
       <Editor
         library={bundle.library}
         project={bundle.project}
-        sceneLengthVariable="sceneLength"
+        sceneLengthVariable={SCENE_LENGTH_VARIABLE}
       />
     );
   }
@@ -203,6 +205,7 @@ function SignedInEditor({
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const transcribe = useMemo(() => createTranscribe(client), [client]);
   useDrawFrames(client, project, library);
+  useRenderExports(client);
 
   const { data: stored, isReady: mediaReady } = useLiveQuery(q =>
     q
@@ -369,7 +372,7 @@ function SignedInEditor({
       projectStore={projectStore}
       projects={projects}
       readOnly={role === 'view'}
-      sceneLengthVariable="sceneLength"
+      sceneLengthVariable={SCENE_LENGTH_VARIABLE}
       share={<ShareButton linkFor={joinLink} session={session} />}
       transcribe={transcribe}
       uploadMedia={uploadMedia}

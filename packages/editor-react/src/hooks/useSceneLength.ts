@@ -5,6 +5,9 @@ import { usePersistentState } from './usePersistentState';
 /** The shortest scene length, in seconds, the editor sets. */
 export const MIN_SCENE_LENGTH = 0.1;
 
+export const fittedSceneLength = (seconds: number) =>
+  Math.max(Math.ceil(seconds * 10) / 10, MIN_SCENE_LENGTH);
+
 function parseLength(stored: unknown): number | null {
   if (typeof stored !== 'number' || !Number.isFinite(stored)) return null;
   return stored >= MIN_SCENE_LENGTH ? stored : null;

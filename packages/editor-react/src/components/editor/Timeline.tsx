@@ -1,6 +1,7 @@
 import type { AudioData, Player, Project, Scene } from '@saranatour1/core';
 import type React from 'react';
 import {
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -24,6 +25,7 @@ import {
   withClipMoved,
   withClipTrimmed,
 } from '../../items/clips';
+import { transitionSeconds } from '../../items/codeTransitions';
 import { knownCodeScenes, useCodeElements } from '../../items/codeShapes';
 import type { EditorItem, ItemType } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
@@ -341,11 +343,17 @@ export function Timeline({
       const clip = clipOf(item, sceneLength);
       return knownCodeScenes(codes, item.id)
         .filter(code => clip.start + code.start < clip.end)
-        .map(code => ({
+        .map((code, index) => ({
           key: `${item.id}:${code.at}`,
           name: code.name,
           first: sceneStart + clip.start + code.start,
           last: sceneStart + Math.min(clip.start + code.end, clip.end),
+          transition:
+            index > 0
+              ? player.status.secondsToFrames(
+                  transitionSeconds(code.transition),
+                )
+              : 0,
         }));
     });
 
@@ -1577,6 +1585,8 @@ interface Block {
   name: string;
   first: number;
   last: number;
+  /** How many frames at its start the block's transition takes. */
+  transition: number;
 }
 
 function Ruler({
@@ -1669,35 +1679,49 @@ function Ruler({
               name: other.name,
               first: other.firstFrame,
               last: other.lastFrame,
+              transition: 0,
               current: other === scene,
             }))
           : []
       ).map(block => (
-        <div
-          className={cn(
-            'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
-            compact ? 'inset-y-px' : 'top-4 bottom-0.5',
-            block.current
-              ? 'border-primary/40 bg-primary/12 text-foreground'
-              : 'border-border bg-background/40 text-muted-foreground',
+        <Fragment key={block.key}>
+          <div
+            className={cn(
+              'pointer-events-none absolute overflow-hidden truncate rounded-sm border px-1.5 text-[11px] leading-[22px]',
+              compact ? 'inset-y-px' : 'top-4 bottom-0.5',
+              block.current
+                ? 'border-primary/40 bg-primary/12 text-foreground'
+                : 'border-border bg-background/40 text-muted-foreground',
+            )}
+            style={{
+              left: percent(Math.max(block.first, view.start)),
+              width: `calc(${percent(block.last)} - ${percent(Math.max(block.first, view.start))})`,
+            }}
+          >
+            {!compact && (
+              <>
+                {block.name}
+                <span className="ms-1.5 text-muted-foreground tabular-nums">
+                  {seconds.format(
+                    player.status.framesToSeconds(block.last - block.first),
+                  )}
+                </span>
+              </>
+            )}
+          </div>
+          {block.transition > 0 && (
+            <div
+              className={cn(
+                'pointer-events-none absolute rounded-s-sm bg-linear-to-r from-primary/40 to-transparent',
+                compact ? 'inset-y-px' : 'top-4 bottom-0.5',
+              )}
+              style={{
+                left: percent(block.first),
+                width: `calc(${percent(Math.min(block.first + block.transition, block.last))} - ${percent(block.first)})`,
+              }}
+            />
           )}
-          key={block.key}
-          style={{
-            left: percent(Math.max(block.first, view.start)),
-            width: `calc(${percent(block.last)} - ${percent(Math.max(block.first, view.start))})`,
-          }}
-        >
-          {!compact && (
-            <>
-              {block.name}
-              <span className="ms-1.5 text-muted-foreground tabular-nums">
-                {seconds.format(
-                  player.status.framesToSeconds(block.last - block.first),
-                )}
-              </span>
-            </>
-          )}
-        </div>
+        </Fragment>
       ))}
       {!compact && (
         <TimeTicks fps={player.status.fps} percent={percent} view={view} />

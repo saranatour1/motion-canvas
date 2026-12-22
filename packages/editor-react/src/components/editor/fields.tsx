@@ -66,6 +66,7 @@ export function NumberInput({
   max,
   step,
   id,
+  'aria-label': label,
 }: {
   value: number;
   onChange: (value: number) => void;
@@ -73,11 +74,13 @@ export function NumberInput({
   max?: number;
   step?: number;
   id?: string;
+  'aria-label'?: string;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
 
   return (
     <Input
+      aria-label={label}
       id={id}
       inputMode="decimal"
       max={max}
@@ -197,14 +200,17 @@ export function Select<T extends string>({
   onChange,
   options,
   id,
+  'aria-label': label,
 }: {
   value: T;
   onChange: (value: T) => void;
   options: { value: T; label: string }[];
   id?: string;
+  'aria-label'?: string;
 }) {
   return (
     <select
+      aria-label={label}
       className={cn(fieldControl, 'h-7.5 cursor-pointer sm:h-6.5')}
       id={id}
       onChange={event => onChange(event.currentTarget.value as T)}

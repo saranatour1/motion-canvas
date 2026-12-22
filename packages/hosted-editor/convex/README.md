@@ -58,11 +58,11 @@ callers in `api/`, without losing jump-to-definition.
 ## The map
 
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
-`api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
-`api/projects.ts`, `api/sessions.ts`, `api/shards.ts`, `api/skills.ts`,
-`api/steps.ts`, `api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`,
-`api/versions.ts`, each the `…Api` object of the `model/` file with the same
-name.
+`api/exports.ts`, `api/frames.ts`, `api/history.ts`, `api/mcp.ts`,
+`api/media.ts`, `api/projects.ts`, `api/sessions.ts`, `api/shards.ts`,
+`api/skills.ts`, `api/steps.ts`, `api/uploadParts.ts`, `api/uploads.ts`,
+`api/users.ts`, `api/versions.ts`, each the `…Api` object of the `model/` file
+with the same name.
 
 ### model/
 
@@ -75,6 +75,7 @@ name.
 | `model/steps.ts`       | Every tool call an agent makes on a project, as a `logs` row with a `step`: `start` writes it while the call runs and `finish` adds its evlog wide event. The editor's `forProject` lists the latest, which the Activity tab shows live.                                                                                                                                                            |
 | `model/captions.ts`    | Transcribing a video item into captions: a job per transcription, run in a scheduled action through the Convex AI Gateway. `transcribeForUser` and `jobForUser` are for agents.                                                                                                                                                                                                                     |
 | `model/clips.ts`       | Clips agents suggest from a project (a hook, a highlight, a vertical teaser): each a copy of it, cut by the agent's edits, kept as a project under it (`projects.clipOf`). The editor's `forProject`, `review` (approve, reject with feedback) and `remove`; `suggestForUser` and `listForUser` for agents.                                                                                         |
+| `model/exports.ts`     | Videos agents export: an `export` job with a token that an open editor (`pending`) or the `/render` page claims, renders with the editor's export, reserves in the person's media and finishes. `watch` hands a stalled one to the next renderer and fails it after 30 minutes. `requestForUser` is for the `export_video` tool.                                                                    |
 | `model/frames.ts`      | Frames agents ask to see: a `frame` job that an open editor picks up (`pending`), draws with the named project's stored items and answers (`finish`). `requestForUser`, `resultForUser` and `closeForUser` are for the `get_frame` tool.                                                                                                                                                            |
 | `model/jobs.ts`        | Deleting finished `jobs` rows a week after they ended: `sweep`, which `crons.ts` runs daily.                                                                                                                                                                                                                                                                                                        |
 | `model/logs.ts`        | The editor's log lines, with who sent them: `/log` (in `http.ts`) takes a batch from the browser, records the signed-in user, IP and user agent with each line in `logs`, and writes it to the Convex logs. `sweep`, run daily by `crons.ts`, deletes lines after 30 days.                                                                                                                          |

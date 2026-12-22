@@ -27,10 +27,20 @@ export interface CodeElement {
   tweens: CodeTween[];
 }
 
+export interface CodeTransition {
+  name: string;
+  direction: string | null;
+  seconds: number | null;
+  start: number;
+  end: number;
+}
+
 export interface CodeSceneSpot {
   name: string;
   line: number;
   at: number;
+  transitionAt: number | null;
+  transition: CodeTransition | null;
 }
 
 export interface CodeScene extends CodeSceneSpot {

@@ -156,6 +156,7 @@ export default defineSchema({
       v.literal('batch'),
       v.literal('shard'),
       v.literal('frame'),
+      v.literal('export'),
     ),
     status: v.union(
       v.literal('running'),
@@ -200,6 +201,16 @@ export default defineSchema({
         item: v.optional(v.string()),
         image: v.optional(v.string()),
         note: v.optional(v.string()),
+      }),
+    ),
+    render: v.optional(
+      v.object({
+        token: v.string(),
+        scale: v.number(),
+        claimedAt: v.optional(v.number()),
+        progress: v.optional(v.number()),
+        hash: v.optional(v.string()),
+        src: v.optional(v.string()),
       }),
     ),
     // Which AI app sent a batch, for the change it makes.
