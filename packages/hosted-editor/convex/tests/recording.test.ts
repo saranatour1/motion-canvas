@@ -1,8 +1,7 @@
 import { styleRecording } from '@motion-canvas/editor-react/actions';
 import type { EditorItem } from '@motion-canvas/editor-react';
 import { describe, expect, test } from 'vite-plus/test';
-import { internal } from '../_generated/api';
-import { setup, signIn, type Test } from './test.setup';
+import { keyFor, setup, signIn, tool } from './test.setup';
 
 const video: EditorItem = {
   id: 'rec',
@@ -108,34 +107,3 @@ describe('styling a screen recording over MCP', () => {
     expect(project.items[1].values).toMatchObject({ radius: 20 });
   });
 });
-
-async function keyFor(t: Test, userId: string) {
-  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
-    userId,
-  });
-  return apiKey;
-}
-
-async function tool(
-  t: Test,
-  key: string,
-  name: string,
-  args: Record<string, unknown>,
-) {
-  const response = await t.fetch('/mcp', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-      'MCP-Protocol-Version': '2025-06-18',
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    }),
-  });
-  return (await response.json()).result;
-}

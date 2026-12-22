@@ -8,7 +8,7 @@ import mcpTest from '@convex-dev/mcp/test';
 import rateLimiterTest from '@convex-dev/rate-limiter/test';
 import workflowTest from '@convex-dev/workflow/test';
 import { convexTest } from 'convex-test';
-import { api, components } from '../_generated/api';
+import { api, components, internal } from '../_generated/api';
 import schema from '../schema';
 
 export const modules = import.meta.glob([
@@ -61,4 +61,37 @@ export async function projectList(
     deleted,
   });
   return page;
+}
+
+/** An API key for the user, as an agent in a terminal would use. */
+export async function keyFor(t: Test, userId: string) {
+  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
+    userId,
+  });
+  return apiKey;
+}
+
+/** One MCP tool call, as an agent sends it. */
+export async function tool(
+  t: Test,
+  key: string,
+  name: string,
+  args: Record<string, unknown>,
+) {
+  const response = await t.fetch('/mcp', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      Accept: 'application/json, text/event-stream',
+      'MCP-Protocol-Version': '2025-06-18',
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'tools/call',
+      params: { name, arguments: args },
+    }),
+  });
+  return (await response.json()).result;
 }

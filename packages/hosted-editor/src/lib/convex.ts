@@ -1,4 +1,5 @@
 import { ConvexReactClient } from 'convex/react';
+import { ConvexError } from 'convex/values';
 
 /**
  * The Convex deployment, when the app is built with its URL. `convex dev`
@@ -17,3 +18,11 @@ const siteUrl = convexUrl?.replace(/\.convex\.cloud\/?$/, '.convex.site');
 export const mcpUrl = siteUrl ? `${siteUrl}/mcp` : null;
 
 export const logUrl = siteUrl ? `${siteUrl}/log` : null;
+
+/** What went wrong, in the words the backend used for the person. */
+export const messageOf = (error: unknown) =>
+  error instanceof ConvexError
+    ? String(error.data)
+    : error instanceof Error
+      ? error.message
+      : String(error);

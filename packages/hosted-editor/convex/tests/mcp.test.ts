@@ -1361,11 +1361,13 @@ describe('mcp', () => {
       'get_job',
       'get_keyframes',
       'get_project',
+      'get_skill',
       'get_sound',
       'list_clips',
       'list_effects',
       'list_projects',
       'list_shards',
+      'list_skills',
     ]);
     const { status } = await call(t, key, 'tools/call', {
       name: 'add_item',
