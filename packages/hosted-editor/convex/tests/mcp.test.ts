@@ -1142,6 +1142,47 @@ describe('mcp', () => {
     expect(stepCalls).toBe(11);
   });
 
+  test('a batch applies at once, or behind one already waiting', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    const first = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        {
+          name: 'item.add',
+          args: { type: 'rect', scene: 'example', id: 'box' },
+        },
+      ],
+    });
+    expect(first.structuredContent).toEqual({ rev: 1 });
+
+    const queued = await t.run(ctx =>
+      ctx.db.insert('jobs', {
+        owner: alice.userId,
+        project: 'demo',
+        kind: 'batch',
+        status: 'running',
+        actions: [
+          { name: 'item.update', args: { id: 'box', values: { height: 7 } } },
+        ],
+        queuedAt: ctx.db.vars.commitTs,
+        updatedAt: 0,
+      }),
+    );
+    const behind = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        { name: 'item.update', args: { id: 'box', values: { height: 8 } } },
+      ],
+    });
+    expect(behind.structuredContent).toEqual({ rev: 3 });
+    expect(await t.run(ctx => ctx.db.get('jobs', queued))).toMatchObject({
+      status: 'done',
+      rev: 2,
+    });
+  });
+
   test('the person asks for more while an agent works', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
@@ -1467,7 +1508,10 @@ describe('mcp', () => {
     expect(vtt.structuredContent.text).toBe(
       'WEBVTT\n\n1\n00:00:01.000 --> 00:00:02.500\nHello\n\n2\n00:00:03.000 --> 00:00:04.000\nAgain\n',
     );
-    const after = await tool(t, key, 'get_project', { project: 'demo' });
+    const after = await tool(t, key, 'get_project', {
+      project: 'demo',
+      full: true,
+    });
     expect(after.structuredContent.items[0].values).toMatchObject({
       fontSize: 64,
       animation: 'fade',

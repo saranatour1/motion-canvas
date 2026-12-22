@@ -186,7 +186,9 @@ describe('remove_background over MCP', () => {
     });
     expect(back.structuredContent.items[0].values).toMatchObject({
       src: 'https://example.com/photo.jpg',
-      originalSrc: '',
     });
+    expect(back.structuredContent.items[0].values).not.toHaveProperty(
+      'originalSrc',
+    );
   });
 });

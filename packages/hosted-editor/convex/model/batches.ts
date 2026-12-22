@@ -50,31 +50,55 @@ export const enqueueForUser = internalMutation({
       );
     }
     // Refuses unknown names now, rather than when the batch runs.
-    stepsOf(actions);
+    const steps = stepsOf(actions);
     if (shard) await keepClaimed(ctx, shard);
-    const job = await ctx.db.insert('jobs', {
+    const author =
+      by ??
+      (scope && scope.claimedBy !== undefined ? scope.claimedBy : undefined);
+    const row = {
       owner: userId,
       project,
-      kind: 'batch',
-      status: 'running',
+      kind: 'batch' as const,
       actions,
-      ...(by === undefined
-        ? scope && scope.claimedBy !== undefined
-          ? { by: scope.claimedBy }
-          : {}
-        : { by }),
+      ...(author === undefined ? {} : { by: author }),
       ...(shard === undefined ? {} : { inShard: shard }),
-      ...(expectedRev === undefined ? {} : { expectedRev }),
       ...(via === undefined ? {} : { via }),
-      queuedAt: ctx.db.vars.commitTs,
       updatedAt: Date.now(),
+    };
+    const waiting = (
+      await ctx.db
+        .query('jobs')
+        .withIndex('by_owner_kind_status', q =>
+          q.eq('owner', userId).eq('kind', 'batch').eq('status', 'running'),
+        )
+        .collect()
+    ).some(job => job.project === project);
+    if (!waiting) {
+      const { rev } = await runActions(
+        ctx,
+        userId,
+        project,
+        steps,
+        author,
+        scope || undefined,
+        expectedRev,
+        via,
+      );
+      const job = await ctx.db.insert('jobs', { ...row, status: 'done', rev });
+      return { job, rev };
+    }
+    const job = await ctx.db.insert('jobs', {
+      ...row,
+      status: 'running',
+      ...(expectedRev === undefined ? {} : { expectedRev }),
+      queuedAt: ctx.db.vars.commitTs,
     });
     await ping(ctx, components.batchWorker, {
       name: WORKER,
       workQuery: internal.model.batches.next,
       workerMutation: internal.model.batches.apply,
     });
-    return job;
+    return { job };
   },
 });
 
