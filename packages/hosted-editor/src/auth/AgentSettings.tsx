@@ -1,19 +1,12 @@
 import { useAction } from 'convex/react';
 import { useId, useState } from 'react';
-import { input } from '../components/styles';
+import { dateTime, input, smallButton } from '../components/styles';
 import { api } from '../lib/api';
+import { Skills } from './Skills';
 import { useConnections } from './useConnections';
 
 /** The name agents list the editor's MCP server under. */
 const SERVER_NAME = 'motion-canvas';
-
-const small =
-  'inline-flex h-6.5 shrink-0 cursor-pointer items-center justify-center rounded-md border border-input px-2 font-medium text-xs outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
-
-const dates = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
 
 /** Cursor's link that adds an MCP server, with its settings in base64. */
 function cursorLink(url: string) {
@@ -54,7 +47,7 @@ export function AgentSettings({ url }: { url: string }) {
       hint: 'Paste in a terminal, then run /mcp to sign in.',
       action: (
         <button
-          className={small}
+          className={smallButton}
           onClick={() =>
             copy(
               'claude-code',
@@ -70,7 +63,7 @@ export function AgentSettings({ url }: { url: string }) {
     {
       name: 'Cursor',
       action: (
-        <a className={small} href={cursorLink(url)}>
+        <a className={smallButton} href={cursorLink(url)}>
           Add to Cursor
         </a>
       ),
@@ -78,7 +71,7 @@ export function AgentSettings({ url }: { url: string }) {
     {
       name: 'VS Code',
       action: (
-        <a className={small} href={vsCodeLink(url)}>
+        <a className={smallButton} href={vsCodeLink(url)}>
           Add to VS Code
         </a>
       ),
@@ -88,7 +81,7 @@ export function AgentSettings({ url }: { url: string }) {
       hint: 'In Claude, ChatGPT and others, add it as a custom connector.',
       action: (
         <button
-          className={small}
+          className={smallButton}
           onClick={() => copy('url', url)}
           type="button"
         >
@@ -146,12 +139,12 @@ export function AgentSettings({ url }: { url: string }) {
                       : 'Can only look'}
                     {' · '}
                     {connection.lastUsedAt
-                      ? `last used ${dates.format(connection.lastUsedAt)}`
-                      : `added ${dates.format(connection.createdAt)}`}
+                      ? `last used ${dateTime.format(connection.lastUsedAt)}`
+                      : `added ${dateTime.format(connection.createdAt)}`}
                   </span>
                 </div>
                 <button
-                  className={small}
+                  className={smallButton}
                   onClick={() => revoke(connection.id)}
                   type="button"
                 >
@@ -162,6 +155,8 @@ export function AgentSettings({ url }: { url: string }) {
           </ul>
         )}
       </section>
+
+      <Skills />
 
       <ApiKeys url={url} />
     </div>
@@ -217,7 +212,7 @@ function ApiKeys({ url }: { url: string }) {
           />
           Only let it look
         </label>
-        <button className={`${small} ml-auto`} type="submit">
+        <button className={`${smallButton} ml-auto`} type="submit">
           Create API key
         </button>
       </form>

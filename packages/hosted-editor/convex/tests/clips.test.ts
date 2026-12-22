@@ -1,38 +1,13 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { api, internal } from '../_generated/api';
-import { projectList, setup, signIn, type Test } from './test.setup';
-
-async function keyFor(t: Test, userId: string) {
-  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
-    userId,
-  });
-  return apiKey;
-}
-
-/** One MCP tool call, as an agent sends it. */
-async function tool(
-  t: Test,
-  key: string,
-  name: string,
-  args: Record<string, unknown>,
-) {
-  const response = await t.fetch('/mcp', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-      'MCP-Protocol-Version': '2025-06-18',
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    }),
-  });
-  return (await response.json()).result;
-}
+import { api } from '../_generated/api';
+import {
+  keyFor,
+  projectList,
+  setup,
+  signIn,
+  type Test,
+  tool,
+} from './test.setup';
 
 /** A project with a long talk video and a title over its first seconds. */
 async function talk(t: Test, key: string) {

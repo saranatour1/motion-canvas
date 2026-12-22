@@ -162,3 +162,18 @@ export const PROJECT_LIST_LIMIT = 500;
 
 export const MAX_PROJECT_ITEMS = 8192;
 export const HISTORY_READ_BUDGET = 12 * 1024 * 1024;
+
+/** The most skills one person can have. */
+export const MAX_SKILLS = 50;
+
+/** The longest a skill's name can be. */
+export const MAX_SKILL_NAME = 60;
+
+/** The longest a skill's description, or the note on a version, can be. */
+export const MAX_SKILL_NOTE = 300;
+
+/** The longest a skill's playbook can be. */
+export const MAX_SKILL_BODY = 20_000;
+
+/** How many versions of a skill are kept, the current one included. */
+export const MAX_SKILL_VERSIONS = 10;

@@ -1,8 +1,7 @@
 import { removeBackground } from '@motion-canvas/editor-react/actions';
 import type { EditorItem } from '@motion-canvas/editor-react';
 import { describe, expect, test, vi } from 'vite-plus/test';
-import { internal } from '../_generated/api';
-import { setup, signIn, type Test } from './test.setup';
+import { keyFor, setup, signIn, tool } from './test.setup';
 
 // R2 isn't reachable in tests: a map of keys stands in for the bucket.
 const bucket = vi.hoisted(
@@ -102,37 +101,6 @@ describe('remove background', () => {
     expect(() => run(photo, { restore: true })).toThrow(/already/);
   });
 });
-
-async function keyFor(t: Test, userId: string) {
-  const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
-    userId,
-  });
-  return apiKey;
-}
-
-async function tool(
-  t: Test,
-  key: string,
-  name: string,
-  args: Record<string, unknown>,
-) {
-  const response = await t.fetch('/mcp', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${key}`,
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-      'MCP-Protocol-Version': '2025-06-18',
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: 1,
-      method: 'tools/call',
-      params: { name, arguments: args },
-    }),
-  });
-  return (await response.json()).result;
-}
 
 describe('remove_background over MCP', () => {
   test('an agent keys out a color, uploads a cutout and restores', async () => {
