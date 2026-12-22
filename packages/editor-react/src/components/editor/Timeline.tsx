@@ -991,7 +991,7 @@ export function Timeline({
 
   return (
     <div
-      className="flex h-full flex-col gap-1 overflow-hidden py-2"
+      className="flex h-full select-none flex-col gap-1 overflow-hidden py-2"
       data-slot="timeline"
     >
       <div className="@container grid shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(max-content,1fr)] items-center gap-2 px-4">
