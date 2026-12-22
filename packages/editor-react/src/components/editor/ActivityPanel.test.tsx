@@ -1,7 +1,11 @@
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { ActivityEntry, AgentStep } from '../../project/store';
+import type {
+  ActivityEntry,
+  AgentCheckpoint,
+  AgentStep,
+} from '../../project/store';
 import { ActivityPanel } from './ActivityPanel';
 
 declare global {
@@ -35,7 +39,11 @@ const step = (
   ...extra,
 });
 
-function mount(steps: AgentStep[], entries: ActivityEntry[] = []) {
+function mount(
+  steps: AgentStep[],
+  entries: ActivityEntry[] = [],
+  list?: AgentCheckpoint[],
+) {
   vi.useFakeTimers({ now: NOW });
   const host = document.createElement('div');
   document.body.append(host);
@@ -43,6 +51,7 @@ function mount(steps: AgentStep[], entries: ActivityEntry[] = []) {
   act(() =>
     root.render(
       <ActivityPanel
+        checkpoints={list && { list, retry: () => Promise.resolve() }}
         entries={entries}
         history={{
           diff: () => Promise.resolve(null),
@@ -76,7 +85,7 @@ const text = (host: HTMLElement, selector: string) =>
   [...host.querySelectorAll(selector)].map(node => node.textContent);
 
 describe('agents working live in the Activity tab', () => {
-  it('shows a lane per agent with what each is doing now', () => {
+  it('shows each agent with what it is doing now, and one count', () => {
     const host = mount([
       step('3', 'sub 2', 'get_frame', 2000, {
         kind: 'read',
@@ -87,18 +96,39 @@ describe('agents working live in the Activity tab', () => {
       step('2', 'sub 1', 'apply_batch', 30_000, { steps: 12 }),
       step('1', 'Claude', 'create_shards', 60_000, { kind: 'coordinate' }),
     ]);
-    const lanes = host.querySelector<HTMLElement>(
-      'section[aria-label="Agents"]',
-    )!;
-    expect(lanes.querySelector('h3')!.textContent).toBe('3 agents working');
-    expect(text(lanes, 'li')).toEqual([
-      expect.stringContaining('sub 2WorkingLooking at frame 90…'),
-      expect.stringContaining('Applying 12 steps at once'),
-      expect.stringContaining('Splitting the job into checkpoints'),
+    expect(host.querySelector('h3')!.textContent).toBe('3 agents working');
+    expect(text(host, 'ol[aria-label="Agents"] > li')).toEqual([
+      'sub 2WorkingLooking at frame 90…',
+      'sub 1WorkingMade 12 changes at once',
+      'ClaudeWorkingSplit the job into checkpoints',
     ]);
   });
 
-  it('lists tool calls with your own edits and shows the wide event', () => {
+  it('names an agent after the checkpoint it is on', () => {
+    const host = mount(
+      [step('1', 'sub 2', 'style_captions', 3000, { items: ['b1'] })],
+      [],
+      [
+        {
+          id: 'c1',
+          group: 'Launch video',
+          name: 'Captions',
+          task: 'Add captions',
+          status: 'claimed',
+          claimedBy: 'sub 2',
+        },
+      ],
+    );
+    expect(text(host, 'ol[aria-label="Checkpoints"] > li')).toEqual([
+      'CaptionsWorkingsub 2 ·Styled the captions Ball',
+    ]);
+    expect(host.querySelector('ol[aria-label="Agents"]')).toBeNull();
+    expect(text(host, 'ol[aria-label="Activity"] > li')).toEqual([
+      expect.stringMatching(/^Styled the captions BallCaptions · /),
+    ]);
+  });
+
+  it('lists what happened in plain words, details one click away', () => {
     const host = mount(
       [
         step('2', 'sub 1', 'remove_item', 5000, {
@@ -124,33 +154,39 @@ describe('agents working live in the Activity tab', () => {
     );
     const rows = host.querySelectorAll('ol[aria-label="Activity"] > li');
     expect([...rows].map(row => row.textContent)).toEqual([
-      expect.stringContaining('You'),
-      expect.stringContaining('There is no item named "x".'),
-      expect.stringContaining('sub 1 Update itemBall'),
+      expect.stringMatching(/^Changed BallYou · /),
+      expect.stringMatching(/^RemovedThere is no item named "x"\.sub 1 · /),
+      expect.stringMatching(/^Changed Ballsub 1 · /),
     ]);
+    expect(host.textContent).not.toContain('update_item');
     act(() => rows[2].querySelector('button')!.click());
+    expect(host.textContent).toContain('Go back to here');
     expect(text(host, 'dl[aria-label="Wide event"] dt')).toEqual([
+      'tool',
+      'took',
       'operation',
       'step.tool',
       'step.items',
       'result.rev',
     ]);
-    expect(host.textContent).toContain('Go back to here');
   });
 
-  it('shows only one agent when its lane is picked', () => {
+  it("shows only one agent's history when its card is picked", () => {
     const host = mount([
       step('2', 'sub 2', 'add_item', 3000),
       step('1', 'sub 1', 'add_item', 4000),
     ]);
-    const lane = host.querySelector<HTMLButtonElement>(
-      'section[aria-label="Agents"] li button',
+    const card = host.querySelector<HTMLButtonElement>(
+      'ol[aria-label="Agents"] li button',
     )!;
-    act(() => lane.click());
-    expect(lane.getAttribute('aria-pressed')).toBe('true');
+    act(() => card.click());
+    expect(card.getAttribute('aria-pressed')).toBe('true');
+    expect(
+      host.querySelector('section[aria-label="History"] h3')!.textContent,
+    ).toBe('History of sub 2Show all');
     expect(
       text(host, 'ol[aria-label="Activity"] > li').every(row =>
-        row!.startsWith('sub 2'),
+        row!.includes('sub 2 · '),
       ),
     ).toBe(true);
   });

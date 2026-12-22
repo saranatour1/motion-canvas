@@ -12,27 +12,29 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { AgentJobs } from './AgentJobs';
 import {
-  AgentLanes,
   YOU,
+  agentColors,
   isRunning,
-  laneColors,
+  itemFinder,
+  jobsOf,
   stepWords,
   useNow,
-} from './AgentLanes';
+} from './agents';
 import { DetailsBox, GoBack, laterThan } from './GoBack';
-import {
-  SegmentedControl,
-  SegmentedControlItem,
-} from '../ui/segmented-control';
 
 const PAGE = 80;
 
-const when = new Intl.DateTimeFormat(undefined, {
-  dateStyle: 'medium',
-  timeStyle: 'short',
+const clock = new Intl.DateTimeFormat(undefined, {
+  hour: 'numeric',
+  minute: '2-digit',
 });
 
-const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'medium' });
+const day = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+});
 
 type Row =
   | { type: 'step'; key: string; at: number; agent: string; step: AgentStep }
@@ -109,12 +111,18 @@ function fieldsOf(data: string | undefined) {
   return fields;
 }
 
+const listed = (names: string[]) =>
+  names.length
+    ? names.slice(0, 3).join(', ') +
+      (names.length > 3 ? ` and ${names.length - 3} more` : '')
+    : undefined;
+
 /**
- * The project's activity, live: the jobs agents split into checkpoints, a
- * lane per agent showing who is doing what right now, and every tool call
- * and saved change, newest first. Each tool call is one evlog wide event;
- * a click shows it, what it changed, and can take the project back to
- * right after it.
+ * The project's activity, live: your agents and what each is doing right
+ * now, the jobs they split into checkpoints, and everything that happened,
+ * newest first, in plain words. Each agent's tool call is one evlog wide
+ * event: a click shows what it changed, can take the project back to right
+ * after it, and keeps the technical details one more click away.
  */
 export function ActivityPanel({
   entries,
@@ -139,31 +147,48 @@ export function ActivityPanel({
   const [open, setOpen] = useState<string | null>(null);
   const [shown, setShown] = useState(PAGE);
   const now = useNow(steps.length > 0);
-  const colors = useMemo(() => laneColors(steps), [steps]);
+  const colors = useMemo(() => agentColors(steps), [steps]);
   const rows = useMemo(() => rowsOf(entries ?? [], steps), [entries, steps]);
-  const agents = useMemo(
-    () => [...new Set(rows.map(row => row.agent))],
-    [rows],
-  );
-  const byName = useMemo(() => {
-    const map = new Map<string, EditorItem>();
-    for (const item of items) {
-      map.set(item.id, item);
-      map.set(item.name, item);
+  const find = useMemo(() => itemFinder(items), [items]);
+  const names = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const [agent, job] of jobsOf(checkpoints?.list)) {
+      map.set(agent, job.name);
     }
     return map;
-  }, [items]);
+  }, [checkpoints?.list]);
+
+  const nameOf = (agent: string) => names.get(agent) ?? agent;
+  const describe = (step: AgentStep, done: boolean) => {
+    const touched = listed(
+      (step.items ?? []).flatMap(ref => find(ref)?.name ?? []),
+    );
+    return `${stepWords(step, done)}${touched ? ` ${touched}` : ''}${done ? '' : '…'}`;
+  };
 
   if (entries === undefined) {
     return <p className="p-3 text-muted-foreground text-sm">Loading…</p>;
   }
-  const jobs = checkpoints && (
-    <AgentJobs checkpoints={checkpoints} entries={entries} history={history} />
+  const agents = (checkpoints || steps.length > 0) && (
+    <AgentJobs
+      checkpoints={checkpoints}
+      entries={entries}
+      history={history}
+      live={{
+        steps,
+        colors,
+        now,
+        focus,
+        onFocus: setFocus,
+        describe,
+        nameOf,
+      }}
+    />
   );
   if (rows.length === 0) {
     return (
       <div className="flex flex-col gap-2 p-2">
-        {jobs}
+        {agents}
         <p className="p-1 text-muted-foreground text-sm">
           Nothing yet. What you and your agents do shows up here as it happens.
         </p>
@@ -173,209 +198,121 @@ export function ActivityPanel({
   const visible = rows.filter(row => focus === null || row.agent === focus);
 
   return (
-    <div className="flex flex-col gap-2 p-2">
-      {jobs}
-      <AgentLanes
-        colors={colors}
-        focus={focus}
-        now={now}
-        onFocus={setFocus}
-        steps={steps}
-      />
-      {agents.length > 1 && (
-        <SegmentedControl
-          aria-label="Show"
-          className="flex-wrap"
-          role="group"
-          size="sm"
-        >
-          {[null, ...agents].map(agent => {
-            const pressed = focus === agent;
+    <div className="flex flex-col gap-3 p-2">
+      {agents}
+      <section aria-label="History" className="flex flex-col gap-1">
+        <h3 className="flex items-baseline gap-2 px-1 font-semibold text-sm">
+          <span className="flex-1">
+            {focus === null ? 'History' : `History of ${nameOf(focus)}`}
+          </span>
+          {focus !== null && (
+            <Button onClick={() => setFocus(null)} size="xs" variant="ghost">
+              Show all
+            </Button>
+          )}
+        </h3>
+        <ol aria-label="Activity" className="flex flex-col gap-0.5">
+          {visible.slice(0, shown).map(row => {
+            const touched = (
+              (row.type === 'step' ? row.step.items : row.entry.items) ?? []
+            ).flatMap(ref => find(ref) ?? []);
+            const first = touched[0]?.id ?? null;
+            const expanded = open === row.key;
+            const running = row.type === 'step' && isRunning(row.step, now);
+            const what =
+              row.type === 'step'
+                ? describe(row.step, !running)
+                : row.entry.checkpoint !== undefined
+                  ? `Marked checkpoint "${row.entry.checkpoint}"`
+                  : touched.length
+                    ? 'Changed'
+                    : `Changed ${row.entry.items?.length ?? 0} item${row.entry.items?.length === 1 ? '' : 's'}, since removed`;
+            const failed = row.type === 'step' && row.step.status === 'failed';
             return (
-              <SegmentedControlItem
-                aria-pressed={pressed}
-                data-pressed={pressed ? '' : undefined}
-                key={agent ?? ''}
-                onClick={() => setFocus(agent)}
-              >
-                {agent ?? 'All'}
-              </SegmentedControlItem>
+              <li key={row.key}>
+                <button
+                  aria-expanded={expanded}
+                  className={cn(
+                    'flex w-full cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
+                    first !== null && first === selectedId && 'bg-accent',
+                  )}
+                  onClick={() => {
+                    onSelect(first);
+                    setOpen(expanded ? null : row.key);
+                  }}
+                  type="button"
+                >
+                  <span
+                    className={cn(
+                      'mt-1.5 size-2 shrink-0 rounded-full',
+                      colors.get(row.agent)?.dot ?? 'bg-muted-foreground/60',
+                      running && 'animate-pulse',
+                    )}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="truncate">
+                      <span
+                        className={cn(failed && 'text-destructive-foreground')}
+                      >
+                        {what}
+                      </span>
+                      {row.type === 'change' && touched.length > 0 && (
+                        <span> {listed(touched.map(item => item.name))}</span>
+                      )}
+                    </span>
+                    {failed && row.step.message && (
+                      <span className="line-clamp-2 text-destructive-foreground text-xs">
+                        {row.step.message}
+                      </span>
+                    )}
+                    <span className="truncate text-muted-foreground text-xs">
+                      {nameOf(row.agent)} ·{' '}
+                      {(now - row.at < 12 * 60 * 60 * 1000
+                        ? clock
+                        : day
+                      ).format(row.at)}
+                    </span>
+                  </span>
+                </button>
+                {expanded &&
+                  (row.type === 'step' ? (
+                    <StepDetails
+                      entries={entries}
+                      history={history}
+                      step={row.step}
+                    />
+                  ) : (
+                    history && (
+                      <ChangeDetails
+                        entry={row.entry}
+                        history={history}
+                        later={laterThan(entries, row.entry.rev)}
+                      />
+                    )
+                  ))}
+              </li>
             );
           })}
-        </SegmentedControl>
-      )}
-      <ol aria-label="Activity" className="flex flex-col gap-0.5">
-        {visible.slice(0, shown).map(row => {
-          const touched = (
-            row.type === 'step' ? row.step.items : row.entry.items
-          )
-            ?.map(ref => byName.get(ref))
-            .filter(item => item !== undefined);
-          const first = touched?.[0]?.id ?? null;
-          const expanded = open === row.key;
-          return (
-            <li key={row.key}>
-              <button
-                aria-expanded={expanded}
-                className={cn(
-                  'flex w-full cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent',
-                  first !== null && first === selectedId && 'bg-accent',
-                )}
-                onClick={() => {
-                  onSelect(first);
-                  setOpen(expanded ? null : row.key);
-                }}
-                type="button"
-              >
-                <span
-                  className={cn(
-                    'mt-1.5 size-2 shrink-0 rounded-full',
-                    colors.get(row.agent) ?? 'bg-muted-foreground/60',
-                    row.type === 'step' &&
-                      isRunning(row.step, now) &&
-                      'animate-pulse',
-                  )}
-                />
-                {row.type === 'step' ? (
-                  <StepSummary
-                    now={now}
-                    step={row.step}
-                    touched={touched?.map(item => item.name)}
-                  />
-                ) : (
-                  <ChangeSummary
-                    entry={row.entry}
-                    touched={touched?.map(item => item.name)}
-                  />
-                )}
-              </button>
-              {expanded &&
-                (row.type === 'step' ? (
-                  <StepDetails
-                    entries={entries}
-                    history={history}
-                    step={row.step}
-                  />
-                ) : (
-                  history && (
-                    <ChangeDetails
-                      entry={row.entry}
-                      history={history}
-                      later={laterThan(entries, row.entry.rev)}
-                    />
-                  )
-                ))}
-            </li>
-          );
-        })}
-      </ol>
-      {visible.length > shown && (
-        <Button
-          className="self-center"
-          onClick={() => setShown(shown + PAGE)}
-          size="xs"
-          variant="outline"
-        >
-          Show more
-        </Button>
-      )}
+        </ol>
+        {visible.length > shown && (
+          <Button
+            className="self-center"
+            onClick={() => setShown(shown + PAGE)}
+            size="xs"
+            variant="outline"
+          >
+            Show more
+          </Button>
+        )}
+      </section>
     </div>
   );
 }
 
-const listed = (names: string[] | undefined) =>
-  names?.length
-    ? names.slice(0, 3).join(', ') +
-      (names.length > 3 ? ` and ${names.length - 3} more` : '')
-    : undefined;
-
-function StepSummary({
-  step,
-  touched,
-  now,
-}: {
-  step: AgentStep;
-  touched: string[] | undefined;
-  now: number;
-}) {
-  const running = isRunning(step, now);
-  const meta = [
-    step.tool,
-    running
-      ? 'running'
-      : step.status === 'running'
-        ? 'no answer'
-        : step.durationMs !== undefined && duration(step.durationMs),
-    clock.format(step.at),
-  ].filter(Boolean);
-  return (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-medium">{step.agent}</span>{' '}
-          <span
-            className={cn(
-              step.status === 'failed' && 'text-destructive-foreground',
-            )}
-          >
-            {stepWords(step)}
-            {running && '…'}
-          </span>
-        </span>
-      </span>
-      {(listed(touched) ?? step.scene) && (
-        <span className="truncate text-xs">
-          {listed(touched) ?? step.scene}
-        </span>
-      )}
-      {step.status === 'failed' && step.message && (
-        <span className="line-clamp-2 text-destructive-foreground text-xs">
-          {step.message}
-        </span>
-      )}
-      <span className="truncate text-muted-foreground text-xs">
-        {meta.join(' · ')}
-      </span>
-    </span>
-  );
-}
-
-function ChangeSummary({
-  entry,
-  touched,
-}: {
-  entry: ActivityEntry;
-  touched: string[] | undefined;
-}) {
-  const label =
-    entry.checkpoint !== undefined
-      ? `Checkpoint "${entry.checkpoint}"`
-      : (listed(touched) ??
-        `${entry.items?.length ?? 0} item${entry.items?.length === 1 ? '' : 's'}, since removed`);
-  return (
-    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-      <span className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate font-medium">
-          {agentOf(entry)}
-        </span>
-        <time
-          className="shrink-0 text-muted-foreground text-xs"
-          dateTime={new Date(entry.at).toISOString()}
-        >
-          {when.format(entry.at)}
-        </time>
-      </span>
-      {entry.via && (
-        <span className="truncate text-muted-foreground text-xs">
-          {entry.via.app} · {entry.via.tool}
-        </span>
-      )}
-      <span className="truncate text-xs">{label}</span>
-    </span>
-  );
-}
-
-/** A tool call's wide event, and what it changed when it changed anything. */
+/**
+ * What a tool call changed, and behind one more click its tool, how long it
+ * took and its whole wide event.
+ */
 function StepDetails({
   step,
   entries,
@@ -395,12 +332,23 @@ function StepDetails({
           later={laterThan(entries, step.rev)}
         />
       )}
-      {fields.length > 0 && (
-        <DetailsBox>
+      <DetailsBox>
+        <details>
+          <summary className="cursor-pointer text-muted-foreground">
+            Technical details
+          </summary>
           <dl
             aria-label="Wide event"
-            className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono text-[11px]"
+            className="mt-1.5 grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 font-mono text-[11px]"
           >
+            <dt className="text-muted-foreground">tool</dt>
+            <dd className="break-all">{step.tool}</dd>
+            {step.durationMs !== undefined && (
+              <>
+                <dt className="text-muted-foreground">took</dt>
+                <dd>{duration(step.durationMs)}</dd>
+              </>
+            )}
             {fields.map(([key, value]) => (
               <div className="contents" key={key}>
                 <dt className="text-muted-foreground">{key}</dt>
@@ -408,8 +356,8 @@ function StepDetails({
               </div>
             ))}
           </dl>
-        </DetailsBox>
-      )}
+        </details>
+      </DetailsBox>
     </>
   );
 }

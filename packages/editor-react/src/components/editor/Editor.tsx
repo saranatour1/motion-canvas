@@ -122,6 +122,7 @@ import {
   QuickMediaStatus,
   useQuickMedia,
 } from './QuickMedia';
+import { useAgentMarks } from './agents';
 import { Timeline } from './Timeline';
 import { Viewport } from './Viewport';
 
@@ -333,6 +334,7 @@ export function Editor({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const agentMarks = useAgentMarks(agentSteps, store.items, checkpoints?.list);
   const [tab, setTab] = useState<InspectorTab>('inspect');
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
@@ -953,6 +955,7 @@ export function Editor({
       player={handle.player}
       sceneItems={sceneItems}
       sceneName={current?.name}
+      agentMarks={agentMarks}
       hoveredId={hoveredId}
       selectedIds={selectedHere}
       settings={settings}
@@ -963,6 +966,7 @@ export function Editor({
 
   const timeline = handle && (
     <Timeline
+      agentMarks={agentMarks}
       options={
         <PlaybackGroup>
           <PlaybackOptions
