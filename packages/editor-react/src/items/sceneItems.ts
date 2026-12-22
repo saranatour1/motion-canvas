@@ -835,7 +835,9 @@ export class SceneItems {
     entry.node.picture(picture);
     if (pending) entry.node.hold(pending);
     const shown = this.runner.shown(id);
-    if (shown) knowCodeElements(id, shown.source, shown.elements);
+    if (shown) {
+      knowCodeElements(id, shown.source, shown.elements, shown.scenes);
+    }
   }
 
   private playMotion(

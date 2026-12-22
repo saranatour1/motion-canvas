@@ -26,6 +26,17 @@ export interface CodeElement {
   tweens: CodeTween[];
 }
 
+export interface CodeSceneSpot {
+  name: string;
+  line: number;
+  at: number;
+}
+
+export interface CodeScene extends CodeSceneSpot {
+  start: number;
+  end: number;
+}
+
 export interface CodeShape {
   element: number;
   box: { x: number; y: number; width: number; height: number };
@@ -38,6 +49,7 @@ export interface SceneRunnerReply {
   picture?: ImageBitmap;
   shapes?: CodeShape[];
   elements?: CodeElement[];
+  scenes?: CodeScene[];
   error?: string;
 }
 
@@ -55,6 +67,7 @@ export interface CodeFrame {
   picture: ImageBitmap;
   shapes: CodeShape[];
   elements: CodeElement[];
+  scenes: CodeScene[];
 }
 
 interface Sent {
@@ -309,6 +322,7 @@ export class SceneRunner {
           picture: reply.picture,
           shapes: reply.shapes ?? [],
           elements: reply.elements ?? [],
+          scenes: reply.scenes ?? [],
         });
       }
       if (reply.error || state.failed !== null) {

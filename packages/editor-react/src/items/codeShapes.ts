@@ -1,6 +1,11 @@
 import { useSyncExternalStore } from 'react';
 import type { ItemBox } from './resize';
-import type { CodeElement, CodeFrame, CodeShape } from './sceneRunner';
+import type {
+  CodeElement,
+  CodeFrame,
+  CodeScene,
+  CodeShape,
+} from './sceneRunner';
 
 export function shapeBox(shape: CodeShape, toCanvas: DOMMatrix): ItemBox {
   const { x, y, width, height } = shape.box;
@@ -56,6 +61,7 @@ interface Picked {
 interface Known {
   source: string;
   elements: CodeElement[];
+  scenes: CodeScene[];
 }
 
 export interface CodeElements {
@@ -79,15 +85,39 @@ export function pickCodeElement(picked: Picked | null) {
   update({ ...state, picked });
 }
 
+function sameScenes(before: CodeScene[], after: CodeScene[]) {
+  return (
+    before.length === after.length &&
+    before.every(
+      (scene, index) =>
+        scene.name === after[index].name &&
+        scene.at === after[index].at &&
+        scene.start === after[index].start &&
+        scene.end === after[index].end,
+    )
+  );
+}
+
 export function knowCodeElements(
   id: string,
   source: string,
   elements: CodeElement[],
+  scenes?: CodeScene[],
 ) {
-  if (state.known.get(id)?.source === source) return;
+  const known = state.known.get(id);
+  if (
+    known?.source === source &&
+    (!scenes || sameScenes(known.scenes, scenes))
+  ) {
+    return;
+  }
   update({
     ...state,
-    known: new Map(state.known).set(id, { source, elements }),
+    known: new Map(state.known).set(id, {
+      source,
+      elements,
+      scenes: scenes ?? known?.scenes ?? [],
+    }),
   });
 }
 
@@ -106,6 +136,10 @@ export function knownCodeElements(
 ) {
   const entry = codes.known.get(id);
   return entry?.source === source ? entry.elements : null;
+}
+
+export function knownCodeScenes(codes: CodeElements, id: string) {
+  return codes.known.get(id)?.scenes ?? [];
 }
 
 function subscribe(listener: () => void) {
