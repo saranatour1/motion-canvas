@@ -7,6 +7,7 @@ import {
   type ActivityEntry,
   type ActivityHistory,
   type AgentCheckpoints,
+  type AgentStep,
   type MediaFile,
   type ProjectClips,
   type ProjectVersions,
@@ -120,6 +121,7 @@ export function ProjectSidebar({
   onAddDiagramShape,
   onScribbleWipe,
   activity,
+  steps,
   history,
   checkpoints,
   clips,
@@ -158,6 +160,8 @@ export function ProjectSidebar({
    */
   activity?: ActivityEntry[] | null;
   history?: ActivityHistory;
+  /** Agents' tool calls as they happen, newest first. */
+  steps?: AgentStep[];
   /** Agents' jobs split into checkpoints, shown above the activity log. */
   checkpoints?: AgentCheckpoints;
   /** The clips agents suggested; without it, the Clips tab is hidden. */
@@ -429,6 +433,7 @@ export function ProjectSidebar({
         items={store.items}
         onSelect={onSelect}
         selectedId={selectedId}
+        steps={steps}
       />
     );
 

@@ -74,6 +74,7 @@ import {
   type ActivityEntry,
   type ActivityHistory,
   type AgentCheckpoints,
+  type AgentStep,
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
@@ -190,6 +191,8 @@ export interface EditorProps {
    * without it, the tab is hidden.
    */
   activity?: ActivityEntry[] | null;
+  /** Agents' tool calls on the project as they happen, newest first, each an evlog wide event, for the Activity tab. */
+  agentSteps?: AgentStep[];
   /** Shows what each logged change did and takes the project back to it. */
   history?: ActivityHistory;
   /**
@@ -246,6 +249,7 @@ export function Editor({
   projectName,
   projects,
   activity,
+  agentSteps,
   history,
   checkpoints,
   clips,
@@ -878,6 +882,7 @@ export function Editor({
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
       activity={activity}
+      steps={agentSteps}
       history={history}
       checkpoints={checkpoints}
       clips={clips}
