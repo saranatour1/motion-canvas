@@ -317,6 +317,7 @@ export function Viewport({
   onSelectMany,
   onChange,
   onPreview,
+  onShown,
   onDrawArrow,
   onSketch,
   onResize,
@@ -344,6 +345,7 @@ export function Viewport({
   /** Changes the values of several items as one step. */
   onChange: (changes: Change[]) => void;
   onPreview: (changes: Change[]) => void;
+  onShown?: (pixels: number) => void;
   /** Adds an arrow. Without it, the arrow tool isn't offered. */
   onDrawArrow?: (values: ItemValues) => void;
   onSketch?: (values: ItemValues) => void;
@@ -362,6 +364,7 @@ export function Viewport({
   const overlayDrawn = useRef(true);
   /** The canvas size the frame was last fitted to. */
   const fitted = useRef({ width: 0, height: 0 });
+  const shown = useRef(0);
   const drag = useRef<Drag | null>(null);
   const pending = useRef<Map<string, ItemValues> | null>(null);
   const [tool, setTool] = useState<Tool>('select');
@@ -573,7 +576,9 @@ export function Viewport({
     inner.style.width = `${canvas.width * scale}px`;
     inner.style.height = `${canvas.height * scale}px`;
     fitted.current = { width: canvas.width, height: canvas.height };
-  }, [stage]);
+    shown.current = canvas.width * scale * devicePixelRatio;
+    onShown?.(pending.current ? shown.current / 2 : shown.current);
+  }, [stage, onShown]);
 
   /** Where the ends of the selected arrows are, on the canvas. */
   const handles = useCallback(
@@ -1094,6 +1099,7 @@ export function Viewport({
   };
 
   const preview = (changes: Change[]) => {
+    if (!pending.current) onShown?.(shown.current / 2);
     const next = new Map(pending.current);
     for (const { id, values } of changes) {
       next.set(id, { ...next.get(id), ...values });
@@ -1106,6 +1112,7 @@ export function Viewport({
     const changes = pending.current;
     pending.current = null;
     if (!changes) return;
+    onShown?.(shown.current);
     if (!commit) {
       onPreview([]);
     } else if (current.kind === 'resize' || current.kind === 'crop') {

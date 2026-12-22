@@ -19,7 +19,7 @@ import {
 } from 'react-resizable-panels';
 import { useProjectFonts } from '../../fonts/useFonts';
 import { usePrefersDark } from '../../hooks/useMediaQuery';
-import { usePlayer } from '../../hooks/usePlayer';
+import { fitPreview, usePlayer } from '../../hooks/usePlayer';
 import { fittedSceneLength, useSceneLength } from '../../hooks/useSceneLength';
 import { useVideoSize } from '../../hooks/useVideoSize';
 import {
@@ -988,6 +988,7 @@ export function Editor({
       items={store.items}
       onChange={changes => store.setMany(changes, sceneFrame())}
       onPreview={showOnCanvas}
+      onShown={pixels => fitPreview(project, pixels)}
       onDrawArrow={
         connectorType && canAddItems === true ? drawArrow : undefined
       }
