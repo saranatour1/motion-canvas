@@ -216,12 +216,16 @@ function SignedInEditor({
   );
   const checkpointList = useQuery(api.shards.forProject, { project: name });
   const retryCheckpoint = useMutation(api.shards.retry);
+  const askAgents = useMutation(api.shards.ask);
+  const cancelAsk = useMutation(api.shards.cancel);
   const checkpoints = useMemo<AgentCheckpoints>(
     () => ({
       list: checkpointList,
       retry: id => withMessage(retryCheckpoint({ id: id as Id<'jobs'> })),
+      ask: task => withMessage(askAgents({ project: name, task })),
+      cancel: id => withMessage(cancelAsk({ id: id as Id<'jobs'> })),
     }),
-    [checkpointList, retryCheckpoint],
+    [checkpointList, retryCheckpoint, askAgents, cancelAsk, name],
   );
   const clipState = useQuery(api.clips.forProject, { project: name });
   const { data: clipRows } = useLiveQuery(q =>

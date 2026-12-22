@@ -29,6 +29,7 @@ import { appOrigins } from '../lib/appUrl';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
+import { ASKS } from '../lib/shards';
 import { soundInScene, unpackSound } from '../lib/sound';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
@@ -137,7 +138,7 @@ function actionTool(
       shard: v.optional(v.id('jobs')),
       ...validators,
     },
-    returns: v.object(vEdited),
+    returns: v.object({ ...vEdited, ...vAsks }),
     annotations: {
       title: action.title,
       readOnlyHint: false,
@@ -147,16 +148,22 @@ function actionTool(
     },
     scope: 'projects:edit',
     handler: async (ctx, { project, agent, shard, ...args }, user) =>
-      edited(
-        await ctx.runMutation(internal.model.actions.runForUser, {
-          userId: user.userId,
-          project,
-          name: action.name,
-          args,
-          ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
-          ...(shard ? { shard } : {}),
-          via: await viaFor(ctx, user, action.name),
-        }),
+      withAsks(
+        ctx,
+        user,
+        project,
+        edited(
+          await ctx.runMutation(internal.model.actions.runForUser, {
+            userId: user.userId,
+            project,
+            name: action.name,
+            args,
+            ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+            ...(shard ? { shard } : {}),
+            via: await viaFor(ctx, user, action.name),
+          }),
+        ),
+        shard,
       ),
   });
 }
@@ -172,6 +179,28 @@ async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
   const grant = grants.find(other => other._id === user.connectionId);
   return { app: grant?.name ?? 'An AI app', tool };
 }
+
+const vAsks = {
+  asks: v.optional(v.array(v.object({ id: v.id('jobs'), task: v.string() }))),
+};
+
+async function withAsks<T extends object>(
+  ctx: ToolCtx,
+  user: McpUser<Id<'users'>>,
+  project: string,
+  result: T,
+  shard?: Id<'jobs'>,
+) {
+  if (shard) return result;
+  const asks = await ctx.runQuery(internal.model.shards.asksForUser, {
+    userId: user.userId,
+    project,
+  });
+  return asks.length > 0 ? { ...result, asks } : result;
+}
+
+const brief = (project: string, group: string) =>
+  `You are one of several agents editing the Motion Canvas project "${project}". Call claim_shard with project "${project}", group "${group}" and agent set to a short name for yourself, such as "subagent 2". Do its task with the edit tools or apply_batch, passing its id as \`shard\`, then call finish_shard with a one-line report as soon as it is done. Claim again and repeat until claim_shard returns no shard.`;
 
 /** Names the agent in the project's history. */
 const vAgent = v.optional(v.string());
@@ -202,8 +231,10 @@ const vShard = v.object({
   from: v.optional(v.number()),
   to: v.optional(v.number()),
   claimedBy: v.optional(v.string()),
+  claimedAt: v.optional(v.number()),
   result: v.optional(v.string()),
   rev: v.optional(v.number()),
+  ask: v.optional(v.boolean()),
 });
 
 /** How long `apply_batch` waits for its batch before returning its job. */
@@ -255,7 +286,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   title: 'Motion Canvas',
   version: '1.0.0',
   instructions:
-    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after; to change the speed of only part of it, call retime_range on a range of frames, and freeze_frame to pause on a frame for some seconds. Both split the clip into parts, each an item of its own, so crop, zoom and effects can go on one part. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items are drawn in the order get_project lists them, the last in front; arrange_items brings items forward or to the front and sends them backward or to the back. group_items puts items in a named group that moves and arranges as one (get_project shows each item's `group`), and ungroup_items takes them out. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. To cut a person or an object out of an image or a video, call remove_background: key out a plain or green background by its color, or give it a cutout you made with a transparent background. For a screen recording or product demo, call style_recording on the video: it centers it with room around it, rounds its corners, adds a soft shadow and puts a `backdrop` item (a gradient, a color or a picture covering the scene) behind it. To turn a wide video, such as a podcast stream with a chat beside the speakers, into a vertical short, call set_video_size with 1080×1920, then look at the video with get_frame and its `item` (the whole picture with a percent grid) to find where each speaker is, and call make_vertical with each speaker's box as `speakers`: it frames each one in its own band, or fills the frame for one, and centers the captions across it. To zoom into what is being clicked, call zoom_recording with the time and the point (focusX, focusY in percent); images and videos also have zoom, focusX and focusY fields to keyframe. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. To point at something on screen the way a person would with a marker, call add_sketch: hand-drawn circles, boxes, arrows, lines, highlighter strokes or freehand pen lines (type `sketch`). draw_sketch makes one write itself on or erase itself off; point_with_sketch draws it with a cursor at the tip, and follow_sketch moves any item along its line. For a transition, scribble_wipe covers the frame with a thick marker scribble and uncovers it, within a scene or from one scene into the next. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run, but CSS @keyframes animations in the css follow the timeline (from when the item starts showing), so they scrub and export frame by frame. For code, add an item of type `code` with {code, language (such as typescript, python or rust; text for none), theme (such as github-dark, github-light, dracula or nord), fontSize}; set `lines` to the lines to highlight, counted from 1, like `2-4, 7`, and the others are dimmed (left empty, nothing is dimmed); keyframe `lines` with set_keyframes to walk through the code. For charts, plots, counters and diagrams that build up over time, give an item `code` with add_item or update_item, written like a Motion Canvas scene: it plays from when the item starts showing, with `node` (the item's node) and `values`, and each `yield*` plays a step, such as `yield* node.opacity(1, 0.5)`. In scope are all, any, chain, sequence, delay, loop, loopFor, every, run, waitFor, tween, spring, createSignal, createComputed, createRef, map, remap, clamp, range, useTime, Vector2, Color, BBox, Spacing, linear and the easing functions (easeInOutCubic, easeOutBack and the rest), and the node classes Node, Layout, Rect, Circle, Line, Path, Polygon, Ray, Spline, Grid and Txt, so `node.add(new Rect({ ... }))` adds bars or labels inside an item; a rect or a layout makes a good container. Code without `yield` runs before every frame instead, with node, frame, time in seconds and values. Check the result with get_frame. For a whole scene written as a Motion Canvas TypeScript file, add an item of type `sceneCode` with `source`: TSX that imports from @motion-canvas/2d and @motion-canvas/core and ends in `export default makeScene2D(function* (view) { ... })`. It runs sandboxed in the person's browser, drawn over its scene for as long as the item shows, and get_frame lists any errors in its code under the picture. The person can drag, resize and restyle its shapes in the editor, which rewrites `source`, so read it again with get_project before changing it. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To offer the person shorter cuts of a long video, such as hooks, highlights or a vertical teaser, call suggest_clip for each (a few different takes), and list_clips to see which they approved or rejected and why. To split a big job into checkpoints the person can follow in the editor, or among subagents, call create_shards; each agent calls claim_shard, edits with its shard id, and finish_shard as soon as that part is done; the coordinator reads list_shards. Skills are the person's playbooks for kinds of video that get better with every one: before you start, call list_skills and follow the one that fits with get_skill; when you finish, and again after the person's feedback, rewrite it with save_skill, or start one for a new kind of video, so the next video like it starts where this one ended. When you split a job among subagents, give each the skill's name to read.",
+    "Edits the user's Motion Canvas video projects. Call list_projects, or create_project to start a new one (give the person the link it returns), then get_project to see a project's items, and get_item_types for the kinds of items, the fields each has, and the scenes. Set only the fields get_item_types lists; anything else is refused with the right ones. Items have names the person gives them in the editor, such as Logo; every tool that takes an item's `id` also takes its name, so when the person names an item, pass that name. Then change items with the other tools: each edit returns the items as they are after it, so check them against what the person asked for. On a big project, pass `scene` or `items` to get_project to read less. To use an image or a video from the web, or one you made, call add_media, then add_item with its src; for music or a voiceover, add an item of type `audio`, which has volume, muted, fadeIn and fadeOut like a video. Set `speed` on a video or audio item for slow motion (0.5), fast forward (2) or a freeze frame (0), and trim it after; to change the speed of only part of it, call retime_range on a range of frames, and freeze_frame to pause on a frame for some seconds. Both split the clip into parts, each an item of its own, so crop, zoom and effects can go on one part. Crop an image or a video with cropTop, cropRight, cropBottom and cropLeft, in percent of its size. Text items (type `text`) have italic, textAlign, letterSpacing, an outline (stroke, lineWidth) and a box behind them like a highlighter (boxed: true, background, boxPadding, boxRadius). Changes show up live in the editor. Items are drawn in the order get_project lists them, the last in front; arrange_items brings items forward or to the front and sends them backward or to the back. group_items puts items in a named group that moves and arranges as one (get_project shows each item's `group`), and ungroup_items takes them out. Items belong to scenes by name; frames count from the start of their scene. To cut a video, use trim_video for one part of the file, split_clip at a frame, or cut_range to take a range of frames out of a scene's clips (or some items'), with `ripple` to close the gap; ripple_delete deletes clips and moves the later ones back. set_clip moves when any item shows. For captions, call transcribe_captions on a video or audio item, or set_captions or import_subtitles; style them with style_captions, which can also show a few words at a time (display words, wordsAtOnce 1 for word by word) and highlight the word being spoken. To animate, use animate for ready-made motions on a beat (bounce, pulse, shake, sway, spin), timed to a video's music with the beats from get_sound, or set_keyframes for any field; see them with get_keyframes. For looks such as a glow, blur, drop shadow, vignette, color grade, wipe reveal, chromatic aberration, film grain, rain or snow, call list_effects, then set_effect on the item; animate an effect's values, such as `fx.evolve.progress` for a wipe, with set_keyframes. To cut a person or an object out of an image or a video, call remove_background: key out a plain or green background by its color, or give it a cutout you made with a transparent background. For a screen recording or product demo, call style_recording on the video: it centers it with room around it, rounds its corners, adds a soft shadow and puts a `backdrop` item (a gradient, a color or a picture covering the scene) behind it. To turn a wide video, such as a podcast stream with a chat beside the speakers, into a vertical short, call set_video_size with 1080×1920, then look at the video with get_frame and its `item` (the whole picture with a percent grid) to find where each speaker is, and call make_vertical with each speaker's box as `speakers`: it frames each one in its own band, or fills the frame for one, and centers the captions across it. To zoom into what is being clicked, call zoom_recording with the time and the point (focusX, focusY in percent); images and videos also have zoom, focusX and focusY fields to keyframe. For a flowchart or any boxes-and-arrows diagram, call add_diagram with Mermaid flowchart text; it lays out labeled shapes (type `shape`, with `label` and `figure` rectangle, ellipse or diamond) joined by connectors (type `connector`, with `from` and `to` items) that follow them, and `reveal` builds it up step by step. To point at something on screen the way a person would with a marker, call add_sketch: hand-drawn circles, boxes, arrows, lines, highlighter strokes or freehand pen lines (type `sketch`). draw_sketch makes one write itself on or erase itself off; point_with_sketch draws it with a cursor at the tip, and follow_sketch moves any item along its line. For a transition, scribble_wipe covers the frame with a thick marker scribble and uncovers it, within a scene or from one scene into the next. For bars, a wave or a ring that move with a video's sound, add an item of type `visualizer` with values {source: the video item's id, style: bars, wave or ring, width, height, count, span (seconds shown), fill}. For any HTML and CSS, such as cards, lower thirds, tables or styled text, add an item of type `html` with values {html, css, variables (one `name: value` per line, used as {{name}} in the html and var(--name) in the css), width, height, and optional fontFamily, fontSize, fontWeight, color, textAlign, lineHeight, background, padding, radius, borderWidth, borderColor, resolution}; scripts in the html never run, but CSS @keyframes animations in the css follow the timeline (from when the item starts showing), so they scrub and export frame by frame. For code, add an item of type `code` with {code, language (such as typescript, python or rust; text for none), theme (such as github-dark, github-light, dracula or nord), fontSize}; set `lines` to the lines to highlight, counted from 1, like `2-4, 7`, and the others are dimmed (left empty, nothing is dimmed); keyframe `lines` with set_keyframes to walk through the code. For charts, plots, counters and diagrams that build up over time, give an item `code` with add_item or update_item, written like a Motion Canvas scene: it plays from when the item starts showing, with `node` (the item's node) and `values`, and each `yield*` plays a step, such as `yield* node.opacity(1, 0.5)`. In scope are all, any, chain, sequence, delay, loop, loopFor, every, run, waitFor, tween, spring, createSignal, createComputed, createRef, map, remap, clamp, range, useTime, Vector2, Color, BBox, Spacing, linear and the easing functions (easeInOutCubic, easeOutBack and the rest), and the node classes Node, Layout, Rect, Circle, Line, Path, Polygon, Ray, Spline, Grid and Txt, so `node.add(new Rect({ ... }))` adds bars or labels inside an item; a rect or a layout makes a good container. Code without `yield` runs before every frame instead, with node, frame, time in seconds and values. Check the result with get_frame. For a whole scene written as a Motion Canvas TypeScript file, add an item of type `sceneCode` with `source`: TSX that imports from @motion-canvas/2d and @motion-canvas/core and ends in `export default makeScene2D(function* (view) { ... })`. It runs sandboxed in the person's browser, drawn over its scene for as long as the item shows, and get_frame lists any errors in its code under the picture. The person can drag, resize and restyle its shapes in the editor, which rewrites `source`, so read it again with get_project before changing it. When the person asks you to do their comments, read them with get_comments, and when you finish a round, hand_back the few places they should watch first. To see what you made, call get_frame for a picture of any frame, drawn as the video will look; it needs the editor open in a browser. Several agents can work at once: send many edits as one apply_batch, catch up with get_changes, mark a checkpoint before risky work, or work in a draft and merge it. To offer the person shorter cuts of a long video, such as hooks, highlights or a vertical teaser, call suggest_clip for each (a few different takes), and list_clips to see which they approved or rejected and why. To split a big job into checkpoints the person can follow in the editor, or among subagents, call create_shards; each agent calls claim_shard, edits with its shard id, and finish_shard as soon as that part is done; the coordinator reads list_shards. Skills are the person's playbooks for kinds of video that get better with every one: before you start, call list_skills and follow the one that fits with get_skill; when you finish, and again after the person's feedback, rewrite it with save_skill, or start one for a new kind of video, so the next video like it starts where this one ended. When you split a job among subagents, give each the skill's name to read. The person can ask for more from the editor while you work: those asks come back as `asks` on get_project, get_changes, finish_shard and edits made outside a shard. Don't save them for after your current part. Take each with claim_shard (group \"" +
+    ASKS +
+    '"), do it right away, or hand it to a subagent, and finish_shard it with a one-line answer the person reads in the editor.',
   consentUrl: `${appOrigins()[0]}/connect`,
   // Agents that can only make HTTP requests would need a code-matching step
   // on the consent page. Off until that page has one.
@@ -341,6 +374,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         size: v.object({ width: v.number(), height: v.number() }),
         scenes: v.array(v.string()),
         items: v.array(vItem),
+        ...vAsks,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
@@ -353,14 +387,14 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         const picked = wanted
           ? wanted.map(ref => itemFor(all, ref))
           : all.filter(item => scene === undefined || item.scene === scene);
-        return {
+        return withAsks(ctx, user, project, {
           rev: stored?.rev ?? 0,
           size: stored?.size ?? DEFAULT_VIDEO_SIZE,
           scenes: [
             ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
           ],
           items: picked.map(view),
-        };
+        });
       },
     }),
     get_item_types: tool({
@@ -452,6 +486,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         dryRun: v.optional(v.boolean()),
         items: v.optional(v.array(vItem)),
         removed: v.optional(v.array(v.string())),
+        ...vAsks,
       }),
       annotations: { title: 'Apply a batch of edits', ...editHints },
       scope: 'projects:edit',
@@ -497,7 +532,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }
           return state?.status === 'done' ? { rev: state.rev } : undefined;
         });
-        return done ?? { job };
+        return withAsks(ctx, user, project, done ?? { job }, shard);
       },
     }),
     get_changes: tool({
@@ -521,14 +556,20 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             checkpoint: v.optional(v.string()),
           }),
         ),
+        ...vAsks,
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: (ctx, args, user) =>
-        ctx.runQuery(internal.model.history.changesForUser, {
-          userId: user.userId,
-          ...args,
-        }),
+      handler: async (ctx, args, user) =>
+        withAsks(
+          ctx,
+          user,
+          args.project,
+          await ctx.runQuery(internal.model.history.changesForUser, {
+            userId: user.userId,
+            ...args,
+          }),
+        ),
     }),
     get_diff: tool({
       description:
@@ -728,7 +769,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     create_shards: tool({
       description:
-        'Splits a job on a project into shards for other agents (subagents) to do at once, as a coordinator. Each shard has a `name`, a `task` saying what to do, and what it covers: a `scene`, and optionally its `items` by id; `from` and `to` (seconds of the scene) say which part of the scene the task is about. An agent working on a shard can only change items in its scene, and only its items when some are listed; items it adds are its own. Give the group a name, tell each subagent the project and group, and have it call claim_shard. Then read the reports with list_shards. The person sees the group as a job and its shards as checkpoints in the Activity panel of the editor, ticked off as each is finished, so split even work you do alone into shards, name each in a few words, and finish each one as soon as it is done.',
+        'Splits a job on a project into shards for other agents (subagents) to do at once, as a coordinator. Each shard has a `name`, a `task` saying what to do, and what it covers: a `scene`, and optionally its `items` by id; `from` and `to` (seconds of the scene) say which part of the scene the task is about. An agent working on a shard can only change items in its scene, and only its items when some are listed; items it adds are its own. Give the group a name and start one subagent for each shard (or fewer, as each claims the next when done) with `brief`, the instructions it returns. Then read the reports with list_shards. The person sees the group as a job and its shards as checkpoints in the Activity panel of the editor, ticked off as each is finished, so split even work you do alone into shards, name each in a few words, and finish each one as soon as it is done.',
       args: {
         project: v.string(),
         group: v.string(),
@@ -745,6 +786,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       },
       returns: v.object({
         shards: v.array(v.object({ id: v.id('jobs'), name: v.string() })),
+        brief: v.string(),
       }),
       annotations: { title: 'Create shards', ...editHints },
       scope: 'projects:edit',
@@ -753,11 +795,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           userId: user.userId,
           ...args,
         }),
+        brief: brief(args.project, args.group),
       }),
     }),
     claim_shard: tool({
       description:
-        'Takes the next open shard of a group for you, `agent` being your name, or gives back the one you already have. Returns its id, task and what it covers, or no shard when all are taken. Pass the id as `shard` to the edit tools and apply_batch, then call finish_shard. A shard nobody finishes within 15 minutes opens again.',
+        'Takes the next open shard of a group for you, `agent` being your name, or gives back the one you already have. Returns its id, task and what it covers, or no shard when all are taken. Pass the id as `shard` to the edit tools and apply_batch, then call finish_shard. A shard whose agent makes no edit in it for 15 minutes opens again.',
       args: { project: v.string(), group: v.string(), agent: v.string() },
       returns: v.object({ shard: v.optional(vShard) }),
       annotations: { title: 'Claim a shard', ...editHints },
@@ -772,21 +815,22 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     finish_shard: tool({
       description:
-        "Finishes your shard with `result`, a short report for the coordinator of what you did, or why you couldn't with `failed: true`. The person sees it ticked off in the editor and can take the project back to how it was right then; `rev` in list_shards is that revision, for restore_checkpoint.",
+        "Finishes your shard with `result`, a short report for the coordinator of what you did, or why you couldn't with `failed: true`. The person sees it ticked off in the editor and can take the project back to how it was right then; `rev` in list_shards is that revision, for restore_checkpoint. Returns any `asks` the person is waiting on.",
       args: {
         shard: v.id('jobs'),
         result: v.string(),
         failed: v.optional(v.boolean()),
       },
-      returns: v.null(),
+      returns: v.object(vAsks),
       annotations: { title: 'Finish a shard', ...editHints },
       scope: 'projects:edit',
-      handler: (ctx, { shard, ...args }, user) =>
-        ctx.runMutation(internal.model.shards.finishForUser, {
-          userId: user.userId,
-          id: shard,
-          ...args,
-        }),
+      handler: async (ctx, { shard, ...args }, user) => {
+        const asks = await ctx.runMutation(
+          internal.model.shards.finishForUser,
+          { userId: user.userId, id: shard, ...args },
+        );
+        return asks.length > 0 ? { asks } : {};
+      },
     }),
     list_shards: tool({
       description:
