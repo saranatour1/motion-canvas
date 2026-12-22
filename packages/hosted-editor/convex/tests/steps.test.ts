@@ -60,7 +60,12 @@ describe('agent steps', () => {
     ]);
     const [removed, , added] = steps;
     expect(added).toMatchObject({ agent: 'sub 1', items: ['Ball'], rev: 1 });
-    expect(JSON.parse(added.data!)).toMatchObject({
+    expect(added).not.toHaveProperty('data');
+    const data = await alice.as.query(api.api.steps.details, {
+      project: 'demo',
+      id: added.id,
+    });
+    expect(JSON.parse(data!)).toMatchObject({
       operation: 'add_item',
       service: 'motion-canvas-mcp',
       project: 'demo',
@@ -72,6 +77,12 @@ describe('agent steps', () => {
     expect(
       await bob.as.query(api.api.steps.forProject, { project: 'demo' }),
     ).toEqual([]);
+    expect(
+      await bob.as.query(api.api.steps.details, {
+        project: 'demo',
+        id: added.id,
+      }),
+    ).toBeNull();
   });
 
   test("a subagent's step is named after the shard it claimed", async () => {

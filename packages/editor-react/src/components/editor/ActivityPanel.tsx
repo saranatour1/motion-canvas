@@ -1,3 +1,4 @@
+import type React from 'react';
 import { useEffect, useMemo, useState } from 'react';
 import type { EditorItem } from '../../items/types';
 import {
@@ -322,7 +323,12 @@ function StepDetails({
   entries: ActivityEntry[];
   history?: ActivityHistory;
 }) {
-  const fields = fieldsOf(step.data);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const fields = fieldsOf(step.data ?? loaded ?? undefined);
+  const load = (event: React.SyntheticEvent<HTMLDetailsElement>) => {
+    if (!event.currentTarget.open || step.data !== undefined || loaded) return;
+    void step.details?.().then(setLoaded);
+  };
   return (
     <>
       {history && step.rev !== undefined && step.kind === 'edit' && (
@@ -333,7 +339,7 @@ function StepDetails({
         />
       )}
       <DetailsBox>
-        <details>
+        <details onToggle={load}>
           <summary className="cursor-pointer text-muted-foreground">
             Technical details
           </summary>

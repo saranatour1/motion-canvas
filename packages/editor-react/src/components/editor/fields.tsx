@@ -14,7 +14,7 @@ import {
   SidebarGroupLabel,
 } from '../ui/sidebar';
 import { Switch } from '../ui/switch';
-import { CodeEditor } from './CodeEditor';
+import { CodeEditor } from './LazyCodeEditor';
 import { ChevronDownIcon, KeyframeIcon, UploadIcon } from './icons';
 
 export const fieldControl =

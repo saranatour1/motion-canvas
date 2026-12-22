@@ -14,7 +14,7 @@ import {
 } from '../../items/codeShapes';
 import type { CodeAttribute, CodeValue } from '../../items/sceneRunner';
 import { Input } from '../ui/input';
-import { revealInCode } from './CodeEditor';
+import { revealInCode } from './codeReveal';
 import { ColorInput, FieldRow, NumberInput, Section, Select } from './fields';
 
 const HEX = /^#[0-9a-f]{3,8}$/i;

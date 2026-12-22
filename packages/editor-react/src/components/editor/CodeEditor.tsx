@@ -29,6 +29,7 @@ import { tags } from '@lezer/highlight';
 import { parser } from '@lezer/javascript';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { cn } from '../../lib/utils';
+import { onRevealInCode } from './codeReveal';
 
 const typescript = LRLanguage.define({
   name: 'typescript',
@@ -138,17 +139,6 @@ function changeBetween(before: string, after: string) {
   };
 }
 
-const revealers = new Set<(at: number) => void>();
-let pending: number | null = null;
-
-export function revealInCode(at: number) {
-  if (revealers.size === 0) {
-    pending = at;
-    return;
-  }
-  for (const reveal of revealers) reveal(at);
-}
-
 export function CodeEditor({
   id,
   value,
@@ -224,13 +214,9 @@ export function CodeEditor({
       });
       editor.focus();
     };
-    revealers.add(reveal);
-    if (pending !== null) {
-      reveal(pending);
-      pending = null;
-    }
+    const stopRevealing = onRevealInCode(reveal);
     return () => {
-      revealers.delete(reveal);
+      stopRevealing();
       editor.destroy();
       view.current = null;
     };

@@ -71,16 +71,14 @@ const vStepView = v.object({
   at: v.number(),
   level: vLevel,
   message: v.optional(v.string()),
-  data: v.optional(v.string()),
   ...vAgentStep.fields,
 });
 
-const view = ({ _id, at, level, message, data, step }: Doc<'logs'>) => ({
+const view = ({ _id, at, level, message, step }: Doc<'logs'>) => ({
   id: _id,
   at,
   level,
   ...(message === undefined ? {} : { message }),
-  ...(data === undefined ? {} : { data }),
   ...step!,
 });
 
@@ -113,4 +111,15 @@ const forProject = query({
   },
 });
 
-export const stepsApi = { forProject };
+const details = query({
+  args: { project: v.string(), id: v.id('logs') },
+  returns: v.union(v.string(), v.null()),
+  handler: async (ctx, { project: ref, id }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    const row = await ctx.db.get('logs', id);
+    if (!row?.step || row.user !== owner || row.project !== name) return null;
+    return row.data ?? null;
+  },
+});
+
+export const stepsApi = { forProject, details };
