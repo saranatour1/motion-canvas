@@ -83,6 +83,7 @@ function applied(source: string, changes: Change[]) {
 function shiftedElements(elements: CodeElement[], changes: Change[]) {
   return elements.map(element => ({
     ...element,
+    start: shifted(element.start, changes),
     at: shifted(element.at, changes),
     attributes: element.attributes.map(attribute =>
       shiftedRange(attribute, changes),

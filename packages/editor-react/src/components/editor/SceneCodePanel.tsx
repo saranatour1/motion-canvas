@@ -1,7 +1,15 @@
 import type { Player, Scene } from '@saranatour1/core';
 import { sceneFrameOf, useSceneFrameView } from '../../hooks/useSceneFrame';
 import { clipStart } from '../../items/clips';
-import { knownCodeScenes, useCodeElements } from '../../items/codeShapes';
+import {
+  codeElementAt,
+  codeRangesOf,
+  hoverCodeElement,
+  knownCodeElements,
+  knownCodeScenes,
+  pickedCodeElement,
+  useCodeElements,
+} from '../../items/codeShapes';
 import { useCodeError } from '../../items/itemCode';
 import type { EditorItem } from '../../items/types';
 import type { ItemsStore } from '../../items/useItems';
@@ -27,7 +35,12 @@ export function SceneCodePanel({
   onSceneGrow?: (frames: number) => void;
 }) {
   const error = useCodeError(item.id);
-  const scenes = knownCodeScenes(useCodeElements(), item.id);
+  const codes = useCodeElements();
+  const scenes = knownCodeScenes(codes, item.id);
+  const source = String(item.values.source ?? '');
+  const elements = knownCodeElements(codes, item.id, source);
+  const picked = pickedCodeElement(codes, item.id);
+  const element = picked === null ? undefined : elements?.[picked];
   const start = clipStart(item);
   const at = useSceneFrameView(player, scene, frame => frame - start);
   const playing = scenes.findIndex(code => at >= code.start && at < code.end);
@@ -79,11 +92,25 @@ export function SceneCodePanel({
       )}
       <CodeEditor
         className="h-auto min-h-60 flex-1 resize-none"
+        highlight={element ? codeRangesOf(element) : []}
         label="Scene code"
-        onChange={source =>
-          store.setValues(item.id, { source }, sceneFrameOf(player, scene))
+        onChange={next =>
+          store.setValues(
+            item.id,
+            { source: next },
+            sceneFrameOf(player, scene),
+          )
         }
-        value={String(item.values.source ?? '')}
+        onCursor={position => {
+          const index =
+            position === null || !elements
+              ? null
+              : codeElementAt(elements, position);
+          hoverCodeElement(
+            index === null ? null : { id: item.id, element: index },
+          );
+        }}
+        value={source}
       />
       {error && (
         <p className="text-destructive-foreground text-xs" role="alert">
