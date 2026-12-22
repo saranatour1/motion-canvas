@@ -72,9 +72,12 @@ export function ActivityPanel({
   );
   if (entries.length === 0 && !checkpoints?.list?.length) {
     return (
-      <p className="p-3 text-muted-foreground text-sm">
-        No changes saved yet. Changes you and your agents make show up here.
-      </p>
+      <div className="flex flex-col gap-2 p-2">
+        {jobs}
+        <p className="p-1 text-muted-foreground text-sm">
+          No changes saved yet. Changes you and your agents make show up here.
+        </p>
+      </div>
     );
   }
 

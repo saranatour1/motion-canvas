@@ -89,8 +89,10 @@ export const MAX_BATCH_ACTIONS = 200;
 /** The most shards one call splits a job into. */
 export const MAX_SHARDS = 50;
 
-/** How long a claimed shard stays with its agent without being finished, before another can claim it. */
+/** How long a claimed shard stays with its agent without an edit, before another can claim it. */
 export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
+
+export const MAX_ASK_LENGTH = 4000;
 
 /** The most bytes of beats, onsets and loudness kept for one file, under Convex's 1 MiB a row. */
 export const MAX_SOUND_BYTES = 900_000;

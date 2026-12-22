@@ -27,6 +27,8 @@ const checkpoint = (
 
 function mount(list: AgentCheckpoint[]) {
   const retry = vi.fn(() => Promise.resolve());
+  const ask = vi.fn(() => Promise.resolve());
+  const cancel = vi.fn(() => Promise.resolve());
   const restore = vi.fn(() => Promise.resolve());
   const host = document.createElement('div');
   document.body.append(host);
@@ -34,9 +36,15 @@ function mount(list: AgentCheckpoint[]) {
   act(() =>
     root.render(
       <ActivityPanel
-        checkpoints={{ list, retry }}
+        checkpoints={{ list, retry, ask, cancel }}
         entries={[
-          { rev: 4, by: 'Agent 2', at: 0, items: [] },
+          {
+            rev: 4,
+            by: 'Agent 2',
+            at: Date.UTC(2026, 0, 1, 9, 30),
+            via: { app: 'Claude', tool: 'set_keyframes' },
+            items: [],
+          },
           { rev: 3, by: 'Agent 1', at: 0, items: [] },
         ]}
         history={{ diff: () => Promise.resolve(null), restore }}
@@ -50,7 +58,7 @@ function mount(list: AgentCheckpoint[]) {
     act(() => root.unmount());
     host.remove();
   });
-  return { host, retry, restore };
+  return { host, retry, restore, ask, cancel };
 }
 
 const click = (element: Element | null | undefined) =>
@@ -78,6 +86,30 @@ describe('agent checkpoints in the Activity tab', () => {
     );
     expect(host.textContent).toContain('Agent 1 · 52 cues');
     expect(host.textContent).toContain('Waiting for an agent');
+    expect(host.textContent).toContain('Last step set_keyframes at');
+  });
+
+  it('sends an ask to the agents and cancels one nobody took', async () => {
+    const { host, ask, cancel } = mount([
+      checkpoint('5', 'open', { group: 'Asks from the editor', ask: true }),
+    ]);
+    expect(host.textContent).toContain(
+      'Goes to the next agent that works on this project',
+    );
+    const box = host.querySelector('textarea')!;
+    const setValue = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype,
+      'value',
+    )!.set!;
+    act(() => {
+      setValue.call(box, 'Also make the title red');
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    await act(async () => button(host, 'Ask')!.click());
+    expect(ask).toHaveBeenCalledWith('Also make the title red');
+    expect(box.value).toBe('');
+    click(button(host, 'Cancel'));
+    expect(cancel).toHaveBeenCalledWith('5');
   });
 
   it('retries a failed checkpoint', () => {

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type {
   ActivityEntry,
   ActivityHistory,
@@ -44,16 +44,28 @@ const LOOK: Record<
 const plural = (count: number, word: string) =>
   `${count} ${word}${count === 1 ? '' : 's'}`;
 
-function metaOf(checkpoint: AgentCheckpoint) {
-  const { status, claimedBy, result, scene, from, to } = checkpoint;
-  if (status === 'open') return 'Waiting for an agent';
+const clock = new Intl.DateTimeFormat(undefined, { timeStyle: 'short' });
+
+function metaOf(checkpoint: AgentCheckpoint, entries: ActivityEntry[]) {
+  const { status, claimedBy, claimedAt, result, scene, from, to } = checkpoint;
+  if (status === 'open') {
+    return checkpoint.ask
+      ? 'Goes to the next agent that works on this project'
+      : 'Waiting for an agent';
+  }
   if (status === 'failed') return result || 'Failed';
   if (status === 'done') return [claimedBy, result].filter(Boolean).join(' · ');
   const range =
     from === undefined
       ? undefined
       : `${timecode(from)}${to === undefined ? '' : `–${timecode(to)}`}`;
-  return [scene, range].filter(Boolean).join(' · ');
+  const last = entries.find(
+    entry => entry.by === claimedBy && (claimedAt ?? 0) <= entry.at,
+  );
+  const step = last
+    ? `Last step ${last.via?.tool ?? 'edit'} at ${clock.format(last.at)}`
+    : claimedAt !== undefined && `Started at ${clock.format(claimedAt)}`;
+  return [scene, range, step].filter(Boolean).join(' · ');
 }
 
 function summaryOf(checkpoints: AgentCheckpoint[]) {
@@ -93,9 +105,10 @@ export function AgentJobs({
       checkpoint,
     ]);
   }
-  if (jobs.size === 0) return null;
+  if (jobs.size === 0 && !checkpoints.ask) return null;
   return (
     <div className="flex flex-col gap-3">
+      {checkpoints.ask && <AskBox ask={checkpoints.ask} />}
       {[...jobs].reverse().map(([group, list]) => (
         <section aria-label={group} className="flex flex-col gap-1" key={group}>
           <div className="flex flex-col gap-2 rounded-lg bg-muted p-2.5">
@@ -118,6 +131,7 @@ export function AgentJobs({
                 checkpoint={checkpoint}
                 entries={entries}
                 history={history}
+                cancel={checkpoints.cancel}
                 key={checkpoint.id}
                 retry={checkpoints.retry}
               />
@@ -129,21 +143,83 @@ export function AgentJobs({
   );
 }
 
+const messageOf = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);
+
+function AskBox({ ask }: { ask: NonNullable<AgentCheckpoints['ask']> }) {
+  const id = useId();
+  const [text, setText] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const send = () => {
+    if (!text.trim()) return;
+    ask(text).then(
+      () => {
+        setText('');
+        setError(null);
+      },
+      (e: unknown) => setError(messageOf(e)),
+    );
+  };
+  return (
+    <form
+      className="flex flex-col gap-1.5"
+      onSubmit={event => {
+        event.preventDefault();
+        send();
+      }}
+    >
+      <label className="font-semibold text-sm" htmlFor={id}>
+        Ask your agents
+      </label>
+      <textarea
+        className="min-h-16 resize-none rounded-lg border border-input bg-background px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/24"
+        id={id}
+        onChange={event => setText(event.currentTarget.value)}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            send();
+          }
+        }}
+        placeholder="Also make the title red"
+        value={text}
+      />
+      <div className="flex items-center gap-2">
+        <p className="flex-1 text-muted-foreground text-xs">
+          An agent working on this project picks it up at its next step, without
+          waiting to finish what it is on.
+        </p>
+        <Button size="xs" type="submit">
+          Ask
+        </Button>
+      </div>
+      {error && <p className="text-destructive-foreground text-xs">{error}</p>}
+    </form>
+  );
+}
+
 function CheckpointRow({
   checkpoint,
   entries,
   history,
   retry,
+  cancel,
 }: {
   checkpoint: AgentCheckpoint;
   entries: ActivityEntry[];
   history?: ActivityHistory;
   retry: AgentCheckpoints['retry'];
+  cancel: AgentCheckpoints['cancel'];
 }) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const look = LOOK[checkpoint.status];
-  const meta = metaOf(checkpoint);
+  const meta = metaOf(checkpoint, entries);
+  const report = (action: Promise<unknown>) =>
+    action.then(
+      () => setError(null),
+      (e: unknown) => setError(messageOf(e)),
+    );
   const content = (
     <>
       <svg
@@ -211,17 +287,21 @@ function CheckpointRow({
         {checkpoint.status === 'failed' && (
           <Button
             className="mr-1.5 shrink-0"
-            onClick={() =>
-              retry(checkpoint.id).then(
-                () => setError(null),
-                (e: unknown) =>
-                  setError(e instanceof Error ? e.message : String(e)),
-              )
-            }
+            onClick={() => report(retry(checkpoint.id))}
             size="xs"
             variant="outline"
           >
             Retry
+          </Button>
+        )}
+        {cancel && checkpoint.ask && checkpoint.status === 'open' && (
+          <Button
+            className="mr-1.5 shrink-0"
+            onClick={() => report(cancel(checkpoint.id))}
+            size="xs"
+            variant="outline"
+          >
+            Cancel
           </Button>
         )}
       </div>
