@@ -21,6 +21,7 @@ export interface CodeTween {
 export interface CodeElement {
   tag: string;
   line: number;
+  start: number;
   at: number;
   attributes: CodeAttribute[];
   tweens: CodeTween[];

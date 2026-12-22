@@ -66,10 +66,14 @@ interface Known {
 
 export interface CodeElements {
   picked: Picked | null;
+  hovered: Picked | null;
   known: ReadonlyMap<string, Known>;
 }
 
-let state: CodeElements = { picked: null, known: new Map() };
+let state: CodeElements = { picked: null, hovered: null, known: new Map() };
+
+const same = (a: Picked | null, b: Picked | null) =>
+  a?.id === b?.id && a?.element === b?.element;
 const listeners = new Set<() => void>();
 
 function update(next: CodeElements) {
@@ -78,11 +82,36 @@ function update(next: CodeElements) {
 }
 
 export function pickCodeElement(picked: Picked | null) {
-  const current = state.picked;
-  if (current?.id === picked?.id && current?.element === picked?.element) {
-    return;
-  }
+  if (same(state.picked, picked)) return;
   update({ ...state, picked });
+}
+
+export function hoverCodeElement(hovered: Picked | null) {
+  if (same(state.hovered, hovered)) return;
+  update({ ...state, hovered });
+}
+
+export function codeElementAt(elements: CodeElement[], position: number) {
+  const index = elements.findIndex(
+    element =>
+      (position >= element.start && position <= element.at) ||
+      element.tweens.some(
+        tween =>
+          position >= tween.value.start &&
+          position <= (tween.seconds ?? tween.value).end,
+      ),
+  );
+  return index < 0 ? null : index;
+}
+
+export function codeRangesOf(element: CodeElement) {
+  return [
+    { from: element.start, to: element.at + 1 },
+    ...element.tweens.map(tween => ({
+      from: tween.value.start,
+      to: (tween.seconds ?? tween.value).end,
+    })),
+  ];
 }
 
 function sameScenes(before: CodeScene[], after: CodeScene[]) {

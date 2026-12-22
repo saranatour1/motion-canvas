@@ -254,6 +254,7 @@ export function elementsOf(source: string): CodeElement[] {
   return openings(file).map(node => ({
     tag: node.tagName.getText(file),
     line: lineOf(file, node.getStart(file)),
+    start: node.getStart(file),
     at: (
       node.attributes.properties.at(-1) ??
       node.typeArguments ??

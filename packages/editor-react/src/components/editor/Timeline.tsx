@@ -1696,13 +1696,15 @@ function Ruler({
     >
       {(codeScenes.length > 0
         ? codeScenes.map(block => ({ ...block, current: true }))
-        : scenes.map(other => ({
-            key: other.name,
-            name: other.name,
-            first: other.firstFrame,
-            last: other.lastFrame,
-            current: other === scene,
-          }))
+        : scenes.length > 1
+          ? scenes.map(other => ({
+              key: other.name,
+              name: other.name,
+              first: other.firstFrame,
+              last: other.lastFrame,
+              current: other === scene,
+            }))
+          : []
       ).map(block => (
         <div
           className={cn(

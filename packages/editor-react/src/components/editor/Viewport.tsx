@@ -35,6 +35,7 @@ import {
   codeElementsNow,
   knowCodeElements,
   knownCodeElements,
+  hoverCodeElement,
   pickCodeElement,
   pickedCodeElement,
   shapeAt,
@@ -418,6 +419,37 @@ export function Viewport({
     codes,
   ]);
 
+  /** The shapes of the code element under the pointer or the code cursor. */
+  const hoveredCodeShapes = useCallback(() => {
+    const hovered = codes.hovered;
+    if (!sceneItems || !hovered || !settings.showSelection) return null;
+    const picked = codes.picked;
+    if (
+      picked?.id === hovered.id &&
+      picked.element === hovered.element &&
+      selectedIds.includes(hovered.id)
+    ) {
+      return null;
+    }
+    const item = items.find(other => other.id === hovered.id);
+    const shown = item && sceneItems.codeFrame(item.id);
+    if (!item || !shown) return null;
+    const source = String(currentValues(item).source ?? '');
+    const tag = knownCodeElements(codes, item.id, source)?.[hovered.element]
+      ?.tag;
+    const boxes = shown.frame.shapes
+      .filter(shape => shape.element === hovered.element)
+      .map(shape => shapeBox(shape, shown.toCanvas));
+    return boxes.length > 0 ? { boxes, tag } : null;
+  }, [
+    sceneItems,
+    settings.showSelection,
+    items,
+    currentValues,
+    codes,
+    selectedIds,
+  ]);
+
   /** The selected item, when it's the only one and can be resized. */
   const resizable = useCallback(() => {
     if (!sceneItems || selectedIds.length !== 1 || !settings.showSelection) {
@@ -588,6 +620,7 @@ export function Viewport({
           (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
         !codeShapes() &&
+        !hoveredCodeShapes() &&
         ends.length === 0 &&
         !drag.current);
     if (empty && !overlayDrawn.current) return;
@@ -617,13 +650,12 @@ export function Viewport({
       });
     }
 
-    const picked = codeShapes();
-    if (picked) {
+    const outline = (boxes: ItemBox[], dashed: boolean) => {
       context.save();
       context.strokeStyle = ACCENT;
-      context.lineWidth = 1.5 * ratio;
-      context.setLineDash([5 * ratio, 3 * ratio]);
-      for (const box of picked.boxes) {
+      context.lineWidth = (dashed ? 1.5 : 1) * ratio;
+      if (dashed) context.setLineDash([5 * ratio, 3 * ratio]);
+      for (const box of boxes) {
         const corners = shapeCorners(box);
         context.beginPath();
         corners.forEach((corner, index) =>
@@ -635,6 +667,33 @@ export function Viewport({
         context.stroke();
       }
       context.restore();
+    };
+    const picked = codeShapes();
+    if (picked) outline(picked.boxes, true);
+    const hoveredCode = hoveredCodeShapes();
+    if (hoveredCode) {
+      outline(hoveredCode.boxes, false);
+      const [box] = hoveredCode.boxes;
+      if (hoveredCode.tag) {
+        const top = shapeCorners(box).reduce((best, corner) =>
+          corner.y < best.y || (corner.y === best.y && corner.x < best.x)
+            ? corner
+            : best,
+        );
+        const label = `<${hoveredCode.tag}>`;
+        context.save();
+        context.font = `${11 * ratio}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+        const padding = 4 * ratio;
+        const labelWidth = context.measureText(label).width + padding * 2;
+        const labelHeight = 16 * ratio;
+        const y = Math.max(top.y - labelHeight - 2 * ratio, 0);
+        context.fillStyle = ACCENT;
+        context.fillRect(top.x, y, labelWidth, labelHeight);
+        context.fillStyle = '#ffffff';
+        context.textBaseline = 'middle';
+        context.fillText(label, top.x + padding, y + labelHeight / 2);
+        context.restore();
+      }
     }
 
     if (settings.showSelection) {
@@ -836,6 +895,7 @@ export function Viewport({
     cropping,
     currentValues,
     codeShapes,
+    hoveredCodeShapes,
   ]);
 
   useEffect(() => {
@@ -1194,14 +1254,27 @@ export function Viewport({
     event.currentTarget.style.cursor = 'grabbing';
   };
 
+  const codeShapeAt = (canvas: Point) => {
+    const id = itemAt(canvas);
+    const entry = id ? entriesNow().find(other => other.item.id === id) : null;
+    const shown = id && entry?.type.sandboxed && sceneItems?.codeFrame(id);
+    const shape = shown && shapeAt(shown.frame, shown.toCanvas, canvas);
+    return id && shape ? { id, element: shape.element } : null;
+  };
+
   const pointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const current = drag.current;
     if (!current) {
       // Show which way a resize handle under the pointer resizes.
-      const hovered = resizeHandleAt(canvasPoint(event));
+      const canvas = canvasPoint(event);
+      const hovered = resizeHandleAt(canvas);
+      const code = hovered ? null : codeShapeAt(canvas);
+      hoverCodeElement(code);
       event.currentTarget.style.cursor = hovered
         ? cursorFor(hovered.box, hovered.handle)
-        : '';
+        : code
+          ? 'pointer'
+          : '';
       return;
     }
     if (current.pointer !== event.pointerId || !sceneItems) return;
@@ -1574,6 +1647,9 @@ export function Viewport({
           }
         }}
         onPointerDown={pointerDown}
+        onPointerLeave={() => {
+          if (!drag.current) hoverCodeElement(null);
+        }}
         onPointerMove={pointerMove}
         onPointerUp={event => endDrag(event, true)}
         ref={frame}

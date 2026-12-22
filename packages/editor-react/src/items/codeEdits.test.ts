@@ -18,6 +18,7 @@ const ELEMENTS: CodeElement[] = [
   {
     tag: 'Rect',
     line: 1,
+    start: 0,
     at: at('>'),
     attributes: [
       { name: 'x', start: at('x='), end: at('x=') + 6, value: 10 },
@@ -39,6 +40,7 @@ const ELEMENTS: CodeElement[] = [
   {
     tag: 'Txt',
     line: 1,
+    start: at('<Txt'),
     at: at('Hi"') + 3,
     attributes: [
       { name: 'text', start: at('text'), end: at('text') + 9, value: 'Hi' },
@@ -138,6 +140,7 @@ describe('scene code edits', () => {
       {
         tag: 'Circle',
         line: 1,
+        start: 0,
         at: spot('"red"') + 5,
         attributes: [range('fill="red"', 'fill', 'red')],
         tweens: [
