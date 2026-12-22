@@ -457,6 +457,8 @@ function LibraryContent({
 }) {
   const { collapsed } = useSidebarState();
   const { setOpen } = useSidebar();
+  const [activityKept, setActivityKept] = useState(tab === 'activity');
+  if (tab === 'activity' && !activityKept) setActivityKept(true);
 
   if (collapsed) {
     return (
@@ -519,7 +521,7 @@ function LibraryContent({
         <TabsTab value="layers">Layers</TabsTab>
         <TabsTab value="words">Words</TabsTab>
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
-        {activity !== null && tab === 'activity' && (
+        {activity !== null && activityKept && (
           <TabsTab value="activity">Activity</TabsTab>
         )}
       </TabsList>
