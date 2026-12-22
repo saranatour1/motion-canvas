@@ -55,6 +55,7 @@ function mount(steps: AgentStep[], entries: ActivityEntry[] = []) {
             name: 'Ball',
             scene: 'intro',
             hidden: false,
+            layer: 'front',
             values: {},
           },
         ]}
@@ -86,7 +87,9 @@ describe('agents working live in the Activity tab', () => {
       step('2', 'sub 1', 'apply_batch', 30_000, { steps: 12 }),
       step('1', 'Claude', 'create_shards', 60_000, { kind: 'coordinate' }),
     ]);
-    const lanes = host.querySelector('section[aria-label="Agents"]')!;
+    const lanes = host.querySelector<HTMLElement>(
+      'section[aria-label="Agents"]',
+    )!;
     expect(lanes.querySelector('h3')!.textContent).toBe('3 agents working');
     expect(text(lanes, 'li')).toEqual([
       expect.stringContaining('sub 2WorkingLooking at frame 90…'),
