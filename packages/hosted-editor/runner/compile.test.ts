@@ -115,3 +115,37 @@ export default [b, a];
     expect(names(SOURCE)).toEqual([['default', null, 'scene', 3]]);
   });
 });
+
+describe('scene code transitions', () => {
+  test('finds the transition a scene starts with', () => {
+    const source = `const a = makeScene2D(function* (view) {
+  yield* waitFor(1);
+});
+const b = makeScene2D(function* (view) {
+  view.add(<Rect />);
+  yield* slideTransition(Direction.Left, 0.8);
+  yield* waitFor(1);
+});
+export default [a, b];
+`;
+    const [first, second] = scenesOf(source).map(({ scene }) => scene);
+    expect(first.transition).toBeNull();
+    expect(
+      source.slice(first.transitionAt ?? 0).startsWith('yield* waitFor'),
+    ).toBe(true);
+    const { transition } = second;
+    expect(
+      transition && {
+        name: transition.name,
+        direction: transition.direction,
+        seconds: transition.seconds,
+        text: source.slice(transition.start, transition.end),
+      },
+    ).toEqual({
+      name: 'slideTransition',
+      direction: 'Left',
+      seconds: 0.8,
+      text: 'yield* slideTransition(Direction.Left, 0.8);',
+    });
+  });
+});

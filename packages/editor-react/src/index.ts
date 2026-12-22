@@ -35,6 +35,7 @@ export type {
   CodeScene,
   CodeSceneSpot,
   CodeShape,
+  CodeTransition,
   CodeTween,
   CodeValue,
   SceneRunnerReply,

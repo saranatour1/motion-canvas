@@ -37,6 +37,7 @@ interface Run {
   manager: core.PlaybackManager;
   canvas: HTMLCanvasElement;
   context: CanvasRenderingContext2D;
+  layers: [CanvasRenderingContext2D, CanvasRenderingContext2D] | null;
   scale: number;
   elements: CodeElement[];
   frame: number;
@@ -118,7 +119,13 @@ function descriptionsOf(source: string, exported: Record<string, unknown>) {
   });
 }
 
-const FIRST = { name: 'scene', line: 1, at: 0 };
+const FIRST = {
+  name: 'scene',
+  line: 1,
+  at: 0,
+  transitionAt: null,
+  transition: null,
+};
 
 function create(request: FrameRequest, key: string): Run {
   const exported = evaluate(compile(request.source), MODULES, guard);
@@ -148,18 +155,23 @@ function create(request: FrameRequest, key: string): Run {
       };
     },
   );
-  const canvas = document.createElement('canvas');
-  canvas.width = Math.round(request.width * request.scale);
-  canvas.height = Math.round(request.height * request.scale);
-  const context = canvas.getContext('2d');
-  if (!context) throw new Error('The runner could not get a 2D canvas.');
+  const contextOf = () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(request.width * request.scale);
+    canvas.height = Math.round(request.height * request.scale);
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error('The runner could not get a 2D canvas.');
+    return context;
+  };
+  const context = contextOf();
   return {
     key,
     parts,
     index: 0,
     manager,
-    canvas,
+    canvas: context.canvas,
     context,
+    layers: parts.length > 1 ? [contextOf(), contextOf()] : null,
     scale: request.scale,
     elements: elementsOf(request.source),
     frame: -1,
@@ -204,17 +216,7 @@ function partAt(run: Run, frame: number) {
   return index < 0 ? run.parts.length - 1 : index;
 }
 
-async function seek(run: Run, frame: number) {
-  const index = partAt(run, frame);
-  const part = run.parts[index];
-  const local = frame - part.start;
-  if (run.index !== index || run.frame < 0 || local < run.frame) {
-    run.index = index;
-    run.manager.frame = part.start;
-    run.frame = 0;
-    run.failed = null;
-    await part.scene.reset();
-  }
+async function step(run: Run, part: Part, local: number) {
   while (run.frame < local) {
     run.frame++;
     if (part.scene.isFinished()) continue;
@@ -223,19 +225,67 @@ async function seek(run: Run, frame: number) {
   }
 }
 
+async function finish(run: Run, index: number) {
+  const part = run.parts[index];
+  if (run.index !== index || run.frame < 0) {
+    run.index = index;
+    run.manager.frame = part.start;
+    run.frame = 0;
+    await part.scene.reset();
+  }
+  await step(run, part, part.end - part.start);
+  return part.scene;
+}
+
+async function seek(run: Run, frame: number) {
+  const index = partAt(run, frame);
+  const part = run.parts[index];
+  const local = frame - part.start;
+  if (run.index !== index || run.frame < 0 || local < run.frame) {
+    const previous = index > 0 ? await finish(run, index - 1) : undefined;
+    run.index = index;
+    run.manager.frame = part.start;
+    run.frame = 0;
+    run.failed = null;
+    await part.scene.reset(previous);
+  }
+  await step(run, part, local);
+}
+
+async function draw(run: Run) {
+  const scene = sceneOfRun(run);
+  const previous = scene.previous;
+  if (!run.layers || !previous || scene.isAfterTransitionIn()) {
+    await scene.render(run.context);
+    return;
+  }
+  const [under, over] = run.layers;
+  await previous.render(under);
+  await scene.render(over);
+  const { width, height } = run.canvas;
+  run.context.clearRect(0, 0, width, height);
+  const onTop = core.unwrap(scene.previousOnTop);
+  run.context.drawImage((onTop ? over : under).canvas, 0, 0);
+  run.context.drawImage((onTop ? under : over).canvas, 0, 0);
+}
+
 function sceneOfRun(run: Run) {
   return run.parts[run.index].scene;
 }
 
 function scenesOfRun(run: Run): CodeScene[] | undefined {
   if (run.parts.length < 2) return undefined;
-  return run.parts.map(({ name, line, at, start, end }) => ({
-    name,
-    line,
-    at,
-    start,
-    end,
-  }));
+  return run.parts.map(
+    ({ name, line, at, transitionAt, transition, start, end }) => ({
+      name,
+      line,
+      at,
+      transitionAt,
+      transition,
+      start,
+      end,
+    }),
+  );
 }
 
 const matrixOf = ({ a, b, c, d, e, f }: DOMMatrix) => [a, b, c, d, e, f];
@@ -307,7 +357,7 @@ async function render(
   }
   try {
     await seek(run, request.frame);
-    await sceneOfRun(run).render(run.context);
+    await draw(run);
   } catch (error) {
     run.failed = {
       frame: run.parts[run.index].start + run.frame,

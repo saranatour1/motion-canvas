@@ -2,6 +2,7 @@ import type {
   CodeAttribute,
   CodeElement,
   CodeSceneSpot,
+  CodeTransition,
   CodeTween,
   CodeValue,
 } from '@motion-canvas/editor-react';
@@ -364,6 +365,55 @@ export interface SceneExport {
   scene: CodeSceneSpot;
 }
 
+const TRANSITIONS = new Set([
+  'fadeTransition',
+  'slideTransition',
+  'zoomInTransition',
+  'zoomOutTransition',
+]);
+
+function generatorOf(expression: ts.Expression | undefined) {
+  if (!expression || !ts.isCallExpression(expression)) return null;
+  const [made] = expression.arguments;
+  return made &&
+    (ts.isFunctionExpression(made) || ts.isArrowFunction(made)) &&
+    ts.isBlock(made.body)
+    ? made.body
+    : null;
+}
+
+function firstYield(body: ts.Block) {
+  return body.statements.find(
+    (statement): statement is ts.ExpressionStatement =>
+      ts.isExpressionStatement(statement) &&
+      ts.isYieldExpression(statement.expression),
+  );
+}
+
+function transitionOf(
+  file: ts.SourceFile,
+  first: ts.ExpressionStatement,
+): CodeTransition | null {
+  const yielded = first.expression;
+  if (!ts.isYieldExpression(yielded) || !yielded.expression) return null;
+  const call = yielded.expression;
+  if (!ts.isCallExpression(call) || !ts.isIdentifier(call.expression)) {
+    return null;
+  }
+  const name = call.expression.text;
+  if (!TRANSITIONS.has(name)) return null;
+  const [first_, last] = [call.arguments[0], call.arguments.at(-1)];
+  const direction =
+    first_ && ts.isPropertyAccessExpression(first_) ? first_.name.text : null;
+  return {
+    name,
+    direction,
+    seconds: last && ts.isNumericLiteral(last) ? Number(last.text) : null,
+    start: first.getStart(file),
+    end: first.end,
+  };
+}
+
 function isSceneCall(expression: ts.Expression | undefined) {
   if (!expression || !ts.isCallExpression(expression)) return false;
   const callee = expression.expression;
@@ -392,11 +442,21 @@ export function scenesOf(source: string): SceneExport[] {
     true,
     ts.ScriptKind.TSX,
   );
-  const spot = (name: string, node: ts.Node): CodeSceneSpot => ({
-    name,
-    line: lineOf(file, node.getStart(file)),
-    at: node.getStart(file),
-  });
+  const spot = (
+    name: string,
+    node: ts.Node,
+    scene: ts.Expression | undefined,
+  ): CodeSceneSpot => {
+    const body = generatorOf(scene);
+    const first = body && firstYield(body);
+    return {
+      name,
+      line: lineOf(file, node.getStart(file)),
+      at: node.getStart(file),
+      transitionAt: body ? (first ? first.getStart(file) : body.end - 1) : null,
+      transition: first ? transitionOf(file, first) : null,
+    };
+  };
   const declared = new Map<string, ts.VariableDeclaration>();
   const found: SceneExport[] = [];
   let listed: SceneExport[] | null = null;
@@ -412,7 +472,11 @@ export function scenesOf(source: string): SceneExport[] {
         const name = declaration.name.text;
         declared.set(name, declaration);
         if (isExported(statement)) {
-          found.push({ key: name, index: null, scene: spot(name, statement) });
+          found.push({
+            key: name,
+            index: null,
+            scene: spot(name, statement, declaration.initializer),
+          });
         }
       }
     } else if (ts.isExportAssignment(statement)) {
@@ -426,7 +490,11 @@ export function scenesOf(source: string): SceneExport[] {
           return {
             key: 'default',
             index,
-            scene: spot(name, declaration?.parent.parent ?? element),
+            scene: spot(
+              name,
+              declaration?.parent.parent ?? element,
+              declaration?.initializer ?? element,
+            ),
           };
         });
       } else if (
@@ -439,6 +507,9 @@ export function scenesOf(source: string): SceneExport[] {
           scene: spot(
             ts.isIdentifier(expression) ? expression.text : 'scene',
             statement,
+            ts.isIdentifier(expression)
+              ? declared.get(expression.text)?.initializer
+              : expression,
           ),
         });
       }
