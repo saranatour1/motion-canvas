@@ -15,16 +15,23 @@ export function usePlayer(project: Project): PlayerHandle | null {
   const [handle, setHandle] = useState<PlayerHandle | null>(null);
 
   useEffect(() => {
-    const settings = {
-      ...project.meta.getFullRenderingSettings(),
-      ...project.meta.getFullPreviewSettings(),
-    };
     const stage = new Stage();
     // The core player starts muted. The editor starts with sound on, since
     // browsers let it play once someone has pressed Play.
     const player = new Player(project, {}, { muted: false });
-    stage.configure(settings);
-    player.configure(settings);
+    const configure = () => {
+      const settings = {
+        ...project.meta.getFullRenderingSettings(),
+        ...project.meta.getFullPreviewSettings(),
+      };
+      stage.configure(settings);
+      void player.configure(settings);
+    };
+    configure();
+    const stopWatching = project.meta.preview.onChanged.subscribe(
+      configure,
+      false,
+    );
 
     const render = async () => {
       await stage.render(
@@ -37,6 +44,7 @@ export function usePlayer(project: Project): PlayerHandle | null {
     setHandle({ player, stage });
 
     return () => {
+      stopWatching();
       player.togglePlayback(false);
       player.onRender.unsubscribe(render);
       player.deactivate();
@@ -46,3 +54,12 @@ export function usePlayer(project: Project): PlayerHandle | null {
 
   return handle;
 }
+
+export function fitPreview(project: Project, shown: number) {
+  if (shown <= 0) return;
+  const needed = shown / project.meta.shared.size.get().x;
+  const scale = PREVIEW_SCALES.find(option => option >= needed) ?? 1;
+  project.meta.preview.resolutionScale.set(scale);
+}
+
+const PREVIEW_SCALES = [0.25, 0.5, 1];
