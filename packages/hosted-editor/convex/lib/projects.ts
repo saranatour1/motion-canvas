@@ -23,6 +23,7 @@ import {
 } from './snapshots';
 import {
   MAX_ITEM_LENGTH,
+  MAX_MEMBERS,
   MAX_PROJECT_ITEMS,
   MAX_PROJECT_LENGTH,
   SNAPSHOT_CHANGES_LENGTH,
@@ -122,6 +123,11 @@ export async function deleteProject(
   if (project.snapshotRev !== undefined) {
     await dropSnapshot(ctx, project._id, project.snapshotRev);
   }
+  const members = await ctx.db
+    .query('members')
+    .withIndex('by_project_user', q => q.eq('project', project._id))
+    .take(MAX_MEMBERS);
+  for (const member of members) await ctx.db.delete('members', member._id);
   await ctx.db.delete('projects', project._id);
 }
 
@@ -237,6 +243,7 @@ export async function applyToProject(
   operations: Infer<typeof vItemOperation>[],
   by: string = EDITOR,
   via?: Via,
+  person: Id<'users'> = owner,
 ) {
   const project = await findProject(ctx, owner, name);
   const state = await stateOf(ctx, project);
@@ -260,6 +267,7 @@ export async function applyToProject(
     rev,
     by,
     via,
+    person,
     items,
     operations,
   });

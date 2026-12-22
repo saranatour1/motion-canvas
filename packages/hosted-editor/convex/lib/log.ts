@@ -49,6 +49,7 @@ export const vAgentStep = v.object({
   tool: v.string(),
   kind: vAgentStepKind,
   agent: v.string(),
+  person: v.optional(v.id('users')),
   app: v.string(),
   status: vAgentStepStatus,
   shard: v.optional(v.id('jobs')),

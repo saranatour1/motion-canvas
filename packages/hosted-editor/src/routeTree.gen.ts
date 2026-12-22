@@ -18,6 +18,7 @@ import { Route as AppConnectRouteImport } from './routes/_app/connect'
 import { Route as AppSignedInAgentsRouteImport } from './routes/_app/_signedIn/agents'
 import { Route as AppSignedInEditorRouteImport } from './routes/_app/_signedIn/editor'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media.$'
+import { Route as AppSignedInJoinCodeRouteImport } from './routes/_app/_signedIn/join.$code'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -62,6 +63,11 @@ const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
   path: '/api/media/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppSignedInJoinCodeRoute = AppSignedInJoinCodeRouteImport.update({
+  id: '/join/$code',
+  path: '/join/$code',
+  getParentRoute: () => AppSignedInRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -71,6 +77,7 @@ export interface FileRoutesByFullPath {
   '/agents': typeof AppSignedInAgentsRoute
   '/editor': typeof AppSignedInEditorRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/join/$code': typeof AppSignedInJoinCodeRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -80,6 +87,7 @@ export interface FileRoutesByTo {
   '/agents': typeof AppSignedInAgentsRoute
   '/editor': typeof AppSignedInEditorRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/join/$code': typeof AppSignedInJoinCodeRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -92,6 +100,7 @@ export interface FileRoutesById {
   '/_app/_signedIn/agents': typeof AppSignedInAgentsRoute
   '/_app/_signedIn/editor': typeof AppSignedInEditorRoute
   '/api/media/$': typeof ApiMediaSplatRoute
+  '/_app/_signedIn/join/$code': typeof AppSignedInJoinCodeRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -103,6 +112,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/editor'
     | '/api/media/$'
+    | '/join/$code'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -112,6 +122,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/editor'
     | '/api/media/$'
+    | '/join/$code'
   id:
     | '__root__'
     | '/'
@@ -123,6 +134,7 @@ export interface FileRouteTypes {
     | '/_app/_signedIn/agents'
     | '/_app/_signedIn/editor'
     | '/api/media/$'
+    | '/_app/_signedIn/join/$code'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -198,17 +210,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiMediaSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/_signedIn/join/$code': {
+      id: '/_app/_signedIn/join/$code'
+      path: '/join/$code'
+      fullPath: '/join/$code'
+      preLoaderRoute: typeof AppSignedInJoinCodeRouteImport
+      parentRoute: typeof AppSignedInRoute
+    }
   }
 }
 
 interface AppSignedInRouteChildren {
   AppSignedInAgentsRoute: typeof AppSignedInAgentsRoute
   AppSignedInEditorRoute: typeof AppSignedInEditorRoute
+  AppSignedInJoinCodeRoute: typeof AppSignedInJoinCodeRoute
 }
 
 const AppSignedInRouteChildren: AppSignedInRouteChildren = {
   AppSignedInAgentsRoute: AppSignedInAgentsRoute,
   AppSignedInEditorRoute: AppSignedInEditorRoute,
+  AppSignedInJoinCodeRoute: AppSignedInJoinCodeRoute,
 }
 
 const AppSignedInRouteWithChildren = AppSignedInRoute._addFileChildren(

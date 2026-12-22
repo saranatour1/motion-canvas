@@ -1,3 +1,15 @@
+| `lib/sharedTools.ts` | Opens every MCP tool to projects shared with the
+agent's person: checks their access, runs the tool as the owner, and gives names
+in results back shared. `actorOf` is the person, for what their agents
+change. | | `lib/access.ts` | `requireUser`: the signed-in person, or an error.
+`accessTo` and `requireProject`: what a person may do with a project, their own
+by name or a shared one by `~<owner>/<name>` while they are in its session. ||
+`model/sessions.ts` | Sessions that open a project to other people: the owner
+starts one and copies its edit or view link, people `join` with it (`members`),
+and the owner changes their role, takes them out, makes new links or ends it.
+`forProject` and `joined` for the editor; `accessForUser`, `jobOwnerForUser` and
+`joinedForUser` for agents. |
+
 # convex/
 
 The hosted editor's backend: saved projects, who uploaded which media file, and
@@ -59,9 +71,10 @@ callers in `api/`, without losing jump-to-definition.
 
 `api/` re-exports only: `api/actions.ts`, `api/captions.ts`, `api/clips.ts`,
 `api/frames.ts`, `api/history.ts`, `api/mcp.ts`, `api/media.ts`,
-`api/projects.ts`, `api/shards.ts`, `api/skills.ts`, `api/steps.ts`,
-`api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`, `api/versions.ts`, each
-the `…Api` object of the `model/` file with the same name.
+`api/projects.ts`, `api/sessions.ts`, `api/shards.ts`, `api/skills.ts`,
+`api/steps.ts`, `api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`,
+`api/versions.ts`, each the `…Api` object of the `model/` file with the same
+name.
 
 ### model/
 

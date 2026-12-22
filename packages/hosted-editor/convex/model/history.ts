@@ -12,7 +12,8 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { requireProject as projectAccess } from '../lib/access';
+import { agentFor, namesFor } from './sessions';
 import {
   EDITOR,
   type Via,
@@ -287,24 +288,34 @@ export const discardDraftForUser = internalMutation({
  */
 const activity = query({
   args: { project: v.string(), limit: v.optional(v.number()) },
-  handler: async (ctx, { project: name, limit }) => {
-    const owner = await requireUser(ctx);
-    const project = await findProject(ctx, owner, name);
+  handler: async (ctx, { project: ref, limit }) => {
+    const access = await projectAccess(ctx, ref, 'view');
+    const project = await findProject(ctx, access.owner, access.name);
     if (!project) return [];
     const rows = await ctx.db
       .query('changes')
       .withIndex('by_project_rev', q => q.eq('project', project._id))
       .order('desc')
       .take(Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES));
-    return rows.map(row => ({
-      rev: row.rev,
-      by: row.by,
-      ...(row.via ? { via: row.via } : {}),
-      at: row.at,
-      ...(row.checkpoint === undefined
-        ? { items: [...new Set(touched(row))] }
-        : { checkpoint: row.checkpoint }),
-    }));
+    const nameFor = namesFor(ctx, access.person);
+    return Promise.all(
+      rows.map(async row => {
+        const person = await nameFor(row.person ?? project.owner);
+        return {
+          rev: row.rev,
+          by:
+            row.by === EDITOR && person !== null
+              ? person
+              : agentFor(row.by, person),
+          ...(person === null ? {} : { person }),
+          ...(row.via ? { via: { app: row.via.app, tool: row.via.tool } } : {}),
+          at: row.at,
+          ...(row.checkpoint === undefined
+            ? { items: [...new Set(touched(row))] }
+            : { checkpoint: row.checkpoint }),
+        };
+      }),
+    );
   },
 });
 
@@ -340,8 +351,8 @@ export const diffForUser = internalQuery({
 /** What a revision changed, for the activity log. */
 const diff = query({
   args: { project: v.string(), rev: v.number() },
-  handler: async (ctx, { project: name, rev }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref, rev }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'view');
     const project = await findProject(ctx, owner, name);
     return project ? diffAt(ctx, project, rev) : null;
   },
@@ -350,8 +361,8 @@ const diff = query({
 /** Takes the project back to right after a revision, from the editor. */
 const restore = mutation({
   args: { project: v.string(), rev: v.number() },
-  handler: async (ctx, { project: name, rev }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref, rev }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
     const project = await requireProject(ctx, owner, name);
     return restoreTo(ctx, owner, project, rev, EDITOR);
   },

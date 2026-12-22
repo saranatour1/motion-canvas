@@ -1,14 +1,16 @@
 import { v } from 'convex/values';
 import type { Doc } from '../_generated/dataModel';
 import { internalMutation, query } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { requireProject } from '../lib/access';
 import { AGENT_STEPS_SHOWN } from '../lib/limits';
 import { vAgentStep, vAgentStepKind, vLevel } from '../lib/log';
+import { agentFor, namesFor } from './sessions';
 
 const vStarted = v.object({
   tool: v.string(),
   kind: vAgentStepKind,
   app: v.string(),
+  person: v.optional(v.id('users')),
   agent: v.optional(v.string()),
   shard: v.optional(v.id('jobs')),
   scene: v.optional(v.string()),
@@ -85,16 +87,29 @@ const view = ({ _id, at, level, message, data, step }: Doc<'logs'>) => ({
 const forProject = query({
   args: { project: v.string() },
   returns: v.array(vStepView),
-  handler: async (ctx, { project }) => {
-    const user = await requireUser(ctx);
+  handler: async (ctx, { project: ref }) => {
+    const {
+      owner,
+      name,
+      person: viewer,
+    } = await requireProject(ctx, ref, 'view');
     const rows = await ctx.db
       .query('logs')
       .withIndex('by_user_project_at', q =>
-        q.eq('user', user).eq('project', project),
+        q.eq('user', owner).eq('project', name),
       )
       .order('desc')
       .take(AGENT_STEPS_SHOWN);
-    return rows.filter(row => row.step).map(view);
+    const nameFor = namesFor(ctx, viewer);
+    return Promise.all(
+      rows
+        .filter(row => row.step)
+        .map(async row => {
+          const shown = view(row);
+          const person = await nameFor(row.step!.person ?? owner);
+          return { ...shown, agent: agentFor(shown.agent, person) };
+        }),
+    );
   },
 });
 

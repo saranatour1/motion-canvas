@@ -74,3 +74,51 @@ describe('ProjectMenu delete', () => {
     expect(projects.onOpen).toHaveBeenCalledWith('Demo');
   });
 });
+
+describe('ProjectMenu shared projects', () => {
+  it('shows shared projects by their own name and opens them', async () => {
+    const host = document.createElement('div');
+    document.body.append(host);
+    const root = createRoot(host);
+    const onOpen = vi.fn();
+    const projects: ProjectsMenu = {
+      list: [{ name: 'Intro', updatedAt: Date.now() }],
+      deleted: [],
+      shared: [
+        { name: '~a/Launch', title: 'Launch', owner: 'Alice' },
+        { name: '~a/Promo', title: 'Promo', owner: 'Alice' },
+      ],
+      onOpen,
+      onCreate: vi.fn(() => Promise.resolve()),
+      onRename: vi.fn((_name: string, to: string) => Promise.resolve(to)),
+      onDuplicate: vi.fn((name: string) => Promise.resolve(name)),
+      onDelete: vi.fn(() => Promise.resolve()),
+      onPurge: vi.fn(() => Promise.resolve()),
+    };
+    act(() =>
+      root.render(
+        <ProjectMenu
+          current="~a/Launch"
+          onShowAll={() => {}}
+          projects={projects}
+        />,
+      ),
+    );
+    unmounts.push(() => {
+      act(() => root.unmount());
+      host.remove();
+    });
+    const trigger = host.querySelector<HTMLButtonElement>(
+      '[title="Open or start a project"]',
+    )!;
+    expect(trigger.textContent).toBe('Launch');
+    await act(async () => trigger.click());
+    expect(deleteButton('~a/Launch')).toBeNull();
+    expect(document.body.textContent).toContain('Shared with you');
+    const promo = [...document.querySelectorAll('[role="menuitem"]')].find(
+      item => item.textContent?.startsWith('Promo'),
+    ) as HTMLElement;
+    await act(async () => promo.click());
+    expect(onOpen).toHaveBeenCalledWith('~a/Promo');
+  });
+});

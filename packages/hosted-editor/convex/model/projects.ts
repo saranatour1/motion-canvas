@@ -9,7 +9,7 @@ import {
   query,
   type QueryCtx,
 } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { requireProject, requireUser } from '../lib/access';
 import {
   DELETED_RETENTION,
   DELETED_SWEEP_SIZE,
@@ -19,7 +19,12 @@ import {
   SNAPSHOT_EVERY,
   SYNC_READ_BUDGET,
 } from '../lib/limits';
-import { changesSince, deleteChange, withDetails } from '../lib/changes';
+import {
+  EDITOR,
+  changesSince,
+  deleteChange,
+  withDetails,
+} from '../lib/changes';
 import {
   applyToProject,
   createProject,
@@ -41,8 +46,10 @@ const vApplyArgs = { name: v.string(), operations: v.array(vItemOperation) };
 /** The signed-in person's project and its revision, or `null`. */
 const load = query({
   args: vProjectArgs,
-  handler: async (ctx, { name }) =>
-    loadProject(ctx, await requireUser(ctx), name),
+  handler: async (ctx, { name: ref }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    return loadProject(ctx, owner, name);
+  },
 });
 
 /**
@@ -51,8 +58,18 @@ const load = query({
  */
 const apply = mutation({
   args: vApplyArgs,
-  handler: async (ctx, { name, operations }) =>
-    applyToProject(ctx, await requireUser(ctx), name, operations),
+  handler: async (ctx, { name: ref, operations }) => {
+    const { owner, name, person } = await requireProject(ctx, ref, 'edit');
+    return applyToProject(
+      ctx,
+      owner,
+      name,
+      operations,
+      EDITOR,
+      undefined,
+      person,
+    );
+  },
 });
 
 /**
@@ -248,14 +265,17 @@ const vSizeArgs = { name: v.string(), width: v.number(), height: v.number() };
 /** Saves the video's size with the signed-in person's project. */
 const setSize = mutation({
   args: vSizeArgs,
-  handler: async (ctx, { name, width, height }) =>
-    setProjectSize(ctx, await requireUser(ctx), name, { width, height }),
+  handler: async (ctx, { name: ref, width, height }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'edit');
+    return setProjectSize(ctx, owner, name, { width, height });
+  },
 });
 
 const head = query({
   args: vProjectArgs,
-  handler: async (ctx, { name }) => {
-    const project = await findProject(ctx, await requireUser(ctx), name);
+  handler: async (ctx, { name: ref }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    const project = await findProject(ctx, owner, name);
     if (!project) return null;
     return {
       rev: project.rev ?? 0,
@@ -271,8 +291,9 @@ const head = query({
  */
 const since = query({
   args: { ...vProjectArgs, rev: v.number() },
-  handler: async (ctx, { name, rev }) => {
-    const project = await findProject(ctx, await requireUser(ctx), name);
+  handler: async (ctx, { name: ref, rev }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    const project = await findProject(ctx, owner, name);
     if (!project) return null;
     const head = {
       rev: project.rev ?? 0,

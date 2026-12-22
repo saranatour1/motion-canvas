@@ -8,6 +8,7 @@ import { createRequestLogger, initLogger } from 'evlog';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { MAX_STEP_ITEMS } from './limits';
+import { actorOf } from './sharedTools';
 
 initLogger({ env: { service: 'motion-canvas-mcp' }, pretty: false });
 
@@ -32,7 +33,7 @@ type Args = Record<string, unknown>;
 /** The name the person gave the AI app a tool call comes through. */
 export async function appName(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
   const grants = await ctx.runQuery(components.mcp.grants.list, {
-    userId: user.userId,
+    userId: actorOf(user),
   });
   return (
     grants.find(other => other._id === user.connectionId)?.name ?? 'An AI app'
@@ -94,7 +95,13 @@ function logged(name: string, tool: Tool): Tool {
       const log = createRequestLogger({ operation: name });
       const project = text(args.project);
       const app = await appName(ctx, user);
-      const step = { tool: name, kind, app, ...asked(args) };
+      const step = {
+        tool: name,
+        kind,
+        app,
+        person: actorOf(user),
+        ...asked(args),
+      };
       log.set({ user: user.userId, project, step });
       const id =
         project &&

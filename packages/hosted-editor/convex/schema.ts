@@ -6,6 +6,7 @@ import { vBefore, vVia } from './lib/changes';
 import { vPoster, vSuggestion, vVersion } from './lib/clips';
 import { vLog } from './lib/log';
 import { vSkillVersion } from './lib/skills';
+import { vRole } from './lib/access';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -54,8 +55,11 @@ export default defineSchema({
     // When the person moved it to Recently deleted. It is removed for good
     // 30 days later, unless they restore it.
     deletedAt: v.optional(v.number()),
+    session: v.optional(v.object({ edit: v.string(), view: v.string() })),
   })
     .index('by_owner_name', ['owner', 'name'])
+    .index('by_edit_link', ['session.edit'])
+    .index('by_view_link', ['session.view'])
     .index('by_owner_listed', [
       'owner',
       'deletedAt',
@@ -83,6 +87,7 @@ export default defineSchema({
     // a row, and the change can't be undone.
     detailsId: v.optional(v.id('changeDetails')),
     checkpoint: v.optional(v.string()),
+    person: v.optional(v.id('users')),
     at: v.number(),
   })
     .index('by_project_rev', ['project', 'rev'])
@@ -213,6 +218,15 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
+  members: defineTable({
+    project: v.id('projects'),
+    user: v.id('users'),
+    role: vRole,
+    joinedAt: v.number(),
+  })
+    .index('by_project_user', ['project', 'user'])
+    .index('by_user', ['user']),
+
   logs: defineTable(vLog)
     .index('by_at', ['at'])
     .index('by_user_project_at', ['user', 'project', 'at']),

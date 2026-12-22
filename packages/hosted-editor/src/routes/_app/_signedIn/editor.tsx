@@ -6,6 +6,7 @@ import {
   type ProjectClips,
   type ProjectVersions,
   type ProjectsMenu,
+  ShareButton,
 } from '@motion-canvas/editor-react';
 import { createFileRoute, useNavigate } from '@tanstack/react-router';
 import { useLiveQuery } from '@tanstack/react-db';
@@ -38,6 +39,10 @@ import { convexProjectStore } from '../../../storage/convexProjectStore';
 import { useDrawFrames } from '../../../storage/drawFrames';
 import { createTranscribe } from '../../../storage/transcribe';
 import { createUploadMedia } from '../../../storage/uploadMedia';
+import {
+  joinLink,
+  useProjectSession,
+} from '../../../sessions/useProjectSession';
 
 const PROJECT_PAGE = 24;
 
@@ -140,9 +145,15 @@ function SignedInEditor({
   const duplicate = useMutation(api.projects.duplicate);
   const setDeleted = useMutation(api.projects.setDeleted);
   const purge = useMutation(api.projects.purge);
+  const joined = useQuery(api.sessions.joined, {});
   const projects = useMemo<ProjectsMenu>(
     () => ({
       list: open.list,
+      shared: joined?.map(({ project, name, owner }) => ({
+        name: project,
+        title: name,
+        owner,
+      })),
       deleted: deleted.list,
       loadMore: { list: open.more, deleted: deleted.more },
       onOpen: openProject,
@@ -173,7 +184,17 @@ function SignedInEditor({
         );
       },
     }),
-    [open, deleted, create, rename, duplicate, setDeleted, purge, openProject],
+    [
+      open,
+      deleted,
+      joined,
+      create,
+      rename,
+      duplicate,
+      setDeleted,
+      purge,
+      openProject,
+    ],
   );
 
   const account = useAccount();
@@ -309,6 +330,12 @@ function SignedInEditor({
     ],
   );
 
+  const leave = useCallback(
+    () => void navigate({ to: '/editor', search: {} }),
+    [navigate],
+  );
+  const session = useProjectSession(name, leave);
+
   return (
     <Editor
       key={name}
@@ -326,6 +353,7 @@ function SignedInEditor({
       projectStore={projectStore}
       projects={projects}
       sceneLengthVariable="sceneLength"
+      share={<ShareButton linkFor={joinLink} session={session} />}
       transcribe={transcribe}
       uploadMedia={uploadMedia}
       versions={versions}
