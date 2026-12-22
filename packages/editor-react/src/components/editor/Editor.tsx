@@ -103,7 +103,7 @@ import {
   type DiagramShapeKind,
   type NextStep,
   SHAPE_PRESETS,
-} from './DiagramPanel';
+} from './diagramShapes';
 import { type InspectorTab, InspectorSidebar } from './InspectorSidebar';
 import { VersionTabs } from './VersionTabs';
 import { useLastView } from '../../hooks/useLastView';
@@ -130,6 +130,7 @@ import {
   useQuickMedia,
 } from './QuickMedia';
 import { useAgentMarks } from './agents';
+import { AgentsButton } from './AgentsButton';
 import { Timeline } from './Timeline';
 import { Viewport } from './Viewport';
 
@@ -856,6 +857,12 @@ export function Editor({
     const side = settings.swapSidebars ? 'right' : 'left';
     changeSettings({ sidebars: { ...settings.sidebars, [side]: true } });
   };
+  const [addMenuOpen, setAddMenuOpen] = useState(false);
+  const openAddMenu = () => {
+    const side = settings.swapSidebars ? 'right' : 'left';
+    changeSettings({ sidebars: { ...settings.sidebars, [side]: true } });
+    setAddMenuOpen(true);
+  };
   const commands = paletteOpen
     ? editorCommands({
         player,
@@ -867,9 +874,8 @@ export function Editor({
         agents: agents !== undefined,
         libraryTabs: [
           'media',
-          'elements',
           'layers',
-          'captions',
+          'words',
           ...(clips ? (['clips'] as const) : []),
           ...(activity === undefined ? [] : (['activity'] as const)),
         ],
@@ -900,6 +906,8 @@ export function Editor({
 
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
+      addMenuOpen={addMenuOpen}
+      onAddMenuOpenChange={setAddMenuOpen}
       activity={activity}
       steps={agentSteps}
       history={history}
@@ -936,7 +944,6 @@ export function Editor({
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
-      onArrange={itemCommands.run}
       onConnect={connectorType ? connect : undefined}
       targets={sceneItemsHere
         .filter(item => !joinsItems(item.type))
@@ -944,6 +951,11 @@ export function Editor({
       onSelect={select}
       onSelectKeyframe={selectKeyframe}
       onVideoSizeChange={setVideoSize}
+      sceneLength={
+        sceneLengthVariable
+          ? { seconds: sceneSeconds, onChange: setSceneSeconds }
+          : undefined
+      }
       onSceneGrow={growScene}
       onTabChange={setTab}
       player={player}
@@ -1022,11 +1034,6 @@ export function Editor({
       player={handle.player}
       project={project}
       scene={current}
-      sceneLength={
-        sceneLengthVariable
-          ? { seconds: sceneSeconds, onChange: setSceneSeconds }
-          : undefined
-      }
       scenes={scenes}
       selectedId={selected?.id ?? null}
       selectedKeyframe={selectedKeyframe}
@@ -1043,6 +1050,17 @@ export function Editor({
   const topBar = (
     <TopBar
       account={account}
+      activity={
+        activity !== undefined && (
+          <AgentsButton
+            onOpen={() =>
+              openLibraryTab(libraryTab === 'activity' ? 'media' : 'activity')
+            }
+            open={libraryTab === 'activity'}
+            steps={agentSteps}
+          />
+        )
+      }
       onSearch={() => setPaletteOpen(true)}
       onShowProjects={() => {
         setSettingsSection(null);
@@ -1087,7 +1105,12 @@ export function Editor({
       )}
       {canAddItems === true && sceneItemsHere.length === 0 && (
         <EmptySceneHint
-          onAddElement={() => openLibraryTab('elements')}
+          onAddElement={openAddMenu}
+          onUseAgent={
+            agents === undefined
+              ? undefined
+              : () => setSettingsSection('AI agents')
+          }
           onUpload={quickMedia.sendAll}
         />
       )}

@@ -197,10 +197,12 @@ export function useQuickMedia({
 export function EmptySceneHint({
   onUpload,
   onAddElement,
+  onUseAgent,
 }: {
   /** Adds the picked files, or `null` when nothing can be uploaded. */
   onUpload: ((files: File[]) => void) | null;
   onAddElement: () => void;
+  onUseAgent?: () => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
@@ -234,6 +236,11 @@ export function EmptySceneHint({
           <Button onClick={onAddElement} size="sm" variant="outline">
             Add an element
           </Button>
+          {onUseAgent && (
+            <Button onClick={onUseAgent} size="sm" variant="outline">
+              Build it with an agent
+            </Button>
+          )}
         </div>
         {onUpload && (
           <p className="text-muted-foreground text-xs">

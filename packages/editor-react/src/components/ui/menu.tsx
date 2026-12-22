@@ -129,6 +129,24 @@ export function MenuSeparator({
   );
 }
 
+export const MenuGroup = MenuPrimitive.Group;
+
+export function MenuGroupLabel({
+  className,
+  ...props
+}: MenuPrimitive.GroupLabel.Props): React.ReactElement {
+  return (
+    <MenuPrimitive.GroupLabel
+      className={cn(
+        'px-2 pt-1.5 pb-1 font-medium text-muted-foreground text-xs',
+        className,
+      )}
+      data-slot="menu-group-label"
+      {...props}
+    />
+  );
+}
+
 export { MenuPrimitive };
 
 export const ContextMenu = ContextMenuPrimitive.Root;

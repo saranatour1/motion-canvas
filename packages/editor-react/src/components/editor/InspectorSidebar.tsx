@@ -7,7 +7,7 @@ import {
   autoZoomSettings,
   planZooms,
 } from '../../items/autoZoom';
-import { ScenePanel } from './ScenePanel';
+import { ScenePanel, type SceneLengthSetting } from './ScenePanel';
 import { sampleMotion } from '../../recording/motion';
 import { fileTime, speedOf } from '../../items/sound';
 import {
@@ -79,7 +79,6 @@ import { EffectsSection } from './EffectsSection';
 import { FramesSection } from './FramesSection';
 import { SketchSection } from './SketchSection';
 import { ReplaceFileSection } from './ReplaceFileSection';
-import type { ItemCommand } from './ItemMenu';
 import {
   FieldControl,
   FieldRow,
@@ -91,11 +90,8 @@ import {
   Select,
 } from './fields';
 import {
-  ArrowDownIcon,
-  ArrowUpIcon,
   CheckIcon,
   CodeIcon,
-  CopyIcon,
   InspectIcon,
   KeyframeIcon,
   MotionIcon,
@@ -122,12 +118,12 @@ export function InspectorSidebar({
   itemType,
   store,
   onSelect,
-  onArrange,
   player,
   scene,
   selectedKeyframe,
   onSelectKeyframe,
   onVideoSizeChange,
+  sceneLength,
   onSceneGrow,
   onConnect,
   targets = [],
@@ -141,7 +137,6 @@ export function InspectorSidebar({
   itemType: ItemType | null;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
-  onArrange: (command: ItemCommand) => void;
   player: Player | null;
   /** The scene that is playing, whose frames keyframes count. */
   scene: Scene | null;
@@ -149,6 +144,7 @@ export function InspectorSidebar({
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
   /** Gives the video a new size, in pixels. */
   onVideoSizeChange?: (size: VideoSize) => void;
+  sceneLength?: SceneLengthSetting;
   onSceneGrow?: (frames: number) => void;
   /** Adds a connector from one item to another. */
   onConnect?: (from: string, to: string) => void;
@@ -181,7 +177,6 @@ export function InspectorSidebar({
                 item={item}
                 itemType={itemType}
                 onConnect={onConnect}
-                onArrange={onArrange}
                 onSelect={onSelect}
                 onOpenCode={() => onTabChange('code')}
                 onSceneGrow={onSceneGrow}
@@ -197,6 +192,7 @@ export function InspectorSidebar({
                 player={player}
                 project={project}
                 scene={scene}
+                sceneLength={sceneLength}
               />
             ) : null}
           </TabsPanel>
@@ -304,7 +300,6 @@ function Inspector({
   itemType,
   store,
   onSelect,
-  onArrange,
   onConnect,
   onVideoSizeChange,
   onSceneGrow,
@@ -317,7 +312,6 @@ function Inspector({
   itemType: ItemType;
   store: ItemsStore;
   onSelect: (id: string | null) => void;
-  onArrange: (command: ItemCommand) => void;
   onConnect?: (from: string, to: string) => void;
   /** Changes the video size, such as to 9:16 when a video is made vertical. */
   onVideoSizeChange?: (size: VideoSize) => void;
@@ -406,37 +400,6 @@ function Inspector({
             value={item.name}
           />
         </FieldRow>
-        {!note && (
-          <FieldRow label="Draw">
-            <Select
-              onChange={layer => store.update(item.id, { layer })}
-              options={SCENE_LAYERS}
-              value={item.layer}
-            />
-          </FieldRow>
-        )}
-        {!note && (
-          <FieldRow label="Visible">
-            <Switch
-              checked={!item.hidden}
-              onCheckedChange={visible =>
-                store.update(item.id, { hidden: !visible })
-              }
-            />
-          </FieldRow>
-        )}
-        {onConnect && !note && !joins && others.length > 0 && (
-          <FieldRow htmlFor={connectId} label="Connect to">
-            <Select
-              id={connectId}
-              onChange={to => {
-                if (to) onConnect(item.id, to);
-              }}
-              options={[{ value: '', label: 'Pick an item' }, ...others]}
-              value=""
-            />
-          </FieldRow>
-        )}
         {fieldControls(ownFields)}
         {itemType.sandboxed && (
           <>
@@ -467,6 +430,37 @@ function Inspector({
           )}
         </Section>
       ))}
+      {!note && (
+        <Section collapsible defaultOpen={false} title="Layer">
+          <FieldRow label="Draw">
+            <Select
+              onChange={layer => store.update(item.id, { layer })}
+              options={SCENE_LAYERS}
+              value={item.layer}
+            />
+          </FieldRow>
+          <FieldRow label="Visible">
+            <Switch
+              checked={!item.hidden}
+              onCheckedChange={visible =>
+                store.update(item.id, { hidden: !visible })
+              }
+            />
+          </FieldRow>
+          {onConnect && !note && !joins && others.length > 0 && (
+            <FieldRow htmlFor={connectId} label="Connect to">
+              <Select
+                id={connectId}
+                onChange={to => {
+                  if (to) onConnect(item.id, to);
+                }}
+                options={[{ value: '', label: 'Pick an item' }, ...others]}
+                value=""
+              />
+            </FieldRow>
+          )}
+        </Section>
+      )}
       {item.type === 'sketch' && (
         <Section collapsible defaultOpen={false} title="Transitions">
           <SketchSection
@@ -544,36 +538,6 @@ function Inspector({
         store={store}
       />
       <div className="flex flex-wrap gap-1 px-2 py-3">
-        {!note && (
-          <>
-            <Button
-              onClick={() => onArrange('forward')}
-              size="sm"
-              title="Bring forward"
-              variant="outline"
-            >
-              <ArrowUpIcon />
-              Bring forward
-            </Button>
-            <Button
-              onClick={() => onArrange('backward')}
-              size="sm"
-              title="Send backward"
-              variant="outline"
-            >
-              <ArrowDownIcon />
-              Send backward
-            </Button>
-            <Button
-              onClick={() => onSelect(store.duplicate(item.id))}
-              size="sm"
-              variant="outline"
-            >
-              <CopyIcon />
-              Duplicate
-            </Button>
-          </>
-        )}
         <Button
           onClick={() => {
             store.remove(item.id);

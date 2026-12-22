@@ -112,8 +112,8 @@ export function MediaPanel({
   if (!upload && shown.length === 0) {
     return (
       <p className="px-2 py-1 text-muted-foreground text-xs">
-        Uploading isn’t available here. Add an image or a video from Elements
-        and paste its URL in the inspector.
+        Uploading isn’t available here. Add an image or a video with + and paste
+        its URL in the inspector.
       </p>
     );
   }
