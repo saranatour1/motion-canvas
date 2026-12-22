@@ -151,6 +151,9 @@ interface CodeTarget {
   start: CodeEdit;
 }
 
+const changesOf = (values: Map<string, ItemValues>): Change[] =>
+  [...values].map(([id, entry]) => ({ id, values: entry }));
+
 type Drag =
   | {
       kind: 'resize' | 'crop';
@@ -313,6 +316,7 @@ export function Viewport({
   onSelect,
   onSelectMany,
   onChange,
+  onPreview,
   onDrawArrow,
   onSketch,
   onResize,
@@ -339,6 +343,7 @@ export function Viewport({
   onSelectMany: (ids: string[]) => void;
   /** Changes the values of several items as one step. */
   onChange: (changes: Change[]) => void;
+  onPreview: (changes: Change[]) => void;
   /** Adds an arrow. Without it, the arrow tool isn't offered. */
   onDrawArrow?: (values: ItemValues) => void;
   onSketch?: (values: ItemValues) => void;
@@ -358,6 +363,7 @@ export function Viewport({
   /** The canvas size the frame was last fitted to. */
   const fitted = useRef({ width: 0, height: 0 });
   const drag = useRef<Drag | null>(null);
+  const pending = useRef<Map<string, ItemValues> | null>(null);
   const [tool, setTool] = useState<Tool>('select');
   const [cropFor, setCropFor] = useState<string | null>(null);
   const [textEdit, setTextEdit] = useState<TextEdit | null>(null);
@@ -1087,6 +1093,28 @@ export function Viewport({
     });
   };
 
+  const preview = (changes: Change[]) => {
+    const next = new Map(pending.current);
+    for (const { id, values } of changes) {
+      next.set(id, { ...next.get(id), ...values });
+    }
+    pending.current = next;
+    onPreview(changesOf(next));
+  };
+
+  const finishPreview = (current: Drag, commit: boolean) => {
+    const changes = pending.current;
+    pending.current = null;
+    if (!changes) return;
+    if (!commit) {
+      onPreview([]);
+    } else if (current.kind === 'resize' || current.kind === 'crop') {
+      onResize(current.id, changes.get(current.id) ?? {});
+    } else {
+      onChange(changesOf(changes));
+    }
+  };
+
   const endDrag = (
     event: React.PointerEvent<HTMLDivElement>,
     commit: boolean,
@@ -1095,6 +1123,7 @@ export function Viewport({
     if (current?.pointer !== event.pointerId) return;
     drag.current = null;
     event.currentTarget.style.cursor = '';
+    finishPreview(current, commit);
     if (commit) {
       if (current.kind === 'move' && !current.moved && current.ids.length > 1) {
         // A click on one of several selected items picks just that one.
@@ -1350,13 +1379,18 @@ export function Viewport({
       const position = current.box.toScene.transformPoint(
         new DOMPoint(sized.center.x, sized.center.y),
       );
-      onResize(current.id, {
-        ...('factor' in sized
-          ? current.type.resize?.(current.values, sized.factor)
-          : sized.values),
-        x: Math.round(position.x),
-        y: Math.round(position.y),
-      });
+      preview([
+        {
+          id: current.id,
+          values: {
+            ...('factor' in sized
+              ? current.type.resize?.(current.values, sized.factor)
+              : sized.values),
+            x: Math.round(position.x),
+            y: Math.round(position.y),
+          },
+        },
+      ]);
       return;
     }
 
@@ -1399,7 +1433,7 @@ export function Viewport({
         }
         current.moved = true;
       }
-      onChange(
+      preview(
         moveGroup(
           current.entries,
           current.ids,
@@ -1426,7 +1460,7 @@ export function Viewport({
         ? centerOf(target)
         : { x: snap(scene.x), y: snap(scene.y) };
       current.target = target?.item.id ?? null;
-      onChange([
+      preview([
         {
           id: current.id,
           values: {
