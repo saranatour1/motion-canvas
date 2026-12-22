@@ -53,6 +53,7 @@ import type { ItemsStore } from '../../items/useItems';
 import { mediaKey } from '../../items/sceneItems';
 import { VideoFrame } from './VideoFrame';
 import { CodeElementSection } from './CodeElementSection';
+import { SceneCodePanel } from './SceneCodePanel';
 import { cn, timecode } from '../../lib/utils';
 import { Button } from '../ui/button';
 import { Input } from '../ui/input';
@@ -182,6 +183,7 @@ export function InspectorSidebar({
                 onConnect={onConnect}
                 onArrange={onArrange}
                 onSelect={onSelect}
+                onOpenCode={() => onTabChange('code')}
                 onSceneGrow={onSceneGrow}
                 onVideoSizeChange={onVideoSizeChange}
                 player={player}
@@ -216,7 +218,15 @@ export function InspectorSidebar({
             )}
           </TabsPanel>
           <TabsPanel className={inspectorPanel} value="code">
-            {item && itemType ? (
+            {item && itemType?.sandboxed && player ? (
+              <SceneCodePanel
+                item={item}
+                onSceneGrow={onSceneGrow}
+                player={player}
+                scene={scene}
+                store={store}
+              />
+            ) : item && itemType ? (
               <CodePanel item={item} itemType={itemType} store={store} />
             ) : (
               <p className="px-2 py-1 text-muted-foreground text-xs">
@@ -298,6 +308,7 @@ function Inspector({
   onConnect,
   onVideoSizeChange,
   onSceneGrow,
+  onOpenCode,
   player,
   scene,
   targets,
@@ -311,6 +322,8 @@ function Inspector({
   /** Changes the video size, such as to 9:16 when a video is made vertical. */
   onVideoSizeChange?: (size: VideoSize) => void;
   onSceneGrow?: (frames: number) => void;
+  /** Opens the Script tab, where scene code is written. */
+  onOpenCode: () => void;
   player: Player;
   scene: Scene | null;
   targets: { value: string; label: string }[];
@@ -341,6 +354,9 @@ function Inspector({
   const groups = new Map<string, typeof itemType.fields>();
   for (const field of itemType.fields) {
     if (field.shown && !field.shown(values)) continue;
+    if (itemType.sandboxed && field.type === 'text' && field.typescript) {
+      continue;
+    }
     const group = field.group ?? 'Properties';
     groups.set(group, [...(groups.get(group) ?? []), field]);
   }
@@ -422,11 +438,19 @@ function Inspector({
           </FieldRow>
         )}
         {fieldControls(ownFields)}
-        {itemType.sandboxed && <CodeErrorNote id={item.id} />}
+        {itemType.sandboxed && (
+          <>
+            <Button onClick={onOpenCode} size="sm" variant="outline">
+              Edit the code
+            </Button>
+            <CodeErrorNote id={item.id} />
+          </>
+        )}
       </Section>
       {itemType.sandboxed && (
         <CodeElementSection
           id={item.id}
+          onOpenCode={onOpenCode}
           onSource={source => store.setValues(item.id, { source }, frameNow())}
           source={String(values.source ?? '')}
         />

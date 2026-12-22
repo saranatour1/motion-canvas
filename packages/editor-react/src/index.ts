@@ -31,6 +31,8 @@ export type {
 export type {
   CodeAttribute,
   CodeElement,
+  CodeScene,
+  CodeSceneSpot,
   CodeShape,
   CodeTween,
   CodeValue,

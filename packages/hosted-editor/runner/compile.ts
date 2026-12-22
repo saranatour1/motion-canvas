@@ -1,6 +1,7 @@
 import type {
   CodeAttribute,
   CodeElement,
+  CodeSceneSpot,
   CodeTween,
   CodeValue,
 } from '@motion-canvas/editor-react';
@@ -339,7 +340,7 @@ export function evaluate(
   code: string,
   modules: Record<string, unknown>,
   guard: (line: number) => void,
-): unknown {
+): Record<string, unknown> {
   const module = { exports: {} as Record<string, unknown> };
   const require = (name: string) => {
     if (name in modules) return modules[name];
@@ -353,5 +354,94 @@ export function evaluate(
     module,
     guard,
   );
-  return module.exports.default;
+  return module.exports;
+}
+
+export interface SceneExport {
+  key: string;
+  index: number | null;
+  scene: CodeSceneSpot;
+}
+
+function isSceneCall(expression: ts.Expression | undefined) {
+  if (!expression || !ts.isCallExpression(expression)) return false;
+  const callee = expression.expression;
+  const name = ts.isPropertyAccessExpression(callee)
+    ? callee.name.text
+    : ts.isIdentifier(callee)
+      ? callee.text
+      : '';
+  return name === 'makeScene2D';
+}
+
+function isExported(statement: ts.Statement) {
+  return (
+    ts.canHaveModifiers(statement) &&
+    !!ts
+      .getModifiers(statement)
+      ?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)
+  );
+}
+
+export function scenesOf(source: string): SceneExport[] {
+  const file = ts.createSourceFile(
+    'scene.tsx',
+    source,
+    ts.ScriptTarget.ES2022,
+    true,
+    ts.ScriptKind.TSX,
+  );
+  const spot = (name: string, node: ts.Node): CodeSceneSpot => ({
+    name,
+    line: lineOf(file, node.getStart(file)),
+    at: node.getStart(file),
+  });
+  const declared = new Map<string, ts.VariableDeclaration>();
+  const found: SceneExport[] = [];
+  let listed: SceneExport[] | null = null;
+  for (const statement of file.statements) {
+    if (ts.isVariableStatement(statement)) {
+      for (const declaration of statement.declarationList.declarations) {
+        if (
+          !ts.isIdentifier(declaration.name) ||
+          !isSceneCall(declaration.initializer)
+        ) {
+          continue;
+        }
+        const name = declaration.name.text;
+        declared.set(name, declaration);
+        if (isExported(statement)) {
+          found.push({ key: name, index: null, scene: spot(name, statement) });
+        }
+      }
+    } else if (ts.isExportAssignment(statement)) {
+      const { expression } = statement;
+      if (ts.isArrayLiteralExpression(expression)) {
+        listed = expression.elements.map((element, index) => {
+          const name = ts.isIdentifier(element)
+            ? element.text
+            : `scene${index + 1}`;
+          const declaration = declared.get(name);
+          return {
+            key: 'default',
+            index,
+            scene: spot(name, declaration?.parent.parent ?? element),
+          };
+        });
+      } else if (
+        !ts.isIdentifier(expression) ||
+        !found.some(({ key }) => key === expression.text)
+      ) {
+        found.push({
+          key: 'default',
+          index: null,
+          scene: spot(
+            ts.isIdentifier(expression) ? expression.text : 'scene',
+            statement,
+          ),
+        });
+      }
+    }
+  }
+  return listed ?? found;
 }

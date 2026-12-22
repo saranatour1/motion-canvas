@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { compile, elementsOf } from './compile';
+import { compile, elementsOf, scenesOf } from './compile';
 
 const SOURCE = `import { Rect, Txt, makeScene2D } from '@motion-canvas/2d';
 
@@ -72,5 +72,45 @@ describe('scene code elements', () => {
     expect(dot.tweens.map(({ name, value }) => [name, value.value])).toEqual([
       ['position.x', -50],
     ]);
+  });
+});
+
+describe('scene code scenes', () => {
+  const names = (source: string) =>
+    scenesOf(source).map(({ key, index, scene }) => [
+      key,
+      index,
+      scene.name,
+      scene.line,
+    ]);
+
+  test('plays exported scenes in the order they are written', () => {
+    expect(
+      names(`import { makeScene2D } from '@motion-canvas/2d';
+export const intro = makeScene2D(function* () {});
+const helper = 1;
+export const outro = makeScene2D(function* () {});
+export default intro;
+`),
+    ).toEqual([
+      ['intro', null, 'intro', 2],
+      ['outro', null, 'outro', 4],
+    ]);
+  });
+
+  test('plays a default list in its order', () => {
+    expect(
+      names(`const a = makeScene2D(function* () {});
+const b = makeScene2D(function* () {});
+export default [b, a];
+`),
+    ).toEqual([
+      ['default', 0, 'b', 2],
+      ['default', 1, 'a', 1],
+    ]);
+  });
+
+  test('a single default scene is one scene', () => {
+    expect(names(SOURCE)).toEqual([['default', null, 'scene', 3]]);
   });
 });
