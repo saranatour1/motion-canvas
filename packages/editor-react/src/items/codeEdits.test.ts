@@ -1,6 +1,12 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { canResize, movedValues, withValues } from './codeEdits';
-import type { CodeElement } from './sceneRunner';
+import {
+  canResize,
+  movedValues,
+  sizedValues,
+  withTweenValue,
+  withValues,
+} from './codeEdits';
+import type { CodeElement, CodeValue } from './sceneRunner';
 
 const SOURCE = `<Rect x={10} fill="#fff" radius={size}><Txt text="Hi" /></Rect>`;
 
@@ -28,6 +34,7 @@ const ELEMENTS: CodeElement[] = [
         value: null,
       },
     ],
+    tweens: [],
   },
   {
     tag: 'Txt',
@@ -36,6 +43,7 @@ const ELEMENTS: CodeElement[] = [
     attributes: [
       { name: 'text', start: at('text'), end: at('text') + 9, value: 'Hi' },
     ],
+    tweens: [],
   },
 ];
 
@@ -98,6 +106,75 @@ describe('scene code edits', () => {
         ...ELEMENTS[0],
         attributes: [{ name: 'size', start: 0, end: 0, value: 40 }],
       }),
+    ).toBe(true);
+    expect(
+      canResize({
+        ...ELEMENTS[0],
+        attributes: [{ name: 'size', start: 0, end: 0, value: null }],
+      }),
     ).toBe(false);
+  });
+
+  test('resizes by width and height, or by size', () => {
+    expect(sizedValues(ELEMENTS[0], 10, 20)).toEqual({ width: 10, height: 20 });
+    const circle: CodeElement = {
+      ...ELEMENTS[0],
+      attributes: [{ name: 'size', start: 0, end: 0, value: 40 }],
+    };
+    expect(sizedValues(circle, 50, 50)).toEqual({ size: 50 });
+    expect(sizedValues(circle, 50, 60)).toEqual({ size: [50, 60] });
+  });
+
+  test('changes the values an animation goes to, keeping the quotes', () => {
+    const source = `<Circle ref={dot} fill="red" />;\nyield* dot().fill('blue', 1).to('#000', 2);`;
+    const spot = (text: string) => source.indexOf(text);
+    const range = (
+      text: string,
+      name: string,
+      value: CodeValue,
+      length = text.length,
+    ) => ({ name, start: spot(text), end: spot(text) + length, value });
+    const elements: CodeElement[] = [
+      {
+        tag: 'Circle',
+        line: 1,
+        at: spot('"red"') + 5,
+        attributes: [range('fill="red"', 'fill', 'red')],
+        tweens: [
+          {
+            name: 'fill',
+            line: 2,
+            value: range("'blue'", 'fill', 'blue'),
+            seconds: range('1)', 'seconds', 1, 1),
+          },
+          {
+            name: 'fill',
+            line: 2,
+            value: range("'#000'", 'fill', '#000'),
+            seconds: range('2)', 'seconds', 2, 1),
+          },
+        ],
+      },
+    ];
+    const first = withTweenValue(source, elements, 0, 0, 'value', '#00ff00');
+    const second = withTweenValue(
+      first.source,
+      first.elements,
+      0,
+      1,
+      'seconds',
+      0.5,
+    );
+    const third = withValues(second.source, second.elements, 0, {
+      fill: '#123456',
+    });
+    expect(third.source).toBe(
+      `<Circle ref={dot} fill="#123456" />;\nyield* dot().fill('#00ff00', 1).to('#000', 0.5);`,
+    );
+    const [tween] = third.elements[0].tweens;
+    expect(third.source.slice(tween.value.start, tween.value.end)).toBe(
+      "'#00ff00'",
+    );
+    expect(tween.value.value).toBe('#00ff00');
   });
 });

@@ -1,4 +1,9 @@
-import type { CodeAttribute, CodeElement, CodeValue } from './sceneRunner';
+import type {
+  CodeAttribute,
+  CodeElement,
+  CodeTween,
+  CodeValue,
+} from './sceneRunner';
 
 export type CodeValues = Record<string, CodeValue>;
 
@@ -15,16 +20,26 @@ interface Change {
 
 const round = (value: number) => Math.round(value * 100) / 100;
 
+function numberText(value: number | number[]) {
+  return Array.isArray(value)
+    ? `[${value.map(round).join(', ')}]`
+    : String(round(value));
+}
+
 export function attributeText(name: string, value: CodeValue) {
   if (typeof value === 'string') {
     return /["\\\n]/.test(value)
       ? `${name}={${JSON.stringify(value)}}`
       : `${name}="${value}"`;
   }
-  const written = Array.isArray(value)
-    ? `[${value.map(round).join(', ')}]`
-    : String(round(value));
-  return `${name}={${written}}`;
+  return `${name}={${numberText(value)}}`;
+}
+
+function argumentText(value: CodeValue, quote: string) {
+  if (typeof value !== 'string') return numberText(value);
+  return quote === "'" && !/['\\\n]/.test(value)
+    ? `'${value}'`
+    : JSON.stringify(value);
 }
 
 function shifted(position: number, changes: Change[]) {
@@ -34,6 +49,46 @@ function shifted(position: number, changes: Change[]) {
     if (after) result += text.length - (end - start);
   }
   return result;
+}
+
+function shiftedRange<T extends { start: number; end: number }>(
+  range: T,
+  changes: Change[],
+): T {
+  return {
+    ...range,
+    start: shifted(range.start, changes),
+    end: shifted(range.end, changes),
+  };
+}
+
+function shiftedTween(tween: CodeTween, changes: Change[]): CodeTween {
+  return {
+    ...tween,
+    value: shiftedRange(tween.value, changes),
+    seconds: tween.seconds && shiftedRange(tween.seconds, changes),
+  };
+}
+
+function applied(source: string, changes: Change[]) {
+  let next = source;
+  for (const { start, end, text } of [...changes].sort(
+    (a, b) => b.start - a.start,
+  )) {
+    next = next.slice(0, start) + text + next.slice(end);
+  }
+  return next;
+}
+
+function shiftedElements(elements: CodeElement[], changes: Change[]) {
+  return elements.map(element => ({
+    ...element,
+    at: shifted(element.at, changes),
+    attributes: element.attributes.map(attribute =>
+      shiftedRange(attribute, changes),
+    ),
+    tweens: element.tweens.map(tween => shiftedTween(tween, changes)),
+  }));
 }
 
 export function attributeOf(element: CodeElement, name: string) {
@@ -70,12 +125,6 @@ export function withValues(
       text: ` ${inserted.join(' ')}`,
     });
   }
-  let next = source;
-  for (const { start, end, text } of [...changes].sort(
-    (a, b) => b.start - a.start,
-  )) {
-    next = next.slice(0, start) + text + next.slice(end);
-  }
   let at =
     shifted(
       element.at,
@@ -87,23 +136,60 @@ export function withValues(
     return { name, start, end: start + inserted[place].length, value };
   });
   return {
-    source: next,
-    elements: elements.map((other, position) => ({
-      ...other,
-      at: position === index ? at - 1 : shifted(other.at, changes),
-      attributes: [
-        ...other.attributes.map(attribute => ({
-          ...attribute,
-          start: shifted(attribute.start, changes),
-          end: shifted(attribute.end, changes),
-          value:
-            position === index && attribute.name in values
-              ? values[attribute.name]
-              : attribute.value,
-        })),
-        ...(position === index ? fresh : []),
-      ],
-    })),
+    source: applied(source, changes),
+    elements: shiftedElements(elements, changes).map((other, position) =>
+      position === index
+        ? {
+            ...other,
+            at: at - 1,
+            attributes: [
+              ...other.attributes.map(attribute =>
+                attribute.name in values
+                  ? { ...attribute, value: values[attribute.name] }
+                  : attribute,
+              ),
+              ...fresh,
+            ],
+          }
+        : other,
+    ),
+  };
+}
+
+export type TweenPart = 'value' | 'seconds';
+
+export function withTweenValue(
+  source: string,
+  elements: CodeElement[],
+  index: number,
+  tween: number,
+  part: TweenPart,
+  value: CodeValue,
+): CodeEdit {
+  const argument = elements[index]?.tweens[tween]?.[part];
+  if (!argument) return { source, elements };
+  const changes = [
+    {
+      start: argument.start,
+      end: argument.end,
+      text: argumentText(value, source[argument.start]),
+    },
+  ];
+  return {
+    source: applied(source, changes),
+    elements: shiftedElements(elements, changes).map((other, position) =>
+      position === index
+        ? {
+            ...other,
+            tweens: other.tweens.map((written, place) => {
+              const changed = place === tween && written[part];
+              return changed
+                ? { ...written, [part]: { ...changed, value } }
+                : written;
+            }),
+          }
+        : other,
+    ),
   };
 }
 
@@ -138,9 +224,26 @@ export function movedValues(
 }
 
 export function canResize(element: CodeElement) {
+  const size = attributeOf(element, 'size');
+  if (size) {
+    return (
+      typeof size.value === 'number' ||
+      (Array.isArray(size.value) && size.value.length === 2)
+    );
+  }
   return (
-    !attributeOf(element, 'size') &&
-    numberOf(element, 'width') !== null &&
-    numberOf(element, 'height') !== null
+    numberOf(element, 'width') !== null && numberOf(element, 'height') !== null
   );
+}
+
+export function sizedValues(
+  element: CodeElement,
+  width: number,
+  height: number,
+): CodeValues {
+  const size = attributeOf(element, 'size');
+  if (!size) return { width, height };
+  return typeof size.value === 'number' && width === height
+    ? { size: width }
+    : { size: [width, height] };
 }

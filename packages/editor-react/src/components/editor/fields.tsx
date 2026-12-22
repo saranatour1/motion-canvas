@@ -104,8 +104,24 @@ function format(value: number) {
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
+let paint: CanvasRenderingContext2D | null | undefined;
+
+function swatchOf(value: string) {
+  if (HEX_COLOR.test(value)) return value;
+  paint ??= document.createElement('canvas').getContext('2d');
+  if (!paint) return '#000000';
+  paint.fillStyle = '#000000';
+  paint.fillStyle = value;
+  const style = String(paint.fillStyle);
+  if (HEX_COLOR.test(style)) return style;
+  const channels = style.match(/[\d.]+/g)?.slice(0, 3);
+  return channels?.length === 3
+    ? `#${channels.map(channel => Math.round(Number(channel)).toString(16).padStart(2, '0')).join('')}`
+    : '#000000';
+}
+
 /** A color swatch with the value as text, so any CSS color can be typed. */
-function ColorInput({
+export function ColorInput({
   value,
   onChange,
   id,
@@ -121,7 +137,7 @@ function ColorInput({
         className="size-7 shrink-0 cursor-pointer rounded-md border border-input bg-transparent p-0.5 sm:size-6.5"
         onChange={event => onChange(event.currentTarget.value)}
         type="color"
-        value={HEX_COLOR.test(value) ? value : '#000000'}
+        value={swatchOf(value)}
       />
       <Input
         id={id}

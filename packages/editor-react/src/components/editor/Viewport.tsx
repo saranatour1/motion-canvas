@@ -28,6 +28,7 @@ import {
   type CodeValues,
   canResize,
   movedValues,
+  sizedValues,
   withValues,
 } from '../../items/codeEdits';
 import {
@@ -1234,8 +1235,11 @@ export function Viewport({
       );
       writeCode(current.id, current.code, {
         ...position,
-        width: Math.round(current.box.width * factor.x),
-        height: Math.round(current.box.height * factor.y),
+        ...sizedValues(
+          element,
+          Math.round(current.box.width * factor.x),
+          Math.round(current.box.height * factor.y),
+        ),
       });
       return;
     }
