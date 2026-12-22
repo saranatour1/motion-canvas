@@ -26,12 +26,12 @@ export const STATUS: Record<
   in_progress: {
     label: 'In progress',
     icon: 'M12 3a9 9 0 110 18 9 9 0 010-18zM12 7a5 5 0 010 10z',
-    tone: 'text-amber-600 dark:text-amber-400',
+    tone: 'text-foreground',
   },
   done: {
     label: 'Done',
     icon: 'M12 3a9 9 0 110 18 9 9 0 010-18zM8 12l3 3 5-6',
-    tone: 'text-violet-600 dark:text-violet-400',
+    tone: 'text-foreground',
   },
   failed: {
     label: 'Failed',
@@ -41,7 +41,7 @@ export const STATUS: Record<
   cancelled: {
     label: 'Cancelled',
     icon: 'M12 3a9 9 0 110 18 9 9 0 010-18zM9 9l6 6M15 9l-6 6',
-    tone: 'text-muted-foreground/70',
+    tone: 'text-muted-foreground/60',
   },
 };
 
@@ -75,22 +75,22 @@ export function reviewOf(issue: Pick<BoardIssue, 'review' | 'rounds'>) {
     case 'needed':
       return {
         label: (issue.rounds ?? 1) > 1 ? 'Needs re-review' : 'Needs review',
-        tone: 'bg-amber-500/12 text-amber-700 dark:text-amber-300',
+        tone: 'bg-foreground text-background',
       };
     case 'reviewing':
       return {
         label: 'In review',
-        tone: 'bg-sky-500/12 text-sky-700 dark:text-sky-300',
+        tone: 'bg-muted text-foreground',
       };
     case 'approved':
       return {
         label: 'Approved',
-        tone: 'bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+        tone: 'border text-muted-foreground',
       };
     case 'changes':
       return {
         label: 'Changes asked',
-        tone: 'bg-rose-500/12 text-rose-700 dark:text-rose-300',
+        tone: 'bg-destructive/10 text-destructive-foreground',
       };
     default:
       return null;
@@ -136,10 +136,10 @@ export function MemberMark({
     <span
       aria-label={member.name}
       className={cn(
-        'flex size-5 shrink-0 items-center justify-center font-semibold text-[0.625rem] text-white',
+        'flex size-5 shrink-0 items-center justify-center font-semibold text-[0.625rem]',
         member.kind === 'agent'
-          ? 'rounded-md bg-linear-135 from-violet-500 to-indigo-600'
-          : 'rounded-full bg-linear-135 from-sky-500 to-cyan-600',
+          ? 'rounded-md bg-foreground text-background'
+          : 'rounded-full border bg-muted text-foreground',
         className,
       )}
       role="img"
