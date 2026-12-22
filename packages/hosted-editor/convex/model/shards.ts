@@ -7,7 +7,7 @@ import {
   mutation,
   query,
 } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { requireProject, requireUser } from '../lib/access';
 import { MAX_ASK_LENGTH, MAX_SHARDS, SHARD_CLAIM_TIMEOUT } from '../lib/limits';
 import { findProject } from '../lib/projects';
 import { ASKS } from '../lib/shards';
@@ -189,8 +189,10 @@ export const listForUser = internalQuery({
 /** A project's shards, as the editor shows them, oldest first. */
 const forProject = query({
   args: { project: v.string() },
-  handler: async (ctx, { project }) =>
-    (await shardsOf(ctx, await requireUser(ctx), project)).map(view),
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await requireProject(ctx, ref, 'view');
+    return (await shardsOf(ctx, owner, name)).map(view);
+  },
 });
 
 const nameOf = (task: string) => {
@@ -200,8 +202,8 @@ const nameOf = (task: string) => {
 
 const ask = mutation({
   args: { project: v.string(), task: v.string() },
-  handler: async (ctx, { project, task }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref, task }) => {
+    const { owner, name: project } = await requireProject(ctx, ref, 'edit');
     const text = task.trim();
     if (!text) throw new ConvexError('Write what you want the agents to do.');
     if (text.length > MAX_ASK_LENGTH) {

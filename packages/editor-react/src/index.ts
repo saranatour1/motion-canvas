@@ -11,6 +11,7 @@ export type { Account } from './components/editor/TopBar';
 export type {
   ProjectSummary,
   ProjectsMenu,
+  SharedProject,
 } from './components/editor/ProjectsView';
 export { defaultItemTypes } from './items/defaults';
 export { easingOptions } from './items/easings';
@@ -80,3 +81,11 @@ export {
 } from './actions';
 export { type EditorActions, useEditorActions } from './actions/context';
 export { canRenderVideo } from './export/support';
+export {
+  ShareButton,
+  agentBrief,
+  type ProjectSession,
+  type SessionPerson,
+  type SessionRole,
+  type SessionState,
+} from './components/editor/ShareButton';

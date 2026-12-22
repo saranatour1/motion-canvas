@@ -30,7 +30,11 @@ type Before = Infer<typeof vBefore>;
  * connection has (what the app calls itself when it connects, or the API
  * key's name) and the MCP tool or action, for the activity log.
  */
-export const vVia = v.object({ app: v.string(), tool: v.string() });
+export const vVia = v.object({
+  app: v.string(),
+  tool: v.string(),
+  person: v.optional(v.id('users')),
+});
 export type Via = Infer<typeof vVia>;
 
 /** Who changed a project from the editor. */
@@ -65,6 +69,7 @@ export async function recordChange(
     rev: number;
     by: string;
     via?: Via;
+    person?: Id<'users'>;
     items: readonly Item[];
     operations: Operation[];
   },
@@ -84,6 +89,9 @@ export async function recordChange(
     rev: change.rev,
     by: change.by,
     ...(change.via ? { via: change.via } : {}),
+    ...((change.via?.person ?? change.person)
+      ? { person: change.via?.person ?? change.person }
+      : {}),
     items: idsOf(change.operations),
     ...(detailsId ? { detailsId } : {}),
     at: Date.now(),

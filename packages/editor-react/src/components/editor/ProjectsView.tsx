@@ -46,7 +46,20 @@ export interface ProjectsMenu {
   onDelete: (name: string, deleted: boolean) => Promise<void>;
   /** Deletes projects in Recently deleted for good. */
   onPurge: (names: string[]) => Promise<void>;
+  /** Projects other people shared with them, opened by `name` as the others. */
+  shared?: SharedProject[];
 }
+
+export interface SharedProject {
+  name: string;
+  /** The project's own name, which `name` keeps the owner in front of. */
+  title: string;
+  owner: string;
+}
+
+/** How a project is shown: its own name, also when it is shared. */
+export const titleOf = (projects: ProjectsMenu | undefined, name: string) =>
+  projects?.shared?.find(project => project.name === name)?.title ?? name;
 
 /**
  * Moves a project to Recently deleted, and opens another project when it was

@@ -29,7 +29,9 @@ import { appOrigins } from '../lib/appUrl';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
+import { vRole } from '../lib/access';
 import { ASKS } from '../lib/shards';
+import { actorOf, shared } from '../lib/sharedTools';
 import { soundInScene, unpackSound } from '../lib/sound';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
@@ -206,11 +208,12 @@ function actionTool(
  * the tool, so the activity log can say which app made each change.
  */
 async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
+  const person = actorOf(user);
   const grants = await ctx.runQuery(components.mcp.grants.list, {
-    userId: user.userId,
+    userId: person,
   });
   const grant = grants.find(other => other._id === user.connectionId);
-  return { app: grant?.name ?? 'An AI app', tool };
+  return { app: grant?.name ?? 'An AI app', tool, person };
 }
 
 const vAsks = {
@@ -334,20 +337,32 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     'projects:read': 'See your projects and what is in them',
     'projects:edit': 'Change your projects',
   },
-  tools: {
+  tools: shared({
     list_projects: tool({
       description:
-        "Lists the names of the user's projects, newest change first.",
+        "Lists the names of the user's projects, newest change first, then `shared`: projects other people opened to the user in a session, with the owner's name and whether the user can `edit` them or only `view`. Pass a shared project's `project` (it starts with `~`) to every tool as it is; drafts, shards and clips in it are shared with everyone in the session, and names in results come back shared too.",
       args: {},
       returns: v.object({
         projects: v.array(
           v.object({ name: v.string(), updatedAt: v.number() }),
+        ),
+        shared: v.array(
+          v.object({
+            project: v.string(),
+            name: v.string(),
+            owner: v.string(),
+            role: vRole,
+            updatedAt: v.number(),
+          }),
         ),
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
       handler: async (ctx, _, user) => ({
         projects: await ctx.runQuery(internal.model.projects.listForUser, {
+          userId: user.userId,
+        }),
+        shared: await ctx.runQuery(internal.model.sessions.joinedForUser, {
           userId: user.userId,
         }),
       }),
@@ -1376,7 +1391,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         return { text: format === 'vtt' ? toVtt(cues) : toSrt(cues) };
       },
     }),
-  },
+  }),
 });
 
 /** For the consent page and the editor's "Connected agents" settings. */

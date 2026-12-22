@@ -162,6 +162,8 @@ export interface EditorProps {
   account?: Account;
   /** Shown in the settings as the way to connect AI agents. */
   agents?: React.ReactNode;
+  /** Sharing the project with other people, in the top bar beside Export. */
+  share?: React.ReactNode;
   /**
    * The name the items are saved under, when it isn't the project's own
    * name, so one compiled project can hold many of the person's projects.
@@ -241,6 +243,7 @@ export function Editor({
   transcribe,
   account,
   agents,
+  share,
   actions,
   media,
   projectName,
@@ -1026,6 +1029,7 @@ export function Editor({
       projectName={name}
       projects={projects}
       sceneName={scenes.length > 1 ? current?.name : undefined}
+      share={share}
       store={undoable}
     />
   );

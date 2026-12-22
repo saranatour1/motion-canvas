@@ -18,7 +18,7 @@ import {
 import type { EditorSettings } from '../../settings';
 import { SidebarTrigger } from '../ui/sidebar';
 import { ExportButton } from './ExportButton';
-import { deleteProject, type ProjectsMenu } from './ProjectsView';
+import { deleteProject, type ProjectsMenu, titleOf } from './ProjectsView';
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -65,6 +65,7 @@ export function TopBar({
   onSearch,
   onShowProjects,
   record,
+  share,
 }: {
   project: Project;
   sceneName?: string;
@@ -80,6 +81,8 @@ export function TopBar({
   /** Opens the projects page. */
   onShowProjects: () => void;
   record?: React.ReactNode;
+  /** Sharing the project with other people, beside Export. */
+  share?: React.ReactNode;
   /** The name the project is saved under. */
   projectName?: string;
   projects?: ProjectsMenu;
@@ -178,11 +181,12 @@ export function TopBar({
           <SettingsIcon />
         </Button>
         {record}
+        {share}
         <ExportButton
           itemTypes={itemTypes}
           items={store.items}
           library={library}
-          name={projectName}
+          name={titleOf(projects, projectName)}
           project={project}
         />
         <SidebarTrigger side="right">
@@ -244,6 +248,10 @@ export function ProjectMenu({
       <TrashIcon />
     </Button>
   );
+  const title = titleOf(projects, current);
+  const shared = (projects.shared ?? []).filter(
+    other => other.name !== current,
+  );
   const others = (projects.list ?? [])
     .filter(other => other.name !== current)
     .map(other => other.name);
@@ -253,7 +261,7 @@ export function ProjectMenu({
         className="flex min-w-0 items-center gap-1 rounded-md px-1.5 py-0.5 text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring data-popup-open:bg-accent data-popup-open:text-foreground"
         title="Open or start a project"
       >
-        <span className="truncate">{current}</span>
+        <span className="truncate">{title}</span>
         <ChevronDownIcon className="size-3.5 shrink-0 opacity-72" />
       </MenuTrigger>
       <MenuPopup align="center" className="w-72">
@@ -261,9 +269,9 @@ export function ProjectMenu({
         <div className="scroll-fade flex max-h-64 flex-col overflow-y-auto">
           <MenuItem className="font-medium" closeOnClick>
             <FolderIcon />
-            <span className="min-w-0 flex-1 truncate">{current}</span>
+            <span className="min-w-0 flex-1 truncate">{title}</span>
             <CheckIcon aria-label="Open now" className="opacity-100!" />
-            {deleteButton(current)}
+            {title === current && deleteButton(current)}
           </MenuItem>
           {projects.list === undefined ? (
             <p className="px-2 py-1.5 text-muted-foreground text-xs">
@@ -279,6 +287,26 @@ export function ProjectMenu({
             ))
           )}
         </div>
+        {shared.length > 0 && (
+          <>
+            <MenuSeparator />
+            <MenuLabel>Shared with you</MenuLabel>
+            <div className="scroll-fade flex max-h-40 flex-col overflow-y-auto">
+              {shared.map(other => (
+                <MenuItem
+                  key={other.name}
+                  onClick={() => projects.onOpen(other.name)}
+                >
+                  <FolderIcon />
+                  <span className="min-w-0 flex-1 truncate">{other.title}</span>
+                  <span className="shrink-0 text-muted-foreground text-xs">
+                    {other.owner}
+                  </span>
+                </MenuItem>
+              ))}
+            </div>
+          </>
+        )}
         <MenuSeparator />
         <MenuItem onClick={onShowAll}>
           <FolderIcon />
