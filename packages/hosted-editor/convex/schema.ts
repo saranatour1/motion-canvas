@@ -5,6 +5,7 @@ import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
 import { vPoster, vSuggestion, vVersion } from './lib/clips';
 import { vLog } from './lib/log';
+import { vSkillVersion } from './lib/skills';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -213,4 +214,14 @@ export default defineSchema({
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
   logs: defineTable(vLog).index('by_at', ['at']),
+
+  // A person's playbooks for kinds of video, which agents read before they
+  // start and rewrite as they learn (`lib/skills.ts`). `versions` is newest
+  // first; the first is the skill as it is now.
+  skills: defineTable({
+    owner: v.id('users'),
+    name: v.string(),
+    versions: v.array(vSkillVersion),
+    updatedAt: v.number(),
+  }).index('by_owner_name', ['owner', 'name']),
 });

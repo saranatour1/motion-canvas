@@ -1,17 +1,10 @@
 import type { TranscribeItem } from '@motion-canvas/editor-react';
 import type { ConvexReactClient } from 'convex/react';
-import { ConvexError } from 'convex/values';
 import { api } from '../lib/api';
+import { messageOf } from '../lib/convex';
 
 /** How often to try again while a new item hasn't reached the server. */
 const RETRIES = 5;
-
-const messageOf = (error: unknown) =>
-  error instanceof ConvexError
-    ? String(error.data)
-    : error instanceof Error
-      ? error.message
-      : String(error);
 
 /**
  * Transcribes an item with the server's captions job, and resolves once the
