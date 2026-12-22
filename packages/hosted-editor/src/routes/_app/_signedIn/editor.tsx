@@ -248,7 +248,16 @@ function SignedInEditor({
     }),
     [checkpointList, retryCheckpoint, askAgents, cancelAsk, name],
   );
-  const agentSteps = useQuery(api.steps.forProject, { project: name });
+  const stepRows = useQuery(api.steps.forProject, { project: name });
+  const agentSteps = useMemo(
+    () =>
+      stepRows?.map(step => ({
+        ...step,
+        details: () =>
+          client.query(api.steps.details, { project: name, id: step.id }),
+      })),
+    [stepRows, client, name],
+  );
   const clipState = useQuery(api.clips.forProject, { project: name });
   const { data: clipRows } = useLiveQuery(q =>
     q.from({ clip: clipsFor(name) }).orderBy(({ clip }) => clip.at, 'desc'),

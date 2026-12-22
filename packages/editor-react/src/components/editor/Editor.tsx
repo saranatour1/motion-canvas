@@ -1,6 +1,14 @@
 import type { Project } from '@saranatour1/core';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Group,
   Panel,
@@ -23,7 +31,6 @@ import {
 } from '../../hooks/useEditorShortcuts';
 import { withGroupMates } from '../../items/groups';
 import { type ItemCommands, ItemMenu } from './ItemMenu';
-import { Teleprompter } from './Teleprompter';
 import {
   type Voiceover,
   VoiceRecorder,
@@ -101,7 +108,7 @@ import { type InspectorTab, InspectorSidebar } from './InspectorSidebar';
 import { VersionTabs } from './VersionTabs';
 import { useLastView } from '../../hooks/useLastView';
 import { useVersionPoster } from '../../hooks/useVersionPoster';
-import { type SettingsSection, SettingsView } from './SettingsView';
+import type { SettingsSection } from './SettingsView';
 import { CommandPalette } from './CommandPalette';
 import { editorCommands } from './commands';
 import {
@@ -125,6 +132,13 @@ import {
 import { useAgentMarks } from './agents';
 import { Timeline } from './Timeline';
 import { Viewport } from './Viewport';
+
+const Teleprompter = lazy(() =>
+  import('./Teleprompter').then(module => ({ default: module.Teleprompter })),
+);
+const SettingsView = lazy(() =>
+  import('./SettingsView').then(module => ({ default: module.SettingsView })),
+);
 
 const separator =
   'bg-border transition-colors hover:bg-ring data-[separator=active]:bg-ring';
@@ -1062,12 +1076,14 @@ export function Editor({
     <div className="relative h-full min-h-0 flex-1">
       <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
       {recording.live && script && (
-        <Teleprompter
-          onPartChange={recording.showPart}
-          part={recording.part}
-          paused={recording.state === 'paused'}
-          text={String(script.values.text ?? '')}
-        />
+        <Suspense>
+          <Teleprompter
+            onPartChange={recording.showPart}
+            part={recording.part}
+            paused={recording.state === 'paused'}
+            text={String(script.values.text ?? '')}
+          />
+        </Suspense>
       )}
       {canAddItems === true && sceneItemsHere.length === 0 && (
         <EmptySceneHint
@@ -1156,15 +1172,17 @@ export function Editor({
                     />
                   )}
                   {settingsSection && (
-                    <SettingsView
-                      agents={agents}
-                      onChange={changeSettings}
-                      onClose={closeSettings}
-                      onReset={resetAll}
-                      onSectionChange={setSettingsSection}
-                      section={settingsSection}
-                      settings={settings}
-                    />
+                    <Suspense>
+                      <SettingsView
+                        agents={agents}
+                        onChange={changeSettings}
+                        onClose={closeSettings}
+                        onReset={resetAll}
+                        onSectionChange={setSettingsSection}
+                        section={settingsSection}
+                        settings={settings}
+                      />
+                    </Suspense>
                   )}
                   {workspace}
                 </div>

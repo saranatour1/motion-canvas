@@ -175,6 +175,7 @@ export interface AgentStep {
   message?: string;
   /** The whole wide event, as JSON. */
   data?: string;
+  details?: () => Promise<string | null>;
   shard?: string;
   scene?: string;
   frame?: number;
