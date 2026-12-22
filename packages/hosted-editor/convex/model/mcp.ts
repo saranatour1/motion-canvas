@@ -79,8 +79,39 @@ const vItem = v.object({
  * values, as they can be long; `lines` counts them, and export_subtitles
  * gives their text.
  */
-function view(item: Parameters<typeof findItem>[0][number]) {
-  const { cues, ...values } = (item.values ?? {}) as Record<
+const LONG_TEXT = 240;
+
+const defaultsOf = new Map(
+  defaultItemTypes.map(type => [
+    type.type,
+    type.defaults as Record<string, unknown>,
+  ]),
+);
+
+const shorten = (text: string) =>
+  text.length > LONG_TEXT
+    ? `${text.slice(0, 60)}…[${text.length} chars]`
+    : text;
+
+function shortView(item: Parameters<typeof findItem>[0][number]) {
+  const defaults = defaultsOf.get(item.type) ?? {};
+  return {
+    ...item,
+    values: Object.fromEntries(
+      Object.entries(item.values ?? {})
+        .filter(([key, value]) => key === 'cues' || defaults[key] !== value)
+        .map(([key, value]) => [
+          key,
+          typeof value === 'string' && key !== 'cues' ? shorten(value) : value,
+        ]),
+    ),
+    ...(item.code ? { code: shorten(item.code) } : {}),
+  };
+}
+
+function view(item: Parameters<typeof findItem>[0][number], full = true) {
+  const shown = full ? item : shortView(item);
+  const { cues, ...values } = (shown.values ?? {}) as Record<
     string,
     string | number | boolean
   >;
@@ -96,7 +127,7 @@ function view(item: Parameters<typeof findItem>[0][number]) {
     ...(item.clip ? { clip: item.clip } : {}),
     ...(item.keyframes?.length ? { keyframes: item.keyframes.length } : {}),
     ...(captions ? { lines: parseCues(cues).length } : {}),
-    ...(item.code ? { code: item.code } : {}),
+    ...(shown.code ? { code: shown.code } : {}),
   };
 }
 
@@ -119,7 +150,9 @@ function edited({
 }) {
   return {
     rev,
-    ...(changed.length ? { items: changed.map(view) } : {}),
+    ...(changed.length
+      ? { items: changed.map(item => view(item, false)) }
+      : {}),
     ...(removed.length ? { removed } : {}),
   };
 }
@@ -255,9 +288,9 @@ const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 async function poll<T>(limit: number, check: () => Promise<T | undefined>) {
   for (
-    let waited = 0, delay = 100;
+    let waited = 0, delay = 25;
     waited < limit;
-    waited += delay, delay = Math.min(delay * 2, 1000)
+    waited += delay, delay = Math.min(delay * 2, 250)
   ) {
     await sleep(delay);
     const result = await check();
@@ -362,11 +395,12 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     }),
     get_project: tool({
       description:
-        "The video's size in pixels (`size`, set with set_video_size) and the items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. Returns no items for a project that doesn't exist yet.",
+        "The video's size in pixels (`size`, set with set_video_size) and the items in one of the user's projects: their ids, types, names (the labels the person gives them), scenes, values and clips (in frames), and the project's scenes. `keyframes` is how many keyframes an item has; a captions item's `lines` is how many lines it has, read with export_subtitles. Pass `scene` for one scene's items, or `items` (ids or names) for just those. To stay small, `values` leaves out fields at their default (get_item_types lists the defaults), and long text such as html, css or code is cut to its start, marked `…[N chars]`, unless you name the items in `items` or pass `full: true`. Edits return their items the same short way. Returns no items for a project that doesn't exist yet.",
       args: {
         project: v.string(),
         scene: v.optional(v.string()),
         items: v.optional(v.array(v.string())),
+        full: v.optional(v.boolean()),
       },
       returns: v.object({
         rev: v.number(),
@@ -377,7 +411,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       annotations: { readOnlyHint: true, openWorldHint: false },
       scope: 'projects:read',
-      handler: async (ctx, { project, scene, items: wanted }, user) => {
+      handler: async (ctx, { project, scene, items: wanted, full }, user) => {
         const stored = await ctx.runQuery(internal.model.projects.loadForUser, {
           userId: user.userId,
           name: project,
@@ -392,7 +426,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           scenes: [
             ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
           ],
-          items: picked.map(view),
+          items: picked.map(item => view(item, Boolean(wanted || full))),
         });
       },
     }),
@@ -468,7 +502,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     style_captions: actionTool(served.styleCaptions),
     apply_batch: tool({
       description:
-        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, item.group, item.ungroup, item.arrange, clip.set, clip.split, clip.cut, clip.retime, clip.freeze, clip.rippleDelete, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, item.removeBackground, diagram.add, recording.style, recording.zoom, recording.zooms, sketch.add, sketch.draw, sketch.point, sketch.follow, sketch.wipe) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. Batches from many agents wait in line and apply one after another, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
+        "Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Each step is an action by name (item.add, item.update, item.remove, item.group, item.ungroup, item.arrange, clip.set, clip.split, clip.cut, clip.retime, clip.freeze, clip.rippleDelete, video.trim, captions.set, captions.style, keyframes.set, keyframes.remove, animation.add, item.removeBackground, diagram.add, recording.style, recording.zoom, recording.zooms, sketch.add, sketch.draw, sketch.point, sketch.follow, sketch.wipe) with the arguments its own tool takes, minus `project`. Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. A batch applies right away, or waits in line behind other agents' batches on the same project, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
         AGENT_HINT +
         ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
       args: {
@@ -509,7 +543,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }
           return { dryRun: true, ...edited(preview) };
         }
-        const job = await ctx.runMutation(
+        const { job, rev } = await ctx.runMutation(
           internal.model.batches.enqueueForUser,
           {
             userId: user.userId,
@@ -521,6 +555,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             via: await viaFor(ctx, user, 'apply_batch'),
           },
         );
+        if (rev !== undefined) {
+          return withAsks(ctx, user, project, { rev }, shard);
+        }
         const done = await poll(BATCH_WAIT, async () => {
           const state = await ctx.runQuery(
             internal.model.batches.batchForUser,
@@ -658,7 +695,9 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           project,
           url: projectUrl(project),
           rev,
-          ...(changed?.length ? { items: changed.map(view) } : {}),
+          ...(changed?.length
+            ? { items: changed.map(item => view(item, false)) }
+            : {}),
         };
       },
     }),
