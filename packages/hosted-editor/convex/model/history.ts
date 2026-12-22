@@ -13,7 +13,7 @@ import {
   query,
 } from '../_generated/server';
 import { requireProject as projectAccess } from '../lib/access';
-import { nameOf } from './sessions';
+import { agentFor, namesFor } from './sessions';
 import {
   EDITOR,
   type Via,
@@ -297,20 +297,17 @@ const activity = query({
       .withIndex('by_project_rev', q => q.eq('project', project._id))
       .order('desc')
       .take(Math.min(Math.max(1, limit ?? 100), MAX_KEPT_CHANGES));
-    const names = new Map<Id<'users'>, Promise<string>>();
-    const nameFor = (person: Id<'users'>) => {
-      if (!names.has(person)) names.set(person, nameOf(ctx, person));
-      return names.get(person)!;
-    };
+    const nameFor = namesFor(ctx, access.person);
     return Promise.all(
       rows.map(async row => {
-        const person = row.person ?? project.owner;
+        const person = await nameFor(row.person ?? project.owner);
         return {
           rev: row.rev,
-          by: row.by,
-          ...(person === access.person
-            ? {}
-            : { person: await nameFor(person) }),
+          by:
+            row.by === EDITOR && person !== null
+              ? person
+              : agentFor(row.by, person),
+          ...(person === null ? {} : { person }),
           ...(row.via ? { via: { app: row.via.app, tool: row.via.tool } } : {}),
           at: row.at,
           ...(row.checkpoint === undefined

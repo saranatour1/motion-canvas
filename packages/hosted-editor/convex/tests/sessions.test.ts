@@ -56,7 +56,7 @@ describe('sessions', () => {
     const activity = await alice.as.query(api.api.history.activity, {
       project: 'Launch',
     });
-    expect(activity[0]).toMatchObject({ by: 'editor', person: 'Bob' });
+    expect(activity[0]).toMatchObject({ by: 'Bob', person: 'Bob' });
     expect(activity[1].person).toBeUndefined();
     const seenByBob = await bob.as.query(api.api.history.activity, {
       project: shared,
@@ -214,7 +214,7 @@ describe('sessions', () => {
     const activity = await alice.as.query(api.api.history.activity, {
       project: 'Launch',
     });
-    expect(activity.find(entry => entry.by === 'bob sub 1')?.person).toBe(
+    expect(activity.find(entry => entry.by === 'bob sub 1 (Bob)')?.person).toBe(
       'Bob',
     );
     const steps = await bob.as.query(api.api.steps.forProject, {
@@ -223,9 +223,11 @@ describe('sessions', () => {
     expect(
       steps.some(step => step.tool === 'animate' && step.agent === 'bob sub 1'),
     ).toBe(true);
-    expect(
-      await alice.as.query(api.api.steps.forProject, { project: 'Launch' }),
-    ).toHaveLength(steps.length);
+    const seenByAlice = await alice.as.query(api.api.steps.forProject, {
+      project: 'Launch',
+    });
+    expect(seenByAlice).toHaveLength(steps.length);
+    expect(seenByAlice.map(step => step.agent)).toContain('bob sub 1 (Bob)');
   });
 
   test('a project name that looks shared reaches nobody else', async () => {

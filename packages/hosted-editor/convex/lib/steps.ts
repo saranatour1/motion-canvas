@@ -95,7 +95,13 @@ function logged(name: string, tool: Tool): Tool {
       const log = createRequestLogger({ operation: name });
       const project = text(args.project);
       const app = await appName(ctx, user);
-      const step = { tool: name, kind, app, ...asked(args) };
+      const step = {
+        tool: name,
+        kind,
+        app,
+        person: actorOf(user),
+        ...asked(args),
+      };
       log.set({ user: user.userId, project, step });
       const id =
         project &&

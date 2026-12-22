@@ -293,3 +293,20 @@ export const jobOwnerForUser = internalQuery({
     return job.owner;
   },
 });
+
+/**
+ * Names people for a viewer: `null` for the viewer themselves, otherwise
+ * their name, looked up once each.
+ */
+export function namesFor(ctx: QueryCtx, viewer: Id<'users'>) {
+  const names = new Map<Id<'users'>, Promise<string>>();
+  return (person: Id<'users'>) => {
+    if (person === viewer) return Promise.resolve(null);
+    if (!names.has(person)) names.set(person, nameOf(ctx, person));
+    return names.get(person)!;
+  };
+}
+
+/** An agent named with the person it works for, when that isn't the viewer. */
+export const agentFor = (agent: string, person: string | null) =>
+  person === null ? agent : `${agent} (${person})`;
