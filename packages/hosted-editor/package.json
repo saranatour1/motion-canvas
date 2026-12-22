@@ -35,6 +35,7 @@
     "@tanstack/react-router": "1.171.0",
     "@tanstack/react-start": "1.170.1",
     "convex": "1.51.2",
+    "evlog": "2.41.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

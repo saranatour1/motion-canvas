@@ -158,6 +158,34 @@ export interface AgentCheckpoint {
   rev?: number;
 }
 
+/** One tool call an agent made on the project, logged as an evlog wide event. */
+export interface AgentStep {
+  id: string;
+  /** When the call started, in milliseconds since 1970. */
+  at: number;
+  tool: string;
+  /** Whether it only read, changed the project, or coordinated agents. */
+  kind: 'read' | 'edit' | 'coordinate';
+  /** The agent's name, or the AI app's when it gave none. */
+  agent: string;
+  app: string;
+  status: 'running' | 'done' | 'failed';
+  durationMs?: number;
+  /** Why it failed. */
+  message?: string;
+  /** The whole wide event, as JSON. */
+  data?: string;
+  shard?: string;
+  scene?: string;
+  frame?: number;
+  /** The items it named or changed. */
+  items?: string[];
+  /** How many steps a batch had. */
+  steps?: number;
+  /** The project's revision after the change it made. */
+  rev?: number;
+}
+
 /** The checkpoints of agents' jobs on a project, for the Activity tab. */
 export interface AgentCheckpoints {
   /** Oldest first, or `undefined` while they load. */

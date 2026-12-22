@@ -179,3 +179,7 @@ export const MAX_SKILL_BODY = 20_000;
 
 /** How many versions of a skill are kept, the current one included. */
 export const MAX_SKILL_VERSIONS = 10;
+
+export const AGENT_STEPS_SHOWN = 300;
+
+export const MAX_STEP_ITEMS = 12;

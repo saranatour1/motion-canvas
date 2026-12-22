@@ -58,6 +58,7 @@ import type { SceneItems } from '../../items/sceneItems';
 import type { EditorItem, ItemType, ItemValues } from '../../items/types';
 import { cn } from '../../lib/utils';
 import type { EditorSettings } from '../../settings';
+import type { AgentMark } from './agents';
 import { Toggle } from '../ui/toggle';
 import { Toolbar, ToolbarButton, ToolbarSeparator } from '../ui/toolbar';
 import {
@@ -308,6 +309,7 @@ export function Viewport({
   sceneName,
   selectedIds,
   hoveredId = null,
+  agentMarks = [],
   onSelect,
   onSelectMany,
   onChange,
@@ -331,6 +333,8 @@ export function Viewport({
   selectedIds: string[];
   /** The item the pointer is over in a list, which gets a lighter outline. */
   hoveredId?: string | null;
+  /** Items agents are working on now, outlined in each agent's color. */
+  agentMarks?: AgentMark[];
   onSelect: (id: string | null) => void;
   onSelectMany: (ids: string[]) => void;
   /** Changes the values of several items as one step. */
@@ -605,9 +609,13 @@ export function Viewport({
     const hovered =
       hoveredId && !selectedIds.includes(hoveredId) ? hoveredId : null;
     const placeholders = sceneItems ? entriesNow().filter(awaitsMedia) : [];
+    const marks = agentMarks.filter(
+      mark => !selectedIds.includes(mark.id) && mark.id !== hovered,
+    );
     const empty =
       !sceneItems ||
       (placeholders.length === 0 &&
+        marks.length === 0 &&
         (!settings.showSelection ||
           (selectedIds.length === 0 && hovered === null)) &&
         !sizing &&
@@ -632,6 +640,14 @@ export function Viewport({
           label: PLACEHOLDERS[type.node],
         },
       );
+    }
+
+    for (const mark of marks) {
+      sceneItems.drawSelection(context, mark.id, {
+        ratio,
+        color: mark.color,
+        label: mark.label,
+      });
     }
 
     const outline = (boxes: ItemBox[], dashed: boolean) => {
@@ -868,6 +884,7 @@ export function Viewport({
     sceneItems,
     selectedIds,
     hoveredId,
+    agentMarks,
     items,
     settings.showSelection,
     pixelRatio,

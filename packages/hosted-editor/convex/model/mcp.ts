@@ -31,6 +31,7 @@ import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
 import { ASKS } from '../lib/shards';
 import { soundInScene, unpackSound } from '../lib/sound';
+import { appName, withSteps } from '../lib/steps';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
 import { vClip, vSuggestArgs } from './clips';
@@ -206,11 +207,7 @@ function actionTool(
  * the tool, so the activity log can say which app made each change.
  */
 async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
-  const grants = await ctx.runQuery(components.mcp.grants.list, {
-    userId: user.userId,
-  });
-  const grant = grants.find(other => other._id === user.connectionId);
-  return { app: grant?.name ?? 'An AI app', tool };
+  return { app: await appName(ctx, user), tool };
 }
 
 const vAsks = {
@@ -334,7 +331,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
     'projects:read': 'See your projects and what is in them',
     'projects:edit': 'Change your projects',
   },
-  tools: {
+  tools: withSteps({
     list_projects: tool({
       description:
         "Lists the names of the user's projects, newest change first.",
@@ -1376,7 +1373,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         return { text: format === 'vtt' ? toVtt(cues) : toSrt(cues) };
       },
     }),
-  },
+  }),
 });
 
 /** For the consent page and the editor's "Connected agents" settings. */

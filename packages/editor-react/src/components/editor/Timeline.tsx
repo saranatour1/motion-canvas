@@ -48,6 +48,7 @@ import {
   MenuSeparator,
   MenuTrigger,
 } from '../ui/menu';
+import type { AgentMark } from './agents';
 import { NumberInput } from './fields';
 import {
   ArrowDownIcon,
@@ -265,6 +266,7 @@ export function Timeline({
   onSelect,
   onSelectKeyframe,
   onHover,
+  agentMarks = [],
   sceneLength: lengthSetting,
   collapsed = false,
   onCollapsedChange,
@@ -286,6 +288,8 @@ export function Timeline({
   onSelectKeyframe: (item: string, keyframe: string | null) => void;
   /** Tells which item the pointer is over, so the canvas can outline it. */
   onHover?: (id: string | null) => void;
+  /** Items agents are working on now, ringed in each agent's color. */
+  agentMarks?: AgentMark[];
   /**
    * The length the editor gives the scenes, in seconds, or `null` to leave it
    * to them. Without it the timeline doesn't offer to change the length.
@@ -309,6 +313,7 @@ export function Timeline({
   /** Where a drag snapped, shown as a guide line on every row. */
   const [snapLine, setSnapLine] = useState<number | null>(null);
   const tracksRef = useRef<HTMLDivElement>(null);
+  const markOf = (id: string) => agentMarks.find(mark => mark.id === id);
   const audio = useAudioData(player, project.audio);
 
   // The topmost item comes first, as in the layers list.
@@ -842,6 +847,7 @@ export function Timeline({
         indent
         key={parts[0].id}
         label={labelOf(item, kind)}
+        mark={markOf(item.id)}
         onHover={hovered => onHover?.(hovered ? item.id : null)}
         onLabelClick={() => {
           onSelect(item.id);
@@ -860,6 +866,11 @@ export function Timeline({
             kind === 'video' ? 'h-16' : 'h-6',
             item.id === selectedId ? TRACKS[kind].selected : TRACKS[kind].track,
           )}
+          style={
+            markOf(item.id)
+              ? { boxShadow: `0 0 0 2px ${markOf(item.id)!.color}` }
+              : undefined
+          }
           data-slot="keyframe-track"
           onPointerDown={event => {
             if (event.button !== 0) return;
@@ -1333,6 +1344,7 @@ function TrackHeader({
 /** A label column and a track, so every track lines up with the ruler. */
 function Row({
   label,
+  mark,
   selected,
   indent,
   onLabelClick,
@@ -1340,6 +1352,7 @@ function Row({
   children,
 }: {
   label: string;
+  mark?: AgentMark;
   selected?: boolean;
   /** Called as the pointer enters and leaves the row. */
   onHover?: (hovered: boolean) => void;
@@ -1366,6 +1379,13 @@ function Row({
           onClick={onLabelClick}
           type="button"
         >
+          {mark && (
+            <span
+              className="me-1.5 inline-block size-2 rounded-full align-middle"
+              style={{ background: mark.color }}
+              title={`${mark.label} is working on this`}
+            />
+          )}
           {label}
         </button>
       ) : (

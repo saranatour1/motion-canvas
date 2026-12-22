@@ -33,11 +33,40 @@ export const vLogEntry = v.object({
   at: v.number(),
 });
 
+export const vAgentStepKind = v.union(
+  v.literal('read'),
+  v.literal('edit'),
+  v.literal('coordinate'),
+);
+
+export const vAgentStepStatus = v.union(
+  v.literal('running'),
+  v.literal('done'),
+  v.literal('failed'),
+);
+
+export const vAgentStep = v.object({
+  tool: v.string(),
+  kind: vAgentStepKind,
+  agent: v.string(),
+  app: v.string(),
+  status: vAgentStepStatus,
+  shard: v.optional(v.id('jobs')),
+  scene: v.optional(v.string()),
+  frame: v.optional(v.number()),
+  items: v.optional(v.array(v.string())),
+  steps: v.optional(v.number()),
+  rev: v.optional(v.number()),
+  durationMs: v.optional(v.number()),
+});
+
 export const vLog = v.object({
   ...vLogEntry.fields,
   user: v.optional(v.id('users')),
   ip: v.optional(v.string()),
   userAgent: v.optional(v.string()),
+  project: v.optional(v.string()),
+  step: v.optional(vAgentStep),
 });
 
 export type LogEntry = Infer<typeof vLogEntry>;

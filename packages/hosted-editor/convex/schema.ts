@@ -213,7 +213,9 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
-  logs: defineTable(vLog).index('by_at', ['at']),
+  logs: defineTable(vLog)
+    .index('by_at', ['at'])
+    .index('by_user_project_at', ['user', 'project', 'at']),
 
   // A person's playbooks for kinds of video, which agents read before they
   // start and rewrite as they learn (`lib/skills.ts`). `versions` is newest

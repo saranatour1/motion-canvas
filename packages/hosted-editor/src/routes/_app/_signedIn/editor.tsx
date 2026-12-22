@@ -227,6 +227,7 @@ function SignedInEditor({
     }),
     [checkpointList, retryCheckpoint, askAgents, cancelAsk, name],
   );
+  const agentSteps = useQuery(api.steps.forProject, { project: name });
   const clipState = useQuery(api.clips.forProject, { project: name });
   const { data: clipRows } = useLiveQuery(q =>
     q.from({ clip: clipsFor(name) }).orderBy(({ clip }) => clip.at, 'desc'),
@@ -314,6 +315,7 @@ function SignedInEditor({
       account={account}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
+      agentSteps={agentSteps}
       checkpoints={checkpoints}
       clips={clips}
       history={history}

@@ -74,6 +74,7 @@ import {
   type ActivityEntry,
   type ActivityHistory,
   type AgentCheckpoints,
+  type AgentStep,
   type MediaFile,
   type ProjectClips,
   type ProjectStore,
@@ -121,6 +122,7 @@ import {
   QuickMediaStatus,
   useQuickMedia,
 } from './QuickMedia';
+import { useAgentMarks } from './agents';
 import { Timeline } from './Timeline';
 import { Viewport } from './Viewport';
 
@@ -190,6 +192,8 @@ export interface EditorProps {
    * without it, the tab is hidden.
    */
   activity?: ActivityEntry[] | null;
+  /** Agents' tool calls on the project as they happen, newest first, each an evlog wide event, for the Activity tab. */
+  agentSteps?: AgentStep[];
   /** Shows what each logged change did and takes the project back to it. */
   history?: ActivityHistory;
   /**
@@ -246,6 +250,7 @@ export function Editor({
   projectName,
   projects,
   activity,
+  agentSteps,
   history,
   checkpoints,
   clips,
@@ -329,6 +334,7 @@ export function Editor({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const agentMarks = useAgentMarks(agentSteps, store.items, checkpoints?.list);
   const [tab, setTab] = useState<InspectorTab>('inspect');
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
@@ -878,6 +884,7 @@ export function Editor({
   const renderProjectSidebar = (side: SidebarSide) => (
     <ProjectSidebar
       activity={activity}
+      steps={agentSteps}
       history={history}
       checkpoints={checkpoints}
       clips={clips}
@@ -948,6 +955,7 @@ export function Editor({
       player={handle.player}
       sceneItems={sceneItems}
       sceneName={current?.name}
+      agentMarks={agentMarks}
       hoveredId={hoveredId}
       selectedIds={selectedHere}
       settings={settings}
@@ -958,6 +966,7 @@ export function Editor({
 
   const timeline = handle && (
     <Timeline
+      agentMarks={agentMarks}
       options={
         <PlaybackGroup>
           <PlaybackOptions
