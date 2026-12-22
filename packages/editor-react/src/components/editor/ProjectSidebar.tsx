@@ -545,7 +545,7 @@ function LibraryContent({
     >
       <TabsList
         className="h-[calc(--spacing(9)-1px)] px-2"
-        scrollable
+        overflowMenu
         size="sm"
         variant="underline"
       >
