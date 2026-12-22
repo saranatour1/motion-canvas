@@ -58,8 +58,12 @@ export interface SharedProject {
 }
 
 /** How a project is shown: its own name, also when it is shared. */
-export const titleOf = (projects: ProjectsMenu | undefined, name: string) =>
-  projects?.shared?.find(project => project.name === name)?.title ?? name;
+export function titleOf(projects: ProjectsMenu | undefined, name: string) {
+  const root = projects?.shared?.find(
+    project => name === project.name || name.startsWith(`${project.name} / `),
+  );
+  return root ? root.title + name.slice(root.name.length) : name;
+}
 
 /**
  * Moves a project to Recently deleted, and opens another project when it was

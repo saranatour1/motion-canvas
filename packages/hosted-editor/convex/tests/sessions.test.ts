@@ -257,3 +257,107 @@ describe('sessions', () => {
     ).rejects.toThrow();
   });
 });
+
+describe('sessions: versions, clips and who is here', () => {
+  test('people in a session open its versions and clips', async () => {
+    const t = setup();
+    const { alice, bob, links } = await sharedProject(t);
+    const version = await alice.as.mutation(api.api.versions.create, {
+      project: 'Launch',
+    });
+    const shared = await bob.as.mutation(api.api.sessions.join, {
+      code: links.edit,
+    });
+
+    const versions = await bob.as.query(api.api.versions.forProject, {
+      project: shared,
+    });
+    expect(versions?.original.project).toBe(shared);
+    expect(versions?.versions.map(entry => entry.project)).toEqual([
+      `~${alice.userId}/${version}`,
+    ]);
+    const opened = await bob.as.query(api.api.projects.load, {
+      name: `~${alice.userId}/${version}`,
+    });
+    expect(opened?.document.items).toHaveLength(1);
+    const made = await bob.as.mutation(api.api.versions.create, {
+      project: shared,
+    });
+    expect(made.startsWith(`~${alice.userId}/Launch / `)).toBe(true);
+
+    const key = await keyFor(t, alice.userId);
+    const clip = await tool(t, key, 'suggest_clip', {
+      project: 'Launch',
+      title: 'Teaser',
+      pitch: 'The logo on its own.',
+      kind: 'teaser',
+      actions: [],
+    });
+    expect(clip.isError).toBeFalsy();
+    const clips = await bob.as.query(api.api.clips.forProject, {
+      project: shared,
+    });
+    const teaser = clips?.clips[0].project;
+    expect(teaser).toBe(`~${alice.userId}/Launch / Teaser`);
+    await bob.as.mutation(api.api.clips.review, {
+      project: teaser!,
+      status: 'approved',
+    });
+    const inside = await bob.as.query(api.api.clips.forProject, {
+      project: teaser!,
+    });
+    expect(inside?.parent?.name).toBe(shared);
+    expect(inside?.clip?.status).toBe('approved');
+  });
+
+  test('watchers see versions but can not make them', async () => {
+    const t = setup();
+    const { bob, links } = await sharedProject(t);
+    const shared = await bob.as.mutation(api.api.sessions.join, {
+      code: links.view,
+    });
+    expect(
+      await bob.as.query(api.api.versions.forProject, { project: shared }),
+    ).not.toBeNull();
+    await expect(
+      bob.as.mutation(api.api.versions.create, { project: shared }),
+    ).rejects.toThrow('to watch');
+  });
+
+  test('the Share panel shows who is here and what they look at', async () => {
+    const t = setup();
+    const { alice, bob, links } = await sharedProject(t);
+    await bob.as.mutation(api.api.sessions.join, { code: links.edit });
+    const version = await alice.as.mutation(api.api.versions.create, {
+      project: 'Launch',
+    });
+    await bob.as.mutation(api.api.sessions.here, {
+      project: `~${alice.userId}/${version}`,
+      scene: 'intro',
+      item: 'Logo',
+    });
+    await alice.as.mutation(api.api.sessions.here, { project: 'Launch' });
+
+    const seen = await alice.as.query(api.api.sessions.forProject, {
+      project: 'Launch',
+    });
+    expect(seen?.owner.here).toMatchObject({ at: expect.any(Number) });
+    expect(seen?.people[0].here).toMatchObject({
+      view: 'Version 2',
+      scene: 'intro',
+      item: 'Logo',
+    });
+
+    await alice.as.mutation(api.api.sessions.remove, {
+      project: 'Launch',
+      person: bob.userId,
+    });
+    expect(await t.run(ctx => ctx.db.query('presence').collect())).toHaveLength(
+      1,
+    );
+    await alice.as.mutation(api.api.sessions.end, { project: 'Launch' });
+    expect(await t.run(ctx => ctx.db.query('presence').collect())).toEqual([]);
+    await alice.as.mutation(api.api.sessions.here, { project: 'Launch' });
+    expect(await t.run(ctx => ctx.db.query('presence').collect())).toEqual([]);
+  });
+});

@@ -324,7 +324,10 @@ export function Viewport({
   typeOf,
   currentValues,
   settings,
+  readOnly = false,
 }: {
+  /** Selecting only: nothing moves, resizes or is drawn. */
+  readOnly?: boolean;
   stage: Stage;
   player: Player;
   sceneItems: SceneItems | null;
@@ -1314,6 +1317,7 @@ export function Viewport({
       return;
     }
     if (current.pointer !== event.pointerId || !sceneItems) return;
+    if (readOnly && current.kind !== 'marquee') return;
     const canvas = canvasPoint(event);
 
     if (current.kind === 'code') {

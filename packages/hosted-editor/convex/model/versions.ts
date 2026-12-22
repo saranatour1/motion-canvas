@@ -1,7 +1,7 @@
 import { ConvexError, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import { type QueryCtx, mutation, query } from '../_generated/server';
-import { requireUser } from '../lib/access';
+import { asRef, requireProject as projectAccess } from '../lib/access';
 import { vPoster } from '../lib/clips';
 import { MAX_CLIPS, MAX_POSTER_LENGTH, MAX_VERSIONS } from '../lib/limits';
 import {
@@ -55,8 +55,8 @@ async function versionsOf(ctx: QueryCtx, original: Doc<'projects'>) {
     .sort((a, b) => a.version!.at - b.version!.at);
 }
 
-const view = (project: Doc<'projects'>, title: string) => ({
-  project: project.name,
+const view = (ref: string, project: Doc<'projects'>, title: string) => ({
+  project: asRef(ref, project.owner, project.name),
   title,
   updatedAt: project.updatedAt,
   ...(project.poster ? { poster: project.poster } : {}),
@@ -80,15 +80,15 @@ const forProject = query({
     v.null(),
     v.object({ original: vVersionView, versions: v.array(vVersionView) }),
   ),
-  handler: async (ctx, { project: name }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'view');
     const project = await findProject(ctx, owner, name);
     if (!project || project.draftOf || project.suggestion) return null;
     const original = await originalOf(ctx, project);
     return {
-      original: view(original, 'Original'),
+      original: view(ref, original, 'Original'),
       versions: (await versionsOf(ctx, original)).map(version =>
-        view(version, version.version!.title),
+        view(ref, version, version.version!.title),
       ),
     };
   },
@@ -110,8 +110,8 @@ function freeTitle(versions: Doc<'projects'>[]) {
 const create = mutation({
   args: { project: v.string() },
   returns: v.string(),
-  handler: async (ctx, { project: name }) => {
-    const owner = await requireUser(ctx);
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
     const source = await requireOwn(ctx, owner, name);
     const original = await originalOf(ctx, source);
     const versions = await versionsOf(ctx, original);
@@ -138,7 +138,7 @@ const create = mutation({
       },
       await documentOf(ctx, source),
     );
-    return copy;
+    return asRef(ref, owner, copy);
   },
 });
 
@@ -146,9 +146,9 @@ const create = mutation({
 const rename = mutation({
   args: { project: v.string(), title: v.string() },
   returns: v.null(),
-  handler: async (ctx, { project, title: rawTitle }) => {
-    const owner = await requireUser(ctx);
-    const version = await requireVersion(ctx, owner, project);
+  handler: async (ctx, { project: ref, title: rawTitle }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    const version = await requireVersion(ctx, owner, name);
     const title = rawTitle.trim();
     if (!title) throw new ConvexError('Give the version a title.');
     if (title.length > MAX_TITLE) {
@@ -167,9 +167,9 @@ const rename = mutation({
 const remove = mutation({
   args: { project: v.string() },
   returns: v.null(),
-  handler: async (ctx, { project }) => {
-    const owner = await requireUser(ctx);
-    await purgeProject(ctx, await requireVersion(ctx, owner, project));
+  handler: async (ctx, { project: ref }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    await purgeProject(ctx, await requireVersion(ctx, owner, name));
     return null;
   },
 });
@@ -178,9 +178,9 @@ const remove = mutation({
 const setPoster = mutation({
   args: { project: v.string(), poster: v.optional(vPoster) },
   returns: v.null(),
-  handler: async (ctx, { project, poster }) => {
-    const owner = await requireUser(ctx);
-    const target = await requireOwn(ctx, owner, project);
+  handler: async (ctx, { project: ref, poster }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    const target = await requireOwn(ctx, owner, name);
     if (poster && poster.src.length > MAX_POSTER_LENGTH) {
       throw new ConvexError(
         `A poster's link can be at most ${MAX_POSTER_LENGTH} characters.`,

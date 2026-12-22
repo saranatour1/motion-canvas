@@ -182,6 +182,13 @@ export interface EditorProps {
   /** Sharing the project with other people, in the top bar beside Export. */
   share?: React.ReactNode;
   /**
+   * Shows the project without letting it change, for someone who joined to
+   * watch. Edits are refused and the controls that make them are hidden.
+   */
+  readOnly?: boolean;
+  /** Called with the scene and the item the person is looking at, as they change. */
+  onLook?: (look: { scene?: string; item?: string }) => void;
+  /**
    * The name the items are saved under, when it isn't the project's own
    * name, so one compiled project can hold many of the person's projects.
    */
@@ -263,6 +270,8 @@ export function Editor({
   account,
   agents,
   share,
+  readOnly = false,
+  onLook,
   actions,
   media,
   projectName,
@@ -285,7 +294,7 @@ export function Editor({
   );
   const [, setVideoSize] = useVideoSize(handle, project, name, projectStore);
   const [settings, setSettings] = useEditorSettings();
-  const store = useItems(name, projectStore);
+  const store = useItems(name, projectStore, readOnly);
   const itemsSaved = store.saved;
   const transcribeHere = useMemo(
     () =>
@@ -390,6 +399,13 @@ export function Editor({
   );
   const selectedId = selectedHere.at(-1) ?? null;
   const selected = store.items.find(item => item.id === selectedId) ?? null;
+  const lookingAt = selected?.name;
+  useEffect(() => {
+    onLook?.({
+      ...(current ? { scene: current.name } : {}),
+      ...(lookingAt === undefined ? {} : { item: lookingAt }),
+    });
+  }, [onLook, current, lookingAt]);
   const selectedType = selected
     ? (itemTypes.find(type => type.type === selected.type) ?? null)
     : null;
@@ -448,11 +464,13 @@ export function Editor({
     [itemTypes, sceneFrame],
   );
 
-  const canAddItems: true | string = !library
-    ? 'This project was loaded without its node library, so items can’t be added.'
-    : current && !canHoldItems(current)
-      ? 'Items can only be added to 2D scenes.'
-      : true;
+  const canAddItems: true | string = readOnly
+    ? 'You joined to watch, so this video can’t be changed here.'
+    : !library
+      ? 'This project was loaded without its node library, so items can’t be added.'
+      : current && !canHoldItems(current)
+        ? 'Items can only be added to 2D scenes.'
+        : true;
 
   /** The items of the current scene, for fields that pick another item. */
   const sceneItemsHere = store.items.filter(
@@ -940,6 +958,7 @@ export function Editor({
   );
   const renderInspectorSidebar = (side: SidebarSide) => (
     <InspectorSidebar
+      readOnly={readOnly}
       collapsible={settings.collapseTo}
       item={selected}
       itemType={selectedType}
@@ -984,6 +1003,7 @@ export function Editor({
   const viewport = handle && (
     <Viewport
       currentValues={currentValues}
+      readOnly={readOnly}
       itemTypes={itemTypes}
       items={store.items}
       onChange={changes => store.setMany(changes, sceneFrame())}
@@ -1086,6 +1106,7 @@ export function Editor({
       projects={projects}
       sceneName={scenes.length > 1 ? current?.name : undefined}
       share={share}
+      readOnly={readOnly}
       store={undoable}
     />
   );

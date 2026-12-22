@@ -107,3 +107,7 @@ export async function accessTo(
 export async function requireProject(ctx: QueryCtx, ref: string, need: Role) {
   return accessTo(ctx, await requireUser(ctx), ref, need);
 }
+
+/** A project's name as the caller named its parent: shared or their own. */
+export const asRef = (ref: string, owner: Id<'users'>, name: string) =>
+  isShared(ref) ? sharedName(owner, name) : name;

@@ -43,6 +43,7 @@ import { createTranscribe } from '../../../storage/transcribe';
 import { createUploadMedia } from '../../../storage/uploadMedia';
 import {
   joinLink,
+  useLook,
   useProjectSession,
 } from '../../../sessions/useProjectSession';
 
@@ -347,6 +348,11 @@ function SignedInEditor({
     [navigate],
   );
   const session = useProjectSession(name, leave);
+  const role = session.state?.role;
+  const onLook = useLook(
+    name,
+    role !== undefined && (role !== 'owner' || !!session.state?.links),
+  );
 
   return (
     <Editor
@@ -360,10 +366,12 @@ function SignedInEditor({
       history={history}
       library={library}
       media={media}
+      onLook={onLook}
       project={project}
       projectName={projectName}
       projectStore={projectStore}
       projects={projects}
+      readOnly={role === 'view'}
       sceneLengthVariable={SCENE_LENGTH_VARIABLE}
       share={<ShareButton linkFor={joinLink} session={session} />}
       transcribe={transcribe}

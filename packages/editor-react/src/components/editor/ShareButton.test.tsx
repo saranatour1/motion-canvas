@@ -43,7 +43,7 @@ async function open(state: SessionState | null) {
     host.remove();
   });
   const trigger = [...host.querySelectorAll('button')].find(button =>
-    button.textContent?.startsWith('Share'),
+    button.textContent?.includes('Share'),
   );
   if (trigger) await act(async () => trigger.click());
   return { session, trigger };
@@ -110,5 +110,32 @@ describe('ShareButton', () => {
   it('shows nothing for a project the person cannot open', async () => {
     const { trigger } = await open(null);
     expect(trigger).toBeUndefined();
+  });
+
+  it('shows who has the project open and what they look at', async () => {
+    const { trigger } = await open({
+      role: 'owner',
+      you: 'alice',
+      owner: alice,
+      people: [
+        {
+          ...bob,
+          here: {
+            at: Date.now(),
+            view: 'Teaser',
+            scene: 'Intro',
+            item: 'Logo',
+          },
+        },
+        { id: 'cara', name: 'Cara', role: 'view', here: { at: 0 } },
+      ],
+      links: { edit: 'e', view: 'v' },
+      shared: '~alice/Demo',
+    });
+    expect(trigger?.textContent).toBe('BShare3');
+    expect(document.body.textContent).toContain(
+      'Here now · Teaser · Intro · Logo',
+    );
+    expect(document.body.textContent?.match(/Here now/g)).toHaveLength(1);
   });
 });
