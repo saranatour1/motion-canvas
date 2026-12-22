@@ -16,6 +16,7 @@ import { runAction } from '../lib/actions';
 import { JOB_TIMEOUT, MAX_RUNNING_JOBS } from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { documentOf, findProject } from '../lib/projects';
+import { mediaUrl } from '../lib/media';
 import { ownsKey } from './media';
 import {
   DEFAULT_FPS,
@@ -53,6 +54,8 @@ export const vJob = v.object({
   captions: v.optional(v.string()),
   error: v.optional(v.string()),
   cost: v.optional(v.number()),
+  progress: v.optional(v.number()),
+  url: v.optional(v.string()),
   startedAt: v.number(),
   updatedAt: v.number(),
 });
@@ -65,6 +68,10 @@ const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
   ...(job.captions === undefined ? {} : { captions: job.captions }),
   ...(job.error === undefined ? {} : { error: job.error }),
   ...(job.cost === undefined ? {} : { cost: job.cost }),
+  ...(job.render?.progress === undefined
+    ? {}
+    : { progress: job.render.progress }),
+  ...(job.render?.src === undefined ? {} : { url: mediaUrl(job.render.src) }),
   startedAt: job._creationTime,
   updatedAt: job.updatedAt,
 });

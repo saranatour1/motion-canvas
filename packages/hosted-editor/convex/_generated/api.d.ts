@@ -11,6 +11,7 @@
 import type * as api_actions from "../api/actions.js";
 import type * as api_captions from "../api/captions.js";
 import type * as api_clips from "../api/clips.js";
+import type * as api_exports from "../api/exports.js";
 import type * as api_frames from "../api/frames.js";
 import type * as api_history from "../api/history.js";
 import type * as api_mcp from "../api/mcp.js";
@@ -29,6 +30,7 @@ import type * as crons from "../crons.js";
 import type * as http from "../http.js";
 import type * as lib_access from "../lib/access.js";
 import type * as lib_actions from "../lib/actions.js";
+import type * as lib_agentGuide from "../lib/agentGuide.js";
 import type * as lib_appUrl from "../lib/appUrl.js";
 import type * as lib_changes from "../lib/changes.js";
 import type * as lib_check from "../lib/check.js";
@@ -51,6 +53,7 @@ import type * as model_actions from "../model/actions.js";
 import type * as model_batches from "../model/batches.js";
 import type * as model_captions from "../model/captions.js";
 import type * as model_clips from "../model/clips.js";
+import type * as model_exports from "../model/exports.js";
 import type * as model_frames from "../model/frames.js";
 import type * as model_history from "../model/history.js";
 import type * as model_jobs from "../model/jobs.js";
@@ -78,6 +81,7 @@ declare const fullApi: ApiFromModules<{
   "api/actions": typeof api_actions;
   "api/captions": typeof api_captions;
   "api/clips": typeof api_clips;
+  "api/exports": typeof api_exports;
   "api/frames": typeof api_frames;
   "api/history": typeof api_history;
   "api/mcp": typeof api_mcp;
@@ -96,6 +100,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   "lib/access": typeof lib_access;
   "lib/actions": typeof lib_actions;
+  "lib/agentGuide": typeof lib_agentGuide;
   "lib/appUrl": typeof lib_appUrl;
   "lib/changes": typeof lib_changes;
   "lib/check": typeof lib_check;
@@ -118,6 +123,7 @@ declare const fullApi: ApiFromModules<{
   "model/batches": typeof model_batches;
   "model/captions": typeof model_captions;
   "model/clips": typeof model_clips;
+  "model/exports": typeof model_exports;
   "model/frames": typeof model_frames;
   "model/history": typeof model_history;
   "model/jobs": typeof model_jobs;

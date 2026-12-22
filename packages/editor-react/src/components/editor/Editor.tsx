@@ -20,7 +20,7 @@ import {
 import { useProjectFonts } from '../../fonts/useFonts';
 import { usePrefersDark } from '../../hooks/useMediaQuery';
 import { usePlayer } from '../../hooks/usePlayer';
-import { MIN_SCENE_LENGTH, useSceneLength } from '../../hooks/useSceneLength';
+import { fittedSceneLength, useSceneLength } from '../../hooks/useSceneLength';
 import { useVideoSize } from '../../hooks/useVideoSize';
 import {
   useClipboardShortcuts,
@@ -306,8 +306,7 @@ export function Editor({
     fittedProject.current = name;
     const end = Math.max(0, ...store.items.map(item => item.clip?.end ?? 0));
     if (end <= 0) return;
-    const seconds = Math.ceil(player.status.framesToSeconds(end) * 10) / 10;
-    setSceneSeconds(Math.max(seconds, MIN_SCENE_LENGTH));
+    setSceneSeconds(fittedSceneLength(player.status.framesToSeconds(end)));
   }, [
     player,
     sceneLengthVariable,

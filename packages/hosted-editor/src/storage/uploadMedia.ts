@@ -21,7 +21,7 @@ const PART_ATTEMPTS = 5;
 
 type Report = (progress: UploadProgress) => void;
 
-const hex = (bytes: ArrayBuffer) =>
+export const hex = (bytes: ArrayBuffer) =>
   Array.from(new Uint8Array(bytes), byte =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
