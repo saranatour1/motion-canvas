@@ -19,6 +19,7 @@ describe('scene code elements', () => {
     expect(rect.tag).toBe('Rect');
     expect(rect.line).toBe(5);
     expect(SOURCE.slice(rect.at - 13, rect.at)).toBe('radius={size}');
+    expect(SOURCE.slice(rect.start, rect.start + 5)).toBe('<Rect');
     expect(
       Object.fromEntries(
         rect.attributes.map(({ name, value }) => [name, value]),

@@ -10,8 +10,16 @@ import {
   bracketMatching,
   syntaxHighlighting,
 } from '@codemirror/language';
-import { Annotation, EditorState, Transaction } from '@codemirror/state';
 import {
+  Annotation,
+  EditorState,
+  StateEffect,
+  StateField,
+  Transaction,
+} from '@codemirror/state';
+import {
+  Decoration,
+  type DecorationSet,
   EditorView,
   drawSelection,
   keymap,
@@ -68,6 +76,10 @@ const look = EditorView.theme({
     color: 'var(--muted-foreground)',
   },
   '.cm-content': { caretColor: 'var(--foreground)' },
+  '.cm-picked': {
+    backgroundColor: 'light-dark(rgb(59 130 246 / 14%), rgb(59 130 246 / 24%))',
+    borderRadius: '2px',
+  },
   '.cm-cursor': { borderLeftColor: 'var(--foreground)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
     backgroundColor: 'light-dark(#d7e4ff, #3a4660)',
@@ -75,6 +87,38 @@ const look = EditorView.theme({
 });
 
 const outside = Annotation.define<boolean>();
+
+export interface CodeRange {
+  from: number;
+  to: number;
+}
+
+const mark = Decoration.mark({ class: 'cm-picked' });
+
+const setHighlight = StateEffect.define<CodeRange[]>();
+
+const highlighted = StateField.define<DecorationSet>({
+  create: () => Decoration.none,
+  update(marks, transaction) {
+    let next = marks.map(transaction.changes);
+    for (const effect of transaction.effects) {
+      if (!effect.is(setHighlight)) continue;
+      const length = transaction.state.doc.length;
+      next = Decoration.set(
+        effect.value
+          .map(({ from, to }) => ({
+            from: Math.min(from, length),
+            to: Math.min(to, length),
+          }))
+          .filter(({ from, to }) => to > from)
+          .sort((a, b) => a.from - b.from)
+          .map(({ from, to }) => mark.range(from, to)),
+      );
+    }
+    return next;
+  },
+  provide: field => EditorView.decorations.from(field),
+});
 
 function changeBetween(before: string, after: string) {
   let start = 0;
@@ -111,16 +155,25 @@ export function CodeEditor({
   onChange,
   label,
   className,
+  highlight,
+  onCursor,
 }: {
   id?: string;
   value: string;
   onChange: (value: string) => void;
   label: string;
   className?: string;
+  /** Parts of the code to mark, such as the shape picked on the canvas. */
+  highlight?: CodeRange[];
+  /** Where the cursor is while the editor has focus, or `null` once it leaves. */
+  onCursor?: (position: number | null) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<EditorView | null>(null);
   const changed = useEffectEvent(onChange);
+  const moved = useEffectEvent((position: number | null) =>
+    onCursor?.(position),
+  );
   const initial = useEffectEvent(() => value);
 
   useEffect(() => {
@@ -140,11 +193,19 @@ export function CodeEditor({
           EditorState.tabSize.of(2),
           EditorView.lineWrapping,
           look,
+          highlighted,
+          EditorView.focusChangeEffect.of((state, focused) => {
+            moved(focused ? state.selection.main.head : null);
+            return null;
+          }),
           EditorView.contentAttributes.of({
             'aria-label': label,
             ...(id ? { id } : {}),
           }),
           EditorView.updateListener.of(update => {
+            if (update.selectionSet && update.view.hasFocus) {
+              moved(update.state.selection.main.head);
+            }
             if (!update.docChanged) return;
             if (update.transactions.some(step => step.annotation(outside))) {
               return;
@@ -185,6 +246,13 @@ export function CodeEditor({
       annotations: [outside.of(true), Transaction.addToHistory.of(false)],
     });
   }, [value]);
+
+  const ranges = JSON.stringify(highlight ?? []);
+  useEffect(() => {
+    view.current?.dispatch({
+      effects: setHighlight.of(JSON.parse(ranges) as CodeRange[]),
+    });
+  }, [ranges]);
 
   return (
     <div
