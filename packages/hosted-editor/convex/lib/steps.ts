@@ -3,7 +3,7 @@ import {
   type ToolCtx,
   type ToolDefinition,
 } from '@convex-dev/mcp';
-import { ConvexError } from 'convex/values';
+import { ConvexError, v } from 'convex/values';
 import { createRequestLogger, initLogger } from 'evlog';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
@@ -31,6 +31,11 @@ const COORDINATE = new Set([
 
 type Tool = ToolDefinition<any, any, Id<'users'>>;
 type Args = Record<string, unknown>;
+
+/** Names the agent in the project's history and on its card in the editor. */
+export const vAgent = v.optional(v.string());
+const AGENT_HINT =
+  ' Pass `agent`, a short name for yourself such as `subagent 2`, on every call, the same each time: the person sees each agent by that name, and calls without one show as a single agent.';
 
 /** The name the person gave the AI app a tool call comes through. */
 export async function appName(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
@@ -85,14 +90,21 @@ function failure(error: unknown) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function without({ agent: _, ...args }: Args) {
+  return args;
+}
+
 function logged(name: string, tool: Tool): Tool {
   const kind = COORDINATE.has(name)
     ? ('coordinate' as const)
     : tool.annotations?.readOnlyHint
       ? ('read' as const)
       : ('edit' as const);
+  const named = Boolean(tool.args && 'agent' in tool.args);
   return {
     ...tool,
+    description: tool.description + AGENT_HINT,
+    args: named ? tool.args : { ...tool.args, agent: vAgent },
     handler: async (ctx, args: Args, user) => {
       const log = createRequestLogger({ operation: name });
       const project = text(args.project);
@@ -115,7 +127,7 @@ function logged(name: string, tool: Tool): Tool {
       let problem: string | undefined;
       let result: unknown;
       try {
-        result = await tool.handler(ctx, args, user);
+        result = await tool.handler(ctx, named ? args : without(args), user);
         log.set({ result: outcome(result) });
         return result;
       } catch (error) {
