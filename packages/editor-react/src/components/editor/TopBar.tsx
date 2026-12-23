@@ -167,16 +167,31 @@ export function TopBar({
 
       <button
         aria-label="Search actions, items, settings"
-        className="flex size-8 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32 @3xl:w-[min(22rem,36cqw)] @3xl:justify-start"
+        className={cn(
+          'flex size-8 cursor-pointer items-center justify-center gap-2 rounded-lg border border-input bg-background px-2.5 text-muted-foreground text-sm shadow-xs/5 outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring dark:bg-input/32',
+          page
+            ? '@3xl:w-[min(22rem,36cqw)] @3xl:justify-start'
+            : '@5xl:w-[min(22rem,36cqw)] @5xl:justify-start',
+        )}
         onClick={onSearch}
         title={`Search actions, items, settings (${MOD_KEY}+K)`}
         type="button"
       >
         <SearchIcon className="shrink-0" />
-        <span className="hidden min-w-0 flex-1 truncate text-left @3xl:inline">
+        <span
+          className={cn(
+            'hidden min-w-0 flex-1 truncate text-left',
+            page ? '@3xl:inline' : '@5xl:inline',
+          )}
+        >
           Search actions, items, settings
         </span>
-        <kbd className="hidden shrink-0 rounded border px-1 font-mono text-xs @3xl:inline">
+        <kbd
+          className={cn(
+            'hidden shrink-0 rounded border px-1 font-mono text-xs',
+            page ? '@3xl:inline' : '@5xl:inline',
+          )}
+        >
           {MOD_KEY}+K
         </kbd>
       </button>
