@@ -3,6 +3,44 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.28.0](https://github.com/saranatour1/motion-canvas/compare/v3.27.0...v3.28.0) (2026-12-23)
+
+
+### Features
+
+* **editor-react:** change any color, add props and edit animations of picked scene code shapes ([#343](https://github.com/saranatour1/motion-canvas/issues/343)) ([7d58c0e](https://github.com/saranatour1/motion-canvas/commit/7d58c0ed4e007627d419c05e0ca5a5f151e97225))
+* **editor-react:** one Add menu, Media/Layers/Words tabs, agents in the top bar ([#352](https://github.com/saranatour1/motion-canvas/issues/352)) ([457f567](https://github.com/saranatour1/motion-canvas/commit/457f567decbbade3e6ad9f86139229c279dae058))
+* **editor-react:** several scenes in one scene code item, on the timeline and in the Script tab ([#344](https://github.com/saranatour1/motion-canvas/issues/344)) ([01d7576](https://github.com/saranatour1/motion-canvas/commit/01d7576b5733cb86dd1d76a02fcda2e894192bfa))
+* **editor-react:** show projects as a gallery with covers or as a list ([#340](https://github.com/saranatour1/motion-canvas/issues/340)) ([077acb3](https://github.com/saranatour1/motion-canvas/commit/077acb34f4b83f01e9ac87fb5f3d6799155ce4de))
+* **editor-react:** show which scene code shapes can be clicked and where their code is ([#345](https://github.com/saranatour1/motion-canvas/issues/345)) ([d1f4bdd](https://github.com/saranatour1/motion-canvas/commit/d1f4bdd61568863f0818b8227b38dabd6a92d540))
+* **editor-react:** transitions between scene code scenes, picked in the Script tab ([#354](https://github.com/saranatour1/motion-canvas/issues/354)) ([50596f4](https://github.com/saranatour1/motion-canvas/commit/50596f45bbe1c5ce15d537c11340e23c0eafaee8))
+* **hosted-editor:** agents draft the voiceover script before building scenes ([#341](https://github.com/saranatour1/motion-canvas/issues/341)) ([66ab146](https://github.com/saranatour1/motion-canvas/commit/66ab1464ce7f525e1e75c93983f138451b5b1fed))
+* **hosted-editor:** board for all videos as a Convex component, agents as assignees ([#358](https://github.com/saranatour1/motion-canvas/issues/358)) ([270ca09](https://github.com/saranatour1/motion-canvas/commit/270ca099635c72213ee72efe7f63b8d56894774d))
+* **hosted-editor:** export_video tool so agents can hand over an MP4 ([#356](https://github.com/saranatour1/motion-canvas/issues/356)) ([ce0a7a2](https://github.com/saranatour1/motion-canvas/commit/ce0a7a2e5022f516a7945994a899da5ea2814e34))
+* **hosted-editor:** fewer agent tools, get_actions, compact get_item_types ([#353](https://github.com/saranatour1/motion-canvas/issues/353)) ([83aacbc](https://github.com/saranatour1/motion-canvas/commit/83aacbc9c850241be5411e68d65838e56390fa08))
+* **hosted-editor:** sessions to work on a project with other people and their agents ([#348](https://github.com/saranatour1/motion-canvas/issues/348)) ([8278c92](https://github.com/saranatour1/motion-canvas/commit/8278c92b82a0c495b619c274eada1f103c857b28))
+* **hosted-editor:** short agent instructions, type guidance in get_item_types ([#349](https://github.com/saranatour1/motion-canvas/issues/349)) ([77bffcc](https://github.com/saranatour1/motion-canvas/commit/77bffcc5c559b4795ff39f0977b0aae34dcdbcab))
+* **hosted-editor:** steer agents to build a scene in one batch ([#339](https://github.com/saranatour1/motion-canvas/issues/339)) ([91d9525](https://github.com/saranatour1/motion-canvas/commit/91d952524b3b38660881a4c8a91201c63a4f520d))
+* **hosted-editor:** transcribe hour-long videos, see a recording's frames with no tab open ([#362](https://github.com/saranatour1/motion-canvas/issues/362)) ([8ab4ce9](https://github.com/saranatour1/motion-canvas/commit/8ab4ce925802bebbcd849d69a974d006f58d0ccc))
+* **hosted-editor:** watch agents work live, each tool call an evlog wide event ([#347](https://github.com/saranatour1/motion-canvas/issues/347)) ([331c6fe](https://github.com/saranatour1/motion-canvas/commit/331c6fec85163b46a1eee33118bca4983a38fee1))
+* **hosted-editor:** watch-only editor, versions and clips for guests, who is here ([#355](https://github.com/saranatour1/motion-canvas/issues/355)) ([76bfc7c](https://github.com/saranatour1/motion-canvas/commit/76bfc7cd8acef994f6706e771773e9d421ca8601))
+
+
+### Bug Fixes
+
+* **editor-react:** hide the built-in scene's name when a video has one scene ([#346](https://github.com/saranatour1/motion-canvas/issues/346)) ([d76ae34](https://github.com/saranatour1/motion-canvas/commit/d76ae344c96692a663d73151e931822e4f39fbe4))
+* **editor-react:** hide the open project's controls on Projects, Settings and the board ([#360](https://github.com/saranatour1/motion-canvas/issues/360)) ([fab859c](https://github.com/saranatour1/motion-canvas/commit/fab859cfa516cb5fdec5c32827658b18fa860c9d))
+* **editor-react:** keep the Activity tab once opened ([#363](https://github.com/saranatour1/motion-canvas/issues/363)) ([bdfba43](https://github.com/saranatour1/motion-canvas/commit/bdfba436876099354bc01ef0ebe5ed78a3d81dd3))
+* **editor-react:** keep the project name in the top bar, a way out when a shared session ends ([#364](https://github.com/saranatour1/motion-canvas/issues/364)) ([b2edfd4](https://github.com/saranatour1/motion-canvas/commit/b2edfd4194a482fa7840cb3b6a8cdd967e10b88a))
+* **hosted-editor:** every agent tool takes an agent name, so a swarm shows one card per agent ([#361](https://github.com/saranatour1/motion-canvas/issues/361)) ([4aefbaf](https://github.com/saranatour1/motion-canvas/commit/4aefbafc6cca5065963ae41f42d5209a4e5a394e))
+
+
+### Performance Improvements
+
+* **editor-react:** drags show on the canvas and save once on release ([#350](https://github.com/saranatour1/motion-canvas/issues/350)) ([860142a](https://github.com/saranatour1/motion-canvas/commit/860142abfce1b3e7ad8042cdd4d27f107f474998))
+* **editor-react:** draw the preview at the size it shows, half while dragging ([#357](https://github.com/saranatour1/motion-canvas/issues/357)) ([7523765](https://github.com/saranatour1/motion-canvas/commit/7523765dc8497ddf4ce0c8abf5bfd19bc6a01f66))
+* load code editor, settings and activity on demand; lighter steps list ([#351](https://github.com/saranatour1/motion-canvas/issues/351)) ([c104400](https://github.com/saranatour1/motion-canvas/commit/c104400c09a8fa184feae498da7fe86b20c5dcc2))
+
 ## [3.27.0](https://github.com/saranatour1/motion-canvas/compare/v3.26.0...v3.27.0) (2026-12-22)
 
 
