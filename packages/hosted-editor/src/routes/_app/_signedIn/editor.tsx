@@ -8,7 +8,11 @@ import {
   type ProjectsMenu,
   ShareButton,
 } from '@motion-canvas/editor-react';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import {
+  type ErrorComponentProps,
+  createFileRoute,
+  useNavigate,
+} from '@tanstack/react-router';
 import { useLiveQuery } from '@tanstack/react-db';
 import {
   type ConvexReactClient,
@@ -35,6 +39,7 @@ import {
   mediaCollection,
 } from '../../../lib/collections';
 import { convex, mcpUrl } from '../../../lib/convex';
+import { buttonBase } from '../../../components/styles';
 import { appHead } from '../../../seo/site';
 import { convexProjectStore } from '../../../storage/convexProjectStore';
 import { useDrawFrames } from '../../../storage/drawFrames';
@@ -75,9 +80,41 @@ export const Route = createFileRoute('/_app/_signedIn/editor')({
   loader: () => loadProjectBundle(),
   staleTime: Infinity,
   pendingComponent: () => <Message>Loading the project</Message>,
-  errorComponent: () => <Message>The project could not be loaded</Message>,
+  errorComponent: ProjectError,
   component: Home,
 });
+
+function ProjectError({ error, reset }: ErrorComponentProps) {
+  const navigate = useNavigate();
+  return (
+    <main className="flex h-dvh flex-col items-center justify-center gap-4 p-6 text-center text-muted-foreground text-sm">
+      <p className="max-w-96">
+        {error instanceof ConvexError
+          ? String(error.data)
+          : 'The project could not be loaded.'}
+      </p>
+      <div className="flex gap-2">
+        <button
+          className={`${buttonBase} border border-input text-foreground hover:bg-accent`}
+          onClick={reset}
+          type="button"
+        >
+          Try again
+        </button>
+        <button
+          className={`${buttonBase} bg-primary text-primary-foreground hover:bg-primary/90`}
+          onClick={() => {
+            reset();
+            void navigate({ to: '/editor', search: {} });
+          }}
+          type="button"
+        >
+          Open your own project
+        </button>
+      </div>
+    </main>
+  );
+}
 
 const VIDEO_SIZE_KEY = 'motion-canvas-editor:video-size:';
 

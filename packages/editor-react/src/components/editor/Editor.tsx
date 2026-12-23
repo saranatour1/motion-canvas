@@ -410,12 +410,13 @@ export function Editor({
   const selectedId = selectedHere.at(-1) ?? null;
   const selected = store.items.find(item => item.id === selectedId) ?? null;
   const lookingAt = selected?.name;
+  const lookingAtScene = scenes.length > 1 ? current?.name : undefined;
   useEffect(() => {
     onLook?.({
-      ...(current ? { scene: current.name } : {}),
+      ...(lookingAtScene === undefined ? {} : { scene: lookingAtScene }),
       ...(lookingAt === undefined ? {} : { item: lookingAt }),
     });
-  }, [onLook, current, lookingAt]);
+  }, [onLook, lookingAtScene, lookingAt]);
   const selectedType = selected
     ? (itemTypes.find(type => type.type === selected.type) ?? null)
     : null;

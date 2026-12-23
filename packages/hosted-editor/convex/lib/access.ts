@@ -92,7 +92,7 @@ export async function accessTo(
   const role = project && owner ? await roleIn(ctx, project, person) : null;
   if (!project || !owner || !role || project.deletedAt !== undefined) {
     throw new ConvexError(
-      `You aren't in a session for ${ref}. Ask its owner for a link.`,
+      `You aren't in a session for ${name}. Ask its owner for a link.`,
     );
   }
   if (need === 'edit' && role === 'view') {
