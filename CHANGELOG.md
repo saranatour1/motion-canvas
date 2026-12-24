@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.29.0](https://github.com/saranatour1/motion-canvas/compare/v3.28.0...v3.29.0) (2026-12-24)
+
+
+### Features
+
+* **editor-react:** edit videos by deleting words in a Transcript tab ([#368](https://github.com/saranatour1/motion-canvas/issues/368)) ([3133e68](https://github.com/saranatour1/motion-canvas/commit/3133e68e15725c919f692b08368939b33df7eca2))
+* **editor-react:** retry failed uploads, one at a time or all at once ([#371](https://github.com/saranatour1/motion-canvas/issues/371)) ([d547297](https://github.com/saranatour1/motion-canvas/commit/d5472979fdc03ff9d668fab245f08b9e18352bcd))
+* **editor-react:** suggested cuts for fillers, pauses and retakes in the Transcript tab ([#369](https://github.com/saranatour1/motion-canvas/issues/369)) ([c5215ec](https://github.com/saranatour1/motion-canvas/commit/c5215ec9fae9ef37a2569de8288fc38e53e44bd9))
+* **hosted-editor:** agents read, suggest and cut transcript words through the MCP ([#370](https://github.com/saranatour1/motion-canvas/issues/370)) ([3e0ab4a](https://github.com/saranatour1/motion-canvas/commit/3e0ab4af86da73447030403763a26fa01c161ea3))
+* **hosted-editor:** agents transcribe videos themselves and send the words through the MCP ([#367](https://github.com/saranatour1/motion-canvas/issues/367)) ([225305c](https://github.com/saranatour1/motion-canvas/commit/225305c844cd7d8a56cecda4a6c47f1d385ed214))
+* **hosted-editor:** agents upload videos of any size, list media, see videos before placing ([#365](https://github.com/saranatour1/motion-canvas/issues/365)) ([5b2642e](https://github.com/saranatour1/motion-canvas/commit/5b2642e3c2c31dde3fe73a904e17f19794dabda5))
+
 ## [3.28.0](https://github.com/saranatour1/motion-canvas/compare/v3.27.0...v3.28.0) (2026-12-23)
 
 
