@@ -22,6 +22,7 @@ import type * as api_sessions from "../api/sessions.js";
 import type * as api_shards from "../api/shards.js";
 import type * as api_skills from "../api/skills.js";
 import type * as api_steps from "../api/steps.js";
+import type * as api_transcripts from "../api/transcripts.js";
 import type * as api_uploadParts from "../api/uploadParts.js";
 import type * as api_uploads from "../api/uploads.js";
 import type * as api_users from "../api/users.js";
@@ -97,6 +98,7 @@ declare const fullApi: ApiFromModules<{
   "api/shards": typeof api_shards;
   "api/skills": typeof api_skills;
   "api/steps": typeof api_steps;
+  "api/transcripts": typeof api_transcripts;
   "api/uploadParts": typeof api_uploadParts;
   "api/uploads": typeof api_uploads;
   "api/users": typeof api_users;

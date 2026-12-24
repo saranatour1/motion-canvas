@@ -91,6 +91,8 @@ import {
   MediaFilesContext,
   type TranscribeItem,
   TranscribeContext,
+  TranscriptsContext,
+  type WatchTranscript,
   type UploadMedia,
   UploadMediaContext,
 } from '../../project/store';
@@ -177,6 +179,7 @@ export interface EditorProps {
    * are typed or imported, and voiceovers aren't transcribed.
    */
   transcribe?: TranscribeItem;
+  transcripts?: WatchTranscript;
   /** Who is signed in. With it, their picture opens a menu to sign out. */
   account?: Account;
   /** Shown in the settings as the way to connect AI agents. */
@@ -274,6 +277,7 @@ export function Editor({
   projectStore,
   uploadMedia,
   transcribe,
+  transcripts,
   account,
   agents,
   share,
@@ -1217,59 +1221,61 @@ export function Editor({
       <UploadMediaContext.Provider value={uploadMedia ?? null}>
         <MediaFilesContext.Provider value={media}>
           <TranscribeContext.Provider value={transcribeHere}>
-            <SidebarProvider
-              onOpenChange={sidebars => changeSettings({ sidebars })}
-              open={settings.sidebars}
-            >
-              <div
-                className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
-                {...quickMedia.dropTarget}
+            <TranscriptsContext.Provider value={transcripts ?? null}>
+              <SidebarProvider
+                onOpenChange={sidebars => changeSettings({ sidebars })}
+                open={settings.sidebars}
               >
-                {fullPage && topBar}
-                <CommandPalette
-                  commands={commands}
-                  onOpenChange={setPaletteOpen}
-                  open={paletteOpen}
-                />
-                <div className="relative min-h-0 flex-1">
-                  {projects && projectsOpen && (
-                    <ProjectsView
-                      current={name}
-                      onClose={closeProjects}
-                      projects={projects}
-                    />
-                  )}
-                  {board && boardOpen && (
-                    <BoardView
-                      board={board}
-                      focus={boardOpen.focus}
-                      onClose={closeBoard}
-                    />
-                  )}
-                  {settingsSection && (
-                    <Suspense>
-                      <SettingsView
-                        agents={agents}
-                        onChange={changeSettings}
-                        onClose={closeSettings}
-                        onReset={resetAll}
-                        onSectionChange={setSettingsSection}
-                        section={settingsSection}
-                        settings={settings}
+                <div
+                  className="relative flex h-dvh w-full flex-col overflow-hidden bg-background text-foreground"
+                  {...quickMedia.dropTarget}
+                >
+                  {fullPage && topBar}
+                  <CommandPalette
+                    commands={commands}
+                    onOpenChange={setPaletteOpen}
+                    open={paletteOpen}
+                  />
+                  <div className="relative min-h-0 flex-1">
+                    {projects && projectsOpen && (
+                      <ProjectsView
+                        current={name}
+                        onClose={closeProjects}
+                        projects={projects}
                       />
-                    </Suspense>
+                    )}
+                    {board && boardOpen && (
+                      <BoardView
+                        board={board}
+                        focus={boardOpen.focus}
+                        onClose={closeBoard}
+                      />
+                    )}
+                    {settingsSection && (
+                      <Suspense>
+                        <SettingsView
+                          agents={agents}
+                          onChange={changeSettings}
+                          onClose={closeSettings}
+                          onReset={resetAll}
+                          onSectionChange={setSettingsSection}
+                          section={settingsSection}
+                          settings={settings}
+                        />
+                      </Suspense>
+                    )}
+                    {workspace}
+                  </div>
+                  {quickMedia.dragging && (
+                    <QuickMediaDropHint canAdd={canAddItems} />
                   )}
-                  {workspace}
+                  <QuickMediaStatus
+                    onDismiss={quickMedia.dismiss}
+                    pending={quickMedia.pending}
+                  />
                 </div>
-                {quickMedia.dragging && (
-                  <QuickMediaDropHint canAdd={canAddItems} />
-                )}
-                <QuickMediaStatus
-                  onDismiss={quickMedia.dismiss}
-                  pending={quickMedia.pending}
-                />
-              </div>
-            </SidebarProvider>
+              </SidebarProvider>
+            </TranscriptsContext.Provider>
           </TranscribeContext.Provider>
         </MediaFilesContext.Provider>
       </UploadMediaContext.Provider>

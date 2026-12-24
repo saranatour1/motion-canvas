@@ -6,7 +6,9 @@ import {
   type QueryCtx,
   internalMutation,
   internalQuery,
+  query,
 } from '../_generated/server';
+import { requireUser } from '../lib/access';
 import { runAction } from '../lib/actions';
 import { MAX_TRANSCRIPT_BYTES } from '../lib/limits';
 import { keyFromSrc } from '../lib/media';
@@ -347,3 +349,22 @@ export const keepHeard = internalMutation({
     await save(ctx, file, transcript);
   },
 });
+
+const forFile = query({
+  args: { src: v.string() },
+  returns: v.union(
+    v.object({ words: v.array(vTranscriptWord), lines: v.array(v.number()) }),
+    v.null(),
+  ),
+  handler: async (ctx, { src }) => {
+    const owner = await requireUser(ctx);
+    const key = keyFromSrc(src);
+    if (!key) return null;
+    const file = await findUpload(ctx, owner, key.slice(-64));
+    if (!file || keyOf(file) !== key) return null;
+    const transcript = await transcriptOf(ctx, file);
+    return transcript && { words: transcript.words, lines: transcript.lines };
+  },
+});
+
+export const transcriptsApi = { forFile };

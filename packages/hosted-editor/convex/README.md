@@ -60,9 +60,9 @@ callers in `api/`, without losing jump-to-definition.
 `api/` re-exports only: `api/actions.ts`, `api/board.ts`, `api/captions.ts`,
 `api/clips.ts`, `api/exports.ts`, `api/frames.ts`, `api/history.ts`,
 `api/mcp.ts`, `api/media.ts`, `api/projects.ts`, `api/sessions.ts`,
-`api/shards.ts`, `api/skills.ts`, `api/steps.ts`, `api/uploadParts.ts`,
-`api/uploads.ts`, `api/users.ts`, `api/versions.ts`, each the `…Api` object of
-the `model/` file with the same name.
+`api/shards.ts`, `api/skills.ts`, `api/steps.ts`, `api/transcripts.ts`,
+`api/uploadParts.ts`, `api/uploads.ts`, `api/users.ts`, `api/versions.ts`, each
+the `…Api` object of the `model/` file with the same name.
 
 ### model/
 

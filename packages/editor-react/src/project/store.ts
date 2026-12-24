@@ -1,4 +1,5 @@
-import { createContext, useContext } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Transcript } from '../items/transcript';
 import type { EditorItem } from '../items/types';
 import type { ItemOperation } from './operations';
 
@@ -212,6 +213,27 @@ export const TranscribeContext = createContext<TranscribeHere | null>(null);
 /** The transcribe function the editor was given, if any. */
 export function useTranscribe() {
   return useContext(TranscribeContext);
+}
+
+export type WatchTranscript = (
+  src: string,
+  onChange: (transcript: Transcript | null) => void,
+) => () => void;
+
+export const TranscriptsContext = createContext<WatchTranscript | null>(null);
+
+export function useTranscript(src: string | null) {
+  const watch = useContext(TranscriptsContext);
+  const [heard, setHeard] = useState<{
+    src: string;
+    transcript: Transcript | null;
+  } | null>(null);
+  useEffect(() => {
+    if (!watch || !src) return;
+    return watch(src, transcript => setHeard({ src, transcript }));
+  }, [watch, src]);
+  if (!watch || !src) return null;
+  return heard?.src === src ? heard.transcript : undefined;
 }
 
 /** Where a suggested clip stands with the person. */
