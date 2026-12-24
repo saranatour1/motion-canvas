@@ -305,6 +305,7 @@ describe('uploads in parts', () => {
         type: 'video/mp4',
         size,
         uploadedAt: expect.any(Number),
+        transcribed: false,
         link: `https://r2.test/${begun.src.slice('/api/media/'.length)}?signed`,
       },
     ]);

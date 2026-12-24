@@ -94,6 +94,7 @@ export async function changeUsedSpace(
 
 export async function deleteFile(ctx: MutationCtx, file: Doc<'media'>) {
   if (holdsSpace(file)) await changeUsedSpace(ctx, file.owner, -file.size);
+  if (file.transcriptId) await ctx.db.delete('transcripts', file.transcriptId);
   await ctx.db.delete('media', file._id);
 }
 
@@ -453,6 +454,7 @@ async function listFiles(ctx: QueryCtx, owner: Id<'users'>, kind = '') {
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
       listened: file.soundId !== undefined,
+      transcribed: file.transcriptId !== undefined,
     });
     if (files.length === LIST_LIMIT) break;
   }

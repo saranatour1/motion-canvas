@@ -1,6 +1,7 @@
 import { defineSchema, defineTable } from 'convex/server';
 import { v } from 'convex/values';
 import { vPackedSound } from './lib/sound';
+import { vPackedTranscript } from './lib/transcript';
 import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
 import { vPoster, vSuggestion, vVersion } from './lib/clips';
@@ -132,6 +133,7 @@ export default defineSchema({
     // onsets and loudness, in seconds of the file, in `sounds`. Agents time
     // animations to it. Missing until an editor has listened to the file.
     soundId: v.optional(v.id('sounds')),
+    transcriptId: v.optional(v.id('transcripts')),
   })
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner_confirmed', ['owner', 'confirmedAt']),
@@ -144,6 +146,8 @@ export default defineSchema({
   }).index('by_project_rev_part', ['project', 'rev', 'part']),
 
   sounds: defineTable({ packed: vPackedSound }),
+
+  transcripts: defineTable({ packed: vPackedTranscript }),
 
   // Work that takes longer than a mutation: transcribing a video, or a batch
   // of edits waiting for the batch worker. A job ends `done`, with its

@@ -1435,6 +1435,7 @@ describe('mcp', () => {
       'get_project',
       'get_skill',
       'get_sound',
+      'get_transcript',
       'get_video_frames',
       'list_clips',
       'list_effects',

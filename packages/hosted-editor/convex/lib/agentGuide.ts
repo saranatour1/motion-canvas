@@ -25,9 +25,9 @@ export const TYPE_USES: Record<string, string> = {
   video:
     'Upload a file with add_media, or a big one from your machine with upload_media; list_media shows what is already there. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
   audio:
-    'Music or a voiceover, from add_media. transcribe_captions makes captions from it.',
+    'Music or a voiceover, from add_media. To caption it, transcribe it yourself with ums kept and send the words with set_transcript, or use transcribe_captions.',
   captions:
-    'Make with transcribe_captions, set_captions or import_subtitles, and style with style_captions: `display: words` with wordsAtOnce 1 shows word by word, and highlightWord marks the word being spoken.',
+    'Make with set_transcript (your own word-by-word transcription), transcribe_captions, set_captions or import_subtitles, and style with style_captions: `display: words` with wordsAtOnce 1 shows word by word, and highlightWord marks the word being spoken.',
   visualizer:
     "Bars, a wave or a ring that move with a video's sound: `source` is the video item's id.",
   html: 'Cards, lower thirds, tables or styled text. `variables` holds one `name: value` per line, used as {{name}} in the html and var(--name) in the css. Scripts never run, but CSS @keyframes follow the timeline from when the item shows.',
