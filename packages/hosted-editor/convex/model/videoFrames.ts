@@ -12,22 +12,36 @@ import {
   MAX_FRAME_WIDTH,
   MAX_VIDEO_FRAMES,
 } from '../lib/limits';
-import { mediaKey, r2 } from '../lib/media';
+import { keyFromSrc, mediaKey, r2 } from '../lib/media';
 import { documentOf, findProject } from '../lib/projects';
 import { type Source, fileUrl, findSource, toBase64 } from '../lib/transcribe';
 import { ownSource } from './captions';
 
+const vWhich = {
+  project: v.optional(v.string()),
+  item: v.optional(v.string()),
+  src: v.optional(v.string()),
+};
+
 export const sourceForUser = internalQuery({
-  args: {
-    userId: v.id('users'),
-    project: v.string(),
-    item: v.string(),
-    fps: v.number(),
-  },
+  args: { userId: v.id('users'), fps: v.number(), ...vWhich },
   handler: async (
     ctx,
-    { userId, project, item, fps },
+    { userId, project, item, src, fps },
   ): Promise<Source | string> => {
+    if (src !== undefined) {
+      const key = keyFromSrc(src);
+      if (!key) return 'Pass a `src` that list_media or add_media gave.';
+      return ownSource(ctx, userId, {
+        file: { key },
+        from: 0,
+        at: 0,
+        scene: '',
+      });
+    }
+    if (project === undefined || item === undefined) {
+      return 'Pass `project` and `item`, or the `src` of a file in the media.';
+    }
     const stored = await findProject(ctx, userId, project);
     if (!stored) return `There is no project named ${project}.`;
     return ownSource(
@@ -52,9 +66,8 @@ const vFrame = v.object({
 export const framesForUser = internalAction({
   args: {
     userId: v.id('users'),
-    project: v.string(),
-    item: v.string(),
     fps: v.number(),
+    ...vWhich,
     times: v.optional(v.array(v.number())),
     from: v.optional(v.number()),
     to: v.optional(v.number()),
@@ -64,11 +77,11 @@ export const framesForUser = internalAction({
   returns: v.array(vFrame),
   handler: async (
     ctx,
-    { userId, project, item, fps, ...asked },
+    { userId, project, item, src, fps, ...asked },
   ): Promise<{ data: string; mimeType: string; at: number }[]> => {
     const source: Source | string = await ctx.runQuery(
       internal.model.videoFrames.sourceForUser,
-      { userId, project, item, fps },
+      { userId, project, item, src, fps },
     );
     if (typeof source === 'string') throw new ConvexError(source);
     const url = await fileUrl(source.file);

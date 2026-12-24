@@ -12,6 +12,7 @@ import {
   internalMutation,
   internalQuery,
   type MutationCtx,
+  type QueryCtx,
   mutation,
   query,
 } from '../_generated/server';
@@ -129,42 +130,55 @@ export const uploading = internalQuery({
 });
 
 /** Tells the workflow that every part of a large file is in R2. */
+async function finishFor(ctx: MutationCtx, owner: Id<'users'>, hash: string) {
+  const record = await findUpload(ctx, owner, hash);
+  if (!record?.upload) throw new ConvexError('Start the upload first.');
+  if (record.upload.state !== 'uploading') return;
+  await ctx.db.patch('media', record._id, {
+    upload: { ...record.upload, state: 'finishing' },
+  });
+  await workflow.sendEvent(ctx, {
+    workflowId: record.upload.workflowId as WorkflowId,
+    name: EVENT,
+  });
+}
+
 const finish = mutation({
   args: { hash: v.string() },
-  handler: async (ctx, { hash }) => {
-    const owner = await requireUser(ctx);
-    const record = await findUpload(ctx, owner, hash);
-    if (!record?.upload) throw new ConvexError('Start the upload first.');
-    if (record.upload.state !== 'uploading') return;
-    await ctx.db.patch('media', record._id, {
-      upload: { ...record.upload, state: 'finishing' },
-    });
-    await workflow.sendEvent(ctx, {
-      workflowId: record.upload.workflowId as WorkflowId,
-      name: EVENT,
-    });
-  },
+  handler: async (ctx, { hash }) =>
+    finishFor(ctx, await requireUser(ctx), hash),
+});
+
+export const finishForUser = internalMutation({
+  args: { owner: v.id('users'), hash: v.string() },
+  handler: (ctx, { owner, hash }) => finishFor(ctx, owner, hash),
 });
 
 /**
- * Where the signed-in person's upload of a file is, for the editor to watch
- * while the workflow finishes it, or `null` when there is no such upload.
+ * Where a person's upload of a file is, while the workflow finishes it, or
+ * `null` when there is no such upload.
  */
+async function stateOf(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
+  const record = await findUpload(ctx, owner, hash);
+  if (!record) return null;
+  if (record.confirmedAt !== undefined) {
+    return { state: 'stored' as const, src: mediaPath(keyOf(record)) };
+  }
+  if (!record.upload) return null;
+  return {
+    state: record.upload.state,
+    error: record.upload.error ?? null,
+  };
+}
+
 const state = query({
   args: { hash: v.string() },
-  handler: async (ctx, { hash }) => {
-    const owner = await requireUser(ctx);
-    const record = await findUpload(ctx, owner, hash);
-    if (!record) return null;
-    if (record.confirmedAt !== undefined) {
-      return { state: 'stored' as const, src: mediaPath(keyOf(record)) };
-    }
-    if (!record.upload) return null;
-    return {
-      state: record.upload.state,
-      error: record.upload.error ?? null,
-    };
-  },
+  handler: async (ctx, { hash }) => stateOf(ctx, await requireUser(ctx), hash),
+});
+
+export const stateForUser = internalQuery({
+  args: { owner: v.id('users'), hash: v.string() },
+  handler: (ctx, { owner, hash }) => stateOf(ctx, owner, hash),
 });
 
 /**
