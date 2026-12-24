@@ -1,41 +1,19 @@
 import type React from 'react';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from 'react';
-import type {
-  MediaFile,
-  UploadMedia,
-  UploadProgress,
-} from '../../project/store';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { MediaFile, UploadMedia } from '../../project/store';
 import { isTyping } from '../../lib/utils';
-import { reportError } from '../../report';
 import { Button } from '../ui/button';
 import { UploadIcon } from './icons';
+import {
+  NOT_PLACED,
+  type PendingUpload,
+  UploadList,
+  useUploads,
+} from './Uploads';
 
 /** Whether a file is an image, a video or a sound, which can be placed in a scene. */
 export const isPlaceable = (type: string) =>
   /^(image|video|audio)\//.test(type);
-
-interface Pending {
-  id: number;
-  name: string;
-  error: string | null;
-  progress?: UploadProgress;
-}
-
-const percent = new Intl.NumberFormat(undefined, { style: 'percent' });
-
-/** What an upload in a list is doing, such as "Uploading 40%". */
-export function uploadLabel(progress: UploadProgress | undefined) {
-  if (!progress) return 'Uploading…';
-  if (progress.stage === 'finishing') return 'Finishing…';
-  const verb = progress.stage === 'preparing' ? 'Preparing' : 'Uploading';
-  return `${verb} ${percent.format(Math.floor(progress.done * 100) / 100)}`;
-}
 
 const pastedTime = new Intl.DateTimeFormat(undefined, {
   hour: '2-digit',
@@ -77,62 +55,16 @@ export function useQuickMedia({
   canAdd: true | string;
   onAdd: (file: MediaFile) => void;
 }) {
-  const [pending, setPending] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
-  const nextId = useRef(0);
-  const latest = useRef({ canAdd, onAdd });
-  useLayoutEffect(() => {
-    latest.current = { canAdd, onAdd };
+  const uploads = useUploads(upload, file => {
+    if (canAdd !== true) return `${NOT_PLACED} ${canAdd}`;
+    onAdd(file);
+    return null;
   });
-
-  const send = useCallback(
-    async (file: File) => {
-      if (!upload) return;
-      const id = nextId.current++;
-      setPending(list => [...list, { id, name: file.name, error: null }]);
-      try {
-        const url = await upload(file, {
-          onProgress: progress =>
-            setPending(list =>
-              list.map(entry =>
-                entry.id === id ? { ...entry, progress } : entry,
-              ),
-            ),
-        });
-        const { canAdd: placeable, onAdd: place } = latest.current;
-        if (placeable === true) {
-          place({ url, name: file.name, type: file.type, size: file.size });
-          setPending(list => list.filter(entry => entry.id !== id));
-        } else {
-          setPending(list =>
-            list.map(entry =>
-              entry.id === id
-                ? {
-                    ...entry,
-                    error: `Added to your media, not the scene. ${placeable}`,
-                  }
-                : entry,
-            ),
-          );
-        }
-      } catch (error) {
-        reportError('upload', error);
-        const message =
-          error instanceof Error ? error.message : 'The upload failed.';
-        setPending(list =>
-          list.map(entry =>
-            entry.id === id ? { ...entry, error: message } : entry,
-          ),
-        );
-      }
-    },
-    [upload],
-  );
+  const send = uploads.sendAll;
 
   const sendAll = useCallback(
-    (files: File[]) => {
-      for (const file of files) if (isPlaceable(file.type)) void send(file);
-    },
+    (files: File[]) => send(files.filter(file => isPlaceable(file.type))),
     [send],
   );
 
@@ -181,14 +113,12 @@ export function useQuickMedia({
       }
     : {};
 
-  const dismiss = (id: number) =>
-    setPending(list => list.filter(entry => entry.id !== id));
-
   return {
     dragging,
-    pending,
+    pending: uploads.pending,
     dropTarget,
-    dismiss,
+    dismiss: uploads.dismiss,
+    retry: uploads.retry,
     sendAll: upload ? sendAll : null,
   };
 }
@@ -271,48 +201,22 @@ export function QuickMediaDropHint({ canAdd }: { canAdd: true | string }) {
   );
 }
 
-/** The quick adds that are uploading, or that failed until dismissed. */
+/** The quick adds that are uploading, or that failed until tried again or dismissed. */
 export function QuickMediaStatus({
   pending,
+  onRetry,
   onDismiss,
 }: {
-  pending: Pending[];
-  onDismiss: (id: number) => void;
+  pending: PendingUpload[];
+  onRetry: (ids: number[]) => void;
+  onDismiss: (ids: number[]) => void;
 }) {
-  if (pending.length === 0) return null;
   return (
-    <ul
-      aria-live="polite"
-      className="absolute bottom-4 left-1/2 z-50 flex w-80 max-w-[calc(100%-2rem)] -translate-x-1/2 flex-col gap-1 rounded-lg border bg-popover p-2 text-popover-foreground text-xs shadow-lg"
-    >
-      {pending.map(entry => (
-        <li className="flex items-center gap-2" key={entry.id}>
-          <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-          {entry.error ? (
-            <>
-              <span
-                className="shrink-0 truncate text-destructive-foreground"
-                title={entry.error}
-              >
-                {entry.error.startsWith('Added to your media')
-                  ? 'Not placed'
-                  : 'Not uploaded'}
-              </span>
-              <button
-                className="shrink-0 text-muted-foreground underline-offset-2 hover:underline"
-                onClick={() => onDismiss(entry.id)}
-                type="button"
-              >
-                Dismiss
-              </button>
-            </>
-          ) : (
-            <span className="shrink-0 text-muted-foreground tabular-nums">
-              {uploadLabel(entry.progress)}
-            </span>
-          )}
-        </li>
-      ))}
-    </ul>
+    <UploadList
+      className="absolute bottom-4 left-1/2 z-50 w-80 max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-lg border bg-popover p-2 text-popover-foreground shadow-lg"
+      onDismiss={onDismiss}
+      onRetry={onRetry}
+      pending={pending}
+    />
   );
 }

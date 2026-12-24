@@ -1271,6 +1271,7 @@ export function Editor({
                   )}
                   <QuickMediaStatus
                     onDismiss={quickMedia.dismiss}
+                    onRetry={quickMedia.retry}
                     pending={quickMedia.pending}
                   />
                 </div>

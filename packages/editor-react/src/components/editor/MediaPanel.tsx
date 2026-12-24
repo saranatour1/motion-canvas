@@ -4,15 +4,14 @@ import {
   type ProjectVersion,
   type ProjectVersions,
   type UploadMedia,
-  type UploadProgress,
   allVersions,
 } from '../../project/store';
 import { cn } from '../../lib/utils';
-import { reportError } from '../../report';
 import { Button } from '../ui/button';
 import { ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon } from './icons';
-import { isPlaceable, uploadLabel } from './QuickMedia';
+import { isPlaceable } from './QuickMedia';
 import { Thumbnail } from './Thumbnail';
+import { UploadList, useUploads } from './Uploads';
 import { useNewVersion } from './VersionTabs';
 
 /** The kinds of files the media library takes and can add to a scene. */
@@ -20,13 +19,6 @@ const ACCEPT = 'image/*,video/*,audio/*';
 
 /** How many files show before "Show more". */
 const PAGE = 24;
-
-interface Pending {
-  id: number;
-  name: string;
-  error: string | null;
-  progress?: UploadProgress;
-}
 
 /**
  * The media library: uploads images, videos and sound, lists them, and adds one to
@@ -59,9 +51,11 @@ export function MediaPanel({
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [recent, setRecent] = useState<MediaFile[]>([]);
-  const [pending, setPending] = useState<Pending[]>([]);
   const [dragging, setDragging] = useState(false);
-  const nextId = useRef(0);
+  const uploads = useUploads(upload, file => {
+    setRecent(list => [file, ...list]);
+    return null;
+  });
 
   const shown = useMemo(() => {
     const seen = new Set<string>();
@@ -73,41 +67,10 @@ export function MediaPanel({
   }, [recent, files]);
   const [limit, setLimit] = useState(PAGE);
 
-  const send = async (file: File) => {
-    if (!upload) return;
-    const id = nextId.current++;
-    setPending(list => [...list, { id, name: file.name, error: null }]);
-    try {
-      const url = await upload(file, {
-        onProgress: progress =>
-          setPending(list =>
-            list.map(entry =>
-              entry.id === id ? { ...entry, progress } : entry,
-            ),
-          ),
-      });
-      setRecent(list => [
-        { url, name: file.name, type: file.type, size: file.size },
-        ...list,
-      ]);
-      setPending(list => list.filter(entry => entry.id !== id));
-    } catch (error) {
-      reportError('upload', error);
-      const message =
-        error instanceof Error ? error.message : 'The upload failed.';
-      setPending(list =>
-        list.map(entry =>
-          entry.id === id ? { ...entry, error: message } : entry,
-        ),
-      );
-    }
-  };
-
-  const sendAll = (list: FileList | null | undefined) => {
-    for (const file of Array.from(list ?? [])) {
-      if (isPlaceable(file.type)) void send(file);
-    }
-  };
+  const sendAll = (list: FileList | null | undefined) =>
+    uploads.sendAll(
+      Array.from(list ?? []).filter(file => isPlaceable(file.type)),
+    );
 
   if (!upload && shown.length === 0) {
     return (
@@ -174,40 +137,11 @@ export function MediaPanel({
         </div>
       )}
 
-      {pending.length > 0 && (
-        <ul aria-live="polite" className="flex flex-col gap-1 text-xs">
-          {pending.map(entry => (
-            <li className="flex items-center gap-2" key={entry.id}>
-              <span className="min-w-0 flex-1 truncate">{entry.name}</span>
-              {entry.error ? (
-                <>
-                  <span
-                    className="shrink-0 text-destructive-foreground"
-                    title={entry.error}
-                  >
-                    Not uploaded
-                  </span>
-                  <button
-                    className="shrink-0 text-muted-foreground underline-offset-2 hover:underline"
-                    onClick={() =>
-                      setPending(list =>
-                        list.filter(other => other.id !== entry.id),
-                      )
-                    }
-                    type="button"
-                  >
-                    Dismiss
-                  </button>
-                </>
-              ) : (
-                <span className="shrink-0 text-muted-foreground tabular-nums">
-                  {uploadLabel(entry.progress)}
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
+      <UploadList
+        onDismiss={uploads.dismiss}
+        onRetry={uploads.retry}
+        pending={uploads.pending}
+      />
 
       {shown.length > 0 ? (
         <>
@@ -246,7 +180,7 @@ export function MediaPanel({
         </ul>
       ) : (
         files !== undefined &&
-        pending.length === 0 && (
+        uploads.pending.length === 0 && (
           <p className="text-muted-foreground text-xs">
             Files you upload are listed here. Click one to add it to the scene.
           </p>

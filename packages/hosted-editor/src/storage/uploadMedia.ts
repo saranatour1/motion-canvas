@@ -168,7 +168,7 @@ async function uploadInParts(
         running.delete(part);
         if (attempt === PART_ATTEMPTS) {
           throw new Error(
-            'The upload stopped. Upload the same file again to carry on where it left off.',
+            'The upload stopped. Retry to carry on where it left off.',
           );
         }
         await new Promise(resolve => setTimeout(resolve, 1000 * 2 ** attempt));
