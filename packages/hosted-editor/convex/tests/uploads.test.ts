@@ -6,7 +6,8 @@ import {
   test,
   vi,
 } from 'vite-plus/test';
-import { api } from '../_generated/api';
+import { api, internal } from '../_generated/api';
+import type { Id } from '../_generated/dataModel';
 import { UPLOAD_EXPIRY } from '../lib/limits';
 import { setup, signIn, type Test } from './test.setup';
 
@@ -32,6 +33,7 @@ vi.mock('../lib/media', async original => ({
     deleteObject: async (_: unknown, key: string) => {
       r2.objects.delete(key);
     },
+    getUrl: async (key: string) => `https://r2.test/${key}?signed`,
   },
 }));
 
@@ -238,5 +240,95 @@ describe('uploads in parts', () => {
     await expect(
       t.action(api.api.uploadParts.parts, { hash, parts: [1] }),
     ).rejects.toThrow(/Sign in first/);
+  });
+
+  test('an agent uploads a large file, lists it and finds it', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
+      userId: alice.userId,
+    });
+    const tool = async (name: string, args: Record<string, unknown>) => {
+      const response = await t.fetch('/mcp', {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json, text/event-stream',
+          'MCP-Protocol-Version': '2025-06-18',
+        },
+        body: JSON.stringify({
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name, arguments: args },
+        }),
+      });
+      return (await response.json()).result;
+    };
+    const size = 40 * MiB;
+    const file = { size, type: 'video/mp4', name: 'talk.mp4' };
+
+    const begun = (await tool('upload_media', file)).structuredContent;
+    expect(begun).toMatchObject({
+      state: 'uploading',
+      partSize: PART,
+      missing: 3,
+    });
+    expect(begun.links.map((link: { part: number }) => link.part)).toEqual([
+      1, 2, 3,
+    ]);
+    const again = { ...file, upload: begun.upload };
+
+    put(size, [1, 2]);
+    const left = (await tool('upload_media', again)).structuredContent;
+    expect(left).toMatchObject({ state: 'uploading', missing: 1 });
+    expect(left.links.map((link: { part: number }) => link.part)).toEqual([3]);
+
+    put(size, [3]);
+    expect((await tool('upload_media', again)).structuredContent).toMatchObject(
+      { state: 'finishing' },
+    );
+    await settle(t);
+    expect((await tool('upload_media', again)).structuredContent).toEqual({
+      upload: begun.upload,
+      src: begun.src,
+      state: 'stored',
+    });
+
+    const listed = (await tool('list_media', { kind: 'video', links: true }))
+      .structuredContent.files;
+    expect(listed).toEqual([
+      {
+        src: begun.src,
+        name: 'talk.mp4',
+        type: 'video/mp4',
+        size,
+        uploadedAt: expect.any(Number),
+        link: `https://r2.test/${begun.src.slice('/api/media/'.length)}?signed`,
+      },
+    ]);
+    expect(
+      (await tool('list_media', { kind: 'image' })).structuredContent.files,
+    ).toEqual([]);
+
+    const bob = await signIn(t, 'Bob');
+    const source = (userId: Id<'users'>, src: string) =>
+      t.query(internal.model.videoFrames.sourceForUser, {
+        userId,
+        src,
+        fps: 60,
+      });
+    expect(await source(alice.userId, begun.src)).toMatchObject({
+      file: { key: begun.src.slice('/api/media/'.length) },
+      from: 0,
+      at: 0,
+    });
+    expect(await source(bob.userId, begun.src)).toBe(
+      "The video's file isn't one of your uploads.",
+    );
+    expect(
+      (await tool('upload_media', { ...file, upload: 'nope' })).isError,
+    ).toBe(true);
   });
 });

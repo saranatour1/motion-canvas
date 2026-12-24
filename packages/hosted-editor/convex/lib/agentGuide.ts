@@ -23,7 +23,7 @@ export const TYPE_USES: Record<string, string> = {
   image:
     'Upload a file with add_media first. Crop in percent of its size; zoom with focusX and focusY, which set_keyframes can animate. remove_background cuts out a subject.',
   video:
-    'Upload a file with add_media first. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
+    'Upload a file with add_media, or a big one from your machine with upload_media; list_media shows what is already there. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
   audio:
     'Music or a voiceover, from add_media. transcribe_captions makes captions from it.',
   captions:

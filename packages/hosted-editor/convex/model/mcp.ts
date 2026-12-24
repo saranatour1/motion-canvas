@@ -27,6 +27,8 @@ import type { Id } from '../_generated/dataModel';
 import { type ServedAction, served, staleMessage } from '../lib/actions';
 import { INSTRUCTIONS, ITEM_CODE, itemTypesForAgents } from '../lib/agentGuide';
 import { appOrigins } from '../lib/appUrl';
+import { MAX_PART_LINKS } from '../lib/limits';
+import { LINK_LIFETIME, isHash, keyFromSrc, r2 } from '../lib/media';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
@@ -39,9 +41,41 @@ import { vJob, vTranscribeArgs } from './captions';
 import { vExportScale } from './exports';
 import { vClip, vSuggestArgs } from './clips';
 import { importFile, vImported } from './media';
+import type { Begun } from './uploadParts';
 import { vCanvas, vHandBackNote } from './reviews';
 import { vMember, vReview, vStatus } from '../components/board/validators';
 import { vSaveArgs, vSkill, vSkillSummary } from './skills';
+
+const vUpload = v.object({
+  upload: v.string(),
+  src: v.string(),
+  state: v.union(
+    v.literal('uploading'),
+    v.literal('finishing'),
+    v.literal('stored'),
+    v.literal('failed'),
+  ),
+  partSize: v.optional(v.number()),
+  missing: v.optional(v.number()),
+  links: v.optional(v.array(v.object({ part: v.number(), url: v.string() }))),
+  error: v.optional(v.string()),
+});
+
+const vMediaFile = v.object({
+  src: v.string(),
+  name: v.union(v.string(), v.null()),
+  type: v.string(),
+  size: v.number(),
+  uploadedAt: v.number(),
+  link: v.optional(v.string()),
+});
+
+/** A name for a file an agent uploads in parts, whose hash it doesn't know. */
+function randomHash() {
+  return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+}
 
 /** The video's size when nobody has picked one: the project's own. */
 const DEFAULT_VIDEO_SIZE = { width: 1920, height: 1080 };
@@ -509,7 +543,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       add_item: actionTool(served.addItem),
       add_media: tool({
         description:
-          "Adds an image, video, audio or font file to the user's media, and returns its `src`. Give `url`, a link straight to the file (not to a page showing it), or `data`, the file as base64 or a `data:` URL, with `type` such as image/png for plain base64; use `data` for an image you made. Files can be at most 20 MB; bigger ones are uploaded in the editor. To place it, call add_item with type `image`, `video` or `audio` and values {src}. The same file added twice is stored once.",
+          "Adds an image, video, audio or font file to the user's media, and returns its `src`. Give `url`, a link straight to the file (not to a page showing it), or `data`, the file as base64 or a `data:` URL, with `type` such as image/png for plain base64; use `data` for an image you made. Files can be at most 20 MB; upload bigger ones, or a file on your own machine, with upload_media. To place it, call add_item with type `image`, `video` or `audio` and values {src}. The same file added twice is stored once.",
         args: {
           url: v.optional(v.string()),
           data: v.optional(v.string()),
@@ -527,6 +561,129 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         scope: 'projects:edit',
         handler: (ctx, args, user) =>
           importFile(ctx, { userId: user.userId, ...args }),
+      }),
+      upload_media: tool({
+        description:
+          "Uploads a file from your own machine to the user's media, up to 5 GB, such as a long recording; you need a shell that can run curl. Call it with the file's `size` in bytes and `type` such as video/mp4. It returns `upload`, the file's `src`, `partSize`, and `links`: put each part's bytes, from (part − 1) × partSize, partSize long (the last part is shorter), to its link, for example `tail -c +$(((part - 1) * partSize + 1)) file | head -c partSize | curl -sf -X PUT --data-binary @- 'link'`. Links work for an hour and come at most 50 at a time. Then call it again with the same `upload`, `size` and `type`: it gives links for the parts still missing, or, once every part is in, stores the file. Keep calling until `state` is stored, then place it with add_item and values {src}. An upload that stopped picks up where it was.",
+        args: {
+          size: v.number(),
+          type: v.string(),
+          name: v.optional(v.string()),
+          upload: v.optional(v.string()),
+        },
+        returns: vUpload,
+        annotations: {
+          title: 'Upload media',
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+        scope: 'projects:edit',
+        handler: async (ctx, { upload, ...file }, user) => {
+          if (upload !== undefined && !isHash(upload)) {
+            throw new ConvexError('Pass the `upload` upload_media gave.');
+          }
+          const owner = user.userId;
+          const hash = upload ?? randomHash();
+          const before =
+            upload === undefined
+              ? null
+              : await ctx.runQuery(internal.model.uploads.stateForUser, {
+                  owner,
+                  hash,
+                });
+          const error =
+            before?.state === 'failed' && before.error
+              ? { error: before.error }
+              : {};
+          const begun: Begun = await ctx.runAction(
+            internal.model.uploadParts.beginForUser,
+            { owner, hash, ...file },
+          );
+          const base = { upload: hash, src: begun.src };
+          if (begun.stored) return { ...base, state: 'stored' as const };
+          if (!begun.finishing) {
+            const count = Math.ceil(file.size / begun.partSize);
+            const missing = Array.from(
+              { length: count },
+              (_, index) => index + 1,
+            ).filter(part => !begun.uploaded.includes(part));
+            if (missing.length > 0) {
+              const links: { part: number; url: string }[] =
+                await ctx.runAction(internal.model.uploadParts.partsForUser, {
+                  owner,
+                  hash,
+                  parts: missing.slice(0, MAX_PART_LINKS),
+                });
+              return {
+                ...base,
+                ...error,
+                state: 'uploading' as const,
+                partSize: begun.partSize,
+                missing: missing.length,
+                links,
+              };
+            }
+            await ctx.runMutation(internal.model.uploads.finishForUser, {
+              owner,
+              hash,
+            });
+          }
+          const now = await ctx.runQuery(internal.model.uploads.stateForUser, {
+            owner,
+            hash,
+          });
+          if (now?.state === 'stored') {
+            return { ...base, state: 'stored' as const };
+          }
+          if (now?.state === 'failed') {
+            return {
+              ...base,
+              state: 'failed' as const,
+              error: now.error ?? '',
+            };
+          }
+          return { ...base, state: 'finishing' as const };
+        },
+      }),
+      list_media: tool({
+        description:
+          "The files in the user's media, newest first, at most 200: each one's `src`, `name`, `type`, `size` in bytes and `uploadedAt`. Pass `kind` (video, image, audio or font) for just those. Place one with add_item and values {src}, or look at a video before placing it with get_video_frames and its `src`. With `links: true`, each also has a `link` that downloads the file for a day, to read it with your own tools such as ffmpeg.",
+        args: {
+          kind: v.optional(
+            v.union(
+              v.literal('video'),
+              v.literal('image'),
+              v.literal('audio'),
+              v.literal('font'),
+            ),
+          ),
+          links: v.optional(v.boolean()),
+        },
+        returns: v.object({ files: v.array(vMediaFile) }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        scope: 'projects:read',
+        handler: async (ctx, { kind, links }, user) => {
+          const files = await ctx.runQuery(internal.model.media.listForUser, {
+            userId: user.userId,
+            ...(kind === undefined ? {} : { kind: `${kind}/` }),
+          });
+          return {
+            files: await Promise.all(
+              files.map(async ({ src, name, type, size, uploadedAt }) => {
+                const file = { src, name, type, size, uploadedAt };
+                const key = keyFromSrc(src);
+                return links && key
+                  ? {
+                      ...file,
+                      link: await r2.getUrl(key, { expiresIn: LINK_LIFETIME }),
+                    }
+                  : file;
+              }),
+            ),
+          };
+        },
       }),
       update_item: actionTool(served.updateItem),
       remove_item: actionTool(served.removeItem, true),
@@ -1289,10 +1446,11 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       get_video_frames: tool({
         description:
-          "Shows you frames of a video item's own file (`item` is its id or name), with no editor open, to see what a long recording shows and find its moments. Leave out `times` for an overview: `count` frames (12 at most, 12 by default) spread from `from` to `to`, seconds of the item's scene, the whole part the item plays when left out; each is the nearest keyframe before its time, so it can be a few seconds early. Pass `times`, up to 12 seconds of the scene, to see exactly those frames. Each picture is followed by the second of the scene it shows. `width` is in pixels, 480 by default. Read the words with export_subtitles after transcribe_captions, skim with an overview, then look closer with `times`. Pass `fps`, the project's frame rate, when it isn't 60.",
+          "Shows you frames of a video item's own file (`item` is its id or name in `project`), or of a video in the user's media not placed yet (`src` from list_media, its times then being seconds of the file), with no editor open, to see what a long recording shows and find its moments. Leave out `times` for an overview: `count` frames (12 at most, 12 by default) spread from `from` to `to`, seconds of the item's scene, the whole part the item plays when left out; each is the nearest keyframe before its time, so it can be a few seconds early. Pass `times`, up to 12 seconds of the scene, to see exactly those frames. Each picture is followed by the second of the scene it shows. `width` is in pixels, 480 by default. Read the words with export_subtitles after transcribe_captions, skim with an overview, then look closer with `times`. Pass `fps`, the project's frame rate, when it isn't 60.",
         args: {
-          project: v.string(),
-          item: v.string(),
+          project: v.optional(v.string()),
+          item: v.optional(v.string()),
+          src: v.optional(v.string()),
           times: v.optional(v.array(v.number())),
           from: v.optional(v.number()),
           to: v.optional(v.number()),

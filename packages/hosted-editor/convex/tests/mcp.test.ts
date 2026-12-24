@@ -1439,6 +1439,7 @@ describe('mcp', () => {
       'list_clips',
       'list_effects',
       'list_issues',
+      'list_media',
       'list_projects',
       'list_shards',
       'list_skills',

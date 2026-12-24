@@ -433,21 +433,19 @@ const release = mutation({
 const LIST_LIMIT = 200;
 
 /**
- * The signed-in person's stored files, newest first, for the media library.
- * Uploads that haven't been stored yet are left out.
+ * A person's stored files, newest first, those whose type starts with `kind`
+ * when given. Uploads that haven't been stored yet are left out.
  */
-const list = query({
-  args: {},
-  handler: async ctx => {
-    const owner = await requireUser(ctx);
-    const files = await ctx.db
-      .query('media')
-      .withIndex('by_owner_confirmed', q =>
-        q.eq('owner', owner).gt('confirmedAt', 0),
-      )
-      .order('desc')
-      .take(LIST_LIMIT);
-    return files.map(file => ({
+async function listFiles(ctx: QueryCtx, owner: Id<'users'>, kind = '') {
+  const files = [];
+  for await (const file of ctx.db
+    .query('media')
+    .withIndex('by_owner_confirmed', q =>
+      q.eq('owner', owner).gt('confirmedAt', 0),
+    )
+    .order('desc')) {
+    if (!file.type.startsWith(kind)) continue;
+    files.push({
       hash: file.hash,
       src: mediaPath(keyOf(file)),
       name: file.name ?? null,
@@ -455,8 +453,22 @@ const list = query({
       size: file.size,
       uploadedAt: file.confirmedAt ?? file._creationTime,
       listened: file.soundId !== undefined,
-    }));
-  },
+    });
+    if (files.length === LIST_LIMIT) break;
+  }
+  return files;
+}
+
+/** The signed-in person's stored files, for the media library. */
+const list = query({
+  args: {},
+  handler: async ctx => listFiles(ctx, await requireUser(ctx)),
+});
+
+/** A user's stored files, for an agent. */
+export const listForUser = internalQuery({
+  args: { userId: v.id('users'), kind: v.optional(v.string()) },
+  handler: (ctx, { userId, kind }) => listFiles(ctx, userId, kind),
 });
 
 /** Whether a user has stored the file at a key, for jobs that read it. */
