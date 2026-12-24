@@ -4,12 +4,13 @@ import { getServiceToken, getServiceUrl } from 'convex/server';
 import { MAX_TRANSCRIBE_SIZE, TRANSCRIBE_TIMEOUT } from './limits';
 import type { ProjectDocument } from './projects';
 import { keyFromSrc, r2 } from './media';
+import type { Transcript } from './transcript';
 
 // Transcribing a video item into captions through the Convex AI Gateway,
 // which holds the provider keys: https://docs.convex.dev/ai-gateway/voice.
 
 /** The model that transcribes, with word and line timings. */
-const MODEL = 'openai/whisper-large-v3-turbo';
+export const MODEL = 'openai/whisper-large-v3-turbo';
 
 /** The frame rate assumed when the caller doesn't give one. */
 export const DEFAULT_FPS = 60;
@@ -272,4 +273,33 @@ export function toBase64(bytes: Uint8Array) {
     binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
   }
   return btoa(binary);
+}
+
+export function segmentsOf(transcript: Transcript): {
+  segments: Segment[];
+  words: Segment[];
+} {
+  const { words, lines } = transcript;
+  const segments = lines.map((first, index) => {
+    const own = words.slice(first, lines[index + 1] ?? words.length);
+    return {
+      start: own[0].start,
+      end: Math.max(...own.map(word => word.end)),
+      text: own.map(word => word.text).join(' '),
+    };
+  });
+  return {
+    segments,
+    words: words.map(({ start, end, text }) => ({ start, end, text })),
+  };
+}
+
+export function cuesFor(
+  transcript: Transcript,
+  sources: readonly Source[],
+): Cue[] {
+  const { segments, words } = segmentsOf(transcript);
+  return sources
+    .flatMap(source => toCues(segments, words, source))
+    .sort((a, b) => a.start - b.start);
 }

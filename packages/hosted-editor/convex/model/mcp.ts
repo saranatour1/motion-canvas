@@ -38,6 +38,12 @@ import { soundInScene, unpackSound } from '../lib/sound';
 import { appName, vAgent, withSteps } from '../lib/steps';
 import { DEFAULT_FPS, findSource } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
+import {
+  vSetTranscriptArgs,
+  vSetTranscriptResult,
+  vTranscriptPage,
+  vTranscriptTarget,
+} from './transcripts';
 import { vExportScale } from './exports';
 import { vClip, vSuggestArgs } from './clips';
 import { importFile, vImported } from './media';
@@ -67,6 +73,7 @@ const vMediaFile = v.object({
   type: v.string(),
   size: v.number(),
   uploadedAt: v.number(),
+  transcribed: v.boolean(),
   link: v.optional(v.string()),
 });
 
@@ -649,7 +656,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       list_media: tool({
         description:
-          "The files in the user's media, newest first, at most 200: each one's `src`, `name`, `type`, `size` in bytes and `uploadedAt`. Pass `kind` (video, image, audio or font) for just those. Place one with add_item and values {src}, or look at a video before placing it with get_video_frames and its `src`. With `links: true`, each also has a `link` that downloads the file for a day, to read it with your own tools such as ffmpeg.",
+          "The files in the user's media, newest first, at most 200: each one's `src`, `name`, `type`, `size` in bytes, `uploadedAt`, and `transcribed` when it has a transcript (get_transcript). Pass `kind` (video, image, audio or font) for just those. Place one with add_item and values {src}, or look at a video before placing it with get_video_frames and its `src`. With `links: true`, each also has a `link` that downloads the file for a day, to read it with your own tools such as ffmpeg.",
         args: {
           kind: v.optional(
             v.union(
@@ -671,16 +678,27 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           });
           return {
             files: await Promise.all(
-              files.map(async ({ src, name, type, size, uploadedAt }) => {
-                const file = { src, name, type, size, uploadedAt };
-                const key = keyFromSrc(src);
-                return links && key
-                  ? {
-                      ...file,
-                      link: await r2.getUrl(key, { expiresIn: LINK_LIFETIME }),
-                    }
-                  : file;
-              }),
+              files.map(
+                async ({ src, name, type, size, uploadedAt, transcribed }) => {
+                  const file = {
+                    src,
+                    name,
+                    type,
+                    size,
+                    uploadedAt,
+                    transcribed,
+                  };
+                  const key = keyFromSrc(src);
+                  return links && key
+                    ? {
+                        ...file,
+                        link: await r2.getUrl(key, {
+                          expiresIn: LINK_LIFETIME,
+                        }),
+                      }
+                    : file;
+                },
+              ),
             ),
           };
         },
@@ -1610,7 +1628,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       transcribe_captions: tool({
         description:
-          "Starts transcribing the sound of a video or audio item into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is transcribed, timed to where it plays. Long videos are transcribed in pieces side by side, up to 3 hours of sound, so an hour takes a few minutes. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",
+          "Starts transcribing the sound of a video or audio item into captions, and returns a job id. Call get_job with it until its status is done or failed; it usually takes under a minute. The lines are written to the video's scene: to its first captions item, which is added when the scene has none, or to the captions item `into`. Only the part of the video the item plays is transcribed, timed to where it plays. Long videos are transcribed in pieces side by side, up to 3 hours of sound, so an hour takes a few minutes. When the file already has a transcript (set_transcript) covering the part, it is used instead, for free and at once. It leaves out most filler words such as um; to keep them, transcribe the file yourself and send it with set_transcript. `language` is an ISO-639-1 code such as `en`; it is detected when left out. Pass `fps`, the project's frame rate, when it isn't 60.",
         args: vTranscribeArgs,
         returns: v.object({ job: v.id('jobs') }),
         annotations: {
@@ -1686,7 +1704,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       export_subtitles: tool({
         description:
-          "A captions item's lines as SubRip (.srt) or WebVTT (.vtt) text, with times from the start of its scene. `id` is the item's id or name.",
+          "A captions item's lines as SubRip (.srt) or WebVTT (.vtt) text, with times from the start of its scene. `id` is the item's id or name. For each word's time, use get_transcript.",
         args: {
           project: v.string(),
           id: v.string(),
@@ -1709,6 +1727,52 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           }
           const cues = parseCues(item.values?.cues);
           return { text: format === 'vtt' ? toVtt(cues) : toSrt(cues) };
+        },
+      }),
+      set_transcript: tool({
+        description:
+          "Keeps what is said in a video or audio file, word by word, from your own speech-to-text tool. Download the file with list_media and `links: true`, transcribe it on your machine with word timestamps, keeping filler words such as um and uh (for example faster-whisper or whisperX with word_timestamps and an initial prompt full of fillers, or a verbatim model), and send every word with its `start` and `end` in seconds of the file, not of a scene. Mark fillers with `filler: true` and speakers with `speaker` (0, 1, ...) when your tool tells them. Name the file by `src` from list_media, or by `project` and the video or audio `item` playing it. `lines` is the index of the first word of each caption line; left out, lines break at pauses and sentence ends. The transcript is kept with the file, so every project using it can read it with get_transcript, and transcribe_captions uses it for free. With `project` and `item`, it also writes caption lines for every part of the file playing in that item's scene, replacing the scene's first captions item, unless `captions: false`. A long file can be sent in parts: pass `append: true` with each part after the first, its words starting after the last one sent and its `lines` counted from its own first word. Sending without `append` replaces the transcript. `language` is an ISO-639-1 code; `tool` names what transcribed it. Pass `fps`, the project's frame rate, when it isn't 60.",
+        args: vSetTranscriptArgs,
+        returns: vSetTranscriptResult,
+        annotations: {
+          title: 'Set transcript',
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+        scope: 'projects:edit',
+        handler: (ctx, args, user) =>
+          ctx.runMutation(internal.model.transcripts.setForUser, {
+            userId: user.userId,
+            ...args,
+          }),
+      }),
+      get_transcript: tool({
+        description:
+          "What is said in a video or audio file, word by word: each word's `index`, `start` and `end` in seconds of the file, `text`, and `filler` and `speaker` when known. Name the file by `src` from list_media, or by `project` and an `item` playing it; with an item, each word also has `sceneStart` and `sceneEnd`, where it plays in the item's scene counting every part of the file there, or `cut: true` when no part plays it. `lines` are the indexes of words that start caption lines. Words come `limit` at a time (1000 by default, 5000 at most) from `offset`; `next` is the offset of the next page. `by` is agent (set_transcript) or editor (transcribe_captions, which leaves out most fillers), and `from` and `to` are the seconds of the file it covers. Pass `fps`, the project's frame rate, when it isn't 60.",
+        args: {
+          ...vTranscriptTarget,
+          offset: v.optional(v.number()),
+          limit: v.optional(v.number()),
+        },
+        returns: vTranscriptPage,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+        scope: 'projects:read',
+        handler: async (ctx, args, user) => {
+          const page = await ctx.runQuery(
+            internal.model.transcripts.getForUser,
+            {
+              userId: user.userId,
+              ...args,
+            },
+          );
+          if (!page) {
+            throw new ConvexError(
+              'The file has no transcript yet. Transcribe it and send it with set_transcript, or use transcribe_captions.',
+            );
+          }
+          return page;
         },
       }),
     }),

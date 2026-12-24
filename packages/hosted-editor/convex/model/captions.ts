@@ -34,10 +34,12 @@ import {
   fileUrl,
   findSource,
   keepPart,
+  cuesFor,
   toCues,
   transcribe,
   transcribeBytes,
 } from '../lib/transcribe';
+import { covers, unpackTranscript } from '../lib/transcript';
 
 // Transcribing a video item into captions. Starting one adds a job and
 // schedules the work; the job ends `done`, with the captions written to the
@@ -195,7 +197,7 @@ export const source = internalQuery({
       job.owner,
       findSource(await documentOf(ctx, stored), job.item ?? '', fps),
     );
-    return { language: job.language, source: found };
+    return { language: job.language, source: found, owner: job.owner };
   },
 });
 
@@ -209,7 +211,7 @@ export const run = internalAction({
         fps,
       });
       if (!found) return;
-      const { source, language } = found;
+      const { source, language, owner } = found;
       if (typeof source === 'string') {
         await ctx.runMutation(internal.model.captions.fail, {
           job,
@@ -217,7 +219,37 @@ export const run = internalAction({
         });
         return;
       }
+      const key = 'key' in source.file ? source.file.key : null;
+      const packed = key
+        ? await ctx.runQuery(internal.model.transcripts.storedForKey, {
+            owner,
+            key,
+          })
+        : null;
+      const stored = packed ? unpackTranscript(packed) : null;
+      if (stored && covers(stored, source)) {
+        await ctx.runMutation(internal.model.captions.finish, {
+          job,
+          scene: source.scene,
+          cues: cuesFor(stored, [source]),
+          cost: 0,
+        });
+        return;
+      }
       const result = await transcribeSource(ctx, source, language);
+      if (key) {
+        await ctx
+          .runMutation(internal.model.transcripts.keepHeard, {
+            owner,
+            key,
+            segments: result.segments,
+            words: result.words,
+            ...(language === undefined ? {} : { language }),
+            from: source.from,
+            ...(source.to === undefined ? {} : { to: source.to }),
+          })
+          .catch(error => logFailure('transcript.keep', { job }, error));
+      }
       await ctx.runMutation(internal.model.captions.finish, {
         job,
         scene: source.scene,

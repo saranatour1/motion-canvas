@@ -104,6 +104,8 @@ export const SHARD_CLAIM_TIMEOUT = 15 * 60 * 1000;
 /** The most bytes of beats, onsets and loudness kept for one file, under Convex's 1 MiB a row. */
 export const MAX_SOUND_BYTES = 900_000;
 
+export const MAX_TRANSCRIPT_BYTES = 900_000;
+
 /**
  * The largest file an agent can add from a link or as data. The whole file is
  * held in an action's memory, which is at most 64 MiB, while it is stored.

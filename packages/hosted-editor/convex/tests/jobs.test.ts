@@ -180,6 +180,65 @@ describe('jobs', () => {
     ]);
   });
 
+  test("a file's transcript is kept, and used again for free", async () => {
+    transcribe.mockResolvedValue(said);
+    const t = setup();
+    const alice = await withVideo(t, 'Alice');
+    const first = await alice.as.mutation(api.api.captions.transcribe, {
+      project: 'demo',
+      item: 'clip',
+      language: 'en',
+    });
+    await runJob(t);
+    const kept = await t.query(internal.model.transcripts.getForUser, {
+      userId: alice.userId,
+      src: `/api/media/${alice.key}`,
+    });
+    expect(kept).toMatchObject({
+      total: 2,
+      lines: [0],
+      by: 'editor',
+      language: 'en',
+      from: 0,
+    });
+
+    const again = await alice.as.mutation(api.api.captions.transcribe, {
+      project: 'demo',
+      item: 'clip',
+    });
+    await runJob(t);
+    expect(transcribe).toHaveBeenCalledTimes(1);
+    expect(
+      await alice.as.query(api.api.captions.job, { id: again }),
+    ).toMatchObject({ status: 'done', cost: 0 });
+    expect(
+      await alice.as.query(api.api.captions.job, { id: first }),
+    ).toMatchObject({ status: 'done' });
+  });
+
+  test("the editor's transcription never replaces an agent's", async () => {
+    transcribe.mockResolvedValue(said);
+    const t = setup();
+    const alice = await withVideo(t, 'Alice');
+    await t.mutation(internal.model.transcripts.setForUser, {
+      userId: alice.userId,
+      src: `/api/media/${alice.key}`,
+      words: [{ start: 5, end: 6, text: 'Agent.' }],
+    });
+    await t.mutation(internal.model.transcripts.keepHeard, {
+      owner: alice.userId,
+      key: alice.key,
+      segments: said.segments,
+      words: said.words,
+      from: 0,
+    });
+    const kept = await t.query(internal.model.transcripts.getForUser, {
+      userId: alice.userId,
+      src: `/api/media/${alice.key}`,
+    });
+    expect(kept).toMatchObject({ by: 'agent', words: [{ text: 'Agent.' }] });
+  });
+
   test('a failed transcription says why', async () => {
     transcribe.mockRejectedValue(new Error('The file is too long.'));
     const t = setup();
