@@ -65,10 +65,12 @@ export type {
   StoredProject,
   TranscribeItem,
   UploadMedia,
+  WatchTranscript,
   UploadProgress,
   VersionPoster,
 } from './project/store';
 export { activityKey } from './project/store';
+export type { Transcript, TranscriptWord } from './items/transcript';
 export type {
   BoardEvent,
   BoardIssue,

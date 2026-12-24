@@ -50,6 +50,7 @@ import {
 } from './icons';
 import { ClipsPanel } from './ClipsPanel';
 import { CaptionsPanel } from './CaptionsPanel';
+import { TranscriptPanel } from './TranscriptPanel';
 import { AddMenu } from './AddMenu';
 import type { DiagramShapeKind, NextStep } from './diagramShapes';
 import { MediaPanel } from './MediaPanel';
@@ -62,12 +63,19 @@ const ActivityPanel = lazy(() =>
 const libraryPanel = 'scroll-fade min-h-0 flex-1 overflow-auto';
 const wordsHeading = 'px-4 pt-3 font-medium text-muted-foreground text-xs';
 
-export type LibraryTab = 'media' | 'layers' | 'words' | 'activity' | 'clips';
+export type LibraryTab =
+  | 'media'
+  | 'layers'
+  | 'words'
+  | 'transcript'
+  | 'activity'
+  | 'clips';
 
 const isLibraryTab = (value: unknown): value is LibraryTab =>
   value === 'media' ||
   value === 'layers' ||
   value === 'words' ||
+  value === 'transcript' ||
   value === 'activity' ||
   value === 'clips';
 
@@ -383,6 +391,16 @@ export function ProjectSidebar({
     </>
   );
 
+  const transcript = (
+    <TranscriptPanel
+      items={store.items}
+      onSelect={onSelect}
+      player={player}
+      scene={currentScene}
+      selectedId={selectedId}
+    />
+  );
+
   const activityPanel =
     activity === undefined ? null : (
       <Suspense>
@@ -421,6 +439,7 @@ export function ProjectSidebar({
         activity={activityPanel}
         clips={clips ? <ClipsPanel clips={clips} /> : null}
         words={words}
+        transcript={transcript}
         layers={layersGroup}
         media={media}
         onTabChange={onTabChange}
@@ -438,6 +457,7 @@ function LibraryContent({
   onTabChange,
   media,
   words,
+  transcript,
   scenes,
   layers,
   activity,
@@ -448,6 +468,7 @@ function LibraryContent({
   onTabChange: (tab: LibraryTab) => void;
   media: React.ReactNode;
   words: React.ReactNode;
+  transcript: React.ReactNode;
   scenes: React.ReactNode;
   layers: React.ReactNode;
   /** The activity log, or `null` without one. */
@@ -520,6 +541,7 @@ function LibraryContent({
         <TabsTab value="media">Media</TabsTab>
         <TabsTab value="layers">Layers</TabsTab>
         <TabsTab value="words">Words</TabsTab>
+        <TabsTab value="transcript">Transcript</TabsTab>
         {clips !== null && <TabsTab value="clips">Clips</TabsTab>}
         {activity !== null && activityKept && (
           <TabsTab value="activity">Activity</TabsTab>
@@ -534,6 +556,9 @@ function LibraryContent({
       </TabsPanel>
       <TabsPanel className={libraryPanel} value="words">
         {words}
+      </TabsPanel>
+      <TabsPanel className={libraryPanel} value="transcript">
+        {transcript}
       </TabsPanel>
       {clips !== null && (
         <TabsPanel className={libraryPanel} value="clips">

@@ -45,6 +45,7 @@ import { convexProjectStore } from '../../../storage/convexProjectStore';
 import { useDrawFrames } from '../../../storage/drawFrames';
 import { useRenderExports } from '../../../storage/renderExports';
 import { createTranscribe } from '../../../storage/transcribe';
+import { createWatchTranscript } from '../../../storage/transcripts';
 import { createUploadMedia } from '../../../storage/uploadMedia';
 import { useBoard } from '../../../storage/board';
 import {
@@ -242,6 +243,7 @@ function SignedInEditor({
   const projectStore = useMemo(() => convexProjectStore(client), [client]);
   const uploadMedia = useMemo(() => createUploadMedia(client), [client]);
   const transcribe = useMemo(() => createTranscribe(client), [client]);
+  const transcripts = useMemo(() => createWatchTranscript(client), [client]);
   useDrawFrames(client, project, library);
   useRenderExports(client);
 
@@ -411,6 +413,7 @@ function SignedInEditor({
       sceneLengthVariable={SCENE_LENGTH_VARIABLE}
       share={<ShareButton linkFor={joinLink} session={session} />}
       transcribe={transcribe}
+      transcripts={transcripts}
       uploadMedia={uploadMedia}
       versions={versions}
     />
