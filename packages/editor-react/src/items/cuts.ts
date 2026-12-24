@@ -8,7 +8,9 @@ import {
 } from './transcript';
 import type { EditorItem } from './types';
 
-export type CutKind = 'filler' | 'sound' | 'pause' | 'retake';
+export const cutKinds = ['retake', 'filler', 'pause', 'sound'] as const;
+
+export type CutKind = (typeof cutKinds)[number];
 
 export interface CutPick extends FileRange {
   kind: CutKind;
@@ -94,7 +96,7 @@ const isPick = (value: unknown): value is CutPick =>
   typeof (value as CutPick).from === 'number' &&
   typeof (value as CutPick).to === 'number' &&
   typeof (value as CutPick).reason === 'string' &&
-  ['filler', 'sound', 'pause', 'retake'].includes((value as CutPick).kind);
+  cutKinds.includes((value as CutPick).kind);
 
 export function withChoices(
   items: readonly EditorItem[],

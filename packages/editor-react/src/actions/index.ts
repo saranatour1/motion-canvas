@@ -98,6 +98,18 @@ export {
   lineUpScriptAction,
   writeScriptAction,
 } from './script';
+export {
+  type CutWordsArgs,
+  type KeepCutsArgs,
+  type RestoreWordsArgs,
+  type SuggestCutsArgs,
+  cutWordsAction,
+  keepCutsAction,
+  restoreWordsAction,
+  suggestCutsAction,
+} from './transcript';
+export { choicesOf, cutKinds, suggestCuts } from '../items/cuts';
+export { cutSpan, takeParts } from '../items/transcript';
 export { type ActionContext, type EditorAction, defineAction } from './types';
 export { findItem } from '../items/find';
 export { verticalLayouts } from '../items/vertical';
