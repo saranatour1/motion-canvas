@@ -108,7 +108,7 @@ export function cutSpan(
   };
 }
 
-function takeOf(items: readonly EditorItem[], id: string) {
+export function takeOf(items: readonly EditorItem[], id: string) {
   const item = items.find(each => each.id === id);
   const src = item && fileOf(item);
   if (!item || !src) {

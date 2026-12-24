@@ -27,7 +27,11 @@ import {
   lineUpScriptAction,
   writeScriptAction,
 } from './script';
-import { cutWordsAction, restoreWordsAction } from './transcript';
+import {
+  cutWordsAction,
+  keepCutsAction,
+  restoreWordsAction,
+} from './transcript';
 import { defineAction } from './types';
 import { speedOf } from '../items/sound';
 
@@ -464,4 +468,5 @@ export const builtinActions = [
   closeScriptGapsAction,
   cutWordsAction,
   restoreWordsAction,
+  keepCutsAction,
 ];

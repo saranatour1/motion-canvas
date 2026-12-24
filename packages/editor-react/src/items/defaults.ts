@@ -1241,6 +1241,7 @@ export const defaultItemTypes: ItemType[] = [
       src: '',
       // The file from before its background was removed.
       originalSrc: '',
+      cuts: '',
       width: 640,
       radius: 0,
       start: 0,
@@ -1430,7 +1431,14 @@ export const defaultItemTypes: ItemType[] = [
       { ...speedField, group: 'Audio' },
       ...soundFields,
     ],
-    defaults: { src: '', start: 0, loop: false, speed: 1, ...soundDefaults },
+    defaults: {
+      src: '',
+      start: 0,
+      loop: false,
+      speed: 1,
+      cuts: '',
+      ...soundDefaults,
+    },
     // Cutting off the start of the clip skips that part of the sound.
     trimStart: (values, seconds) => ({
       ...values,

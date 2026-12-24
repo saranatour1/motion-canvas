@@ -1,9 +1,12 @@
+import { choicesOf, withChoices } from '../items/cuts';
 import { findItem } from '../items/find';
 import {
   type FileRange,
   type TranscriptWord,
   cutFile,
   restoreFile,
+  takeOf,
+  takeParts,
 } from '../items/transcript';
 import { rangeTarget } from './range';
 import { defineAction } from './types';
@@ -50,5 +53,36 @@ export const restoreWordsAction = defineAction<RestoreWordsArgs>({
       rangeTarget(items, undefined, [id], context),
       words,
     );
+  },
+});
+
+export interface KeepCutsArgs {
+  item: string;
+  keys: string[];
+  keep?: boolean;
+}
+
+export const keepCutsAction = defineAction<KeepCutsArgs>({
+  name: 'transcript.keep',
+  title: 'Keep what suggested cuts would remove',
+  description:
+    'Stops suggesting the cuts named by their `keys`, from get_transcript, for a video or sound `item`, so their words stay. Pass `keep: false` to suggest them again.',
+  apply(items, { item, keys, keep = true }, context) {
+    const id = items[findItem(items, item)].id;
+    const { scene, src } = takeOf(items, id);
+    const parts = takeParts(
+      items,
+      scene,
+      src,
+      context.sceneLength?.(scene) ?? Number.MAX_SAFE_INTEGER,
+      context.fps,
+    );
+    const choices = choicesOf(items, parts);
+    const kept = new Set(choices.kept);
+    for (const key of keys) {
+      if (keep) kept.add(key);
+      else kept.delete(key);
+    }
+    return withChoices(items, parts, { ...choices, kept: [...kept] });
   },
 });

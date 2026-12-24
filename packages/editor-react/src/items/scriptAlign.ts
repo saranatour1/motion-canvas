@@ -12,7 +12,7 @@ export interface PartMark {
   at: number;
 }
 
-const tokenOf = (word: string) =>
+export const tokenOf = (word: string) =>
   word.toLocaleLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
 
 function wordsOf(parts: readonly string[]) {
