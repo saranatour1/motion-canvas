@@ -1,4 +1,4 @@
-import { choicesOf, withChoices } from '../items/cuts';
+import { type CutKind, choicesOf, keyOf, withChoices } from '../items/cuts';
 import { findItem } from '../items/find';
 import {
   type FileRange,
@@ -84,5 +84,40 @@ export const keepCutsAction = defineAction<KeepCutsArgs>({
       else kept.delete(key);
     }
     return withChoices(items, parts, { ...choices, kept: [...kept] });
+  },
+});
+
+export interface SuggestCutsArgs {
+  item: string;
+  cuts: { from: number; to: number; reason: string; kind?: CutKind }[];
+}
+
+export const suggestCutsAction = defineAction<SuggestCutsArgs>({
+  name: 'transcript.suggest',
+  title: 'Suggest cuts for the person to settle',
+  description:
+    "Marks parts of a video or sound `item` as suggested cuts, shown in the person's Transcript tab with your `reason` and Cut and Keep, without cutting anything. Each of `cuts` gives `from` and `to` in seconds of the video's file, from get_transcript, and a `kind`: retake (the default), filler, pause or sound.",
+  apply(items, { item, cuts }, context) {
+    const id = items[findItem(items, item)].id;
+    const { scene, src } = takeOf(items, id);
+    const parts = takeParts(
+      items,
+      scene,
+      src,
+      context.sceneLength?.(scene) ?? Number.MAX_SAFE_INTEGER,
+      context.fps,
+    );
+    const choices = choicesOf(items, parts);
+    const picks = cuts.map(({ kind = 'retake', ...cut }) => ({ kind, ...cut }));
+    const added = new Set(picks.map(pick => keyOf(pick.kind, pick.from)));
+    return withChoices(items, parts, {
+      kept: choices.kept.filter(key => !added.has(key)),
+      picks: [
+        ...choices.picks.filter(
+          pick => !added.has(keyOf(pick.kind, pick.from)),
+        ),
+        ...picks,
+      ],
+    });
   },
 });

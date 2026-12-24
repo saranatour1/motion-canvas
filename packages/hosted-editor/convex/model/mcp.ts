@@ -308,6 +308,8 @@ async function withAsks<T extends object>(
 const brief = (project: string, group: string) =>
   `You are one of several agents editing the Motion Canvas project "${project}". Call claim_shard with project "${project}", group "${group}" and agent set to a short name for yourself, such as "subagent 2", and pass that same \`agent\` on every call you make. Do its task with the edit tools or apply_batch, passing its id as \`shard\`, then call finish_shard with a one-line report as soon as it is done. Claim again and repeat until claim_shard returns no shard.`;
 
+const vWordRanges = v.array(v.object({ first: v.number(), last: v.number() }));
+
 /** Any served action with its arguments, as one step of a batch. */
 const vStep = v.union(
   ...Object.values(served).map(({ action, args }) =>
@@ -1750,7 +1752,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       get_transcript: tool({
         description:
-          "What is said in a video or audio file, word by word: each word's `index`, `start` and `end` in seconds of the file, `text`, and `filler` and `speaker` when known. Name the file by `src` from list_media, or by `project` and an `item` playing it; with an item, each word also has `sceneStart` and `sceneEnd`, where it plays in the item's scene counting every part of the file there, or `cut: true` when no part plays it. `lines` are the indexes of words that start caption lines. Words come `limit` at a time (1000 by default, 5000 at most) from `offset`; `next` is the offset of the next page. `by` is agent (set_transcript) or editor (transcribe_captions, which leaves out most fillers), and `from` and `to` are the seconds of the file it covers. Pass `fps`, the project's frame rate, when it isn't 60.",
+          "What is said in a video or audio file, word by word: each word's `index`, `start` and `end` in seconds of the file, `text`, and `filler` and `speaker` when known. Name the file by `src` from list_media, or by `project` and an `item` playing it; with an item, each word also has `sceneStart` and `sceneEnd`, where it plays in the item's scene counting every part of the file there, or `cut: true` when no part plays it. `lines` are the indexes of words that start caption lines. With an item, `suggestions` are the cuts the Transcript tab suggests on this page: fillers, long pauses, lines said again and your own from suggest_cuts, each with a `key`, `kind`, `reason`, the seconds of the file `from` and `to`, and the words `first` to `last` (a pause has `last` before `first`). Words come `limit` at a time (1000 by default, 5000 at most) from `offset`; `next` is the offset of the next page. `by` is agent (set_transcript) or editor (transcribe_captions, which leaves out most fillers), and `from` and `to` are the seconds of the file it covers. Pass `fps`, the project's frame rate, when it isn't 60.",
         args: {
           ...vTranscriptTarget,
           offset: v.optional(v.number()),
@@ -1775,6 +1777,81 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           return page;
         },
       }),
+      edit_transcript: tool({
+        description: `Cuts words out of a video or audio \`item\`, or puts cut words back, by their indexes from get_transcript: each of \`cut\` and \`restore\` is a list of word ranges from \`first\` to \`last\`. Cuts fall in the pauses around the words and ripple, as cut_range does, so later clips, keyframes and caption lines move back; restoring opens time again. Cut only when the person asked for it; otherwise suggest_cuts and let them decide.${ITEM_HINT} Working on a shard? Pass its id as \`shard\`.`,
+        args: {
+          project: v.string(),
+          item: v.string(),
+          cut: v.optional(vWordRanges),
+          restore: v.optional(vWordRanges),
+          agent: vAgent,
+          shard: v.optional(v.id('jobs')),
+        },
+        returns: v.object({ ...vEdited, ...vAsks }),
+        annotations: {
+          title: 'Cut or restore words',
+          readOnlyHint: false,
+          destructiveHint: true,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+        scope: 'projects:edit',
+        handler: async (
+          ctx,
+          { project, item, cut = [], restore = [], agent, shard },
+          user,
+        ) => {
+          if (cut.length === 0 && restore.length === 0) {
+            throw new ConvexError('Pass word ranges to `cut` or `restore`.');
+          }
+          const spans = (ranges: typeof cut) =>
+            ranges.length
+              ? ctx.runQuery(internal.model.transcripts.spansForUser, {
+                  userId: user.userId,
+                  project,
+                  item,
+                  ranges,
+                })
+              : Promise.resolve([]);
+          const [cuts, restores] = await Promise.all([
+            spans(cut),
+            spans(restore),
+          ]);
+          const steps = [
+            ...(cuts.length
+              ? [
+                  {
+                    name: served.cutWords.action.name,
+                    args: {
+                      item,
+                      ranges: cuts.map(({ from, to }) => ({ from, to })),
+                    },
+                  },
+                ]
+              : []),
+            ...[...restores]
+              .sort((a, b) => b.from - a.from)
+              .map(span => ({
+                name: served.restoreWords.action.name,
+                args: { item, ...span },
+              })),
+          ];
+          const via = await viaFor(ctx, user, 'edit_transcript');
+          const run = (step: (typeof steps)[number]) =>
+            ctx.runMutation(internal.model.actions.runForUser, {
+              userId: user.userId,
+              project,
+              ...step,
+              ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+              ...(shard ? { shard } : {}),
+              via,
+            });
+          let result = await run(steps[0]);
+          for (const step of steps.slice(1)) result = await run(step);
+          return withAsks(ctx, user, project, edited(result), shard);
+        },
+      }),
+      suggest_cuts: actionTool(served.suggestCuts),
     }),
   ),
 });

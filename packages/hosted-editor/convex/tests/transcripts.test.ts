@@ -247,4 +247,62 @@ describe('transcripts', () => {
     expect(refused.isError).toBe(true);
     expect(refused.content[0].text).toContain("isn't one of your uploads");
   });
+
+  test('an agent reads suggested cuts, adds its own and cuts words by index', async () => {
+    const t = setup();
+    const alice = await withVideo(t, 'Alice');
+    await tool(t, alice.key, 'set_transcript', {
+      project: 'demo',
+      item: 'talk',
+      words,
+    });
+    const read = async () =>
+      (
+        await tool(t, alice.key, 'get_transcript', {
+          project: 'demo',
+          item: 'talk',
+        })
+      ).structuredContent;
+    expect((await read()).suggestions).toMatchObject([
+      { kind: 'filler', first: 1, last: 1 },
+      { kind: 'pause', first: 4, last: 3 },
+    ]);
+
+    const suggested = await tool(t, alice.key, 'suggest_cuts', {
+      project: 'demo',
+      item: 'talk',
+      cuts: [{ from: 2, to: 3, reason: 'Off topic' }],
+    });
+    expect(suggested.isError, JSON.stringify(suggested)).toBeFalsy();
+    expect((await read()).suggestions).toMatchObject([
+      { kind: 'filler', first: 1, last: 1 },
+      { kind: 'retake', first: 4, last: 3, reason: 'Off topic' },
+      { kind: 'pause', first: 4, last: 3 },
+    ]);
+
+    const cut = await tool(t, alice.key, 'edit_transcript', {
+      project: 'demo',
+      item: 'talk',
+      cut: [{ first: 1, last: 1 }],
+    });
+    expect(cut.isError, JSON.stringify(cut)).toBeFalsy();
+    const after = await read();
+    expect(after.words[1]).toMatchObject({ text: 'um', cut: true });
+    expect(after.words[2]).toMatchObject({ sceneStart: 0.55 });
+
+    const back = await tool(t, alice.key, 'edit_transcript', {
+      project: 'demo',
+      item: 'talk',
+      restore: [{ first: 1, last: 1 }],
+    });
+    expect(back.isError, JSON.stringify(back)).toBeFalsy();
+    expect((await read()).words[1]).toMatchObject({ sceneStart: 0.5 });
+
+    const wrong = await tool(t, alice.key, 'edit_transcript', {
+      project: 'demo',
+      item: 'talk',
+      cut: [{ first: 4, last: 9 }],
+    });
+    expect(wrong.content[0].text).toContain('indexes from 0 to 5');
+  });
 });

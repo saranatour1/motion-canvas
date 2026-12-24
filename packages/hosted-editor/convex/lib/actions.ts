@@ -21,6 +21,11 @@ import {
   makeVertical,
   verticalLayouts,
   cutRangeAction,
+  cutKinds,
+  cutWordsAction,
+  keepCutsAction,
+  restoreWordsAction,
+  suggestCutsAction,
   freezeFrameAction,
   retimeRangeAction,
   rippleDeleteAction,
@@ -105,6 +110,7 @@ export function serve<
 }
 
 const vTimed = { start: v.number(), end: v.number(), text: v.string() };
+const vFileRange = { from: v.number(), to: v.number() };
 const vValues = v.record(
   v.string(),
   v.union(v.string(), v.number(), v.boolean()),
@@ -186,6 +192,30 @@ export const served = {
     fps: v.optional(v.number()),
   }),
   rippleDelete: serve(rippleDeleteAction, { items: v.array(v.string()) }),
+  cutWords: serve(cutWordsAction, {
+    item: v.string(),
+    ranges: v.array(v.object(vFileRange)),
+  }),
+  restoreWords: serve(restoreWordsAction, {
+    item: v.string(),
+    ...vFileRange,
+    words: v.optional(v.array(v.object(vTimed))),
+  }),
+  keepCuts: serve(keepCutsAction, {
+    item: v.string(),
+    keys: v.array(v.string()),
+    keep: v.optional(v.boolean()),
+  }),
+  suggestCuts: serve(suggestCutsAction, {
+    item: v.string(),
+    cuts: v.array(
+      v.object({
+        ...vFileRange,
+        reason: v.string(),
+        kind: v.optional(literals(cutKinds)),
+      }),
+    ),
+  }),
   setCaptions: serve(setCaptions, {
     id: v.optional(v.string()),
     scene: v.optional(v.string()),

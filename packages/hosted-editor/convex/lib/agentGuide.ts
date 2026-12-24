@@ -23,7 +23,7 @@ export const TYPE_USES: Record<string, string> = {
   image:
     'Upload a file with add_media first. Crop in percent of its size; zoom with focusX and focusY, which set_keyframes can animate. remove_background cuts out a subject.',
   video:
-    'Upload a file with add_media, or a big one from your machine with upload_media; list_media shows what is already there. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`).',
+    'Upload a file with add_media, or a big one from your machine with upload_media; list_media shows what is already there. `speed` 0.5 is slow motion, 2 fast forward, 0 a freeze. trim_video, split_clip and cut_range cut it. In apply_batch, clip.retime and clip.freeze change part of it, recording.style gives a screen recording the product-demo look, recording.zoom zooms into a click, and recording.vertical turns it into 9:16 (find each speaker with get_frame and `item`). To clean up someone talking: download it (list_media with `links: true`), transcribe it with ums kept, send it with set_transcript, read get_transcript with the `item` for its suggestions and words, add retakes and other picks with suggest_cuts, and hand_back for the person to settle them in the Transcript tab; edit_transcript cuts words by index when they ask you to cut.',
   audio:
     'Music or a voiceover, from add_media. To caption it, transcribe it yourself with ums kept and send the words with set_transcript, or use transcribe_captions.',
   captions:

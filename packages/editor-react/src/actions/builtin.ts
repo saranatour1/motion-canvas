@@ -31,6 +31,7 @@ import {
   cutWordsAction,
   keepCutsAction,
   restoreWordsAction,
+  suggestCutsAction,
 } from './transcript';
 import { defineAction } from './types';
 import { speedOf } from '../items/sound';
@@ -469,4 +470,5 @@ export const builtinActions = [
   cutWordsAction,
   restoreWordsAction,
   keepCutsAction,
+  suggestCutsAction,
 ];

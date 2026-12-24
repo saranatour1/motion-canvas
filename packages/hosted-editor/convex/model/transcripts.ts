@@ -1,4 +1,12 @@
-import { setCaptions } from '@motion-canvas/editor-react/actions';
+import {
+  choicesOf,
+  cutKinds,
+  cutSpan,
+  findItem,
+  setCaptions,
+  suggestCuts,
+  takeParts,
+} from '@motion-canvas/editor-react/actions';
 import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
@@ -63,6 +71,16 @@ export const vSetTranscriptResult = v.object({
   captions: v.optional(v.string()),
 });
 
+const vSuggestion = v.object({
+  key: v.string(),
+  kind: v.union(...cutKinds.map(kind => v.literal(kind))),
+  from: v.number(),
+  to: v.number(),
+  first: v.number(),
+  last: v.number(),
+  reason: v.string(),
+});
+
 export const vTranscriptPage = v.object({
   words: v.array(
     v.object({
@@ -78,6 +96,7 @@ export const vTranscriptPage = v.object({
     }),
   ),
   lines: v.array(v.number()),
+  suggestions: v.optional(v.array(vSuggestion)),
   total: v.number(),
   next: v.optional(v.number()),
   by: vTranscriptBy,
@@ -88,6 +107,7 @@ export const vTranscriptPage = v.object({
 });
 
 const PAGE = 1000;
+const SUGGEST_PAUSE = 0.8;
 const MAX_PAGE = 5000;
 
 interface Found {
@@ -157,6 +177,29 @@ function sourcesLike(
         typeof each !== 'string' && 'key' in each.file && each.file.key === key,
     )
     .sort((a, b) => a.at - b.at);
+}
+
+function suggestionsFor(
+  document: ProjectDocument,
+  item: string,
+  words: Transcript['words'],
+  fps: number,
+) {
+  const found = document.items[findItem(document.items, item)];
+  const parts = takeParts(
+    document.items,
+    found.scene,
+    String(found.values.src),
+    Number.MAX_SAFE_INTEGER,
+    fps,
+  );
+  return suggestCuts(
+    words,
+    parts,
+    fps,
+    { pause: SUGGEST_PAUSE },
+    choicesOf(document.items, parts),
+  );
 }
 
 async function transcriptOf(ctx: QueryCtx, file: Doc<'media'>) {
@@ -283,9 +326,22 @@ export const getForUser = internalQuery({
         ? { index, ...word, sceneStart: placed.start, sceneEnd: placed.end }
         : { index, ...word, cut: true };
     });
+    const suggestions =
+      found.document && target.item !== undefined
+        ? suggestionsFor(
+            found.document,
+            target.item,
+            transcript.words,
+            target.fps ?? DEFAULT_FPS,
+          ).filter(
+            each =>
+              each.first < end && Math.max(each.first, each.last) >= first,
+          )
+        : null;
     return {
       words,
       lines: transcript.lines.filter(line => line >= first && line < end),
+      ...(suggestions ? { suggestions } : {}),
       total: transcript.words.length,
       ...(end < transcript.words.length ? { next: end } : {}),
       by: transcript.by,
@@ -296,6 +352,53 @@ export const getForUser = internalQuery({
       from: transcript.from,
       ...(transcript.to === undefined ? {} : { to: transcript.to }),
     };
+  },
+});
+
+export const spansForUser = internalQuery({
+  args: {
+    userId: v.id('users'),
+    project: v.string(),
+    item: v.string(),
+    ranges: v.array(v.object({ first: v.number(), last: v.number() })),
+  },
+  returns: v.array(
+    v.object({
+      from: v.number(),
+      to: v.number(),
+      words: v.array(
+        v.object({ start: v.number(), end: v.number(), text: v.string() }),
+      ),
+    }),
+  ),
+  handler: async (ctx, { userId, project, item, ranges }) => {
+    const found = await find(ctx, userId, { project, item });
+    const transcript = await transcriptOf(ctx, found.file);
+    if (!transcript) {
+      throw new ConvexError(
+        'The file has no transcript yet. Send one with set_transcript first.',
+      );
+    }
+    const { words } = transcript;
+    return ranges.map(({ first, last }) => {
+      if (
+        !Number.isInteger(first) ||
+        !Number.isInteger(last) ||
+        first < 0 ||
+        last < first ||
+        last >= words.length
+      ) {
+        throw new ConvexError(
+          `Word ranges go from \`first\` to \`last\`, indexes from 0 to ${words.length - 1}.`,
+        );
+      }
+      return {
+        ...cutSpan(words, first, last),
+        words: words
+          .slice(first, last + 1)
+          .map(({ start, end, text }) => ({ start, end, text })),
+      };
+    });
   },
 });
 
