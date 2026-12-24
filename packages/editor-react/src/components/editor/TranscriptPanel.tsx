@@ -1,7 +1,15 @@
 import type { Player, Scene } from '@saranatour1/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type EditorActions, useEditorActions } from '../../actions/context';
+import { useFileLevel } from '../../hooks/useFileLevel';
+import { usePersistentState } from '../../hooks/usePersistentState';
 import { useSceneFrameView } from '../../hooks/useSceneFrame';
+import {
+  type CutSuggestion,
+  choicesOf,
+  savedSeconds,
+  suggestCuts,
+} from '../../items/cuts';
 import {
   type TranscriptWord,
   cutSpan,
@@ -15,6 +23,7 @@ import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
 
 const PAUSE = 1;
+const PAUSES = [0.5, 0.8, 1, 1.5, 2];
 
 interface Selection {
   anchor: number;
@@ -165,6 +174,33 @@ function Words({
     () => words.map(word => wordFrames(parts, word, fps)),
     [words, parts, fps],
   );
+  const [pauseOver, setPauseOver] = usePersistentState(
+    'motion-canvas-editor:transcript-pause',
+    0.8,
+    stored => (typeof stored === 'number' && stored > 0 ? stored : null),
+  );
+  const level = useFileLevel(
+    src,
+    Math.min(...parts.map(part => part.from)),
+    Math.max(...parts.map(part => part.to)),
+  );
+  const suggestions = useMemo(
+    () =>
+      suggestCuts(
+        words,
+        parts,
+        fps,
+        { pause: pauseOver, level },
+        choicesOf(items, parts),
+      ),
+    [words, parts, fps, pauseOver, level, items],
+  );
+  const [active, setActive] = useState<string | null>(null);
+  const shown = suggestions.find(each => each.key === active);
+  const suggestionAt = (index: number) =>
+    suggestions.find(each => index >= each.first && index <= each.last);
+  const gapAt = (index: number) =>
+    suggestions.find(each => each.first === index && each.last < each.first);
   const [selection, setSelection] = useState<Selection | null>(null);
   const [error, setError] = useState<string | null>(null);
   const dragging = useRef(false);
@@ -202,6 +238,7 @@ function Words({
       editor.run(name, args);
       setError(null);
       setSelection(null);
+      setActive(null);
     } catch (thrown) {
       setError(thrown instanceof Error ? thrown.message : String(thrown));
     }
@@ -226,6 +263,18 @@ function Words({
       words: words.slice(range.first, range.last + 1),
     });
   };
+
+  const cutSuggested = (chosen: readonly CutSuggestion[]) =>
+    run('transcript.cut', {
+      item: item.id,
+      ranges: chosen.map(({ from, to }) => ({ from, to })),
+    });
+
+  const keepSuggested = (chosen: readonly CutSuggestion[]) =>
+    run('transcript.keep', {
+      item: item.id,
+      keys: chosen.map(each => each.key),
+    });
 
   const seek = (index: number) => {
     const at = placed[index];
@@ -256,7 +305,8 @@ function Words({
               </Button>
             )}
             <span className="text-muted-foreground text-xs">
-              {range.last - range.first + 1} words
+              {range.last - range.first + 1}{' '}
+              {range.last === range.first ? 'word' : 'words'}
             </span>
           </>
         ) : (
@@ -266,6 +316,62 @@ function Words({
           </span>
         )}
       </div>
+      {suggestions.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5 rounded-md bg-muted/60 px-2 py-1.5">
+          <span className="basis-full text-xs">
+            {suggestions.length} suggested{' '}
+            {suggestions.length === 1 ? 'cut' : 'cuts'},{' '}
+            {length(savedSeconds(suggestions))} shorter
+          </span>
+          <Button
+            onClick={() => cutSuggested(suggestions)}
+            size="sm"
+            variant="outline"
+          >
+            Cut all
+          </Button>
+          <Button
+            onClick={() => keepSuggested(suggestions)}
+            size="sm"
+            variant="ghost"
+          >
+            Keep all
+          </Button>
+        </div>
+      )}
+      {shown && (
+        <div className="flex items-center gap-1.5 rounded-md border px-2 py-1.5">
+          <span className="mr-auto text-xs">{shown.reason}</span>
+          <Button
+            onClick={() => cutSuggested([shown])}
+            size="sm"
+            variant="outline"
+          >
+            Cut
+          </Button>
+          <Button
+            onClick={() => keepSuggested([shown])}
+            size="sm"
+            variant="ghost"
+          >
+            Keep
+          </Button>
+        </div>
+      )}
+      <label className="flex items-center gap-1.5 text-muted-foreground text-xs">
+        Suggest shortening pauses over
+        <select
+          className="h-6 rounded border bg-background px-1 text-xs"
+          onChange={event => setPauseOver(Number(event.currentTarget.value))}
+          value={pauseOver}
+        >
+          {PAUSES.map(each => (
+            <option key={each} value={each}>
+              {each} s
+            </option>
+          ))}
+        </select>
+      </label>
       {error && <p className="text-destructive-foreground text-xs">{error}</p>}
       <div
         aria-label="Transcript"
@@ -290,21 +396,37 @@ function Words({
               const pause = index > 0 ? word.start - words[index - 1].end : 0;
               const inside =
                 range !== null && index >= range.first && index <= range.last;
+              const suggested = suggestionAt(index);
+              const gap = gapAt(index);
               return (
                 <span key={index}>
-                  {pause >= PAUSE && offset > 0 && (
-                    <span className="mx-0.5 rounded bg-muted px-1 text-muted-foreground text-xs">
+                  {gap ? (
+                    <button
+                      className={cn(
+                        'mx-0.5 rounded bg-amber-500/15 px-1 text-amber-700 text-xs dark:text-amber-300',
+                        gap.key === active && 'ring-1 ring-amber-500',
+                      )}
+                      onClick={() => setActive(gap.key)}
+                      type="button"
+                    >
                       {pause.toFixed(1)} s
-                    </span>
+                    </button>
+                  ) : (
+                    pause >= PAUSE &&
+                    offset > 0 && (
+                      <span className="mx-0.5 rounded bg-muted px-1 text-muted-foreground text-xs">
+                        {pause.toFixed(1)} s
+                      </span>
+                    )
                   )}
                   <span
                     className={cn(
                       'cursor-text rounded-sm px-px',
                       placed[index] === null &&
                         'text-muted-foreground line-through',
-                      word.filler &&
-                        placed[index] !== null &&
-                        'underline decoration-dotted underline-offset-4',
+                      suggested &&
+                        'underline decoration-amber-500 decoration-wavy underline-offset-4',
+                      suggested?.key === active && 'bg-amber-500/15',
                       index === playing && 'bg-primary/20',
                       inside && 'bg-primary text-primary-foreground',
                     )}
@@ -316,7 +438,10 @@ function Words({
                           ? { anchor: selection.anchor, focus: index }
                           : { anchor: index, focus: index },
                       );
-                      if (!event.shiftKey) seek(index);
+                      if (!event.shiftKey) {
+                        seek(index);
+                        setActive(suggested?.key ?? null);
+                      }
                     }}
                     onPointerEnter={() => {
                       if (dragging.current && selection) {
@@ -337,6 +462,12 @@ function Words({
       </div>
     </>
   );
+}
+
+function length(seconds: number) {
+  if (seconds < 60) return `${seconds.toFixed(1)} s`;
+  const whole = Math.round(seconds);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 }
 
 function speaking(
