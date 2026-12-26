@@ -70,6 +70,12 @@ const DRAG_THRESHOLD = 3;
 /** The most bars a waveform is drawn with, when the timeline isn't zoomed. */
 const WAVEFORM_COLUMNS = 1200;
 
+/** The height of a track row before it is built, as its track draws it. */
+const ROW_HEIGHT = { video: '4rem', other: '1.5rem' };
+
+/** How far beyond the timeline's view rows are built, to be ready to scroll. */
+const ROW_MARGIN = '200px';
+
 /** How wide, in pixels, a clip has to be before its waveform is decoded. */
 const WAVEFORM_MIN_WIDTH = 24;
 
@@ -308,6 +314,7 @@ export function Timeline({
   /** Where a drag snapped, shown as a guide line on every row. */
   const [snapLine, setSnapLine] = useState<number | null>(null);
   const tracksRef = useRef<HTMLDivElement>(null);
+  const [tracksBox, setTracksBox] = useState<HTMLDivElement | null>(null);
   const markOf = (id: string) => agentMarks.find(mark => mark.id === id);
   const audio = useAudioData(player, project.audio);
 
@@ -1145,7 +1152,10 @@ export function Timeline({
       <div
         className="scroll-fade flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto"
         hidden={collapsed}
-        ref={tracksRef}
+        ref={element => {
+          tracksRef.current = element;
+          setTracksBox(element);
+        }}
       >
         {shown.map((kind, index) => {
           const collapsed = tracks.collapsed.includes(kind);
@@ -1172,11 +1182,46 @@ export function Timeline({
               </TrackHeader>
               {!collapsed &&
                 groupItems &&
-                rowsOf(groupItems).map(parts => itemRow(parts, kind))}
+                rowsOf(groupItems).map(parts => (
+                  <LazyRow
+                    height={
+                      kind === 'video' ? ROW_HEIGHT.video : ROW_HEIGHT.other
+                    }
+                    key={parts[0].id}
+                    root={tracksBox}
+                  >
+                    {itemRow(parts, kind)}
+                  </LazyRow>
+                ))}
             </div>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/**
+ * A track row that is only built once it scrolls near the timeline's view,
+ * so a project with many items opens without drawing rows no one sees. Until
+ * then it keeps the row's height, so the scrollbar stays true.
+ */
+function LazyRow({
+  height,
+  root,
+  children,
+}: {
+  height: string;
+  root: HTMLElement | null;
+  children: React.ReactNode;
+}) {
+  const box = useRef<HTMLDivElement>(null);
+  const near = useShown(box, 0, { root, margin: ROW_MARGIN });
+  const [seen, setSeen] = useState(false);
+  if (near && !seen) setSeen(true);
+  return (
+    <div className="shrink-0" ref={box} style={seen ? undefined : { height }}>
+      {seen && children}
     </div>
   );
 }
