@@ -38,7 +38,7 @@ setCodeLoaders(codeLoaders);
 const KEY_PREFIX = 'editor-item:';
 
 /** How far ahead of the playhead, in seconds, items get their nodes. */
-const NODES_AHEAD = 2;
+export const NODES_AHEAD = 2;
 
 /** The node key of an item, which finds it again on the canvas. */
 export function itemKey(id: string) {
@@ -237,6 +237,7 @@ export class SceneItems {
   private readonly classes = new Map<string, NodeConstructor | LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
   private readonly nearNow = new Map<EditableScene, string>();
+  private readonly shownFrame = new Map<EditableScene, number>();
   private frameRequest: number | null = null;
   private disposed = false;
   private allItems = false;
@@ -627,6 +628,7 @@ export class SceneItems {
         editable.onReset.subscribe(() => this.apply(editable, false)),
         editable.onRenderLifecycle.subscribe(([event]) => {
           if (event !== SceneRenderEvent.BeforeRender) return;
+          this.shownFrame.set(editable, sceneFrame(editable));
           if (this.nearNow.get(editable) !== this.nearKey(editable)) {
             this.scheduleUpdate();
           }
@@ -692,11 +694,14 @@ export class SceneItems {
   /**
    * Which items get nodes: those that show from the scene's frame to a little
    * ahead of it, so a long project builds only what is near the playhead.
-   * Renders build every item, as they draw each frame in turn.
+   * The frame is the one last drawn, because the player runs through every
+   * frame while it works out the scenes' lengths. Renders build every item,
+   * as they draw each frame in turn.
    */
   private nearFilter(scene: EditableScene) {
     if (this.allItems) return () => true;
-    const frame = sceneFrame(scene);
+    const frame = this.shownFrame.get(scene);
+    if (frame === undefined) return (item: EditorItem) => !item.clip;
     const ahead =
       frame + Math.ceil(NODES_AHEAD / this.player.status.framesToSeconds(1));
     return (item: EditorItem) =>

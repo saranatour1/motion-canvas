@@ -1,5 +1,6 @@
 import type { AudioData } from '@saranatour1/core';
 import type { InputAudioTrack } from 'mediabunny';
+import { workQueue } from '../lib/queue';
 
 export interface ClipSound {
   from: number;
@@ -14,8 +15,12 @@ const requested = new Set<string>();
 const loaded = new Map<string, ClipSound>();
 const latest = new Map<string, ClipSound>();
 const listeners = new Set<() => void>();
-const waiting: (() => void)[] = [];
-let decoding = 0;
+/**
+ * Two decodes at a time, the latest asked for first, so the waveforms on
+ * screen come before older ones and the picture's own download isn't crowded
+ * out.
+ */
+const queued = workQueue(PARALLEL_DECODES);
 const tracks = new Map<string, Promise<InputAudioTrack | null>>();
 
 export function onClipSound(listener: () => void): () => void {
@@ -60,24 +65,6 @@ function part(src: string, from: number, to: number) {
   const start = Math.max(0, Math.floor(from / STEP) * STEP);
   const end = Math.max(start + STEP, Math.ceil(to / STEP) * STEP);
   return { start, end, key: `${src}\n${start}\n${end}` };
-}
-
-/**
- * Runs a decode once fewer than {@link PARALLEL_DECODES} are running, the
- * latest asked for first, so the waveforms on screen come before older ones
- * and the picture's own download isn't crowded out.
- */
-async function queued<T>(work: () => Promise<T>): Promise<T> {
-  if (decoding >= PARALLEL_DECODES) {
-    await new Promise<void>(resolve => waiting.push(resolve));
-  }
-  decoding++;
-  try {
-    return await work();
-  } finally {
-    decoding--;
-    waiting.pop()?.();
-  }
 }
 
 /** The sound track of a file, read once for every clip of it. */
