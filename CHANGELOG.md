@@ -3,6 +3,21 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.29.1](https://github.com/saranatour1/motion-canvas/compare/v3.29.0...v3.29.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* **hosted-editor:** give transcriptions 31 minutes, matching Convex's 30-minute action limit ([#372](https://github.com/saranatour1/motion-canvas/issues/372)) ([63660d1](https://github.com/saranatour1/motion-canvas/commit/63660d1d918307c2483ab27f13e03190f6493793))
+
+
+### Performance Improvements
+
+* **editor-react:** build timeline rows only as they scroll into view ([#376](https://github.com/saranatour1/motion-canvas/issues/376)) ([0ee7a65](https://github.com/saranatour1/motion-canvas/commit/0ee7a656ecaeac56ada1082c231402e0b274c515))
+* **editor-react:** media tiles show kept stills, videos load near the playhead ([#377](https://github.com/saranatour1/motion-canvas/issues/377)) ([cd2aaca](https://github.com/saranatour1/motion-canvas/commit/cd2aacaadfc595d40130028be72d6240e00fd846))
+* **editor-react:** open long projects without loading every clip ([#374](https://github.com/saranatour1/motion-canvas/issues/374)) ([5e786c7](https://github.com/saranatour1/motion-canvas/commit/5e786c71e1797b11e0ec91c3fc3292281a874a46))
+* **hosted-editor:** keep the editor out of the landing page's download ([#375](https://github.com/saranatour1/motion-canvas/issues/375)) ([311aa47](https://github.com/saranatour1/motion-canvas/commit/311aa47c553c77307b16ffa7f026e2c2e33916df))
+
 ## [3.29.0](https://github.com/saranatour1/motion-canvas/compare/v3.28.0...v3.29.0) (2026-12-24)
 
 
