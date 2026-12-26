@@ -14,6 +14,7 @@ import {
 import { analyzeSound } from '../../sound/analyze';
 import { latestClipSound } from '../../sound/clipSound';
 import { useClipSound } from '../../hooks/useClipSound';
+import { useShown } from '../../hooks/useShown';
 import { useSubscribableValue } from '../../hooks/useSubscribableValue';
 import { type Cue, parseCues } from '../../items/captions';
 import { playsSound, speedOf } from '../../items/sound';
@@ -68,6 +69,9 @@ const DRAG_THRESHOLD = 3;
 
 /** The most bars a waveform is drawn with, when the timeline isn't zoomed. */
 const WAVEFORM_COLUMNS = 1200;
+
+/** How wide, in pixels, a clip has to be before its waveform is decoded. */
+const WAVEFORM_MIN_WIDTH = 24;
 
 const ZOOM_STEP = 1.5;
 /** How far the timeline zooms in, as a multiple of the whole animation. */
@@ -1482,18 +1486,25 @@ function ClipWaveform({
   length: number;
   className?: string;
 }) {
-  const sound = useClipSound(source, start, start + length);
-  if (!sound || sound.data.duration <= 0 || length <= 0) return null;
+  const box = useRef<HTMLDivElement>(null);
+  const shown = useShown(box, WAVEFORM_MIN_WIDTH);
+  const sound = useClipSound(source, start, start + length, shown);
+  const drawn = sound && sound.data.duration > 0 && length > 0;
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm">
-      <Waveform
-        beats
-        className={cn('opacity-80', className)}
-        data={sound.data}
-        detail={detail}
-        left={`${((sound.from - start) / length) * 100}%`}
-        width={`${(sound.data.duration / length) * 100}%`}
-      />
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden rounded-sm"
+      ref={box}
+    >
+      {drawn && (
+        <Waveform
+          beats
+          className={cn('opacity-80', className)}
+          data={sound.data}
+          detail={detail}
+          left={`${((sound.from - start) / length) * 100}%`}
+          width={`${(sound.data.duration / length) * 100}%`}
+        />
+      )}
     </div>
   );
 }

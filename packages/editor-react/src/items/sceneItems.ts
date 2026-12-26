@@ -37,6 +37,9 @@ setCodeLoaders(codeLoaders);
 
 const KEY_PREFIX = 'editor-item:';
 
+/** How far ahead of the playhead, in seconds, items get their nodes. */
+const NODES_AHEAD = 2;
+
 /** The node key of an item, which finds it again on the canvas. */
 export function itemKey(id: string) {
   return `${KEY_PREFIX}${id}`;
@@ -233,8 +236,10 @@ export class SceneItems {
   private readonly fonts = new Map<string, LoadState>();
   private readonly classes = new Map<string, NodeConstructor | LoadState>();
   private readonly unsubscribers: (() => void)[] = [];
+  private readonly nearNow = new Map<EditableScene, string>();
   private frameRequest: number | null = null;
   private disposed = false;
+  private allItems = false;
   private readonly motion: ItemMotion | null;
   private readonly runner: SceneRunner | null;
 
@@ -560,6 +565,7 @@ export class SceneItems {
    * Resolves once nothing is loading any more, or after `timeout` ms.
    */
   public async preload(timeout = 60_000) {
+    this.allItems = true;
     const noOthers: ItemContext = { item: () => null };
     for (const item of this.items) {
       const type = this.types.get(item.type);
@@ -620,7 +626,11 @@ export class SceneItems {
       this.unsubscribers.push(
         editable.onReset.subscribe(() => this.apply(editable, false)),
         editable.onRenderLifecycle.subscribe(([event]) => {
-          if (event === SceneRenderEvent.BeforeRender) this.animate(editable);
+          if (event !== SceneRenderEvent.BeforeRender) return;
+          if (this.nearNow.get(editable) !== this.nearKey(editable)) {
+            this.scheduleUpdate();
+          }
+          this.animate(editable);
         }),
       );
     }
@@ -646,13 +656,10 @@ export class SceneItems {
 
     const view = scene.getView();
     const created: PlacedItem[] = [];
-    const items = this.items.filter(
-      item =>
-        item.scene === scene.name &&
-        !item.hidden &&
-        !this.types.get(item.type)?.annotation,
-    );
-    items.forEach((item, index) => {
+    const near = this.nearFilter(scene);
+    this.nearNow.set(scene, this.nearKey(scene));
+    this.sceneItems(scene).forEach((item, index) => {
+      if (!near(item)) return;
       const old = previous.get(item.id);
       previous.delete(item.id);
       if (old && this.update(scene, old, item, index)) {
@@ -671,6 +678,37 @@ export class SceneItems {
     });
     this.removeNodes([...previous.values()]);
     this.placed.set(scene, created);
+  }
+
+  private sceneItems(scene: EditableScene) {
+    return this.items.filter(
+      item =>
+        item.scene === scene.name &&
+        !item.hidden &&
+        !this.types.get(item.type)?.annotation,
+    );
+  }
+
+  /**
+   * Which items get nodes: those that show from the scene's frame to a little
+   * ahead of it, so a long project builds only what is near the playhead.
+   * Renders build every item, as they draw each frame in turn.
+   */
+  private nearFilter(scene: EditableScene) {
+    if (this.allItems) return () => true;
+    const frame = sceneFrame(scene);
+    const ahead =
+      frame + Math.ceil(NODES_AHEAD / this.player.status.framesToSeconds(1));
+    return (item: EditorItem) =>
+      !item.clip || (item.clip.end > frame && item.clip.start <= ahead);
+  }
+
+  private nearKey(scene: EditableScene) {
+    const near = this.nearFilter(scene);
+    return this.sceneItems(scene)
+      .filter(near)
+      .map(item => item.id)
+      .join('\n');
   }
 
   private update(
