@@ -1,6 +1,6 @@
 {
   "name": "motion-canvas",
-  "version": "3.29.0",
+  "version": "3.29.1",
   "private": true,
   "scripts": {
     "prepare": "vp config --no-agent",
