@@ -1,9 +1,9 @@
 import type { Player, Scene } from '@saranatour1/core';
-import { videoElement } from '@saranatour1/core';
+import { findVideoElement, videoElement } from '@saranatour1/core';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { clipOf, clipStart, showsAt } from '../items/clips';
 import { valuesAt } from '../items/keyframes';
-import { mediaKey } from '../items/sceneItems';
+import { NODES_AHEAD, mediaKey } from '../items/sceneItems';
 import { fileTime, playsSound, soundGain, speedOf } from '../items/sound';
 import type { EditorItem, ItemType } from '../items/types';
 import { sceneFrameOf } from './useSceneFrame';
@@ -157,9 +157,18 @@ export function useVideoSound(
           .filter(sound => showsAt(sound.item, frame))
           .map(sound => sound.media),
       );
+      const ahead = frame + NODES_AHEAD * fps;
       // Videos first, to know whether one is waiting for its file.
       for (const sound of pictures) {
         const { item, values, media } = sound;
+        const near =
+          showsAt(item, frame) ||
+          (frame < clipStart(item) && clipStart(item) <= ahead);
+        if (!near) {
+          const loaded = findVideoElement(media, sound.src);
+          if (loaded && !driven.has(media) && !loaded.paused) loaded.pause();
+          continue;
+        }
         const video = videoElement(media, sound.src);
         videos.add(video);
         if (!watched.has(video)) {

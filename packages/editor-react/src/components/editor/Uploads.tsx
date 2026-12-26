@@ -4,6 +4,7 @@ import type {
   UploadMedia,
   UploadProgress,
 } from '../../project/store';
+import { keepPoster } from '../../lib/posters';
 import { cn } from '../../lib/utils';
 import { reportError } from '../../report';
 
@@ -58,6 +59,7 @@ export function useUploads(
         const url = await upload(file, {
           onProgress: progress => update(id, { progress }),
         });
+        keepPoster(url, file);
         const error = latest.current({
           url,
           name: file.name,
