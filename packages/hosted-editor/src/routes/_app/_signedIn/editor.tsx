@@ -27,8 +27,6 @@ import { AgentSettings } from '../../../auth/AgentSettings';
 import {
   type ProjectBundle,
   SCENE_LENGTH_VARIABLE,
-  loadProjectBundle,
-  openInBundle,
 } from '../../../bundle/projectBundle';
 import { Message } from '../../../components/Message';
 import type { Id } from '../../../../convex/_generated/dataModel';
@@ -56,6 +54,8 @@ import {
 
 const PROJECT_PAGE = 24;
 
+const projectBundle = () => import('../../../bundle/projectBundle');
+
 function useProjectPages(deleted: boolean) {
   const { results, status, loadMore } = usePaginatedQuery(
     api.projects.list,
@@ -77,8 +77,9 @@ export const Route = createFileRoute('/_app/_signedIn/editor')({
     typeof search.project === 'string' && search.project
       ? { project: search.project }
       : {},
-  beforeLoad: ({ search }) => openInBundle(search.project),
-  loader: () => loadProjectBundle(),
+  beforeLoad: async ({ search }) =>
+    (await projectBundle()).openInBundle(search.project),
+  loader: async () => (await projectBundle()).loadProjectBundle(),
   staleTime: Infinity,
   pendingComponent: () => <Message>Loading the project</Message>,
   errorComponent: ProjectError,
