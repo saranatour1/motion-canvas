@@ -158,13 +158,23 @@ export function useVideoSound(
           .map(sound => sound.media),
       );
       const ahead = frame + NODES_AHEAD * fps;
+      /** Loads the start of a clip before the clip starts. */
+      const cue = (element: HTMLMediaElement, time: number) => {
+        if (
+          !element.seeking &&
+          element.readyState >= HTMLMediaElement.HAVE_METADATA &&
+          Math.abs(element.currentTime - time) > CUE_TOLERANCE
+        ) {
+          element.currentTime = time;
+        }
+      };
+      const isNear = (item: EditorItem) =>
+        showsAt(item, frame) ||
+        (frame < clipStart(item) && clipStart(item) <= ahead);
       // Videos first, to know whether one is waiting for its file.
       for (const sound of pictures) {
         const { item, values, media } = sound;
-        const near =
-          showsAt(item, frame) ||
-          (frame < clipStart(item) && clipStart(item) <= ahead);
-        if (!near) {
+        if (!isNear(item)) {
           const loaded = findVideoElement(media, sound.src);
           if (loaded && !driven.has(media) && !loaded.paused) loaded.pause();
           continue;
@@ -183,17 +193,10 @@ export function useVideoSound(
           // Its node isn't drawn outside its clip, so it doesn't stop it.
           if (!video.paused) video.pause();
           video.volume = 0;
-          // Loads the start of the clip before the clip starts.
-          const first = fileTime(values, 0);
-          if (
-            frame < clipStart(item) &&
-            !video.seeking &&
-            video.readyState >= HTMLMediaElement.HAVE_METADATA &&
-            Math.abs(video.currentTime - first) > CUE_TOLERANCE
-          ) {
-            video.currentTime = first;
+          if (frame < clipStart(item)) {
+            cue(video, fileTime(values, 0));
+            driven.add(media);
           }
-          if (frame < clipStart(item)) driven.add(media);
           continue;
         }
 
@@ -212,6 +215,7 @@ export function useVideoSound(
       for (const sound of sounding) {
         if (sound.type?.node === 'Video') continue;
         const { item, src } = sound;
+        if (!isNear(item)) continue;
         kept.add(item.id);
 
         let audio = sounds.get(item.id);
@@ -224,6 +228,7 @@ export function useVideoSound(
 
         if (!sound.audibleIn(audio) || stalled) {
           if (!audio.paused) audio.pause();
+          if (frame < clipStart(item)) cue(audio, fileTime(sound.values, 0));
           continue;
         }
         const time = sound.timeIn(audio);
