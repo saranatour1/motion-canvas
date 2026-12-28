@@ -1,8 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
+import { env } from 'cloudflare:workers';
+import { isMediaKey } from '../../../convex/lib/mediaKey';
 
 // Uploaded images, videos, audio and fonts, at `/api/media/<key>`. They are
-// in R2, and Convex hands out signed links to them (`convex/http.ts`). Projects
-// keep these paths, so they work on any origin the editor is served from.
+// in R2, read through the Worker's `MEDIA` bucket binding. A file the binding
+// doesn't have, such as one in another deployment's bucket, comes through a
+// signed link from Convex instead (`convex/http.ts`). Projects keep these
+// paths, so they work on any origin the editor is served from.
 //
 // The file is passed through from here instead of redirecting to it. After a
 // redirect to another origin the browser sends `Origin: null`, which R2's CORS
@@ -27,6 +31,48 @@ const RESPONSE_HEADERS = [
   'etag',
   'last-modified',
 ];
+
+// A key ends with the hash of the file, so the file there never changes.
+const IMMUTABLE = 'public, max-age=31536000, immutable';
+
+async function fromBucket(request: Request, key: string) {
+  if (!env.MEDIA || !isMediaKey(key)) return null;
+  const head = request.method === 'HEAD';
+  const object = head
+    ? await env.MEDIA.head(key)
+    : await env.MEDIA.get(key, {
+        range: request.headers,
+        onlyIf: request.headers,
+      });
+  if (!object) return null;
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set('etag', object.httpEtag);
+  headers.set('last-modified', object.uploaded.toUTCString());
+  headers.set('accept-ranges', 'bytes');
+  headers.set('cache-control', IMMUTABLE);
+  if (head) {
+    headers.set('content-length', String(object.size));
+    return new Response(null, { status: 200, headers });
+  }
+  if (!object.body) return new Response(null, { status: 304, headers });
+  const range = request.headers.has('range') ? object.range : undefined;
+  if (!range) {
+    headers.set('content-length', String(object.size));
+    return new Response(object.body, { status: 200, headers });
+  }
+  const start =
+    range.suffix !== undefined
+      ? Math.max(0, object.size - range.suffix)
+      : (range.offset ?? 0);
+  const end =
+    range.suffix !== undefined || range.length === undefined
+      ? object.size - 1
+      : start + range.length - 1;
+  headers.set('content-length', String(end - start + 1));
+  headers.set('content-range', `bytes ${start}-${end}/${object.size}`);
+  return new Response(object.body, { status: 206, headers });
+}
 
 const LINK_REUSE = 60 * 60 * 1000;
 const MAX_LINKS = 500;
@@ -85,24 +131,31 @@ async function forward(request: Request, key: string) {
     answer.delete('content-range');
     answer.set('content-length', size);
     answer.set('accept-ranges', 'bytes');
-    answer.set('cache-control', 'public, max-age=31536000, immutable');
+    answer.set('cache-control', IMMUTABLE);
     return new Response(null, { status: 200, headers: answer });
   }
-  // A key ends with the hash of the file, so the file there never changes.
-  if (upstream.ok) {
-    answer.set('cache-control', 'public, max-age=31536000, immutable');
-  }
+  if (upstream.ok) answer.set('cache-control', IMMUTABLE);
   return new Response(upstream.body, {
     status: upstream.status,
     headers: answer,
   });
 }
 
+async function serve(request: Request, key: string) {
+  const stored = await fromBucket(request, key).catch(error => {
+    console.error(
+      JSON.stringify({ event: 'media.bucket', key, error: String(error) }),
+    );
+    return null;
+  });
+  return stored ?? forward(request, key);
+}
+
 export const Route = createFileRoute('/api/media/$')({
   server: {
     handlers: {
-      GET: ({ request, params }) => forward(request, params._splat ?? ''),
-      HEAD: ({ request, params }) => forward(request, params._splat ?? ''),
+      GET: ({ request, params }) => serve(request, params._splat ?? ''),
+      HEAD: ({ request, params }) => serve(request, params._splat ?? ''),
     },
   },
 });

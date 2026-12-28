@@ -14,6 +14,9 @@
   "assets": {
     "directory": "packages/hosted-editor/.cloudflare/output/v1/workers/default/assets",
   },
+  // Uploaded media, read by `/api/media/<key>`. Production's bucket; files
+  // in any other bucket still come through Convex's signed links.
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "motion-canvas-media" }],
   // Keep every log and trace, and let Cloudflare flag errors it notices.
   "observability": {
     "logs": {

@@ -4,6 +4,7 @@ import { R2 } from '@convex-dev/r2';
 import type { Id } from '../_generated/dataModel';
 import { components } from '../_generated/api';
 import { appOrigins } from './appUrl';
+import { isMediaKey } from './mediaKey';
 import { UPLOAD_LINK_LIFETIME } from './limits';
 
 // Uploaded media lives in R2, through the R2 component. Each upload is stored
@@ -13,10 +14,11 @@ import { UPLOAD_LINK_LIFETIME } from './limits';
 // `/api/media/<key>`, which the Worker forwards to `http.ts`, and that
 // redirects to a signed R2 link.
 
+export { isMediaKey };
+
 export const r2 = new R2(components.r2);
 
 const HASH = /^[0-9a-f]{64}$/;
-const KEY = /^(?:[a-z0-9]+\/)?[0-9a-f]{64}$/;
 
 export const isHash = (hash: string) => HASH.test(hash);
 
@@ -43,9 +45,6 @@ export const uploadUrl = (key: string, size: number, type: string) =>
 export const mediaPath = (key: string) => `/api/media/${key}`;
 
 export const mediaUrl = (src: string) => new URL(src, appOrigins()[0]).href;
-
-/** A stored file's key, when it is a valid one. */
-export const isMediaKey = (key: string) => KEY.test(key);
 
 /**
  * The key of the uploaded file a `src` points to, from its
