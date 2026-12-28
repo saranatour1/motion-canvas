@@ -31,6 +31,10 @@ export default defineConfig({
           compatibilityDate: '2026-12-01',
           compatibilityFlags: ['nodejs_compat'],
           entrypoint: '@tanstack/react-start/server-entry',
+          env: {
+            ...loaded.worker?.env,
+            MEDIA: { type: 'r2', name: 'motion-canvas-media' },
+          },
         },
       }),
     }),
