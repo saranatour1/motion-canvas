@@ -215,6 +215,7 @@ export default defineSchema({
         progress: v.optional(v.number()),
         hash: v.optional(v.string()),
         src: v.optional(v.string()),
+        session: v.optional(v.string()),
       }),
     ),
     // Which AI app sent a batch, for the change it makes.

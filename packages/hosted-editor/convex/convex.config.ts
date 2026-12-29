@@ -24,6 +24,8 @@ const app = defineApp({
     R2_ENDPOINT: v.string(),
     R2_ACCESS_KEY_ID: v.string(),
     R2_SECRET_ACCESS_KEY: v.string(),
+    BROWSER_RUN_ACCOUNT_ID: v.optional(v.string()),
+    BROWSER_RUN_TOKEN: v.optional(v.string()),
   },
 });
 

@@ -21,12 +21,13 @@ export const Route = createFileRoute('/render')({
   validateSearch: (search: Record<string, unknown>) => ({
     job: typeof search.job === 'string' ? search.job : '',
     token: typeof search.token === 'string' ? search.token : '',
+    session: typeof search.session === 'string' ? search.session : '',
   }),
   component: Render,
 });
 
 function Render() {
-  const { job, token } = Route.useSearch();
+  const { job, token, session } = Route.useSearch();
   const [state, setState] = useState<State>('rendering');
   const [error, setError] = useState<string | null>(null);
 
@@ -36,14 +37,14 @@ function Render() {
       setError('This export link isn’t complete.');
       return;
     }
-    renderExport(convex, { id: job as Id<'jobs'>, token }).then(
+    renderExport(convex, { id: job as Id<'jobs'>, token, session }).then(
       setState,
       failure => {
         setState('failed');
         setError(messageOf(failure));
       },
     );
-  }, [job, token]);
+  }, [job, token, session]);
 
   useEffect(() => {
     document.documentElement.dataset.export = state;

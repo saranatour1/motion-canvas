@@ -12,13 +12,18 @@ const HEARTBEAT = 10_000;
 export interface ExportRequest {
   id: Id<'jobs'>;
   token: string;
+  session?: string;
 }
 
 export async function renderExport(
   client: ConvexReactClient,
-  { id, token }: ExportRequest,
+  { id, token, session }: ExportRequest,
 ): Promise<'done' | 'taken'> {
-  const claimed = await client.mutation(api.exports.claim, { id, token });
+  const claimed = await client.mutation(api.exports.claim, {
+    id,
+    token,
+    ...(session ? { session } : {}),
+  });
   if (!claimed) return 'taken';
   const job = { id, token, claim: claimed.claim };
   let done = 0;

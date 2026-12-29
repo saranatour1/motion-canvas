@@ -206,3 +206,5 @@ export const MAX_LOOK_LENGTH = 120;
 export const EXPORT_AGE = 30 * 60 * 1000;
 
 export const EXPORT_LEASE = 60 * 1000;
+
+export const EXPORT_HANDOFF = 10 * 1000;
