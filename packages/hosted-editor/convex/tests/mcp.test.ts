@@ -853,7 +853,7 @@ describe('mcp', () => {
     });
     expect(stale.isError).toBe(true);
     expect(stale.content[0].text).toContain(
-      'The project changed since revision 1: it is at revision 2 now',
+      'Since revision 1, someone else changed items this batch changes too (box): it is at revision 2 now',
     );
     const staleDry = await tool(t, key, 'apply_batch', {
       project: 'demo',
@@ -870,6 +870,108 @@ describe('mcp', () => {
     });
     expect(fresh.isError, JSON.stringify(fresh)).toBeFalsy();
     expect(fresh.structuredContent).toEqual({ rev: 3 });
+  });
+
+  test("an agent goes back on its own work and keeps the other agents'", async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const id of ['title', 'logo', 'shared']) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'rect',
+        scene: 'example',
+        id,
+      });
+    }
+    await tool(t, key, 'create_checkpoint', {
+      project: 'demo',
+      name: 'start',
+    });
+    const width = (id: string, value: number, agent: string) =>
+      tool(t, key, 'update_item', {
+        project: 'demo',
+        id,
+        values: { width: value },
+        agent,
+      });
+    await width('title', 11, 'one');
+    await width('shared', 12, 'one');
+    await width('logo', 21, 'two');
+    await width('shared', 22, 'two');
+    await tool(t, key, 'add_item', {
+      project: 'demo',
+      type: 'circle',
+      scene: 'example',
+      id: 'extra',
+      agent: 'one',
+    });
+
+    const back = await tool(t, key, 'restore_checkpoint', {
+      project: 'demo',
+      checkpoint: 'start',
+      only: 'one',
+    });
+    expect(back.isError, JSON.stringify(back)).toBeFalsy();
+    expect(back.structuredContent).toMatchObject({
+      undone: ['title', 'extra'],
+      kept: ['shared'],
+    });
+    const { items } = (
+      await tool(t, key, 'get_project', { project: 'demo', full: true })
+    ).structuredContent;
+    const widthOf = (id: string) =>
+      items.find((item: { id: string }) => item.id === id)?.values.width;
+    expect(items.map((item: { id: string }) => item.id)).not.toContain('extra');
+    expect(widthOf('title')).not.toBe(11);
+    expect(widthOf('logo')).toBe(21);
+    expect(widthOf('shared')).toBe(22);
+  });
+
+  test("agents editing different items don't refuse each other's batches", async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const key = await keyFor(t, alice.userId);
+    for (const id of ['title', 'logo']) {
+      await tool(t, key, 'add_item', {
+        project: 'demo',
+        type: 'rect',
+        scene: 'example',
+        id,
+      });
+    }
+    const { rev } = (await tool(t, key, 'get_project', { project: 'demo' }))
+      .structuredContent;
+    const first = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        { name: 'item.update', args: { id: 'title', values: { width: 50 } } },
+      ],
+      expectedRev: rev,
+      agent: 'one',
+    });
+    expect(first.isError, JSON.stringify(first)).toBeFalsy();
+    const second = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        { name: 'item.update', args: { id: 'logo', values: { width: 60 } } },
+      ],
+      expectedRev: rev,
+      agent: 'two',
+    });
+    expect(second.isError, JSON.stringify(second)).toBeFalsy();
+    expect(second.structuredContent).toEqual({ rev: rev + 2 });
+    const clash = await tool(t, key, 'apply_batch', {
+      project: 'demo',
+      actions: [
+        { name: 'item.update', args: { id: 'title', values: { height: 9 } } },
+      ],
+      expectedRev: rev,
+      agent: 'three',
+      dryRun: true,
+    });
+    expect(clash.isError).toBe(true);
+    expect(clash.content[0].text).toContain('(title)');
   });
 
   test('an agent works in a draft, then merges it back', async () => {

@@ -2,7 +2,7 @@ import { defineBatchWorkerValidators, ping } from '@convex-dev/batch-worker';
 import { ConvexError, v } from 'convex/values';
 import { components, internal } from '../_generated/api';
 import { internalMutation, internalQuery } from '../_generated/server';
-import { planActions, runActions, staleMessage, stepsOf } from '../lib/actions';
+import { checkFresh, planActions, runActions, stepsOf } from '../lib/actions';
 import { vVia } from '../lib/changes';
 import { documentOf, findProject } from '../lib/projects';
 import { MAX_BATCH_ACTIONS } from '../lib/limits';
@@ -35,14 +35,6 @@ export const enqueueForUser = internalMutation({
     { userId, project, actions, by, shard, expectedRev, via },
   ) => {
     const scope = shard && (await openShard(ctx, userId, project, shard));
-    if (expectedRev !== undefined) {
-      // Refuses now when the project has already moved on, rather than
-      // when the batch runs.
-      const rev = (await findProject(ctx, userId, project))?.rev ?? 0;
-      if (rev !== expectedRev) {
-        throw new ConvexError(staleMessage(expectedRev, rev));
-      }
-    }
     if (actions.length === 0) throw new ConvexError('The batch is empty.');
     if (actions.length > MAX_BATCH_ACTIONS) {
       throw new ConvexError(
@@ -193,8 +185,9 @@ export const previewForUser = internalQuery({
     project: v.string(),
     actions: v.array(v.object({ name: v.string(), args: v.any() })),
     shard: v.optional(v.id('jobs')),
+    expectedRev: v.optional(v.number()),
   },
-  handler: async (ctx, { userId, project, actions, shard }) => {
+  handler: async (ctx, { userId, project, actions, shard, expectedRev }) => {
     const scope = shard && (await openShard(ctx, userId, project, shard));
     if (actions.length === 0) throw new ConvexError('The batch is empty.');
     if (actions.length > MAX_BATCH_ACTIONS) {
@@ -208,6 +201,9 @@ export const previewForUser = internalQuery({
       stepsOf(actions),
       scope || undefined,
     );
+    if (expectedRev !== undefined) {
+      await checkFresh(ctx, stored, expectedRev, changed, removed);
+    }
     return { rev: stored?.rev ?? 0, changed, removed };
   },
 });

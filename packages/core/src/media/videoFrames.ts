@@ -1,7 +1,9 @@
 const READER = Symbol.for('@saranatour1/core/videoFrames');
 
 export interface ReadVideoFrame {
-  canvas: HTMLCanvasElement;
+  image: CanvasImageSource;
+  width: number;
+  height: number;
   ready: Promise<void> | null;
 }
 

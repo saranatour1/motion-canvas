@@ -24,7 +24,7 @@ import {
 import { ConvexError, type PropertyValidators, v } from 'convex/values';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
-import { type ServedAction, served, staleMessage } from '../lib/actions';
+import { type ServedAction, served } from '../lib/actions';
 import { INSTRUCTIONS, ITEM_CODE, itemTypesForAgents } from '../lib/agentGuide';
 import { appOrigins } from '../lib/appUrl';
 import { MAX_PART_LINKS } from '../lib/limits';
@@ -231,17 +231,19 @@ function actionTool(
         ctx,
         user,
         project,
-        edited(
-          await ctx.runMutation(internal.model.actions.runForUser, {
-            userId: user.userId,
-            project,
-            name: action.name,
-            args,
-            ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
-            ...(shard ? { shard } : {}),
-            via: await viaFor(ctx, user, action.name),
-          }),
-        ),
+        viaFor(ctx, user, action.name)
+          .then(via =>
+            ctx.runMutation(internal.model.actions.runForUser, {
+              userId: user.userId,
+              project,
+              name: action.name,
+              args,
+              ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
+              ...(shard ? { shard } : {}),
+              via,
+            }),
+          )
+          .then(edited),
         shard,
       ),
   });
@@ -297,12 +299,12 @@ async function withAsks<T extends object>(
   ctx: ToolCtx,
   user: McpUser<Id<'users'>>,
   project: string,
-  result: T,
+  result: T | Promise<T>,
   shard?: Id<'jobs'>,
 ) {
   if (shard) return result;
-  const asks = await asksFor(ctx, user, project);
-  return asks.length > 0 ? { ...result, asks } : result;
+  const [done, asks] = await Promise.all([result, asksFor(ctx, user, project)]);
+  return asks.length > 0 ? { ...done, asks } : done;
 }
 
 const brief = (project: string, group: string) =>
@@ -501,27 +503,38 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         }),
         annotations: { readOnlyHint: true, openWorldHint: false },
         scope: 'projects:read',
-        handler: async (ctx, { project, scene, items: wanted, full }, user) => {
-          const stored = await ctx.runQuery(
-            internal.model.projects.loadForUser,
-            {
-              userId: user.userId,
-              name: project,
-            },
-          );
-          const all = stored?.document.items ?? [];
-          const picked = wanted
-            ? wanted.map(ref => itemFor(all, ref))
-            : all.filter(item => scene === undefined || item.scene === scene);
-          return withAsks(ctx, user, project, {
-            rev: stored?.rev ?? 0,
-            size: stored?.size ?? DEFAULT_VIDEO_SIZE,
-            scenes: [
-              ...new Set([...PROJECT_SCENES, ...all.map(item => item.scene)]),
-            ],
-            items: picked.map(item => view(item, Boolean(wanted || full))),
-          });
-        },
+        handler: async (ctx, { project, scene, items: wanted, full }, user) =>
+          withAsks(
+            ctx,
+            user,
+            project,
+            ctx
+              .runQuery(internal.model.projects.loadForUser, {
+                userId: user.userId,
+                name: project,
+              })
+              .then(stored => {
+                const all = stored?.document.items ?? [];
+                const picked = wanted
+                  ? wanted.map(ref => itemFor(all, ref))
+                  : all.filter(
+                      item => scene === undefined || item.scene === scene,
+                    );
+                return {
+                  rev: stored?.rev ?? 0,
+                  size: stored?.size ?? DEFAULT_VIDEO_SIZE,
+                  scenes: [
+                    ...new Set([
+                      ...PROJECT_SCENES,
+                      ...all.map(item => item.scene),
+                    ]),
+                  ],
+                  items: picked.map(item =>
+                    view(item, Boolean(wanted || full)),
+                  ),
+                };
+              }),
+          ),
       }),
       get_item_types: tool({
         description:
@@ -741,7 +754,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       apply_batch: tool({
         description:
           `Applies many actions to a project as one change: one revision, which restore_checkpoint can undo whole. Build a whole scene this way, its items, animations, effects and keyframes in one call, rather than one tool call each. Each step is an action by name (${STEP_NAMES}) with the arguments get_actions lists for it. ` +
-          "Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. A batch applies right away, or waits in line behind other agents' batches on the same project, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed the project since, so you never edit on top of changes you haven't seen: read get_changes and try again. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
+          "Items can be named by id or by name, and a step can name an item an earlier step added. The steps run in order and see each other's changes; if any fails, nothing changes. A batch applies right away, or waits in line behind other agents' batches on the same project, so agents working at once don't overwrite each other. Returns the new revision, or the job to check with get_job if it is still waiting after 15 s. Pass `expectedRev`, the `rev` you read the project at (get_project returns it), and the batch is refused if anyone changed an item it changes or removes since, so you never edit on top of changes you haven't seen: read get_changes and try again. Changes to other items don't refuse it, so agents working on different items at once don't hold each other up. Pass `dryRun: true` to check a batch without changing anything: it returns the project's revision and the items as they would be after it (`items`, `removed`), or the error it would fail with." +
           ' Working on a shard? Pass its id as `shard`, and a batch that goes outside it fails.',
         args: {
           project: v.string(),
@@ -774,39 +787,40 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
                 project,
                 actions,
                 ...(shard ? { shard } : {}),
+                ...(expectedRev === undefined ? {} : { expectedRev }),
               },
             );
-            if (expectedRev !== undefined && preview.rev !== expectedRev) {
-              throw new ConvexError(staleMessage(expectedRev, preview.rev));
-            }
             return { dryRun: true, ...edited(preview) };
           }
-          const { job, rev } = await ctx.runMutation(
-            internal.model.batches.enqueueForUser,
-            {
-              userId: user.userId,
-              project,
-              actions,
-              ...(agent === undefined && shard ? {} : { by: agent ?? 'agent' }),
-              ...(shard ? { shard } : {}),
-              ...(expectedRev === undefined ? {} : { expectedRev }),
-              via: await viaFor(ctx, user, 'apply_batch'),
-            },
-          );
-          if (rev !== undefined) {
-            return withAsks(ctx, user, project, { rev }, shard);
-          }
-          const done = await poll(BATCH_WAIT, async () => {
-            const state = await ctx.runQuery(
-              internal.model.batches.batchForUser,
-              { userId: user.userId, id: job },
+          const applied = async () => {
+            const { job, rev } = await ctx.runMutation(
+              internal.model.batches.enqueueForUser,
+              {
+                userId: user.userId,
+                project,
+                actions,
+                ...(agent === undefined && shard
+                  ? {}
+                  : { by: agent ?? 'agent' }),
+                ...(shard ? { shard } : {}),
+                ...(expectedRev === undefined ? {} : { expectedRev }),
+                via: await viaFor(ctx, user, 'apply_batch'),
+              },
             );
-            if (state?.status === 'failed') {
-              throw new ConvexError(state.error ?? 'The batch failed.');
-            }
-            return state?.status === 'done' ? { rev: state.rev } : undefined;
-          });
-          return withAsks(ctx, user, project, done ?? { job }, shard);
+            if (rev !== undefined) return { rev };
+            const done = await poll(BATCH_WAIT, async () => {
+              const state = await ctx.runQuery(
+                internal.model.batches.batchForUser,
+                { userId: user.userId, id: job },
+              );
+              if (state?.status === 'failed') {
+                throw new ConvexError(state.error ?? 'The batch failed.');
+              }
+              return state?.status === 'done' ? { rev: state.rev } : undefined;
+            });
+            return done ?? { job };
+          };
+          return withAsks(ctx, user, project, applied(), shard);
         },
       }),
       get_changes: tool({
@@ -839,7 +853,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
             ctx,
             user,
             args.project,
-            await ctx.runQuery(internal.model.history.changesForUser, {
+            ctx.runQuery(internal.model.history.changesForUser, {
               userId: user.userId,
               ...args,
             }),
@@ -878,14 +892,19 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       }),
       restore_checkpoint: tool({
         description:
-          "Takes the project back to a checkpoint, by name, or to a revision (`rev`), undoing every change after it, including other agents' and the person's. It is itself a new change, so it can be undone the same way.",
+          "Takes the project back to a checkpoint, by name, or to a revision (`rev`), undoing every change after it, including other agents' and the person's. Pass `only`, an agent's name as get_changes shows it in `by` (`editor` for the person), to undo just that agent's changes since then and keep everyone else's: `undone` lists the items put back, and `kept` the ones left as they are because someone else changed them too. Several agents working at once can each go back on their own work this way. It is itself a new change, so it can be undone the same way.",
         args: {
           project: v.string(),
           checkpoint: v.optional(v.string()),
           rev: v.optional(v.number()),
+          only: v.optional(v.string()),
           agent: vAgent,
         },
-        returns: v.object({ rev: v.number() }),
+        returns: v.object({
+          rev: v.number(),
+          undone: v.optional(v.array(v.string())),
+          kept: v.optional(v.array(v.string())),
+        }),
         annotations: {
           title: 'Restore a checkpoint',
           ...editHints,

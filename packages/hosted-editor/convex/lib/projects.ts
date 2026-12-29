@@ -23,6 +23,7 @@ import {
 } from './snapshots';
 import {
   MAX_ITEM_LENGTH,
+  MAX_KEPT_CHANGES,
   MAX_MEMBERS,
   MAX_PROJECT_ITEMS,
   MAX_PROJECT_LENGTH,
@@ -75,15 +76,21 @@ async function stateOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
   if (!project || project.snapshotRev === undefined) {
     return { document: emptyDocument(), changes: 0, length: 0 };
   }
-  const snapshot = await readSnapshot(ctx, project._id, project.snapshotRev);
+  const [snapshot, rows] = await Promise.all([
+    readSnapshot(ctx, project._id, project.snapshotRev),
+    changesSince(ctx, project._id, project.snapshotRev).take(MAX_KEPT_CHANGES),
+  ]);
+  const detailed = await Promise.all(
+    rows
+      .filter(row => row.checkpoint === undefined)
+      .map(row => withDetails(ctx, row)),
+  );
   let items = snapshot?.items ?? [];
   let changes = 0;
   let length = 0;
-  for await (const row of changesSince(ctx, project._id, project.snapshotRev)) {
-    if (row.checkpoint !== undefined) continue;
-    const { operations } = await withDetails(ctx, row);
+  for (const { rev, operations } of detailed) {
     if (!operations) {
-      throw new ConvexError(`Change ${row.rev} of this project is missing.`);
+      throw new ConvexError(`Change ${rev} of this project is missing.`);
     }
     items = applyOperations(items, operations as ItemOperation<Item>[]);
     changes += 1;
