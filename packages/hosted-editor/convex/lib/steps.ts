@@ -8,6 +8,7 @@ import { createRequestLogger, initLogger } from 'evlog';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { MAX_STEP_ITEMS } from './limits';
+import { logFailure } from './log';
 import { actorOf } from './sharedTools';
 
 initLogger({ env: { service: 'motion-canvas-mcp' }, pretty: false });
@@ -37,14 +38,25 @@ export const vAgent = v.optional(v.string());
 const AGENT_HINT =
   ' Pass `agent`, a short name for yourself such as `subagent 2`, on every call, the same each time: the person sees each agent by that name, and calls without one show as a single agent.';
 
-/** The name the person gave the AI app a tool call comes through. */
-export async function appName(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
+const apps = new WeakMap<object, Promise<string>>();
+
+async function lookUpApp(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
   const grants = await ctx.runQuery(components.mcp.grants.list, {
     userId: actorOf(user),
   });
   return (
     grants.find(other => other._id === user.connectionId)?.name ?? 'An AI app'
   );
+}
+
+/** The name the person gave the AI app a tool call comes through. */
+export function appName(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
+  let app = apps.get(user);
+  if (!app) {
+    app = lookUpApp(ctx, user);
+    apps.set(user, app);
+  }
+  return app;
 }
 
 const text = (value: unknown) =>
@@ -108,22 +120,28 @@ function logged(name: string, tool: Tool): Tool {
     handler: async (ctx, args: Args, user) => {
       const log = createRequestLogger({ operation: name });
       const project = text(args.project);
-      const app = await appName(ctx, user);
-      const step = {
-        tool: name,
-        kind,
-        app,
-        person: actorOf(user),
-        ...asked(args),
-      };
-      log.set({ user: user.userId, project, step });
-      const id =
-        project &&
-        (await ctx.runMutation(internal.model.steps.start, {
-          userId: user.userId,
-          project,
-          step,
-        }));
+      const started = appName(ctx, user)
+        .then(app => {
+          const step = {
+            tool: name,
+            kind,
+            app,
+            person: actorOf(user),
+            ...asked(args),
+          };
+          log.set({ user: user.userId, project, step });
+          return project
+            ? ctx.runMutation(internal.model.steps.start, {
+                userId: user.userId,
+                project,
+                step,
+              })
+            : undefined;
+        })
+        .catch((error: unknown) => {
+          logFailure('step.start', { tool: name, project }, error);
+          return undefined;
+        });
       let problem: string | undefined;
       let result: unknown;
       try {
@@ -136,6 +154,7 @@ function logged(name: string, tool: Tool): Tool {
         else log.error(error as Error);
         throw error;
       } finally {
+        const id = await started;
         const event = log.emit();
         if (id) {
           await ctx.runMutation(internal.model.steps.finish, {

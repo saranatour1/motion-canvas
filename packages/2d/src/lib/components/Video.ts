@@ -2,6 +2,7 @@ import {
   BBox,
   DependencyContext,
   PlaybackState,
+  ReadVideoFrame,
   SerializedVector2,
   SignalValue,
   SimpleSignal,
@@ -377,7 +378,7 @@ export class Video extends Rect {
     });
   }
 
-  private renderedFrame(): HTMLCanvasElement | null {
+  private renderedFrame(): ReadVideoFrame | null {
     if (this.view().playbackState() !== PlaybackState.Rendering) return null;
     const frame = videoFrameReader()?.frame(
       this.media() ?? this.key,
@@ -386,7 +387,7 @@ export class Video extends Rect {
     );
     if (!frame) return null;
     if (frame.ready) DependencyContext.collectPromise(frame.ready);
-    return frame.canvas;
+    return frame;
   }
 
   private picture(): {
@@ -395,9 +396,7 @@ export class Video extends Rect {
     height: number;
   } {
     const frame = this.renderedFrame();
-    if (frame) {
-      return { image: frame, width: frame.width, height: frame.height };
-    }
+    if (frame) return frame;
     const playbackState = this.view().playbackState();
     const video =
       playbackState === PlaybackState.Playing ||

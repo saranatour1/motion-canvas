@@ -15,6 +15,17 @@ import { SharedWebGLContext } from './SharedWebGLContext.js';
 import { Stage, StageSettings } from './Stage.js';
 import { TimeEstimator } from './TimeEstimator.js';
 
+function yieldToPage() {
+  return new Promise<void>(resolve => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => {
+      channel.port1.close();
+      resolve();
+    };
+    channel.port2.postMessage(null);
+  });
+}
+
 export interface RendererSettings extends StageSettings {
   name: string;
   range: [number, number];
@@ -299,9 +310,9 @@ export class Renderer {
           this.estimator.update(
             clampRemap(from, to, 0, 1, this.playback.frame),
           );
-          if (performance.now() - lastRefresh > 1 / 30) {
+          if (performance.now() - lastRefresh > 1000 / 30) {
             lastRefresh = performance.now();
-            await new Promise(resolve => setTimeout(resolve, 0));
+            await yieldToPage();
           }
           if (this.playback.finished || this.playback.frame >= to) {
             finished = true;

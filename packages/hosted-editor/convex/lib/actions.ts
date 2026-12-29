@@ -61,8 +61,8 @@ import {
   type PropertyValidators,
   v,
 } from 'convex/values';
-import type { Id } from '../_generated/dataModel';
-import type { MutationCtx } from '../_generated/server';
+import type { Doc, Id } from '../_generated/dataModel';
+import type { MutationCtx, QueryCtx } from '../_generated/server';
 import {
   PROJECT_SCENES,
   applyToProject,
@@ -70,7 +70,8 @@ import {
   documentOf,
   findProject,
 } from './projects';
-import type { Via } from './changes';
+import { type Via, changesSince, touched } from './changes';
+import { MAX_KEPT_CHANGES } from './limits';
 import { type Shard, outsideShard } from './shards';
 
 // The editor's actions, run on a stored project. The same code runs when a
@@ -505,14 +506,11 @@ export async function runActions(
   via?: Via,
 ) {
   const stored = await findProject(ctx, owner, project);
-  if (expectedRev !== undefined) {
-    const rev = stored?.rev ?? 0;
-    if (rev !== expectedRev) {
-      throw new ConvexError(staleMessage(expectedRev, rev));
-    }
-  }
   const items = (await documentOf(ctx, stored)).items;
   const { operations, changed, removed } = planActions(items, steps, shard);
+  if (expectedRev !== undefined) {
+    await checkFresh(ctx, stored, expectedRev, changed, removed);
+  }
   const { rev } = await applyToProject(
     ctx,
     owner,
@@ -524,9 +522,41 @@ export async function runActions(
   return { rev, changed, removed };
 }
 
-/** Why a batch based on an older revision was refused. */
-export function staleMessage(expected: number, rev: number) {
-  return `The project changed since revision ${expected}: it is at revision ${rev} now. Read what changed with get_changes (since ${expected}), then send the batch again with expectedRev ${rev}.`;
+function staleMessage(expected: number, rev: number, items?: string[]) {
+  const what = items
+    ? `Since revision ${expected}, someone else changed items this batch changes too (${items.join(', ')})`
+    : `The project changed since revision ${expected}`;
+  return `${what}: it is at revision ${rev} now. Read what changed with get_changes (since ${expected}), then send the batch again with expectedRev ${rev}.`;
+}
+
+/**
+ * Refuses a batch planned at `expectedRev` when a change made since touched
+ * any item it changes or removes. Changes to other items don't stop it, so
+ * agents working on different items at once don't refuse each other.
+ */
+export async function checkFresh(
+  ctx: QueryCtx,
+  stored: Doc<'projects'> | null,
+  expectedRev: number,
+  changed: { id: string }[],
+  removed: string[],
+) {
+  const rev = stored?.rev ?? 0;
+  if (rev === expectedRev) return;
+  if (!stored || expectedRev > rev) {
+    throw new ConvexError(staleMessage(expectedRev, rev));
+  }
+  const rows = await changesSince(ctx, stored._id, expectedRev).take(
+    MAX_KEPT_CHANGES,
+  );
+  if (rows[0]?.rev !== expectedRev + 1 || rows.at(-1)?.rev !== rev) {
+    throw new ConvexError(staleMessage(expectedRev, rev));
+  }
+  const mine = new Set([...changed.map(item => item.id), ...removed]);
+  const both = [...new Set(rows.flatMap(touched).filter(id => mine.has(id)))];
+  if (both.length > 0) {
+    throw new ConvexError(staleMessage(expectedRev, rev, both));
+  }
 }
 
 /** Runs an action on a user's project and returns the new revision. */

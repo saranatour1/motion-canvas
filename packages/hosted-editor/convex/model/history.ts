@@ -119,6 +119,69 @@ export const checkpointForUser = internalMutation({
   },
 });
 
+async function requireKept(
+  ctx: QueryCtx,
+  project: Doc<'projects'>,
+  target: number,
+) {
+  const oldest = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q => q.eq('project', project._id))
+    .first();
+  if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
+    throw new ConvexError(
+      `Revision ${target} is older than the history kept, so the project can't go back to it.`,
+    );
+  }
+}
+
+/**
+ * Undoes only the changes `only` made after a revision, as a new change.
+ * Items someone else also changed since stay as they are, listed as `kept`.
+ */
+async function undoOnly(
+  ctx: MutationCtx,
+  userId: Id<'users'>,
+  project: Doc<'projects'>,
+  target: number,
+  only: string,
+  by: string,
+  via?: Via,
+) {
+  const items = (await documentOf(ctx, project)).items as Item[];
+  await requireKept(ctx, project, target);
+  const since = await detailedSince(ctx, project._id, target);
+  const at = itemsAt(items, since);
+  if (typeof at === 'string') throw new ConvexError(at);
+  const edits = since
+    .filter(change => change.checkpoint === undefined)
+    .sort((a, b) => a.rev - b.rev);
+  const theirs = new Set(
+    edits.filter(change => change.by !== only).flatMap(touched),
+  );
+  const mine = [
+    ...new Set(edits.filter(change => change.by === only).flatMap(touched)),
+  ];
+  const undone = mine.filter(id => !theirs.has(id));
+  const kept = mine.filter(id => theirs.has(id));
+  const was = new Map(at.map((item, index) => [item.id, { item, index }]));
+  const next = applyOperations(
+    items,
+    undone.map(id => {
+      const before = was.get(id);
+      return before
+        ? { op: 'put' as const, item: before.item, index: before.index }
+        : { op: 'remove' as const, id };
+    }),
+  );
+  const operations = diffItems(items, next);
+  const { rev } =
+    operations.length > 0
+      ? await applyToProject(ctx, userId, project.name, operations, by, via)
+      : { rev: project.rev ?? 0 };
+  return { rev, undone, kept };
+}
+
 /**
  * Takes a project back to how it was right after a revision, as a new
  * change, and returns the revision after it.
@@ -132,15 +195,7 @@ async function restoreTo(
   via?: Via,
 ) {
   const items = (await documentOf(ctx, project)).items as Item[];
-  const oldest = await ctx.db
-    .query('changes')
-    .withIndex('by_project_rev', q => q.eq('project', project._id))
-    .first();
-  if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
-    throw new ConvexError(
-      `Revision ${target} is older than the history kept, so the project can't go back to it.`,
-    );
-  }
+  await requireKept(ctx, project, target);
   const before =
     (await snapshotAt(ctx, project, target)) ??
     itemsAt(items, await detailedSince(ctx, project._id, target));
@@ -157,10 +212,14 @@ export const restoreForUser = internalMutation({
     project: v.string(),
     checkpoint: v.optional(v.string()),
     rev: v.optional(v.number()),
+    only: v.optional(v.string()),
     by: v.optional(v.string()),
     via: v.optional(vVia),
   },
-  handler: async (ctx, { userId, project: name, checkpoint, rev, by, via }) => {
+  handler: async (
+    ctx,
+    { userId, project: name, checkpoint, rev, only, by, via },
+  ) => {
     const project = await requireProject(ctx, userId, name);
     let target = rev;
     if (checkpoint !== undefined) {
@@ -178,7 +237,9 @@ export const restoreForUser = internalMutation({
     if (target === undefined) {
       throw new ConvexError('Give a checkpoint or a revision to go back to.');
     }
-    return restoreTo(ctx, userId, project, target, by ?? 'agent', via);
+    return only === undefined
+      ? restoreTo(ctx, userId, project, target, by ?? 'agent', via)
+      : undoOnly(ctx, userId, project, target, only, by ?? 'agent', via);
   },
 });
 

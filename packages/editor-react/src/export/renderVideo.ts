@@ -31,6 +31,7 @@ import type { EditorItem, ItemType, NodeLibrary } from '../items/types';
 
 /** The sample rate of the exported sound. */
 const SAMPLE_RATE = 48_000;
+const CHANNELS = 2;
 
 /** How many times a second an item's loudness is worked out for the export. */
 const GAIN_RATE = 100;
@@ -160,7 +161,9 @@ class Mp4Exporter implements Exporter {
 
   private output: Output<Mp4OutputFormat, BufferTarget> | null = null;
   private source: CanvasSource | null = null;
-  private sound: AudioBuffer | null = null;
+  private audio: AudioBufferSource | null = null;
+  private sound: Promise<AudioBuffer | null> = Promise.resolve(null);
+  private audible = false;
   private frames = 0;
   private written = 0;
   private from = 0;
@@ -179,21 +182,23 @@ class Mp4Exporter implements Exporter {
   public async start(_sounds: unknown, duration: number) {
     this.frames = Math.max(1, duration);
     this.from = this.renderer.playback.frame;
-    try {
-      this.sound = await mixSound(
-        this.project,
-        this.settings,
-        this.renderer.playback.onScenesRecalculated.current,
-        this.items,
-        this.types,
-        this.from,
-        this.frames,
-      );
-    } catch (error) {
-      // The video still renders without its sound.
+    const scenes = this.renderer.playback.onScenesRecalculated.current;
+    this.audible =
+      Boolean(this.project.audio) ||
+      soundItems(scenes, this.items, this.types).length > 0;
+    if (!this.audible) return;
+    this.sound = mixSound(
+      this.project,
+      this.settings,
+      scenes,
+      this.items,
+      this.types,
+      this.from,
+      this.frames,
+    ).catch(error => {
       console.warn('Could not mix the sound for the export.', error);
-      this.sound = null;
-    }
+      return null;
+    });
   }
 
   public async handleFrame(canvas: HTMLCanvasElement, frame: number) {
@@ -217,6 +222,20 @@ class Mp4Exporter implements Exporter {
     }
     try {
       this.source!.close();
+      if (this.audio) {
+        await this.audio.add(
+          (await this.sound) ??
+            new AudioBuffer({
+              numberOfChannels: CHANNELS,
+              length: Math.max(
+                1,
+                Math.ceil((this.written / this.settings.fps) * SAMPLE_RATE),
+              ),
+              sampleRate: SAMPLE_RATE,
+            }),
+        );
+        this.audio.close();
+      }
       await this.output.finalize();
       const buffer = this.output.target.buffer;
       if (!buffer) throw new Error('The video file came out empty.');
@@ -259,21 +278,17 @@ class Mp4Exporter implements Exporter {
     });
     output.addVideoTrack(this.source, { frameRate: this.settings.fps });
 
-    let audio: AudioBufferSource | null = null;
-    if (this.sound) {
+    if (this.audible) {
       const audioCodec = await getFirstEncodableAudioCodec(
         output.format.getSupportedAudioCodecs(),
-        {
-          numberOfChannels: this.sound.numberOfChannels,
-          sampleRate: this.sound.sampleRate,
-        },
+        { numberOfChannels: CHANNELS, sampleRate: SAMPLE_RATE },
       );
       if (audioCodec) {
-        audio = new AudioBufferSource({
+        this.audio = new AudioBufferSource({
           codec: audioCodec,
           quality: QUALITY_HIGH,
         });
-        output.addAudioTrack(audio);
+        output.addAudioTrack(this.audio);
       } else {
         console.warn(
           'This browser can’t encode sound, so the video is silent.',
@@ -283,16 +298,30 @@ class Mp4Exporter implements Exporter {
 
     await output.start();
     this.output = output;
-    if (audio && this.sound) {
-      await audio.add(this.sound);
-      audio.close();
-    }
   }
 }
 
 /** A project name as a safe file name. */
 function fileName(name: string) {
   return name.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'video';
+}
+
+function soundItems(
+  scenes: Scene[],
+  items: EditorItem[],
+  types: Map<string, ItemType>,
+) {
+  return items.flatMap(item => {
+    const type = types.get(item.type);
+    if (item.hidden || !type || !playsSound(type)) return [];
+    const scene = scenes.find(other => other.name === item.scene);
+    if (!scene) return [];
+    const sceneLength = scene.lastFrame - scene.firstFrame;
+    const clip = item.clip ?? { start: 0, end: sceneLength };
+    const values = valuesAt(item, type, clip.start);
+    const src = typeof values.src === 'string' ? values.src : '';
+    return src ? [{ item, type, scene, sceneLength, clip, values, src }] : [];
+  });
 }
 
 /**
@@ -313,7 +342,7 @@ async function mixSound(
   const from = fromFrame / fps;
   const length = frames / fps;
   const context = new OfflineAudioContext(
-    2,
+    CHANNELS,
     Math.max(1, Math.ceil(length * SAMPLE_RATE)),
     SAMPLE_RATE,
   );
@@ -404,16 +433,15 @@ async function mixSound(
       }),
     );
   }
-  for (const item of items) {
-    const type = types.get(item.type);
-    if (item.hidden || !type || !playsSound(type)) continue;
-    const scene = scenes.find(other => other.name === item.scene);
-    if (!scene) continue;
-    const sceneLength = scene.lastFrame - scene.firstFrame;
-    const clip = item.clip ?? { start: 0, end: sceneLength };
-    const values = valuesAt(item, type, clip.start);
-    const src = typeof values.src === 'string' ? values.src : '';
-    if (!src) continue;
+  for (const {
+    item,
+    type,
+    scene,
+    sceneLength,
+    clip,
+    values,
+    src,
+  } of soundItems(scenes, items, types)) {
     const at = (scene.firstFrame + clip.start) / fps - from;
     const duration = (Math.min(clip.end, sceneLength) - clip.start) / fps;
     const start = Number(values.start ?? 0);
