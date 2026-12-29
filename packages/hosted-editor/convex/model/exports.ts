@@ -2,15 +2,30 @@ import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
+  type MutationCtx,
   type QueryCtx,
   action,
+  internalAction,
   internalMutation,
   internalQuery,
   mutation,
   query,
 } from '../_generated/server';
 import { requireUser } from '../lib/access';
-import { EXPORT_AGE, EXPORT_LEASE, MAX_RUNNING_JOBS } from '../lib/limits';
+import { appOrigins } from '../lib/appUrl';
+import {
+  browserRunReady,
+  closeBrowser,
+  openBrowser,
+  openPage,
+  touchBrowser,
+} from '../lib/browserRun';
+import {
+  EXPORT_AGE,
+  EXPORT_HANDOFF,
+  EXPORT_LEASE,
+  MAX_RUNNING_JOBS,
+} from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { uploadUrl } from '../lib/media';
 import { findProject, loadProject } from '../lib/projects';
@@ -22,6 +37,16 @@ export const vExportScale = v.union(v.literal(1), v.literal(0.5));
 const vClaim = { id: v.id('jobs'), token: v.string(), claim: v.number() };
 
 type ExportJob = Doc<'jobs'> & { render: NonNullable<Doc<'jobs'>['render']> };
+
+async function withoutBrowser(ctx: MutationCtx, job: ExportJob) {
+  const { session, ...render } = job.render;
+  if (session !== undefined) {
+    await ctx.scheduler.runAfter(0, internal.model.exports.closeSession, {
+      session,
+    });
+  }
+  return render;
+}
 
 function newToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -79,6 +104,13 @@ export const requestForUser = internalMutation({
     await ctx.scheduler.runAfter(EXPORT_LEASE, internal.model.exports.watch, {
       id,
     });
+    if (browserRunReady()) {
+      await ctx.scheduler.runAfter(
+        EXPORT_HANDOFF,
+        internal.model.exports.launch,
+        { id },
+      );
+    }
     return id;
   },
 });
@@ -92,6 +124,7 @@ export const watch = internalMutation({
     const now = Date.now();
     if (now - job._creationTime > EXPORT_AGE) {
       await ctx.db.patch('jobs', id, {
+        render: await withoutBrowser(ctx, job as ExportJob),
         status: 'failed',
         error:
           job.render.claimedAt === undefined
@@ -111,6 +144,13 @@ export const watch = internalMutation({
         ...render
       } = job.render;
       await ctx.db.patch('jobs', id, { render, updatedAt: now });
+      if (browserRunReady()) {
+        await ctx.scheduler.runAfter(0, internal.model.exports.launch, { id });
+      }
+    } else if (job.render.session !== undefined) {
+      await ctx.scheduler.runAfter(0, internal.model.exports.touchSession, {
+        session: job.render.session,
+      });
     }
     await ctx.scheduler.runAfter(EXPORT_LEASE, internal.model.exports.watch, {
       id,
@@ -135,8 +175,12 @@ const pending = query({
   },
 });
 const claim = mutation({
-  args: { id: v.id('jobs'), token: v.string() },
-  handler: async (ctx, { id, token }) => {
+  args: {
+    id: v.id('jobs'),
+    token: v.string(),
+    session: v.optional(v.string()),
+  },
+  handler: async (ctx, { id, token, session }) => {
     const job = await exportFor(ctx, id, token);
     if (job.render.claimedAt !== undefined) return null;
     const stored = await loadProject(ctx, job.owner, job.project);
@@ -149,8 +193,12 @@ const claim = mutation({
       return null;
     }
     const now = Date.now();
+    const render =
+      session === job.render.session
+        ? job.render
+        : await withoutBrowser(ctx, job);
     await ctx.db.patch('jobs', id, {
-      render: { ...job.render, claimedAt: now, progress: 0 },
+      render: { ...render, claimedAt: now, progress: 0 },
       updatedAt: now,
     });
     return {
@@ -223,15 +271,17 @@ export const end = internalMutation({
         reason: error,
       });
     }
+    const render = await withoutBrowser(ctx, job as ExportJob);
     await ctx.db.patch('jobs', id, {
       ...(src === undefined
         ? {
             status: 'failed' as const,
+            render,
             error: error?.slice(0, 500) || 'The video couldn’t be rendered.',
           }
         : {
             status: 'done' as const,
-            render: { ...job.render, progress: 1, src },
+            render: { ...render, progress: 1, src },
           }),
       updatedAt: Date.now(),
     });
@@ -261,6 +311,83 @@ const finish = action({
       });
       throw failure;
     }
+  },
+});
+
+export const toLaunch = internalQuery({
+  args: { id: v.id('jobs') },
+  handler: async (ctx, { id }) => {
+    const job = await ctx.db.get('jobs', id);
+    return job?.kind === 'export' &&
+      job.status === 'running' &&
+      job.render &&
+      job.render.claimedAt === undefined
+      ? { token: job.render.token, session: job.render.session }
+      : null;
+  },
+});
+
+export const attach = internalMutation({
+  args: { id: v.id('jobs'), session: v.string(), was: v.optional(v.string()) },
+  handler: async (ctx, { id, session, was }) => {
+    const job = await ctx.db.get('jobs', id);
+    if (
+      job?.kind !== 'export' ||
+      job.status !== 'running' ||
+      !job.render ||
+      job.render.claimedAt !== undefined ||
+      job.render.session !== was
+    ) {
+      return false;
+    }
+    await ctx.db.patch('jobs', id, { render: { ...job.render, session } });
+    return true;
+  },
+});
+
+export const launch = internalAction({
+  args: { id: v.id('jobs') },
+  handler: async (ctx, { id }) => {
+    const job = await ctx.runQuery(internal.model.exports.toLaunch, { id });
+    if (!job) return;
+    if (job.session !== undefined) {
+      await closeBrowser(job.session).catch(() => {});
+    }
+    try {
+      const session = await openBrowser();
+      const attached = await ctx.runMutation(internal.model.exports.attach, {
+        id,
+        session,
+        ...(job.session === undefined ? {} : { was: job.session }),
+      });
+      if (!attached) {
+        await closeBrowser(session);
+        return;
+      }
+      const page = new URL('/render', appOrigins()[0]);
+      page.searchParams.set('job', id);
+      page.searchParams.set('token', job.token);
+      page.searchParams.set('session', session);
+      await openPage(session, page.href);
+    } catch (error) {
+      logFailure('export.launch', { job: id }, error);
+    }
+  },
+});
+
+export const touchSession = internalAction({
+  args: { session: v.string() },
+  handler: async (_, { session }) => {
+    await touchBrowser(session).catch(() => {});
+  },
+});
+
+export const closeSession = internalAction({
+  args: { session: v.string() },
+  handler: async (_, { session }) => {
+    await closeBrowser(session).catch(error =>
+      logFailure('export.close', { session }, error),
+    );
   },
 });
 

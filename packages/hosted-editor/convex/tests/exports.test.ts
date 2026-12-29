@@ -1,7 +1,14 @@
-import { beforeEach, describe, expect, test, vi } from 'vite-plus/test';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
-import { EXPORT_AGE, EXPORT_LEASE } from '../lib/limits';
+import { EXPORT_AGE, EXPORT_HANDOFF, EXPORT_LEASE } from '../lib/limits';
 import { keyFor, setup, signIn, tool, type Test } from './test.setup';
 
 const bucket = vi.hoisted(
@@ -158,6 +165,102 @@ describe('exports', () => {
     expect(await jobOf(t, key, job)).toMatchObject({
       status: 'failed',
       error: 'Out of memory.',
+    });
+  });
+
+  describe('on Browser Run', () => {
+    const calls: { method: string; url: string }[] = [];
+    const realFetch = globalThis.fetch;
+
+    beforeEach(() => {
+      calls.length = 0;
+      vi.useFakeTimers();
+      vi.stubEnv('BROWSER_RUN_ACCOUNT_ID', 'acct');
+      vi.stubEnv('BROWSER_RUN_TOKEN', 'secret');
+      vi.stubGlobal(
+        'fetch',
+        async (input: string | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (!url.startsWith('https://api.cloudflare.com/')) {
+            return realFetch(input, init);
+          }
+          calls.push({ method: init?.method ?? 'GET', url });
+          return Response.json({ sessionId: 'session-1', id: 'tab' });
+        },
+      );
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    const settle = async (t: Test) => {
+      vi.advanceTimersByTime(1);
+      await t.finishInProgressScheduledFunctions();
+    };
+
+    const launched = async (t: Test) => {
+      const started = await start(t);
+      vi.advanceTimersByTime(EXPORT_HANDOFF + 1000);
+      await settle(t);
+      return started;
+    };
+
+    test('opens the render page in a browser, and closes it when done', async () => {
+      const t = setup();
+      const { job, token } = await launched(t);
+      const base =
+        'https://api.cloudflare.com/client/v4/accounts/acct/browser-run/devtools/browser';
+      expect(calls[0]).toEqual({
+        method: 'POST',
+        url: `${base}?keep_alive=1200000`,
+      });
+      const page = new URL(new URL(calls[1].url).searchParams.get('url')!);
+      expect(calls[1].method).toBe('PUT');
+      expect(page.pathname).toBe('/render');
+      expect(Object.fromEntries(page.searchParams)).toEqual({
+        job,
+        token,
+        session: 'session-1',
+      });
+
+      const claimed = await t.mutation(api.api.exports.claim, {
+        id: job,
+        token,
+        session: 'session-1',
+      });
+      await t.action(api.api.exports.finish, {
+        id: job,
+        token,
+        claim: claimed!.claim,
+        error: 'Out of memory.',
+      });
+      await settle(t);
+      expect(calls.at(-1)).toEqual({
+        method: 'DELETE',
+        url: `${base}/session-1`,
+      });
+    });
+
+    test('closes the browser when an open editor takes the export', async () => {
+      const t = setup();
+      const { job, token } = await launched(t);
+      await t.mutation(api.api.exports.claim, { id: job, token });
+      await settle(t);
+      expect(calls.map(call => call.method)).toEqual(['POST', 'PUT', 'DELETE']);
+      const row = await t.run(ctx => ctx.db.get('jobs', job));
+      expect(row?.render?.session).toBeUndefined();
+    });
+
+    test('starts no browser when an editor claims it first', async () => {
+      const t = setup();
+      const { job, token } = await start(t);
+      await t.mutation(api.api.exports.claim, { id: job, token });
+      vi.advanceTimersByTime(EXPORT_HANDOFF + 1000);
+      await settle(t);
+      expect(calls).toEqual([]);
     });
   });
 });
