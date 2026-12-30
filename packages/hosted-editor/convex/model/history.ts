@@ -36,6 +36,7 @@ import {
   documentOf,
   findProject,
   insertProject,
+  revOf,
 } from '../lib/projects';
 
 type Item = { id: string };
@@ -67,7 +68,7 @@ export const changesForUser = internalQuery({
       .withIndex('by_project_rev', q => q.eq('project', project._id))
       .first();
     return {
-      rev: project.rev ?? 0,
+      rev: await revOf(ctx, project),
       ...(oldest ? { oldest: oldest.rev } : {}),
       changes: rows.map(row => ({
         rev: row.rev,
@@ -97,7 +98,7 @@ export const checkpointForUser = internalMutation({
         q.eq('project', project._id).eq('checkpoint', name),
       );
     for await (const row of old) await deleteChange(ctx, row);
-    const rev = project.rev ?? 0;
+    const rev = await revOf(ctx, project);
     const change = await ctx.db.insert('changes', {
       project: project._id,
       rev,
@@ -120,7 +121,10 @@ async function requireKept(
     .query('changes')
     .withIndex('by_project_rev', q => q.eq('project', project._id))
     .first();
-  if (target < (project.rev ?? 0) && (!oldest || oldest.rev > target + 1)) {
+  if (
+    target < (await revOf(ctx, project)) &&
+    (!oldest || oldest.rev > target + 1)
+  ) {
     throw new ConvexError(
       `Revision ${target} is older than the history kept, so the project can't go back to it.`,
     );
@@ -166,7 +170,7 @@ async function undoOnly(
   const { rev } =
     operations.length > 0
       ? await applyToProject(ctx, userId, project.name, operations, by, via)
-      : { rev: project.rev ?? 0 };
+      : { rev: await revOf(ctx, project) };
   return { rev, undone, kept };
 }
 
@@ -211,7 +215,7 @@ async function restoreTo(
     (await keptItemsAt(ctx, project, items, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
-  if (operations.length === 0) return { rev: project.rev ?? 0 };
+  if (operations.length === 0) return { rev: await revOf(ctx, project) };
   return applyToProject(ctx, userId, project.name, operations, by, via);
 }
 
@@ -272,7 +276,7 @@ export const draftForUser = internalMutation({
         rev: 0,
         updatedAt: Date.now(),
         draftOf: project._id,
-        baseRev: project.rev ?? 0,
+        baseRev: await revOf(ctx, project),
       },
       await documentOf(ctx, project),
     );

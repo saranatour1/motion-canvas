@@ -9,7 +9,7 @@ import {
 } from '../_generated/server';
 import { checkFresh, planActions, runActions, stepsOf } from '../lib/actions';
 import { vVia } from '../lib/changes';
-import { documentOf, findProject } from '../lib/projects';
+import { documentOf, findProject, revOf } from '../lib/projects';
 import { MAX_BATCH_ACTIONS } from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { keepClaimed, openShard } from '../lib/shards';
@@ -201,6 +201,6 @@ export const previewForUser = internalQuery({
     if (expectedRev !== undefined) {
       await checkFresh(ctx, stored, expectedRev, changed, removed);
     }
-    return { rev: stored?.rev ?? 0, changed, removed };
+    return { rev: stored ? await revOf(ctx, stored) : 0, changed, removed };
   },
 });
