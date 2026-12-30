@@ -26,6 +26,9 @@ const app = defineApp({
     R2_SECRET_ACCESS_KEY: v.string(),
     BROWSER_RUN_ACCOUNT_ID: v.optional(v.string()),
     BROWSER_RUN_TOKEN: v.optional(v.string()),
+    EMAIL_ACCOUNT_ID: v.optional(v.string()),
+    EMAIL_TOKEN: v.optional(v.string()),
+    EMAIL_FROM: v.optional(v.string()),
   },
 });
 

@@ -35,6 +35,9 @@ type Env = {
   readonly AUTH_GITHUB_CLIENT_SECRET: string;
   readonly BROWSER_RUN_ACCOUNT_ID: string | undefined;
   readonly BROWSER_RUN_TOKEN: string | undefined;
+  readonly EMAIL_ACCOUNT_ID: string | undefined;
+  readonly EMAIL_FROM: string | undefined;
+  readonly EMAIL_TOKEN: string | undefined;
   readonly R2_ACCESS_KEY_ID: string;
   readonly R2_BUCKET: string;
   readonly R2_ENDPOINT: string;

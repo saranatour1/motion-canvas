@@ -6,6 +6,8 @@ import type { Id } from '../../../../convex/_generated/dataModel';
 import {
   ABILITIES,
   type Ability,
+  INVITE_ROLES,
+  type InviteRole,
   ORG_ROLES,
   type OrgRole,
   ROLE_INFO,
@@ -294,6 +296,7 @@ function OrgDetail({ id, onGone }: { id: OrgId; onGone: () => void }) {
           <RolesTable role={org.role} />
         </div>
         <div className="flex flex-col gap-4">
+          {org.invites && <EmailInvite org={org} />}
           {org.invites && <Invites id={id} invites={org.invites} run={run} />}
           <Leave
             can={can('org.delete')}
@@ -494,6 +497,82 @@ function ProjectRow({
   );
 }
 
+function EmailInvite({ org }: { org: Org }) {
+  const sender = useQuery(api.orgs.emailSender, {});
+  const invite = useMutation(api.orgs.inviteByEmail);
+  const roles = INVITE_ROLES.filter(role => outranksOrEquals(org.role, role));
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState<InviteRole>('member');
+  const [sent, setSent] = useState<string | null>(null);
+  const { error, run } = useRun();
+  if (!sender) return null;
+  return (
+    <Card
+      hint={
+        sender.ready
+          ? `We email them a link to join. It comes from ${sender.from}, so ask them to look for it there, and in spam if it doesn’t show up.`
+          : `Email invites aren’t turned on yet. Once they are, invites come from ${sender.from}. For now, copy a link below.`
+      }
+      title="Invite by email"
+    >
+      {sender.ready && (
+        <form
+          className="flex flex-col gap-2"
+          onSubmit={event => {
+            event.preventDefault();
+            setSent(null);
+            run(
+              invite({ org: org.id, email, role }).then(({ to }) => {
+                setSent(to);
+                setEmail('');
+              }),
+            );
+          }}
+        >
+          <input
+            aria-label="Email address"
+            autoComplete="email"
+            className={input}
+            onChange={event => setEmail(event.target.value)}
+            placeholder="name@example.com"
+            required
+            type="email"
+            value={email}
+          />
+          <div className="flex gap-2">
+            <select
+              aria-label="Role"
+              className={`${input} min-w-0 flex-1`}
+              onChange={event => setRole(event.target.value as InviteRole)}
+              value={role}
+            >
+              {roles.map(option => (
+                <option key={option} value={option}>
+                  {ROLE_INFO[option].label}
+                </option>
+              ))}
+            </select>
+            <button
+              className={`${buttonBase} bg-primary text-primary-foreground hover:bg-primary/90`}
+              type="submit"
+            >
+              Send invite
+            </button>
+          </div>
+          {sent && (
+            <p className="text-emerald-600 text-xs dark:text-emerald-400">
+              Invite sent to {sent} from {sender.from}.
+            </p>
+          )}
+          {error && (
+            <p className="text-destructive-foreground text-xs">{error}</p>
+          )}
+        </form>
+      )}
+    </Card>
+  );
+}
+
 function Invites({
   id,
   invites,
@@ -528,7 +607,7 @@ function Invites({
       title="Invite people"
     >
       <ul className="flex flex-col gap-2">
-        {(['admin', 'member', 'viewer'] as const).map(role => (
+        {INVITE_ROLES.map(role => (
           <li className="flex items-center gap-2" key={role}>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
               <RoleBadge role={role} />

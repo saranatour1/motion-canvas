@@ -1,6 +1,9 @@
 import { ConvexError, v } from 'convex/values';
+import { HOUR, RateLimiter } from '@convex-dev/rate-limiter';
+import { components, internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
+  internalAction,
   mutation,
   query,
   type MutationCtx,
@@ -18,25 +21,33 @@ import {
   MAX_ORG_MEMBERS,
   MAX_ORG_PROJECTS,
   MAX_ORGS,
+  INVITE_EMAILS_PER_HOUR,
 } from '../lib/limits';
 import {
   type Ability,
   abilitiesOf,
+  INVITE_ROLES,
+  vInviteRole,
   authorize,
-  type OrgRole,
   outranksOrEquals,
+  ROLE_INFO,
   vOrgRole,
 } from '../lib/permissions';
 import { findProject, forgetPeople } from '../lib/projects';
+import { appOrigins } from '../lib/appUrl';
+import {
+  cleanEmail,
+  emailFrom,
+  emailReady,
+  inviteEmail,
+  sendEmail,
+} from '../lib/email';
 import {
   orgMembersOf as membersOf,
   orgProjectsOf as projectsOf,
   orgsOf,
 } from '../lib/orgs';
-import { newCode, personOf, presenceOf } from './sessions';
-
-const INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
-type InviteRole = (typeof INVITE_ROLES)[number];
+import { nameOf, newCode, personOf, presenceOf } from './sessions';
 
 const newInvites = () => ({
   admin: newCode(),
@@ -376,6 +387,69 @@ const setProject = mutation({
   },
 });
 
+const emailLimits = new RateLimiter(components.rateLimiter, {
+  inviteEmails: {
+    kind: 'token bucket',
+    rate: INVITE_EMAILS_PER_HOUR,
+    period: HOUR,
+  },
+});
+
+/**
+ * Emails someone the invite link for a role, from a 428.lol address. Admins
+ * can invite up to their own role.
+ */
+const inviteByEmail = mutation({
+  args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
+  handler: async (ctx, { org: orgId, email, role }) => {
+    const { me, org, role: mine } = await acting(ctx, orgId, 'members.invite');
+    if (!outranksOrEquals(mine, role)) {
+      throw new ConvexError("You can't invite someone above your own role.");
+    }
+    const to = cleanEmail(email);
+    if (!to) throw new ConvexError("That doesn't look like an email address.");
+    if (!emailReady()) {
+      throw new ConvexError(
+        "Email invites aren't set up yet. Copy a link and send it instead.",
+      );
+    }
+    const { ok } = await emailLimits.limit(ctx, 'inviteEmails', { key: me });
+    if (!ok) {
+      throw new ConvexError(
+        "You've sent a lot of invites. Try again in a little while.",
+      );
+    }
+    await ctx.scheduler.runAfter(0, internal.model.orgs.sendInvite, {
+      to,
+      from: await nameOf(ctx, me),
+      org: org.name,
+      role: ROLE_INFO[role].label,
+      link: `${appOrigins()[0]}/invite/${org.invites[role]}`,
+    });
+    return { to, from: emailFrom() };
+  },
+});
+
+export const sendInvite = internalAction({
+  args: {
+    to: v.string(),
+    from: v.string(),
+    org: v.string(),
+    role: v.string(),
+    link: v.string(),
+  },
+  handler: async (_ctx, invite) => {
+    await sendEmail(inviteEmail(invite));
+    return null;
+  },
+});
+
+/** Whether invites can be emailed, and the address they come from. */
+const emailSender = query({
+  args: {},
+  handler: () => ({ ready: emailReady(), from: emailFrom() }),
+});
+
 export const orgsApi = {
   mine,
   get,
@@ -387,6 +461,6 @@ export const orgsApi = {
   setRole,
   removeMember,
   setProject,
+  inviteByEmail,
+  emailSender,
 };
-
-export type { InviteRole, OrgRole };

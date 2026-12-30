@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vite-plus/test';
+import { afterEach, describe, expect, test, vi } from 'vite-plus/test';
 import { api } from '../_generated/api';
 import { setup, signIn, type Test } from './test.setup';
 
@@ -188,5 +188,83 @@ describe('organizations', () => {
     expect(
       await bob.as.query(api.api.cursors.forProject, { project: shared }),
     ).toEqual([]);
+  });
+
+  describe('email invites', () => {
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
+
+    test('admins email the link for a role from a 428.lol address', async () => {
+      const t = setup();
+      const { alice, bob, org, invites } = await team(t);
+      await expect(
+        alice.as.mutation(api.api.orgs.inviteByEmail, {
+          org,
+          email: 'dana@example.com',
+          role: 'member',
+        }),
+      ).rejects.toThrow("aren't set up yet");
+
+      vi.useFakeTimers();
+      vi.stubEnv('EMAIL_ACCOUNT_ID', 'acct');
+      vi.stubEnv('EMAIL_TOKEN', 'secret');
+      const sent: { url: string; body: Record<string, unknown> }[] = [];
+      const realFetch = globalThis.fetch;
+      vi.stubGlobal(
+        'fetch',
+        async (input: string | URL, init?: RequestInit) => {
+          const url = String(input);
+          if (!url.startsWith('https://api.cloudflare.com/')) {
+            return realFetch(input, init);
+          }
+          sent.push({ url, body: JSON.parse(String(init?.body)) });
+          return Response.json({ success: true });
+        },
+      );
+
+      expect(await alice.as.query(api.api.orgs.emailSender, {})).toEqual({
+        ready: true,
+        from: 'invites@428.lol',
+      });
+      await expect(
+        alice.as.mutation(api.api.orgs.inviteByEmail, {
+          org,
+          email: 'not an email',
+          role: 'member',
+        }),
+      ).rejects.toThrow("doesn't look like");
+      expect(
+        await alice.as.mutation(api.api.orgs.inviteByEmail, {
+          org,
+          email: ' Dana@Example.com ',
+          role: 'viewer',
+        }),
+      ).toEqual({ to: 'dana@example.com', from: 'invites@428.lol' });
+      vi.advanceTimersByTime(1);
+      await t.finishInProgressScheduledFunctions();
+
+      expect(sent).toHaveLength(1);
+      expect(sent[0].url).toBe(
+        'https://api.cloudflare.com/client/v4/accounts/acct/email/sending/send',
+      );
+      expect(sent[0].body).toMatchObject({
+        to: 'dana@example.com',
+        from: { address: 'invites@428.lol', name: 'Motion Canvas' },
+        subject: 'Alice invited you to Studio on Motion Canvas',
+      });
+      expect(String(sent[0].body.text)).toContain(`/invite/${invites.viewer}`);
+
+      await bob.as.mutation(api.api.orgs.join, { code: invites.member });
+      await expect(
+        bob.as.mutation(api.api.orgs.inviteByEmail, {
+          org,
+          email: 'erin@example.com',
+          role: 'viewer',
+        }),
+      ).rejects.toThrow('Only admins');
+    });
   });
 });

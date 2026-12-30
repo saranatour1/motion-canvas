@@ -10,6 +10,15 @@ export const vOrgRole = v.union(
 );
 export type OrgRole = Infer<typeof vOrgRole>;
 
+export const INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
+
+export const vInviteRole = v.union(
+  v.literal('admin'),
+  v.literal('member'),
+  v.literal('viewer'),
+);
+export type InviteRole = Infer<typeof vInviteRole>;
+
 export const ROLE_INFO: Record<OrgRole, { label: string; summary: string }> = {
   owner: {
     label: 'Owner',
