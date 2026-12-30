@@ -744,6 +744,10 @@ export function Editor({
     onDone: addVoiceover,
   });
   const script = current ? sceneScript(store.items, current.name) : undefined;
+  const [reading, setReading] = useState<{
+    part: number;
+    paused: boolean;
+  } | null>(null);
 
   /**
    * Once a new video's length is known, makes the scene at least that long,
@@ -987,6 +991,7 @@ export function Editor({
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}
       onScribbleWipe={sketchType ? addScribbleWipe : undefined}
       onTabChange={setLibraryTab}
+      onReadThrough={() => setReading({ part: 0, paused: false })}
       tab={libraryTab}
       onHover={setHoveredId}
       itemCommands={itemCommands}
@@ -1173,16 +1178,34 @@ export function Editor({
   const canvas = (
     <div className="relative h-full min-h-0 flex-1">
       <ItemMenu commands={itemCommands}>{viewport}</ItemMenu>
-      {recording.live && script && (
-        <Suspense>
-          <Teleprompter
-            onPartChange={recording.showPart}
-            part={recording.part}
-            paused={recording.state === 'paused'}
-            text={String(script.values.text ?? '')}
-          />
-        </Suspense>
-      )}
+      {script &&
+        (recording.live ? (
+          <Suspense>
+            <Teleprompter
+              listen
+              onPartChange={recording.showPart}
+              part={recording.part}
+              paused={recording.state === 'paused'}
+              text={String(script.values.text ?? '')}
+            />
+          </Suspense>
+        ) : (
+          reading && (
+            <Suspense>
+              <Teleprompter
+                listen={false}
+                onClose={() => setReading(null)}
+                onPartChange={part => setReading({ ...reading, part })}
+                onTogglePause={() =>
+                  setReading({ ...reading, paused: !reading.paused })
+                }
+                part={reading.part}
+                paused={reading.paused}
+                text={String(script.values.text ?? '')}
+              />
+            </Suspense>
+          )
+        ))}
       {canAddItems === true && sceneItemsHere.length === 0 && (
         <EmptySceneHint
           onAddElement={openAddMenu}
