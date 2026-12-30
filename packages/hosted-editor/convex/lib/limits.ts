@@ -205,6 +205,9 @@ export const MAX_ORGS = 20;
 /** The most projects shared with one organization. */
 export const MAX_ORG_PROJECTS = 200;
 
+/** How many invite emails one person can send in an hour. */
+export const INVITE_EMAILS_PER_HOUR = 30;
+
 export const AGENT_STEPS_SHOWN = 300;
 
 export const MAX_STEP_ITEMS = 12;

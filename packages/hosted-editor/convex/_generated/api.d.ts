@@ -40,6 +40,7 @@ import type * as lib_browserRun from "../lib/browserRun.js";
 import type * as lib_changes from "../lib/changes.js";
 import type * as lib_check from "../lib/check.js";
 import type * as lib_clips from "../lib/clips.js";
+import type * as lib_email from "../lib/email.js";
 import type * as lib_importMedia from "../lib/importMedia.js";
 import type * as lib_limits from "../lib/limits.js";
 import type * as lib_log from "../lib/log.js";
@@ -124,6 +125,7 @@ declare const fullApi: ApiFromModules<{
   "lib/changes": typeof lib_changes;
   "lib/check": typeof lib_check;
   "lib/clips": typeof lib_clips;
+  "lib/email": typeof lib_email;
   "lib/importMedia": typeof lib_importMedia;
   "lib/limits": typeof lib_limits;
   "lib/log": typeof lib_log;

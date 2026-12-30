@@ -11,4 +11,6 @@ export const {
   setRole,
   removeMember,
   setProject,
+  inviteByEmail,
+  emailSender,
 } = orgsApi;
