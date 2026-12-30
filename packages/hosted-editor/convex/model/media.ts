@@ -95,6 +95,7 @@ export async function changeUsedSpace(
 export async function deleteFile(ctx: MutationCtx, file: Doc<'media'>) {
   if (holdsSpace(file)) await changeUsedSpace(ctx, file.owner, -file.size);
   if (file.transcriptId) await ctx.db.delete('transcripts', file.transcriptId);
+  if (file.soundId) await ctx.db.delete('sounds', file.soundId);
   await ctx.db.delete('media', file._id);
 }
 
@@ -430,6 +431,26 @@ const release = mutation({
   },
 });
 
+/**
+ * Deletes one of the signed-in person's stored files for good, from R2 too.
+ * Files stored under the hash alone, from before keys named their owner, may
+ * be another person's as well, so their bytes stay in R2.
+ */
+const remove = mutation({
+  args: { hash: v.string() },
+  returns: v.null(),
+  handler: async (ctx, { hash }) => {
+    const owner = await requireUser(ctx);
+    const file = await findUpload(ctx, owner, hash);
+    if (!file || file.confirmedAt === undefined) {
+      throw new ConvexError("That file isn't one of your uploads.");
+    }
+    if (file.key) await r2.deleteObject(ctx, file.key);
+    await deleteFile(ctx, file);
+    return null;
+  },
+});
+
 /** The most files the media library lists. */
 const LIST_LIMIT = 200;
 
@@ -537,4 +558,12 @@ export const soundForUser = internalQuery({
   },
 });
 
-export const mediaApi = { reserve, confirm, release, list, link, listen };
+export const mediaApi = {
+  reserve,
+  confirm,
+  release,
+  remove,
+  list,
+  link,
+  listen,
+};
