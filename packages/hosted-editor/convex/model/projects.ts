@@ -36,6 +36,7 @@ import {
   purgeProject,
   setProjectSize,
   vItemOperation,
+  revOf,
 } from '../lib/projects';
 
 const vProjectArgs = { name: v.string() };
@@ -269,7 +270,7 @@ const head = query({
     const project = await findProject(ctx, owner, name);
     if (!project) return null;
     return {
-      rev: project.rev ?? 0,
+      rev: await revOf(ctx, project),
       ...(project.size ? { size: project.size } : {}),
     };
   },
@@ -282,7 +283,7 @@ const since = query({
     const project = await findProject(ctx, owner, name);
     if (!project) return null;
     const head = {
-      rev: project.rev ?? 0,
+      rev: await revOf(ctx, project),
       ...(project.size ? { size: project.size } : {}),
     };
     const reload = { ...head, reload: true as const };

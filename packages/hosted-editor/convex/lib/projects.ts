@@ -23,6 +23,7 @@ import {
   MAX_MEMBERS,
   MAX_PROJECT_ITEMS,
   MAX_PROJECT_LENGTH,
+  UPDATED_AT_STEP,
 } from './limits';
 
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -215,6 +216,15 @@ export function findProject(ctx: QueryCtx, owner: Id<'users'>, name: string) {
     .unique();
 }
 
+export async function revOf(ctx: QueryCtx, project: Doc<'projects'>) {
+  const last = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q => q.eq('project', project._id))
+    .order('desc')
+    .first();
+  return Math.max(last?.rev ?? 0, project.rev ?? 0);
+}
+
 export async function loadProject(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -224,7 +234,7 @@ export async function loadProject(
   if (!project) return null;
   return {
     document: await documentOf(ctx, project),
-    rev: project.rev ?? 0,
+    rev: await revOf(ctx, project),
     ...(project.size ? { size: project.size } : {}),
   };
 }
@@ -279,10 +289,13 @@ export async function applyToProject(
     operations,
   );
   const diff = diffItems(items, document.items as Item[]);
-  if (project && diff.length === 0) return { rev: project.rev ?? 0 };
-  const rev = (project?.rev ?? 0) + 1;
+  const current = project ? await revOf(ctx, project) : 0;
+  if (project && diff.length === 0) return { rev: current };
+  const rev = current + 1;
   const updatedAt = Date.now();
-  if (project) await ctx.db.patch('projects', project._id, { rev, updatedAt });
+  if (project && updatedAt - project.updatedAt >= UPDATED_AT_STEP) {
+    await ctx.db.patch('projects', project._id, { updatedAt });
+  }
   const id =
     project?._id ??
     (await insertProject(

@@ -9,7 +9,12 @@ import { type Step, actions, runActions } from '../lib/actions';
 import { vVia } from '../lib/changes';
 import { type Problem, checkItems } from '../lib/check';
 import { keyFromSrc } from '../lib/media';
-import { PROJECT_SCENES, documentOf, findProject } from '../lib/projects';
+import {
+  PROJECT_SCENES,
+  documentOf,
+  findProject,
+  revOf,
+} from '../lib/projects';
 import { ownsKey } from './media';
 import {
   MAX_HANDBACK_NAME,
@@ -150,7 +155,9 @@ export const handBackForUser = internalMutation({
         step('clip.set', { id, start, end }),
       );
     });
-    if (steps.length === 0) return { rev: stored?.rev ?? 0, count: 0 };
+    if (steps.length === 0) {
+      return { rev: stored ? await revOf(ctx, stored) : 0, count: 0 };
+    }
     const { rev } = await runActions(
       ctx,
       userId,
