@@ -88,7 +88,6 @@ export async function writeInvites(
   return invites;
 }
 
-/** The signed-in person, the organization and their role in it, checked against an ability. */
 async function acting(
   ctx: QueryCtx,
   orgId: Id<'organizations'>,
@@ -128,7 +127,6 @@ async function keepAnOwner(
   }
 }
 
-/** Where a person is now: the organization project they have open. */
 async function whereIs(ctx: QueryCtx, projects: Doc<'projects'>[]) {
   const here = new Map<Id<'users'>, { at: number; project: string }>();
   for (const project of projects) {
@@ -142,7 +140,6 @@ async function whereIs(ctx: QueryCtx, projects: Doc<'projects'>[]) {
   return here;
 }
 
-/** The organizations the signed-in person is in. */
 const mine = query({
   args: {},
   handler: async ctx => {
@@ -167,7 +164,6 @@ const mine = query({
   },
 });
 
-/** An organization as one of its members sees it. */
 const get = query({
   args: { org: v.id('organizations') },
   handler: async (ctx, { org: orgId }) => {
@@ -223,7 +219,6 @@ function cleanName(name: string) {
   return trimmed;
 }
 
-/** Starts an organization with the signed-in person as its owner. */
 const create = mutation({
   args: { name: vName },
   handler: async (ctx, { name }) => {
@@ -249,7 +244,6 @@ const rename = mutation({
   },
 });
 
-/** Deletes an organization: its projects go back to their owners alone. */
 const remove = mutation({
   args: { org: v.id('organizations') },
   handler: async (ctx, { org }) => {
@@ -267,7 +261,6 @@ const remove = mutation({
   },
 });
 
-/** New invite links, so the old ones stop working. */
 const resetInvites = mutation({
   args: { org: v.id('organizations') },
   handler: async (ctx, { org }) => {
@@ -294,7 +287,6 @@ async function byInvite(ctx: QueryCtx, code: string) {
   return null;
 }
 
-/** Joins the organization an invite link is for, with the link's role. */
 const join = mutation({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
@@ -325,7 +317,6 @@ const join = mutation({
   },
 });
 
-/** Changes what someone can do, never past the caller's own role. */
 const setRole = mutation({
   args: {
     org: v.id('organizations'),
@@ -357,10 +348,6 @@ async function dropFromOrgProjects(
   }
 }
 
-/**
- * Takes someone out: admins can take out people up to their own role, and
- * anyone can leave. Projects they shared go back to them alone.
- */
 const removeMember = mutation({
   args: { org: v.id('organizations'), person: v.id('users') },
   handler: async (ctx, { org, person }) => {
@@ -379,7 +366,6 @@ const removeMember = mutation({
   },
 });
 
-/** The signed-in person's own saved project, by name. */
 async function ownRoot(ctx: QueryCtx, ref: string) {
   const access = await requireProject(ctx, ref, 'view');
   const project = await findProject(ctx, access.owner, access.name);
@@ -390,10 +376,6 @@ async function ownRoot(ctx: QueryCtx, ref: string) {
   return { access, root };
 }
 
-/**
- * Puts a project in an organization, or takes it out with `org` left out.
- * The owner shares their own; admins can take anyone's out.
- */
 const setProject = mutation({
   args: { project: v.string(), org: v.optional(v.id('organizations')) },
   handler: async (ctx, { project: ref, org }) => {
@@ -424,7 +406,6 @@ const emailLimits = new RateLimiter(components.rateLimiter, {
   },
 });
 
-/** Checks an email invite and gives what the email says. Admins can invite up to their own role. */
 export const prepareInvite = internalMutation({
   args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
   handler: async (ctx, { org: orgId, email, role }) => {
@@ -455,10 +436,6 @@ export const prepareInvite = internalMutation({
   },
 });
 
-/**
- * Emails someone the invite link for a role, and says why when the email
- * can't be sent.
- */
 const inviteByEmail = action({
   args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
   handler: async (ctx, args): Promise<{ to: string; from: string }> => {
@@ -476,7 +453,6 @@ const inviteByEmail = action({
   },
 });
 
-/** Whether invites can be emailed, and the address they come from. */
 const emailSender = query({
   args: {},
   handler: () => ({ ready: emailReady(), from: emailFrom() }),

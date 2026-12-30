@@ -21,7 +21,6 @@ import { type SkillVersion, skillName, vSkillVersion } from '../lib/skills';
 
 type Version = Omit<SkillVersion, 'at'>;
 
-/** A skill as agents list it, without its playbook. */
 export const vSkillSummary = v.object({
   name: v.string(),
   description: v.string(),
@@ -31,7 +30,6 @@ export const vSkillSummary = v.object({
   at: v.number(),
 });
 
-/** A skill as agents read it: the playbook, and what its past versions changed. */
 export const vSkill = v.object({
   name: v.string(),
   description: v.string(),
@@ -48,7 +46,6 @@ export const vSkill = v.object({
   ),
 });
 
-/** What saving a skill takes, from an agent or the editor. */
 export const vSaveArgs = {
   name: v.string(),
   description: v.optional(v.string()),
@@ -145,7 +142,6 @@ async function full(ctx: QueryCtx, skill: Doc<'skills'>) {
   };
 }
 
-/** The person's skills, most recently improved first. */
 async function listOf(ctx: QueryCtx, owner: Id<'users'>) {
   const skills = await ctx.db
     .query('skills')
@@ -177,11 +173,6 @@ export async function moveVersions(ctx: MutationCtx, skill: Doc<'skills'>) {
   await ctx.db.patch('skills', skill._id, { versions: undefined });
 }
 
-/**
- * Writes a new version of a skill, or starts one. `version` is the one the
- * writer read; a skill that moved on since is refused, so two agents don't
- * write over each other.
- */
 async function save(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -279,7 +270,6 @@ export const saveForUser = internalMutation({
   handler: (ctx, { userId, ...args }) => save(ctx, userId, args),
 });
 
-/** The person's skills with every kept version, for the editor. */
 const list = query({
   args: {},
   returns: v.array(
@@ -299,7 +289,6 @@ const list = query({
   },
 });
 
-/** The person's own edit to a skill, or a new one they write. */
 const write = mutation({
   args: vSaveArgs,
   returns: v.object({ name: v.string(), version: v.number() }),
@@ -307,7 +296,6 @@ const write = mutation({
     save(ctx, await requireUser(ctx), { ...args, by: 'editor' }),
 });
 
-/** Makes a kept version the skill's newest, undoing the rewrites after it. */
 const restore = mutation({
   args: { name: v.string(), version: v.number() },
   returns: v.object({ name: v.string(), version: v.number() }),

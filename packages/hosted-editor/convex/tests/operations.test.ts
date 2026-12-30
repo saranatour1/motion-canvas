@@ -4,8 +4,6 @@ import {
 } from '@motion-canvas/editor-react/operations';
 import { describe, expect, test } from 'vite-plus/test';
 
-// The editor's item operations, which the projects functions apply.
-
 const a = { id: 'a', n: 1 };
 const b = { id: 'b', n: 2 };
 const c = { id: 'c', n: 3 };

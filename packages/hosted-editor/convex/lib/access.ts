@@ -4,7 +4,6 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 import { type OrgRole, projectRoleOf } from './permissions';
 
-/** The signed-in person, or an error for anyone else. */
 export async function requireUser(ctx: QueryCtx) {
   const userId = await getAuthUserId(ctx);
   if (userId === null) throw new ConvexError('Sign in first.');
@@ -14,12 +13,6 @@ export async function requireUser(ctx: QueryCtx) {
 export const vRole = v.union(v.literal('edit'), v.literal('view'));
 export type Role = Infer<typeof vRole>;
 
-/**
- * Who works on a project and as what: the project's `owner` and `name`, the
- * `person` acting, and their `role`. Shared projects are named
- * `~<owner id>/<name>`, which no project of the person's own can be, as
- * names can't start with a `~`.
- */
 export interface ProjectAccess {
   owner: Id<'users'>;
   name: string;
@@ -34,7 +27,6 @@ export const sharedName = (owner: Id<'users'>, name: string) =>
 
 export const isShared = (name: string) => name.startsWith(SHARED);
 
-/** The project a draft, clip or version is kept under, or itself. */
 export async function rootOf(ctx: QueryCtx, project: Doc<'projects'>) {
   let root = project;
   for (let parent = root.draftOf ?? root.clipOf; parent;) {
@@ -46,7 +38,6 @@ export async function rootOf(ctx: QueryCtx, project: Doc<'projects'>) {
   return root;
 }
 
-/** The person's role in an organization, or `null` outside it. */
 export async function orgRoleOf(
   ctx: QueryCtx,
   org: Id<'organizations'>,
@@ -59,11 +50,9 @@ export async function orgRoleOf(
   return row?.role ?? null;
 }
 
-/** Whether other people can be in a project: shared in a session or an organization. */
 export const isLive = (root: Doc<'projects'>) =>
   root.session !== undefined || root.org !== undefined;
 
-/** The person's role in a project through its session or organization, or `null`. */
 export async function roleIn(
   ctx: QueryCtx,
   project: Doc<'projects'>,
@@ -85,11 +74,6 @@ export async function roleIn(
   return roles.includes('view') ? 'view' : null;
 }
 
-/**
- * What a person may do with the project named `ref`: their own by name, or
- * one shared with them by its shared name, while they are in its session.
- * `need` is `edit` to change it, which people who joined to watch can't.
- */
 export async function accessTo(
   ctx: QueryCtx,
   person: Id<'users'>,
@@ -125,11 +109,9 @@ export async function accessTo(
   return { owner, name, person, role };
 }
 
-/** `accessTo` for the signed-in person. */
 export async function requireProject(ctx: QueryCtx, ref: string, need: Role) {
   return accessTo(ctx, await requireUser(ctx), ref, need);
 }
 
-/** A project's name as the caller named its parent: shared or their own. */
 export const asRef = (ref: string, owner: Id<'users'>, name: string) =>
   isShared(ref) ? sharedName(owner, name) : name;

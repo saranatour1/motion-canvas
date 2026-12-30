@@ -21,12 +21,6 @@ import { isShared, requireUser, accessTo } from '../lib/access';
 import { mergeDraft } from './history';
 import { nameOf } from './sessions';
 
-// The person's board: issues for their videos, or for no video, with
-// sub-issues, assigned to people or to agents, and reviewed before they are
-// done. The issues live in the board component, one board per owner. On a
-// video shared with them, people and their agents see and change only that
-// video's issues on its owner's board.
-
 const MAX_TEAM_PROJECTS = 100;
 const MAX_TEAM_MEMBERS = 50;
 const ANY_AGENT: Member = { kind: 'agent', name: 'Any agent' };
@@ -141,7 +135,6 @@ const issue = query({
   },
 });
 
-/** Who issues can go to: the people in the board's videos, and agents. */
 const team = query({
   args: { project: v.optional(v.string()) },
   handler: async (ctx, { project }) => {
@@ -292,7 +285,6 @@ export const saveForUser = internalMutation({
   },
 });
 
-/** The board's waiting issues that go to an agent, oldest first. */
 export const asksForUser = internalQuery({
   args: {
     userId: v.id('users'),

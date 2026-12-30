@@ -23,7 +23,6 @@ describe('projects', () => {
       name: 'Teaser',
       operations: [{ op: 'put', item: item('a'), index: 0 }],
     });
-    // Both, newest change first; created in the same moment, either order.
     expect(
       (await projectList(alice)).map(project => project.name).sort(),
     ).toEqual(['Promo', 'Teaser']);
@@ -62,7 +61,6 @@ describe('projects', () => {
       document: { schemaVersion: 1, items: [item('a'), item('b')] },
       rev: 1,
     });
-    // Bob has his own project of the same name.
     expect(await bob.as.query(api.api.projects.load, { name: 'demo' })).toBe(
       null,
     );
@@ -78,13 +76,11 @@ describe('projects', () => {
       { op: 'put', item: item('b'), index: 1 },
       { op: 'put', item: item('c'), index: 2 },
     ]);
-    // Two editors change different items: both changes stay.
     await apply([{ op: 'put', item: item('a', 'renamed'), index: 0 }]);
     await apply([
       { op: 'remove', id: 'b' },
       { op: 'put', item: item('c'), index: 0 },
     ]);
-    // Removing an item twice changes nothing.
     expect(await apply([{ op: 'remove', id: 'b' }])).toEqual({ rev: 3 });
     expect(await t.run(ctx => ctx.db.query('changes').collect())).toHaveLength(
       3,

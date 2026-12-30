@@ -30,7 +30,6 @@ describe('actions', () => {
       name: 'Intro',
       values: { width: 800 },
     });
-    // Cut the part from 2 s to 9 s of the file, at 30 fps.
     await alice.as.mutation(api.api.actions.trim, {
       project: 'demo',
       id: 'clip',
@@ -115,7 +114,6 @@ describe('actions', () => {
       cues: [
         { start: 2, end: 3, text: ' Second ' },
         { start: 0, end: 1.5, text: 'First' },
-        // Ends before it starts, so it's dropped.
         { start: 4, end: 4, text: 'Never' },
       ],
     });
@@ -126,7 +124,6 @@ describe('actions', () => {
       { start: 2, end: 3, text: 'Second' },
     ]);
 
-    // The scene's captions item is changed, not a second one added.
     await alice.as.mutation(api.api.actions.captions, {
       project: 'demo',
       scene: 'example',

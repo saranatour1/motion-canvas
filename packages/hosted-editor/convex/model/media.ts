@@ -42,17 +42,11 @@ import {
   vSound,
 } from '../lib/sound';
 
-/** Names longer than this are cut, so a record stays small. */
 const MAX_NAME_LENGTH = 200;
-
-// The browser uploads files straight to R2. It reserves each upload here
-// first, which checks the person's limits and gives it a signed upload link,
-// then confirms it, which checks the stored file's size and type.
 
 export const allowedType = (type: string) =>
   UPLOAD_TYPES.some(prefix => type.startsWith(prefix));
 
-/** Where a record's file is stored. */
 export const keyOf = (file: Doc<'media'>) => file.key ?? file.hash;
 
 export function findUpload(ctx: QueryCtx, owner: Id<'users'>, hash: string) {
@@ -118,11 +112,6 @@ async function saveSound(
   await ctx.db.patch('media', file._id, { soundId });
 }
 
-/**
- * Records a file about to be stored for a person, after checking it and their
- * space, and returns where it goes. `stored` is set when the same file is
- * already stored, so it needn't be sent again.
- */
 export async function reserveFile(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -150,7 +139,6 @@ export async function reserveFile(
   if (existing?.confirmedAt !== undefined) {
     return { key: keyOf(existing), stored: true, id: existing._id };
   }
-  // A failed upload in parts holds no space, so trying it again is checked.
   if (!existing || existing.upload?.state === 'failed') {
     if ((await usedSpace(ctx, owner)) + size > MAX_UPLOADED_BYTES) {
       throw new ConvexError('You have used all your upload space.');
@@ -180,10 +168,6 @@ export async function reserveFile(
   };
 }
 
-/**
- * Records an upload about to happen and returns a link to put the file to,
- * or no link when the person has already stored the same file.
- */
 const reserve = mutation({
   args: {
     hash: v.string(),
@@ -202,7 +186,6 @@ const reserve = mutation({
   },
 });
 
-/** Records a file an agent is about to store for a user, for `importForUser`. */
 export const reserveForUser = internalMutation({
   args: {
     owner: v.id('users'),
@@ -214,13 +197,11 @@ export const reserveForUser = internalMutation({
   handler: (ctx, { owner, ...file }) => reserveFile(ctx, owner, file),
 });
 
-/** A person's upload, for `confirm`. */
 export const upload = internalQuery({
   args: { owner: v.id('users'), hash: v.string() },
   handler: (ctx, { owner, hash }) => findUpload(ctx, owner, hash),
 });
 
-/** Marks an upload stored, with the size and type R2 reports. */
 export const stored = internalMutation({
   args: { id: v.id('media'), size: v.number(), type: v.string() },
   handler: async (ctx, { id, size, type }) => {
@@ -233,7 +214,6 @@ export const stored = internalMutation({
   },
 });
 
-/** Drops an upload that wasn't stored, or was refused. */
 export const drop = internalMutation({
   args: { id: v.id('media') },
   handler: async (ctx, { id }) => {
@@ -271,10 +251,6 @@ export const expireReservations = internalMutation({
   },
 });
 
-/**
- * Checks an upload once its file is in R2, and returns its path. A file over
- * the size limit, or of another type than reserved, is deleted.
- */
 export async function confirmFile(
   ctx: ActionCtx,
   file: Doc<'media'>,
@@ -308,7 +284,6 @@ export async function confirmFile(
 const confirm = action({
   args: { hash: v.string() },
   handler: async (ctx, { hash }): Promise<string> => {
-    // Convex Auth checks the session with `runQuery`, which actions have.
     const owner = await getAuthUserId(
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
     );
@@ -322,7 +297,6 @@ const confirm = action({
   },
 });
 
-/** A file an agent added to a user's media, as `importForUser` returns it. */
 export const vImported = v.object({
   src: v.string(),
   type: v.string(),
@@ -330,11 +304,6 @@ export const vImported = v.object({
   name: v.union(v.string(), v.null()),
 });
 
-/**
- * Adds a file to a user's media for an agent, from a web link or from base64
- * data, and returns its path for an item's `src`. The same checks apply as
- * to the person's own uploads.
- */
 export async function importFile(
   ctx: Pick<ActionCtx, 'runQuery' | 'runMutation' | 'runAction'>,
   {
@@ -389,7 +358,6 @@ export async function importFile(
   });
   if (!record) throw new ConvexError("The file couldn't be recorded.");
   try {
-    // A file whose earlier store didn't finish may already be there.
     if (!(await r2.getMetadata(ctx, reserved.key))) {
       await r2.store(ctx, file.bytes, { key: reserved.key, type: file.type });
     }
@@ -418,24 +386,17 @@ export const importForUser = internalAction({
   handler: importFile,
 });
 
-/** Drops a reserved upload whose file couldn't be put. */
 const release = mutation({
   args: { hash: v.string() },
   handler: async (ctx, { hash }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
-    // Uploads in parts are dropped by their workflow, which also drops the parts.
     if (file && file.confirmedAt === undefined && !file.upload) {
       await deleteFile(ctx, file);
     }
   },
 });
 
-/**
- * Deletes one of the signed-in person's stored files for good, from R2 too.
- * Files stored under the hash alone, from before keys named their owner, may
- * be another person's as well, so their bytes stay in R2.
- */
 const remove = mutation({
   args: { hash: v.string() },
   returns: v.null(),
@@ -451,13 +412,8 @@ const remove = mutation({
   },
 });
 
-/** The most files the media library lists. */
 const LIST_LIMIT = 200;
 
-/**
- * A person's stored files, newest first, those whose type starts with `kind`
- * when given. Uploads that haven't been stored yet are left out.
- */
 async function listFiles(ctx: QueryCtx, owner: Id<'users'>, kind = '') {
   const files = [];
   for await (const file of ctx.db
@@ -482,29 +438,21 @@ async function listFiles(ctx: QueryCtx, owner: Id<'users'>, kind = '') {
   return files;
 }
 
-/** The signed-in person's stored files, for the media library. */
 const list = query({
   args: {},
   handler: async ctx => listFiles(ctx, await requireUser(ctx)),
 });
 
-/** A user's stored files, for an agent. */
 export const listForUser = internalQuery({
   args: { userId: v.id('users'), kind: v.optional(v.string()) },
   handler: (ctx, { userId, kind }) => listFiles(ctx, userId, kind),
 });
 
-/** Whether a user has stored the file at a key, for jobs that read it. */
 export async function ownsKey(ctx: QueryCtx, owner: Id<'users'>, key: string) {
   const file = await findUpload(ctx, owner, key.slice(-64));
   return file?.confirmedAt !== undefined && keyOf(file) === key;
 }
 
-/**
- * A signed link to one of the signed-in person's files, for the editor to
- * read it with CORS. The `/api/media/` link redirects through other origins,
- * which drops the page's origin, so R2 refuses a script reading it.
- */
 const link = action({
   args: { hash: v.string() },
   handler: async (ctx, { hash }): Promise<string> => {
@@ -523,10 +471,6 @@ const link = action({
   },
 });
 
-/**
- * Keeps what the editor heard in one of the signed-in person's video or
- * audio files, for agents to time animations to.
- */
 const listen = mutation({
   args: { hash: v.string(), sound: v.union(vPackedSound, vSound) },
   handler: async (ctx, { hash, sound }) => {
@@ -546,7 +490,6 @@ const listen = mutation({
   },
 });
 
-/** What the editor heard in a user's file at a key, or `null`. */
 export const soundForUser = internalQuery({
   args: { userId: v.id('users'), key: v.string() },
   handler: async (ctx, { userId, key }) => {

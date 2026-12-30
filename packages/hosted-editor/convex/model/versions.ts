@@ -12,12 +12,6 @@ import {
   purgeProject,
 } from '../lib/projects';
 
-// Versions: copies of a video the person keeps in the same project, such as
-// a shorter cut or one with a new recording. Each is a project of its own
-// under the original (`projects.clipOf` with `projects.version`), shown as a
-// tab in the editor and as a tile in the media library.
-
-/** The longest a version's title can be. */
 const MAX_TITLE = 80;
 
 const FIRST_TITLE = 'Version';
@@ -36,7 +30,6 @@ async function requireVersion(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   return project;
 }
 
-/** The original a project belongs to: its parent for a version, else itself. */
 async function originalOf(ctx: QueryCtx, project: Doc<'projects'>) {
   if (!project.version || !project.clipOf) return project;
   const parent = await ctx.db.get('projects', project.clipOf);
@@ -44,7 +37,6 @@ async function originalOf(ctx: QueryCtx, project: Doc<'projects'>) {
   return parent;
 }
 
-/** An original's versions, oldest first. */
 async function versionsOf(ctx: QueryCtx, original: Doc<'projects'>) {
   const children = await ctx.db
     .query('projects')
@@ -69,11 +61,6 @@ const vVersionView = v.object({
   poster: v.optional(vPoster),
 });
 
-/**
- * The original and every version of the video a project belongs to, for the
- * editor's tabs and media library. `null` for a project that doesn't exist
- * yet, a draft or a suggested clip.
- */
 const forProject = query({
   args: { project: v.string() },
   returns: v.union(
@@ -94,7 +81,6 @@ const forProject = query({
   },
 });
 
-/** The first `Version n` title no version of the original has. */
 function freeTitle(versions: Doc<'projects'>[]) {
   const taken = new Set(versions.map(version => version.version!.title));
   for (let n = 2; ; n++) {
@@ -103,10 +89,6 @@ function freeTitle(versions: Doc<'projects'>[]) {
   }
 }
 
-/**
- * Copies a project, the original or one of its versions, into a new version
- * of the original, and returns its name.
- */
 const create = mutation({
   args: { project: v.string() },
   returns: v.string(),
@@ -141,7 +123,6 @@ const create = mutation({
   },
 });
 
-/** Gives a version a new title. Its project name stays the same. */
 const rename = mutation({
   args: { project: v.string(), title: v.string() },
   returns: v.null(),
@@ -162,7 +143,6 @@ const rename = mutation({
   },
 });
 
-/** Deletes a version and its history. The original is left as it is. */
 const remove = mutation({
   args: { project: v.string() },
   returns: v.null(),
@@ -173,7 +153,6 @@ const remove = mutation({
   },
 });
 
-/** Keeps the first video or picture of a project, for its tile. */
 const setPoster = mutation({
   args: { project: v.string(), poster: v.optional(vPoster) },
   returns: v.null(),

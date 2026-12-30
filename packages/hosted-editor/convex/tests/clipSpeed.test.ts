@@ -9,7 +9,6 @@ describe('clip speed', () => {
     expect(fileTime({ start: 2 }, 3)).toBe(5);
     expect(fileTime({ start: 2, speed: 2 }, 3)).toBe(8);
     expect(fileTime({ start: 2, speed: 0.5 }, 3)).toBe(3.5);
-    // A freeze frame stays where it starts.
     expect(fileTime({ start: 2, speed: 0 }, 3)).toBe(2);
     expect(speedOf({ speed: 'fast' })).toBe(1);
     expect(speedOf({ speed: 100 })).toBe(16);
@@ -35,7 +34,6 @@ describe('clip speed', () => {
     const items =
       (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.document
         .items ?? [];
-    // 10 s of the file at twice the speed is 5 s, 150 frames.
     expect(items[0].clip).toEqual({ start: 0, end: 150 });
   });
 

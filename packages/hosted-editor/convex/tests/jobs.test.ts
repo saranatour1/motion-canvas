@@ -11,8 +11,6 @@ import { JOB_TIMEOUT } from '../lib/limits';
 import { audioFormat, keepPart, mediaFile, toCues } from '../lib/transcribe';
 import { setup, signIn, type Test } from './test.setup';
 
-// The AI Gateway isn't reachable in tests, so the download and the gateway
-// call are replaced with a fixed transcription.
 const transcribe = vi.hoisted(() => vi.fn());
 const transcribeBytes = vi.hoisted(() => vi.fn());
 vi.mock('../lib/transcribe', async original => ({
@@ -50,7 +48,6 @@ const said = {
 
 const hash = 'f'.repeat(64);
 
-/** A user with a stored upload, and a project with a video of it. */
 async function withVideo(t: Test, name: string) {
   const user = await signIn(t, name);
   const key = `${user.userId}/${hash}`;
@@ -69,13 +66,11 @@ async function withVideo(t: Test, name: string) {
     type: 'video',
     scene: 'example',
     id: 'clip',
-    // From any origin, as an editor running anywhere saves it.
     values: { src: `http://localhost:4173/api/media/${key}` },
   });
   return { ...user, key };
 }
 
-/** Runs a job's work, but not the timeout that would stop it. */
 async function runJob(t: Test) {
   vi.advanceTimersByTime(1000);
   await t.finishInProgressScheduledFunctions();
@@ -290,7 +285,6 @@ describe('jobs', () => {
       }),
     ).rejects.toThrow('There is no project named demo.');
 
-    // Bob's video of Alice's upload isn't his to transcribe.
     await bob.as.mutation(api.api.actions.add, {
       project: 'demo',
       type: 'video',

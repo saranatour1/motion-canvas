@@ -1,7 +1,6 @@
 import { ConvexError } from 'convex/values';
 import { env } from '../_generated/server';
 
-/** The address invites come from, on email-bro.428.lol unless `EMAIL_FROM` says otherwise. */
 export const emailFrom = () => env.EMAIL_FROM ?? 'invites@email-bro.428.lol';
 
 export const emailReady = () =>
@@ -43,7 +42,6 @@ export function inviteEmail({ to, from, org, role, link }: Invite) {
   return { to, subject, text, html };
 }
 
-/** Sends an email through Cloudflare Email Sending's REST API. */
 export async function sendEmail(message: ReturnType<typeof inviteEmail>) {
   const response = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${env.EMAIL_ACCOUNT_ID}/email/sending/send`,

@@ -6,37 +6,21 @@ import type { ProjectDocument } from './projects';
 import { keyFromSrc, r2 } from './media';
 import type { Transcript } from './transcript';
 
-// Transcribing a video item into captions through the Convex AI Gateway,
-// which holds the provider keys: https://docs.convex.dev/ai-gateway/voice.
-
-/** The model that transcribes, with word and line timings. */
 export const MODEL = 'openai/whisper-large-v3-turbo';
 
-/** The frame rate assumed when the caller doesn't give one. */
 export const DEFAULT_FPS = 60;
 
-/** Where a video's file is. */
 export type MediaFile = { key: string } | { url: string };
 
-/** The part of a video file a video item plays, and where in its scene. */
 export interface Source {
-  /** An uploaded file, by its R2 key, or a public https URL. */
   file: MediaFile;
-  /** Seconds into the file where the item starts playing. */
   from: number;
-  /** Seconds into the file where it stops, or `undefined` for the end. */
   to?: number;
-  /** Seconds into the scene where the item starts. */
   at: number;
-  /** How fast the file plays, 1 when normal. */
   speed?: number;
   scene: string;
 }
 
-/**
- * Where a video item's sound comes from, or an error message for an item
- * that has none.
- */
 export function findSource(
   document: ProjectDocument,
   id: string,
@@ -71,10 +55,6 @@ export function findSource(
   };
 }
 
-/**
- * An uploaded file, from its `/api/media/<key>` path on any origin, or a
- * public https URL. Never an address only one computer can reach.
- */
 export function mediaFile(src: string): MediaFile | null {
   const key = keyFromSrc(src);
   if (key) return { key };
@@ -91,7 +71,6 @@ export function mediaFile(src: string): MediaFile | null {
   return url.protocol === 'https:' && !local ? { url: url.href } : null;
 }
 
-/** The gateway's name for a file's encoding, from its content type. */
 export function audioFormat(type: string): string | null {
   const subtype = type.split(';')[0].trim().toLowerCase().split('/')[1];
   const formats: Record<string, string> = {
@@ -111,24 +90,18 @@ export function audioFormat(type: string): string | null {
   return (subtype && formats[subtype]) ?? null;
 }
 
-/** A timed piece of a transcription, in seconds of the file. */
 export interface Segment {
   start: number;
   end: number;
   text: string;
 }
 
-/**
- * Turns the file's segments into cues for the item's scene: only the part
- * the item plays, moved to where it plays.
- */
 export function toCues(
   segments: readonly Segment[],
   words: readonly Segment[],
   source: Pick<Source, 'from' | 'to' | 'at' | 'speed'>,
 ): Cue[] {
   const end = source.to ?? Number.POSITIVE_INFINITY;
-  // Seconds of the file are fewer seconds of the scene when it plays faster.
   const speed = source.speed ?? 1;
   const inside = (piece: Segment) =>
     piece.end > source.from && piece.start < end;
@@ -153,7 +126,6 @@ export function toCues(
     });
 }
 
-/** What the gateway returned, with the cost it charged. */
 export interface Transcription {
   segments: Segment[];
   words: Segment[];
@@ -163,10 +135,6 @@ export interface Transcription {
 export const fileUrl = async (media: MediaFile) =>
   'key' in media ? await r2.getUrl(media.key) : media.url;
 
-/**
- * Downloads a whole file and transcribes it, for files whose sound can't be
- * read in parts. Throws an `Error` with a message a person can act on.
- */
 export async function transcribe(
   media: MediaFile,
   language: string | undefined,

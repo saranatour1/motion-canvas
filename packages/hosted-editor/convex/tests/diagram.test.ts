@@ -2,9 +2,6 @@ import { addDiagram } from '@motion-canvas/editor-react/actions';
 import type { EditorItem } from '@motion-canvas/editor-react';
 import { describe, expect, test } from 'vite-plus/test';
 
-// The diagram action reads text and lays out shapes and connectors. It runs
-// for agents here as it does in the editor.
-
 let count = 0;
 const context = { newId: () => `id${++count}`, fps: 60 };
 const build = (text: string, args: Record<string, unknown> = {}) =>
@@ -33,7 +30,6 @@ describe('diagram.add', () => {
     const idea = byName(items, 'Idea');
     const plan = byName(items, 'Plan');
     expect(links[0].values).toMatchObject({ from: idea.id, to: plan.id });
-    // It flows down by default, centered on the canvas.
     expect(Number(plan.values.y)).toBeGreaterThan(Number(idea.values.y));
     expect(idea.values.x).toBe(plan.values.x);
     expect(Number(plan.values.y)).toBe(0);
@@ -55,13 +51,11 @@ describe('diagram.add', () => {
         ['Retry', 'rectangle'],
       ]),
     );
-    // Left to right.
     expect(Number(byName(items, 'Ok?').values.x)).toBeGreaterThan(
       Number(byName(items, 'Start').values.x),
     );
     expect(byName(items, 'Retry → Start').values).toMatchObject({
       lineWidth: 12,
-      // A loop back curves around the steps in between.
       path: 'curved',
     });
     expect(byName(items, 'Ok? → Retry').values.lineStyle).toBe('dashed');
@@ -88,7 +82,6 @@ describe('diagram.add', () => {
     const items = build('A -> B', { reveal: 1 });
     const [a, b] = shapes(items);
     expect(a.keyframes?.map(keyframe => keyframe.frame)).toEqual([0, 30]);
-    // B's link is drawn first, then B comes in.
     expect(b.keyframes?.map(keyframe => keyframe.frame)).toEqual([90, 120]);
     expect(
       connectors(items)[0].keyframes?.map(keyframe => [

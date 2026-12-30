@@ -9,7 +9,6 @@ import {
   tool,
 } from './test.setup';
 
-/** A project with a long talk video and a title over its first seconds. */
 async function talk(t: Test, key: string) {
   await tool(t, key, 'add_item', {
     project: 'Talk',
@@ -70,7 +69,6 @@ describe('clips', () => {
       new URL(hook.structuredContent.url).searchParams.get('project'),
     ).toBe(clip);
 
-    // The clip is cut; the project it came from is not.
     const items = async (project: string) =>
       (await tool(t, key, 'get_project', { project })).structuredContent.items;
     expect(await items(clip)).toMatchObject([
@@ -81,7 +79,6 @@ describe('clips', () => {
       { name: 'Title' },
     ]);
 
-    // A second take with the same title gets its own name.
     const again = await tool(t, key, 'suggest_clip', {
       project: 'Talk',
       title: 'Hook: the big reveal',
@@ -91,7 +88,6 @@ describe('clips', () => {
       'Talk / Hook: the big reveal (2)',
     );
 
-    // The person sees both under the project, not in the project menu.
     expect((await projectList(alice)).map(({ name }) => name)).toEqual([
       'Talk',
     ]);
@@ -109,7 +105,6 @@ describe('clips', () => {
       size: { width: 1080, height: 1920 },
     });
 
-    // Inside a clip, the tab shows its suggestion and where it came from.
     expect(
       await alice.as.query(api.api.clips.forProject, { project: clip }),
     ).toMatchObject({
@@ -127,7 +122,6 @@ describe('clips', () => {
       feedback: 'Too long, keep it under 10 seconds.',
     });
 
-    // The agent reads the decisions before its next round.
     const listed = await tool(t, key, 'list_clips', { project: 'Talk' });
     expect(
       listed.structuredContent.clips.map(
@@ -138,7 +132,6 @@ describe('clips', () => {
       ['approved', undefined],
     ]);
 
-    // The person deletes the rejected one.
     await alice.as.mutation(api.api.clips.remove, {
       project: again.structuredContent.project,
     });
@@ -168,7 +161,6 @@ describe('clips', () => {
       { pitch: '' },
       { size: { width: 1000, height: 1000 } },
       { name: 'Talk' },
-      // A step that fails leaves no clip behind.
       { actions: [{ name: 'item.remove', args: { id: 'Missing' } }] },
     ]) {
       expect((await suggest(bad)).isError).toBe(true);
@@ -178,11 +170,9 @@ describe('clips', () => {
         ?.clips,
     ).toEqual([]);
 
-    // No clips of clips.
     const { project } = (await suggest({})).structuredContent;
     expect((await suggest({ project })).isError).toBe(true);
 
-    // Only the owner reviews, and only clips.
     await expect(
       bob.as.mutation(api.api.clips.review, { project, status: 'approved' }),
     ).rejects.toThrow();

@@ -37,14 +37,9 @@ import {
   vItemOperation,
 } from '../lib/projects';
 
-// Each function is written once for a given user (`lib/projects.ts`), then
-// wrapped twice: for the editor, as the signed-in person, and for agents,
-// which come with a verified user id instead of a session.
-
 const vProjectArgs = { name: v.string() };
 const vApplyArgs = { name: v.string(), operations: v.array(vItemOperation) };
 
-/** The signed-in person's project and its revision, or `null`. */
 const load = query({
   args: vProjectArgs,
   handler: async (ctx, { name: ref }) => {
@@ -53,10 +48,6 @@ const load = query({
   },
 });
 
-/**
- * Applies item operations to the signed-in person's project, making it when
- * it doesn't exist yet, and returns the new revision.
- */
 const apply = mutation({
   args: vApplyArgs,
   handler: async (ctx, { name: ref, operations }) => {
@@ -73,12 +64,6 @@ const apply = mutation({
   },
 });
 
-/**
- * A page of the signed-in person's projects for the editor's project menu
- * and projects page: the open ones newest change first, or with `deleted`
- * the ones in Recently deleted, newest deletion first. Drafts and clips are
- * left out.
- */
 const list = query({
   args: {
     paginationOpts: paginationOptsValidator,
@@ -112,7 +97,6 @@ const list = query({
   },
 });
 
-/** One of the signed-in person's own projects, not a draft or a clip. */
 async function requireOwnProject(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -125,7 +109,6 @@ async function requireOwnProject(
   return project;
 }
 
-/** Renames a project, and moves its agents' jobs and issues to the new name. */
 const rename = mutation({
   args: { name: v.string(), to: v.string() },
   handler: async (ctx, { name, to }) => {
@@ -147,7 +130,6 @@ const rename = mutation({
   },
 });
 
-/** Copies a project under a free name, such as "Promo copy 2". */
 const duplicate = mutation({
   args: { name: v.string() },
   handler: async (ctx, { name }) => {
@@ -162,7 +144,6 @@ const duplicate = mutation({
   },
 });
 
-/** Moves a project to Recently deleted, or back out of it. */
 const setDeleted = mutation({
   args: { name: v.string(), deleted: v.boolean() },
   handler: async (ctx, { name, deleted }) => {
@@ -175,7 +156,6 @@ const setDeleted = mutation({
   },
 });
 
-/** Deletes projects in Recently deleted for good. */
 const purge = mutation({
   args: { names: v.array(v.string()) },
   handler: async (ctx, { names }) => {
@@ -191,7 +171,6 @@ const purge = mutation({
   },
 });
 
-/** Deletes for good the projects that were in Recently deleted for 30 days. */
 export const sweepDeleted = internalMutation({
   args: {},
   handler: async ctx => {
@@ -266,7 +245,6 @@ export const purgeHistory = internalMutation({
   },
 });
 
-/** Starts an empty project for the signed-in person, and returns its name. */
 const create = mutation({
   args: { name: v.string() },
   handler: async (ctx, { name }) =>
@@ -275,7 +253,6 @@ const create = mutation({
 
 const vSizeArgs = { name: v.string(), width: v.number(), height: v.number() };
 
-/** Saves the video's size with the signed-in person's project. */
 const setSize = mutation({
   args: vSizeArgs,
   handler: async (ctx, { name: ref, width, height }) => {
@@ -297,11 +274,6 @@ const head = query({
   },
 });
 
-/**
- * The changes to the signed-in person's project after a revision, oldest
- * first, so an open editor can catch up without loading it again. `reload`
- * when they are too many, or some aren't kept.
- */
 const since = query({
   args: { ...vProjectArgs, rev: v.number() },
   handler: async (ctx, { name: ref, rev }) => {
@@ -342,14 +314,12 @@ export const projectsApi = {
   purge,
 };
 
-/** `setSize` for a user that an agent acts for. */
 export const setSizeForUser = internalMutation({
   args: { userId: v.id('users'), ...vSizeArgs },
   handler: (ctx, { userId, name, width, height }) =>
     setProjectSize(ctx, userId, name, { width, height }),
 });
 
-/** `create` for a user that an agent acts for, optionally copying a project. */
 export const createForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -364,13 +334,11 @@ export const createForUser = internalMutation({
   },
 });
 
-/** `load` for a user that an agent acts for. */
 export const loadForUser = internalQuery({
   args: { userId: v.id('users'), ...vProjectArgs },
   handler: (ctx, { userId, name }) => loadProject(ctx, userId, name),
 });
 
-/** The names of a user's projects, newest change first, for agents. */
 export const listForUser = internalQuery({
   args: { userId: v.id('users') },
   handler: async (ctx, { userId }) => {

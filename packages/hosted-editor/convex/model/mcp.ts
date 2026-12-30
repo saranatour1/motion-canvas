@@ -77,24 +77,16 @@ const vMediaFile = v.object({
   link: v.optional(v.string()),
 });
 
-/** A name for a file an agent uploads in parts, whose hash it doesn't know. */
 function randomHash() {
   return Array.from(crypto.getRandomValues(new Uint8Array(32)), byte =>
     byte.toString(16).padStart(2, '0'),
   ).join('');
 }
 
-/** The video's size when nobody has picked one: the project's own. */
 const DEFAULT_VIDEO_SIZE = { width: 1920, height: 1080 };
-
-// The editor as an MCP server, so people can work on their projects from
-// Claude, ChatGPT or Cursor. They paste `<CONVEX_SITE_URL>/mcp` into their
-// agent and approve it on the editor's `/connect` page. Each editor action is
-// one tool, and every tool acts only for the user who approved the agent.
 
 const tool = createTool<Id<'users'>>();
 
-/** An item by its id or name, or a ConvexError the agent can act on. */
 function itemFor(items: Parameters<typeof findItem>[0], ref: string) {
   try {
     return items[findItem(items, ref)];
@@ -103,7 +95,6 @@ function itemFor(items: Parameters<typeof findItem>[0], ref: string) {
   }
 }
 
-/** How the edit tools name items, for their descriptions. */
 const ITEM_HINT =
   " Name items by `id`: an item's id, or its name as get_project shows it, such as `Logo`; a name used by several items is refused.";
 
@@ -121,11 +112,6 @@ const vItem = v.object({
   code: v.optional(v.string()),
 });
 
-/**
- * An item as agents see it. A captions item's lines are left out of its
- * values, as they can be long; `lines` counts them, and export_subtitles
- * gives their text.
- */
 const LONG_TEXT = 240;
 
 const defaultsOf = new Map(
@@ -178,14 +164,12 @@ function view(item: Parameters<typeof findItem>[0][number], full = true) {
   };
 }
 
-/** What an edit returns: the revision, and the items it changed or removed. */
 const vEdited = {
   rev: v.number(),
   items: v.optional(v.array(vItem)),
   removed: v.optional(v.array(v.string())),
 };
 
-/** An edit's result as tools return it. */
 function edited({
   rev,
   changed,
@@ -204,7 +188,6 @@ function edited({
   };
 }
 
-/** An editor action as a tool that changes the named project. */
 function actionTool(
   { action, args: validators }: ServedAction<PropertyValidators>,
   destructive = false,
@@ -249,10 +232,6 @@ function actionTool(
   });
 }
 
-/**
- * The AI app a tool call comes through, by the name of its connection, and
- * the tool, so the activity log can say which app made each change.
- */
 async function viaFor(ctx: ToolCtx, user: McpUser<Id<'users'>>, tool: string) {
   return { app: await appName(ctx, user), tool, person: actorOf(user) };
 }
@@ -312,14 +291,12 @@ const brief = (project: string, group: string) =>
 
 const vWordRanges = v.array(v.object({ first: v.number(), last: v.number() }));
 
-/** Any served action with its arguments, as one step of a batch. */
 const vStep = v.union(
   ...Object.values(served).map(({ action, args }) =>
     v.object({ name: v.literal(action.name), args: v.object(args) }),
   ),
 );
 
-/** A shard, as the shard tools show it. */
 const vShard = v.object({
   id: v.id('shards'),
   group: v.string(),
@@ -346,10 +323,8 @@ const STEP_NAMES = Object.values(served)
   .map(({ action }) => action.name)
   .join(', ');
 
-/** How long `apply_batch` waits for its batch before returning its job. */
 const BATCH_WAIT = 15_000;
 
-/** Where a comment or a place to look at is, as get_comments gives it. */
 const vPlace = {
   id: v.string(),
   scene: v.string(),
@@ -358,7 +333,6 @@ const vPlace = {
   to: v.optional(v.number()),
 };
 
-/** How long `get_frame` waits for an editor to draw the frame. */
 const FRAME_WAIT = 30_000;
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -376,7 +350,6 @@ async function poll<T>(limit: number, check: () => Promise<T | undefined>) {
   return undefined;
 }
 
-/** The link that opens a project in the editor. */
 function projectUrl(name: string) {
   const url = new URL('/editor', appOrigins()[0]);
   url.searchParams.set('project', name);
@@ -396,8 +369,6 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   version: '1.0.0',
   instructions: INSTRUCTIONS,
   consentUrl: `${appOrigins()[0]}/connect`,
-  // Agents that can only make HTTP requests would need a code-matching step
-  // on the consent page. Off until that page has one.
   deviceFlow: false,
   scopes: {
     'projects:read': 'See your projects and what is in them',
@@ -1876,12 +1847,8 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
   ),
 });
 
-/** For the consent page and the editor's "Connected agents" settings. */
 export const mcpApi = mcp.api({
-  // Convex Auth checks the session with `runQuery`, which every function
-  // these run in has, though the type only promises `auth`.
   getUserId: ctx => getAuthUserId(ctx as Parameters<typeof getAuthUserId>[0]),
 });
 
-/** Makes an API key for a user. Internal: only deploy keys can call it. */
 export const { createApiKeyForUser } = mcp.internalApi();

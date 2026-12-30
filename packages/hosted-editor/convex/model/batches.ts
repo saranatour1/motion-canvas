@@ -9,17 +9,10 @@ import { MAX_BATCH_ACTIONS } from '../lib/limits';
 import { logFailure } from '../lib/log';
 import { keepClaimed, openShard } from '../lib/shards';
 
-// Batches of edits from agents. Each batch is a `jobs` row that waits in
-// commit order; the batch worker applies them one after another, each as one
-// change to its project, so many agents can edit at once without their
-// writes conflicting. A batch applies whole or not at all.
-
-/** How many batches the worker applies in one go. */
 const BATCH_SIZE = 10;
 
 const WORKER = 'edits';
 
-/** Queues a batch of actions for a user's project, and returns its job. */
 export const enqueueForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -41,7 +34,6 @@ export const enqueueForUser = internalMutation({
         `A batch takes at most ${MAX_BATCH_ACTIONS} actions. Split it.`,
       );
     }
-    // Refuses unknown names now, rather than when the batch runs.
     const steps = stepsOf(actions);
     if (shard) await keepClaimed(ctx, shard);
     const author =
@@ -99,7 +91,6 @@ const { vQueryArgs, vQueryReturns, vMutationArgs } =
     batch: { jobs: v.array(v.id('jobs')) },
   });
 
-/** The next batches waiting, oldest first. */
 export const next = internalQuery({
   args: vQueryArgs,
   returns: vQueryReturns,
@@ -121,7 +112,6 @@ export const next = internalQuery({
   },
 });
 
-/** Applies batches, each as one change, and records how each went. */
 export const apply = internalMutation({
   args: vMutationArgs,
   handler: async (ctx, { jobs }) => {
@@ -162,7 +152,6 @@ export const apply = internalMutation({
   },
 });
 
-/** How a user's batch went. */
 export const batchForUser = internalQuery({
   args: { userId: v.id('users'), id: v.id('jobs') },
   handler: async (ctx, { userId, id }) => {
@@ -176,11 +165,6 @@ export const batchForUser = internalQuery({
   },
 });
 
-/**
- * What a batch would change in a user's project, without changing it: the
- * project's revision, the items as they would be after it and the ids it
- * would remove. Throws as the batch would.
- */
 export const previewForUser = internalQuery({
   args: {
     userId: v.id('users'),

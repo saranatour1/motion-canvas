@@ -1,11 +1,8 @@
 import { analyzeSound, peaksOf } from '@motion-canvas/editor-react/sound';
 import { describe, expect, test } from 'vite-plus/test';
 
-// The editor's listening, on made-up sounds.
-
 const RATE = 8000;
 
-/** A quiet hiss with a click every beat, starting at `first` seconds. */
 function clicks(bpm: number, seconds: number, first = 0.25) {
   let seed = 1;
   const random = () =>
@@ -58,7 +55,6 @@ describe('sound visualizer', async () => {
     await import('../../../editor-react/src/sound/levels');
   const { visualizerPath } =
     await import('../../../editor-react/src/sound/visualizer');
-  // One second of silence, then one second of loud sound.
   const pairs = 200;
   const peaks = Array.from({ length: pairs * 2 }, (_, index) =>
     Math.floor(index / 2) < pairs / 2 ? 0 : index % 2 ? -1 : 1,

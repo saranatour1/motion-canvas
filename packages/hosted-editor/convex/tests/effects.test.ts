@@ -141,7 +141,6 @@ describe('effects', () => {
       fx2_radius: 24,
       fx2_color: [1, 1, 1, 1],
     });
-    // Room for the glow, the widest effect.
     expect(props.cachePadding).toBe(26);
     expect(effectProps(rect.values, 0, 1).shaders).toEqual([]);
   });

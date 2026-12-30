@@ -27,7 +27,6 @@ describe('zooming into a recording', () => {
       cropRight: 0.25,
       cropBottom: 0.25,
     });
-    // A focus near a corner stops at the edge rather than showing past it.
     const corner = zoomedCrop(none, { zoom: 4, focusX: 100, focusY: 0 });
     expect(corner.cropLeft).toBeCloseTo(0.75);
     expect(corner.cropRight).toBeCloseTo(0);
@@ -59,7 +58,6 @@ describe('zooming into a recording', () => {
       [120, 3],
       [138, 1],
     ]);
-    // The item's own focus is kept for the whole zoom.
     expect(item.keyframes?.every(key => key.values.focusX === 80)).toBe(true);
   });
 

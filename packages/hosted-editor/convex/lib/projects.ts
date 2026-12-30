@@ -31,23 +31,10 @@ import {
   SNAPSHOT_EVERY,
 } from './limits';
 
-// The project document and the operations that change it. The operations are
-// the editor's own (`@motion-canvas/editor-react/operations`), so a change
-// made here means the same as one made in the browser.
-
-/** The version of the document this backend writes. Keep it in step with the editor. */
 export const PROJECT_SCHEMA_VERSION = 1;
 
-/**
- * The scenes every hosted project has, as `project/src/project.ts` lists
- * them. Items can only be added to these, or to a scene items already use.
- */
 export const PROJECT_SCENES = ['example'];
 
-/**
- * The document as stored. Items are the editor's to shape: this backend
- * only relies on each having a string `id`.
- */
 export const vProjectDocument = v.object({
   schemaVersion: v.number(),
   items: v.array(v.any()),
@@ -55,7 +42,6 @@ export const vProjectDocument = v.object({
 
 export type ProjectDocument = Infer<typeof vProjectDocument>;
 
-/** One change to the items: the editor's `ItemOperation`. */
 export const vItemOperation = v.union(
   v.object({ op: v.literal('put'), item: v.any(), index: v.number() }),
   v.object({ op: v.literal('remove'), id: v.string() }),
@@ -68,10 +54,6 @@ const emptyDocument = (): ProjectDocument => ({
   items: [],
 });
 
-/**
- * A project's document: its latest snapshot with the changes since applied,
- * and how many changes, of what length, those were.
- */
 async function stateOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
   if (!project || project.snapshotRev === undefined) {
     return { document: emptyDocument(), changes: 0, length: 0 };
@@ -123,7 +105,6 @@ export async function insertProject(
   return id;
 }
 
-/** Forgets who is here and their cursors on a project: everyone's, or one person's. */
 export async function forgetPeople(
   ctx: MutationCtx,
   project: Id<'projects'>,
@@ -158,10 +139,6 @@ export async function deleteProject(
   await ctx.db.delete('projects', project._id);
 }
 
-/**
- * Applies operations to a document. Refuses ones that would leave it
- * unreadable or too large, and documents from a newer editor.
- */
 type InlineItem = Item & { values?: Record<string, unknown> };
 
 function refuseInlineFiles(item: InlineItem, old?: InlineItem) {
@@ -218,7 +195,6 @@ export function applyToDocument(
   return next;
 }
 
-/** A user's project by name, or `null`. */
 export function findProject(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   return ctx.db
     .query('projects')
@@ -226,7 +202,6 @@ export function findProject(ctx: QueryCtx, owner: Id<'users'>, name: string) {
     .unique();
 }
 
-/** A user's project and its revision, or `null`. */
 export async function loadProject(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -241,14 +216,9 @@ export async function loadProject(
   };
 }
 
-/** The smallest and largest side a video can have, in pixels. */
 const MIN_VIDEO_SIDE = 16;
 const MAX_VIDEO_SIDE = 7680;
 
-/**
- * Saves the video's size with a user's project, making the project when it
- * doesn't exist yet. Sides are rounded to even numbers, as encoders need.
- */
 export async function setProjectSize(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -278,11 +248,6 @@ export async function setProjectSize(
   return fitted;
 }
 
-/**
- * Applies operations to a user's project, making it when it doesn't exist,
- * and returns the new revision. The change goes into the project's history
- * as made `by` the editor or an agent.
- */
 export async function applyToProject(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -331,7 +296,6 @@ export async function applyToProject(
   return { rev };
 }
 
-/** Deletes a project for good, with its history and the clips cut from it. */
 export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
   await deleteProject(ctx, project);
   await ctx.scheduler.runAfter(0, internal.model.projects.purgeHistory, {
@@ -342,14 +306,8 @@ export async function purgeProject(ctx: MutationCtx, project: Doc<'projects'>) {
   });
 }
 
-/** The longest name a project can have. */
 export const MAX_PROJECT_NAME = 80;
 
-/**
- * A free name for a project kept under another, such as a clip or a version,
- * from its parent's name and its title, such as `Talk / Hook`, numbered
- * when that is taken.
- */
 export async function childName(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -365,10 +323,6 @@ export async function childName(
   }
 }
 
-/**
- * A name for a new project, trimmed. Refuses a name that is taken, blank,
- * too long or has a `~`, which drafts' names use.
- */
 export async function newProjectName(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -394,11 +348,6 @@ export async function newProjectName(
   return name;
 }
 
-/**
- * Starts an empty project, or a copy of the project named `from`, and
- * returns its name. Refuses a name that is taken, blank, too long or has a
- * `~`, which drafts' names use.
- */
 export async function createProject(
   ctx: MutationCtx,
   owner: Id<'users'>,

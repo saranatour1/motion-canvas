@@ -17,7 +17,6 @@ describe('caption words', () => {
   test('a whole line, with the word being spoken lit', () => {
     expect(captionAt([cue], 2.2, { highlightWord: true })).toEqual({
       start: 1,
-      // "two" stays lit in the gap before "three".
       words: [
         { text: 'one' },
         { text: 'two', on: true },

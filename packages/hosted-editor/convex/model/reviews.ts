@@ -18,17 +18,9 @@ import {
   MAX_MEDIA_CHECKED,
 } from '../lib/limits';
 
-// Comments and hand-backs. Both are items that are never drawn, so they
-// sync, undo and show in the change feed like any other item. The person
-// leaves `comment` items on the timeline for an agent to act on; an agent
-// hands back `review` items, the few places the person should watch first,
-// which the editor plays one after another.
-
-/** The canvas the check measures against, 1920×1080 when left out. */
 export const vCanvas = v.object({ width: v.number(), height: v.number() });
 const DEFAULT_CANVAS = { width: 1920, height: 1080 };
 
-/** The problems in a project, from its items and the person's media. */
 async function checkProject(
   ctx: QueryCtx,
   userId: Id<'users'>,
@@ -54,7 +46,6 @@ async function checkProject(
   return checkItems(items, media, canvas);
 }
 
-/** What the check finds in a project, for agents. */
 export const checkForUser = internalQuery({
   args: {
     userId: v.id('users'),
@@ -67,23 +58,14 @@ export const checkForUser = internalQuery({
 });
 
 export const vHandBackNote = v.object({
-  /** Where to look, in seconds from the start of the scene. */
   at: v.number(),
-  /** Where it ends, in seconds; 5 s after `at` when left out. */
   to: v.optional(v.number()),
   scene: v.optional(v.string()),
-  /** What's there, in a few words. */
   name: v.string(),
-  /** The trade-off, or what to listen for, in one short line. */
   note: v.optional(v.string()),
-  /** Whether you want the person's answer, which they leave as a comment. */
   question: v.optional(v.boolean()),
 });
 
-/**
- * Replaces an agent's hand-back: the `review` items already in the project
- * go, and one goes in for each note, as one change.
- */
 export const handBackForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -121,7 +103,6 @@ export const handBackForUser = internalMutation({
         );
       }
     }
-    // Hand back only checked work. Taking a hand-back back needs no check.
     if (notes.length > 0) {
       const accepted = new Set(accept ?? []);
       const open = (await checkProject(ctx, userId, project, canvas)).filter(

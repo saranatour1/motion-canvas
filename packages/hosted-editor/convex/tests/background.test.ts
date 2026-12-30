@@ -3,7 +3,6 @@ import type { EditorItem } from '@motion-canvas/editor-react';
 import { describe, expect, test, vi } from 'vite-plus/test';
 import { keyFor, setup, signIn, tool } from './test.setup';
 
-// R2 isn't reachable in tests: a map of keys stands in for the bucket.
 const bucket = vi.hoisted(
   () => new Map<string, { size: number; contentType: string }>(),
 );
@@ -51,7 +50,6 @@ describe('remove background', () => {
       src: '/api/media/u/cutout',
       originalSrc: '/api/media/u/original',
     });
-    // A second cutout keeps the first original.
     const again = run(cut, { cutout: '/api/media/u/better' });
     expect(again.values.originalSrc).toBe('/api/media/u/original');
     const back = run(again, { restore: true });
@@ -73,7 +71,6 @@ describe('remove background', () => {
     const cut = run(keyed, { cutout: '/api/media/u/cutout' });
     expect(cut.values).not.toHaveProperty('effects');
     expect(cut.values.src).toBe('/api/media/u/cutout');
-    // Keying after a cutout keys the original.
     const rekeyed = run(cut, { color: '#ffffff' });
     expect(rekeyed.values).toMatchObject({
       src: '/api/media/u/original',

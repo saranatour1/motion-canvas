@@ -2,11 +2,6 @@ import { ConvexError } from 'convex/values';
 import { IMPORT_TIMEOUT, MAX_IMPORT_SIZE } from './limits';
 import { logFailure } from './log';
 
-// Agents add files to a person's media from a link, or send the file itself
-// as base64 data, such as an image they made. Either way the file is read
-// here, checked, and then stored in R2 like a file the person uploaded.
-
-/** A file an agent sent, ready to check and store. */
 export interface ImportedFile {
   bytes: Uint8Array<ArrayBuffer>;
   type: string;
@@ -18,11 +13,9 @@ const tooLarge = () =>
     `The file is too large: files added by link or as data can be at most ${MAX_IMPORT_SIZE / 1024 / 1024} MB. Upload bigger files in the editor.`,
   );
 
-/** A MIME type without its parameters, such as `image/png`. */
 const bareType = (type: string | null | undefined) =>
   type?.split(';')[0].trim().toLowerCase() ?? '';
 
-/** The last part of a link's path, as a file name, if it has one. */
 function nameFromUrl(url: URL) {
   const last = url.pathname.split('/').filter(Boolean).at(-1);
   if (!last) return null;
@@ -76,7 +69,6 @@ function checkLink(url: URL) {
   }
 }
 
-/** Reads a response's body, refusing it once it passes the size limit. */
 async function readCapped(response: Response) {
   const reader = response.body?.getReader();
   if (!reader) return new Uint8Array();
@@ -101,10 +93,6 @@ async function readCapped(response: Response) {
   return bytes;
 }
 
-/**
- * Decodes base64 data, or a `data:` URL, which carries its type. A plain
- * base64 string needs the type given.
- */
 function textBytes(text: string) {
   let decoded: string;
   try {
@@ -136,7 +124,6 @@ export function decodeData(data: string, type?: string): ImportedFile {
     /\s/g,
     '',
   );
-  // Four base64 characters hold three bytes.
   if ((base64.length * 3) / 4 > MAX_IMPORT_SIZE + 3) throw tooLarge();
   let binary: string;
   try {
@@ -149,10 +136,6 @@ export function decodeData(data: string, type?: string): ImportedFile {
   return { bytes, type: fileType, name: null };
 }
 
-/**
- * Downloads a file from a web link. Its type is the one the site sends, or
- * `type` when the site sends none that says what the file is.
- */
 export async function download(
   link: string,
   type?: string,
@@ -205,7 +188,6 @@ export async function download(
   };
 }
 
-/** The SHA-256 hash of a file's bytes, as hex, which names it in storage. */
 export async function hashBytes(bytes: Uint8Array<ArrayBuffer>) {
   const digest = await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(digest), byte =>

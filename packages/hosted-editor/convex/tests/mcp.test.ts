@@ -11,7 +11,6 @@ async function keyFor(t: Test, userId: string, scopes?: string[]) {
   return apiKey;
 }
 
-/** One MCP request, as an agent sends it. */
 async function call(
   t: Test,
   key: string,
@@ -106,7 +105,6 @@ describe('mcp', () => {
       from: 1,
       to: 3,
     });
-    // The edit returns the item as it is now, to check.
     expect(trimmed.structuredContent).toMatchObject({
       rev: 2,
       items: [
@@ -122,7 +120,6 @@ describe('mcp', () => {
     expect(project.items).toMatchObject([
       { id: 'clip', values: { start: 1 }, clip: { start: 0, end: 120 } },
     ]);
-    // The editor sees the agent's change.
     expect(
       (await alice.as.query(api.api.projects.load, { name: 'demo' }))?.document
         .items[0].clip,
@@ -206,17 +203,13 @@ describe('mcp', () => {
         ...(values.start === undefined ? {} : { start: values.start }),
       })),
     ).toEqual([
-      // Shows for the whole scene, so it isn't cut.
       { name: 'Background', clip: undefined },
-      // Split around the range; the part after it plays from 1 s later.
       { name: 'Intro', clip: { start: 0, end: 120 }, start: 2 },
       { name: 'Intro (2)', clip: { start: 120, end: 240 }, start: 5 },
-      // Starts inside the range: its start is cut off, then it moves back.
       { name: 'Lower third', clip: { start: 120, end: 180 } },
       { name: 'Outro', clip: { start: 240, end: 300 } },
     ]);
 
-    // Deleting a clip with ripple_delete moves the clips after it back.
     const ripple = await tool(t, key, 'ripple_delete', {
       project: 'demo',
       items: ['Lower third'],
@@ -305,7 +298,6 @@ describe('mcp', () => {
       id: 'Intro',
       frame: 90,
     });
-    // The second part goes on from the same moment of the file, 1 s later.
     expect(split.structuredContent.items).toMatchObject([
       { name: 'Intro', values: { start: 2 }, clip: { start: 30, end: 90 } },
       {
@@ -366,7 +358,6 @@ describe('mcp', () => {
           args: { type: 'rect', scene: 'example', id: 'r1' },
         },
         { name: 'item.update', args: { id: 'r1', name: 'Logo' } },
-        // A later step finds the item by the name an earlier one gave it.
         { name: 'item.update', args: { id: 'logo', values: { x: 50 } } },
       ],
     });
@@ -388,7 +379,6 @@ describe('mcp', () => {
       { id: 'r1', name: 'Logo', values: { x: 50 } },
     ]);
 
-    // Two items with one name: the agent is asked for an id.
     await tool(t, key, 'add_item', {
       project: 'demo',
       type: 'circle',
@@ -404,7 +394,6 @@ describe('mcp', () => {
     expect(ambiguous.content[0].text).toContain(
       '2 items are named "Logo": r1 (scene example), c1 (scene example)',
     );
-    // An id still wins over a name.
     expect(
       (await tool(t, key, 'remove_item', { project: 'demo', id: 'c1' }))
         .isError,
@@ -467,7 +456,6 @@ describe('mcp', () => {
         keyframes: [{ time: 0, values: { colour: 'blue' } }],
       }),
     ).toContain('Logo (rect) has no field `colour` in a keyframe');
-    // Effect parameters are fields of every item.
     expect(
       (
         await tool(t, key, 'set_effect', {
@@ -487,7 +475,6 @@ describe('mcp', () => {
       effect: 'glow',
       remove: true,
     });
-    // Fields it has still work, and nothing was stored by the refused edits.
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'Logo',
@@ -559,7 +546,6 @@ describe('mcp', () => {
     const captions = project.items.find(
       (item: { type: string }) => item.type === 'captions',
     );
-    // The lines are counted, not sent.
     expect(captions.lines).toBe(2);
     expect(captions.values.cues).toBeUndefined();
 
@@ -626,7 +612,6 @@ describe('mcp', () => {
       });
     }
 
-    // Two beats at 120 bpm, each circle a tenth of a second after the last.
     const animated = await tool(t, key, 'animate', {
       project: 'demo',
       ids: ['a', 'b', 'c'],
@@ -653,7 +638,6 @@ describe('mcp', () => {
       [2.2, 20],
     ]);
 
-    // One item per beat, in turn.
     await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
@@ -679,7 +663,6 @@ describe('mcp', () => {
       easing: 'easeOutCubic',
     });
 
-    // Any field, by hand, and then only that field taken out again.
     await tool(t, key, 'set_keyframes', {
       project: 'demo',
       id: 'b',
@@ -758,7 +741,6 @@ describe('mcp', () => {
     expect(batch.isError, JSON.stringify(batch)).toBeFalsy();
     expect(batch.structuredContent).toEqual({ rev: 2 });
 
-    // A batch that fails part way changes nothing.
     const bad = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
@@ -768,7 +750,6 @@ describe('mcp', () => {
     });
     expect(bad.isError).toBe(true);
     expect(bad.content[0].text).toContain('Action 2 (item.remove) failed');
-    // Arguments are checked against the action's own validators.
     const wrong = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [{ name: 'item.remove', args: { nope: 1 } }],
@@ -836,12 +817,10 @@ describe('mcp', () => {
       rev: 1,
       items: [{ id: 'box', values: { width: 99 } }],
     });
-    // A dry run changes nothing.
     expect(
       (await tool(t, key, 'get_project', { project: 'demo' }))
         .structuredContent,
     ).toMatchObject({ rev: 1 });
-    // And it fails the way the batch would.
     const badDry = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [{ name: 'item.remove', args: { id: 'nope' } }],
@@ -849,7 +828,6 @@ describe('mcp', () => {
     });
     expect(badDry.isError).toBe(true);
 
-    // Someone edits the project after the agent read it.
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'box',
@@ -1009,7 +987,6 @@ describe('mcp', () => {
       values: { fill: '#ff0000' },
     });
     await tool(t, key, 'remove_item', { project: name, id: 'b' });
-    // Meanwhile, the person changes the project itself.
     await tool(t, key, 'update_item', {
       project: 'demo',
       id: 'a',
@@ -1046,7 +1023,6 @@ describe('mcp', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId);
-    // The person's project has two scenes.
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
       operations: (
@@ -1112,7 +1088,6 @@ describe('mcp', () => {
     });
     expect(none.structuredContent.shard).toBeUndefined();
 
-    // Inside the shard: its item, and an item it adds.
     const ok = await tool(t, key, 'animate', {
       project: 'demo',
       shard: first.id,
@@ -1129,7 +1104,6 @@ describe('mcp', () => {
       ],
     });
     expect(own.isError, JSON.stringify(own)).toBeFalsy();
-    // Outside it: another item of the scene, or another scene.
     const notMine = await tool(t, key, 'update_item', {
       project: 'demo',
       shard: first.id,
@@ -1432,7 +1406,6 @@ describe('mcp', () => {
     });
     expect(early.content[0].text).toContain("hasn't listened");
 
-    // Beats every half second, and the editor's report of them.
     const beats = Array.from({ length: 20 }, (_, index) => index / 2);
     await alice.as.mutation(api.api.media.listen, {
       hash,
@@ -1448,7 +1421,6 @@ describe('mcp', () => {
     expect((await alice.as.query(api.api.media.list, {}))[0].listened).toBe(
       true,
     );
-    // The video plays 2 s to 5 s of the file, from 1 s into the scene.
     await tool(t, key, 'trim_video', {
       project: 'demo',
       id: 'song',
@@ -1693,7 +1665,6 @@ describe('mcp', () => {
       id: 'title',
       values: { text: 'Helo' },
     });
-    // The person leaves a comment at 2 s, as the timeline's Comment button does.
     await tool(t, key, 'apply_batch', {
       project: 'demo',
       agent: 'editor',
@@ -1727,7 +1698,6 @@ describe('mcp', () => {
       toLookAt: [],
     });
 
-    // The fix and the comment going away are one change.
     const fixed = await tool(t, key, 'apply_batch', {
       project: 'demo',
       actions: [
@@ -1757,7 +1727,6 @@ describe('mcp', () => {
       { frame: 180, at: 3, to: 4, name: 'Keep the pause?', question: true },
     ]);
 
-    // A new hand-back takes the place of the last one.
     await tool(t, key, 'hand_back', {
       project: 'demo',
       notes: [{ at: 0, name: 'Only this' }],
@@ -1767,7 +1736,6 @@ describe('mcp', () => {
         .structuredContent.toLookAt,
     ).toMatchObject([{ name: 'Only this' }]);
 
-    // Long names are refused: the person reads them while the place plays.
     const long = await tool(t, key, 'hand_back', {
       project: 'demo',
       notes: [{ at: 0, name: 'x'.repeat(41) }],
@@ -1794,7 +1762,6 @@ describe('mcp', () => {
         { name: 'item.update', args: { id: 'box', values: { width: 9 } } },
       ],
     });
-    // The person's own edit, from the editor.
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
       operations: [{ op: 'remove', id: 'box' }],
@@ -1862,7 +1829,6 @@ describe('mcp', () => {
       (await tool(t, key, 'get_diff', { project: 'demo', rev: 9 })).isError,
     ).toBe(true);
 
-    // Back to right after the width changed: the box returns, 9 wide.
     const { rev } = await alice.as.mutation(api.api.history.restore, {
       project: 'demo',
       rev: 2,
@@ -1952,7 +1918,6 @@ describe('mcp', () => {
       'open-comment:note',
       'short-clip:pic',
     ]);
-    // A wider canvas brings the far box in.
     const wide = (
       await tool(t, key, 'check_project', {
         project: 'demo',

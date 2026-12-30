@@ -7,7 +7,6 @@ import {
 } from '@motion-canvas/editor-react/item-auto-zoom';
 import { describe, expect, test } from 'vite-plus/test';
 
-/** Samples every 0.2 s from `from` to `to`, moving in a small box. */
 function moving(
   from: number,
   to: number,

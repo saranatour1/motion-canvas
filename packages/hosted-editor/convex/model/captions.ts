@@ -41,20 +41,11 @@ import {
 } from '../lib/transcribe';
 import { covers, unpackTranscript } from '../lib/transcript';
 
-// Transcribing a video item into captions. Starting one adds a job and
-// schedules the work; the job ends `done`, with the captions written to the
-// video's scene as `captions.set` would, or `failed`, with why. People start
-// one from the Captions tab, agents from the `transcribe_captions` tool.
-
 export const vTranscribeArgs = {
   project: v.string(),
-  /** The video item to transcribe. */
   item: v.string(),
-  /** A captions item to write to, instead of the scene's first one. */
   into: v.optional(v.string()),
-  /** The spoken language as an ISO-639-1 code, such as `en`. Detected when left out. */
   language: v.optional(v.string()),
-  /** The project's frame rate, when it isn't 60. */
   fps: v.optional(v.number()),
 };
 
@@ -136,7 +127,6 @@ async function start(
     job,
     fps: fps ?? DEFAULT_FPS,
   });
-  // Ends the job even if its action dies without saying why.
   await ctx.scheduler.runAfter(JOB_TIMEOUT, internal.model.captions.fail, {
     job,
     error:
@@ -145,11 +135,6 @@ async function start(
   return job;
 }
 
-/**
- * The source, when its file is one the owner uploaded or a public URL, or
- * why it can't be used. Uploads are readable by anyone with the hash, so this
- * keeps a job from reading someone else's file.
- */
 export async function ownSource(
   ctx: QueryCtx,
   owner: Id<'users'>,
@@ -170,13 +155,11 @@ async function read(ctx: QueryCtx, owner: Id<'users'>, id: string) {
   return exported?.owner === owner ? exportView(exported) : null;
 }
 
-/** Starts transcribing a video item, and returns the job's id. */
 const transcribeVideo = mutation({
   args: vTranscribeArgs,
   handler: async (ctx, args) => start(ctx, await requireUser(ctx), args),
 });
 
-/** A job of the signed-in person, or `null`. */
 const job = query({
   args: { id: v.string() },
   handler: async (ctx, { id }) => read(ctx, await requireUser(ctx), id),
@@ -184,19 +167,16 @@ const job = query({
 
 export const captionsApi = { transcribe: transcribeVideo, job };
 
-/** `transcribe` for a user that an agent acts for. */
 export const transcribeForUser = internalMutation({
   args: { userId: v.id('users'), ...vTranscribeArgs },
   handler: (ctx, { userId, ...args }) => start(ctx, userId, args),
 });
 
-/** `job` for a user that an agent acts for. */
 export const jobForUser = internalQuery({
   args: { userId: v.id('users'), id: v.string() },
   handler: (ctx, { userId, id }) => read(ctx, userId, id),
 });
 
-/** What a running job transcribes, read again in case the project changed. */
 export const source = internalQuery({
   args: { job: v.id('jobs'), fps: v.number() },
   handler: async (ctx, { job: id, fps }) => {
@@ -212,7 +192,6 @@ export const source = internalQuery({
   },
 });
 
-/** Does a job's work: downloads the video, transcribes it and writes captions. */
 export const run = internalAction({
   args: { job: v.id('jobs'), fps: v.number() },
   handler: async (ctx, { job, fps }) => {
@@ -354,7 +333,6 @@ export const piece = internalAction({
   },
 });
 
-/** Writes a finished job's captions and marks it done. */
 export const finish = internalMutation({
   args: {
     job: v.id('jobs'),
@@ -398,7 +376,6 @@ export const finish = internalMutation({
   },
 });
 
-/** Marks a job failed, with a message a person or agent can act on. */
 export const fail = internalMutation({
   args: { job: v.id('jobs'), error: v.string() },
   handler: async (ctx, { job, error }) => {

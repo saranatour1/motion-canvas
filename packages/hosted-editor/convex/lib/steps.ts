@@ -33,7 +33,6 @@ const COORDINATE = new Set([
 type Tool = ToolDefinition<any, any, Id<'users'>>;
 type Args = Record<string, unknown>;
 
-/** Names the agent in the project's history and on its card in the editor. */
 export const vAgent = v.optional(v.string());
 const AGENT_HINT =
   ' Pass `agent`, a short name for yourself such as `subagent 2`, on every call, the same each time: the person sees each agent by that name, and calls without one show as a single agent.';
@@ -49,7 +48,6 @@ async function lookUpApp(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
   );
 }
 
-/** The name the person gave the AI app a tool call comes through. */
 export function appName(ctx: ToolCtx, user: McpUser<Id<'users'>>) {
   let app = apps.get(user);
   if (!app) {
@@ -179,7 +177,6 @@ function logged(name: string, tool: Tool): Tool {
   };
 }
 
-/** Each tool call as one evlog wide event, kept as a live step on its project. */
 export function withSteps(tools: Record<string, Tool>) {
   return Object.fromEntries(
     Object.entries(tools).map(([name, tool]) => [name, logged(name, tool)]),

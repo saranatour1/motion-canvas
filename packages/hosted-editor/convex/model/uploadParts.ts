@@ -16,12 +16,7 @@ import {
   partUrls,
 } from '../lib/multipart';
 
-// The steps of a large upload that talk to R2's S3 API (`lib/multipart.ts`),
-// for `model/uploads.ts`. They run in Node: the S3 SDK reads R2's XML answers
-// with `DOMParser` in Convex's own runtime, which has none.
-
 async function signedIn(ctx: ActionCtx) {
-  // Convex Auth checks the session with `runQuery`, which actions have.
   const owner = await getAuthUserId(
     ctx as unknown as Parameters<typeof getAuthUserId>[0],
   );
@@ -29,7 +24,6 @@ async function signedIn(ctx: ActionCtx) {
   return owner;
 }
 
-/** What `begin` tells the browser. */
 export type Begun =
   | { src: string; stored: true }
   | {
@@ -37,7 +31,6 @@ export type Begun =
       stored: false;
       finishing: boolean;
       partSize: number;
-      /** The parts R2 already has, which needn't be sent again. */
       uploaded: number[];
     };
 
@@ -48,18 +41,12 @@ const vFile = {
   name: v.optional(v.string()),
 };
 
-/**
- * Starts uploading a large file in parts, or picks up an upload of the same
- * file that stopped. `hash` is the file's hash as `partHash` in the editor
- * works it out.
- */
 const begin = action({
   args: vFile,
   handler: async (ctx, args): Promise<Begun> =>
     beginFor(ctx, await signedIn(ctx), args),
 });
 
-/** Starts or picks up a large upload for an agent, as `begin` does. */
 export const beginForUser = internalAction({
   args: { owner: v.id('users'), ...vFile },
   handler: (ctx, { owner, ...args }): Promise<Begun> =>
@@ -96,7 +83,6 @@ async function beginFor(
         ),
       };
     }
-    // R2 no longer knows it, so it starts over.
   }
   const uploadId = await createMultipart(reserved.key, reserved.type);
   const kept = await ctx.runMutation(internal.model.uploads.start, {
@@ -104,7 +90,6 @@ async function beginFor(
     uploadId,
   });
   if (kept !== uploadId) {
-    // Another tab started the same file first: that upload is used.
     await abortMultipart(reserved.key, uploadId);
     const parts = (await listParts(reserved.key, kept)) ?? [];
     return {
@@ -118,21 +103,18 @@ async function beginFor(
   return { ...started, finishing: false, uploaded: [] };
 }
 
-/** How big a part of a file of this size is. */
 function expectedSize(size: number, part: number) {
   return Math.min(PART_SIZE, size - (part - 1) * PART_SIZE);
 }
 
 type Link = { part: number; url: string };
 
-/** Signed links to put parts of a large file to, numbered from 1. */
 const parts = action({
   args: { hash: v.string(), parts: v.array(v.number()) },
   handler: async (ctx, { hash, parts: wanted }): Promise<Link[]> =>
     linksFor(ctx, await signedIn(ctx), hash, wanted),
 });
 
-/** Signed links to put parts of an agent's large upload to. */
 export const partsForUser = internalAction({
   args: { owner: v.id('users'), hash: v.string(), parts: v.array(v.number()) },
   handler: (ctx, { owner, hash, parts: wanted }): Promise<Link[]> =>
@@ -163,7 +145,6 @@ async function linksFor(
   return partUrls(upload.key, upload.uploadId, wanted);
 }
 
-/** Puts the parts together into the file. */
 export const complete = internalAction({
   args: { id: v.id('media'), uploadId: v.string() },
   handler: async (ctx, args) => {
@@ -177,7 +158,6 @@ export const complete = internalAction({
   },
 });
 
-/** Drops the parts of an upload. */
 export const abort = internalAction({
   args: { id: v.id('media'), uploadId: v.string() },
   handler: async (ctx, args) => {

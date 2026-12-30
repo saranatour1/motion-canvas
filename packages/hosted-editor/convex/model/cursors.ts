@@ -22,11 +22,6 @@ const cursorsOf = (ctx: QueryCtx, project: Id<'projects'>) =>
 
 const clamp = (value: number) => Math.min(Math.max(value, -1), 2);
 
-/**
- * Moves the signed-in person's cursor over the canvas, as a share of the
- * video's width and height, with the item they have selected. Leaving `x`
- * out takes the cursor away.
- */
 const move = mutation({
   args: {
     project: v.string(),
@@ -65,7 +60,6 @@ const move = mutation({
   },
 });
 
-/** The other people's cursors on a project, with their names. */
 const forProject = query({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
