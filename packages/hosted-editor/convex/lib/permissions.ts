@@ -100,10 +100,8 @@ export const abilitiesOf = (role: OrgRole) =>
     allows(role, ability),
   );
 
-/** Whether someone may give a role, or change or remove someone who has one. */
 export const outranksOrEquals = (actor: OrgRole, target: OrgRole) =>
   rank(actor) >= rank(target);
 
-/** What an organization role lets someone do in its projects. */
 export const projectRoleOf = (role: OrgRole) =>
   allows(role, 'projects.edit') ? ('edit' as const) : ('view' as const);

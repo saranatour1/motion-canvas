@@ -74,15 +74,8 @@ import { type Via, changesSince, touched } from './changes';
 import { MAX_KEPT_CHANGES } from './limits';
 import { type Shard, outsideShard } from './shards';
 
-// The editor's actions, run on a stored project. The same code runs when a
-// person clicks in the editor. The editor types each action's arguments in
-// plain TypeScript; here they get the Convex validators that check them when
-// they come from outside, from a client or an agent.
-
-/** The frame rate actions assume when they aren't given one. */
 const DEFAULT_FPS = 60;
 
-/** An action with the validators for its arguments. */
 export interface ServedAction<Args extends PropertyValidators> {
   action: EditorAction<ObjectType<Args>>;
   args: Args;
@@ -90,10 +83,6 @@ export interface ServedAction<Args extends PropertyValidators> {
 
 type Same<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
 
-/**
- * Pairs an action with validators for its arguments. It doesn't compile
- * when the validators accept other arguments than the action's type.
- */
 export function serve<
   Args extends object,
   Validators extends PropertyValidators,
@@ -127,7 +116,6 @@ const vRegion = v.object({
   height: v.optional(v.number()),
 });
 
-/** Every action the backend can run, with its validators. */
 export const served = {
   addItem: serve(addItem, {
     type: v.string(),
@@ -431,22 +419,15 @@ export const served = {
   closeScriptGaps: serve(closeScriptGapsAction, { scene: v.string() }),
 };
 
-/** Every action the backend can run, by name. */
 export const actions = new Map<string, EditorAction>(
   Object.values(served).map(({ action }) => [action.name, action]),
 );
 
-/** One action and its arguments, as a batch lists them. */
 export interface Step {
   action: EditorAction;
   args: Record<string, unknown>;
 }
 
-/**
- * Runs actions one after another on a project's items without saving
- * anything, and returns what they would change. Throws when any of them
- * fails, or when the change goes outside the shard.
- */
 export function planActions(
   items: ProjectDocument['items'],
   steps: Step[],
@@ -477,8 +458,6 @@ export function planActions(
     if (outside) throw new ConvexError(outside);
   }
   const operations = diffItems(items, next);
-  // What the change did, so an agent can check it without reading the
-  // whole project again.
   const changed = new Set(
     operations.flatMap(op => (op.op === 'put' ? [op.item.id] : [])),
   );
@@ -490,11 +469,6 @@ export function planActions(
   };
 }
 
-/**
- * Runs actions one after another on a user's project, as one change, and
- * returns the new revision. Nothing changes when any of them fails, or when
- * `expectedRev` is given and the project has moved on from it.
- */
 export async function runActions(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -529,11 +503,6 @@ function staleMessage(expected: number, rev: number, items?: string[]) {
   return `${what}: it is at revision ${rev} now. Read what changed with get_changes (since ${expected}), then send the batch again with expectedRev ${rev}.`;
 }
 
-/**
- * Refuses a batch planned at `expectedRev` when a change made since touched
- * any item it changes or removes. Changes to other items don't stop it, so
- * agents working on different items at once don't refuse each other.
- */
 export async function checkFresh(
   ctx: QueryCtx,
   stored: Doc<'projects'> | null,
@@ -559,7 +528,6 @@ export async function checkFresh(
   }
 }
 
-/** Runs an action on a user's project and returns the new revision. */
 export function runAction(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -582,7 +550,6 @@ export function runAction(
   );
 }
 
-/** The actions of a batch by name, or an error for a name there isn't. */
 export function stepsOf(list: { name: string; args: unknown }[]): Step[] {
   return list.map(({ name, args }) => {
     const action = actions.get(name);

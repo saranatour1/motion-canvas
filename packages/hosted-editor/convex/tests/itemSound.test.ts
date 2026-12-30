@@ -12,7 +12,6 @@ describe('item sound', () => {
     expect(soundGain(values, 9, 10)).toBeCloseTo(0.4);
     expect(soundGain(values, 10, 10)).toBe(0);
     expect(soundGain({ ...values, muted: true }, 5, 10)).toBe(0);
-    // A volume out of range is kept between silent and full.
     expect(soundGain({ volume: 3 }, 1, 10)).toBe(1);
     expect(soundGain({}, 1, 10)).toBe(1);
   });

@@ -34,8 +34,6 @@ describe('styling a screen recording', () => {
       scene: 'example',
       layer: 'back',
     });
-    // 8% of a 1920 x 1080 scene around a 16:9 video: the height is what
-    // limits it.
     expect(items[2].values).toMatchObject({
       x: 0,
       y: 0,

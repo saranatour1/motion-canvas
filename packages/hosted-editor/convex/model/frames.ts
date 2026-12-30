@@ -1,26 +1,23 @@
 import { ConvexError, v } from 'convex/values';
 import { internal } from '../_generated/api';
+import type { Id } from '../_generated/dataModel';
 import {
   internalMutation,
   internalQuery,
   mutation,
   query,
+  type MutationCtx,
 } from '../_generated/server';
 import { requireUser } from '../lib/access';
 import { logFailure } from '../lib/log';
 import {
   FRAME_REQUEST_AGE,
-  MAX_FRAME_IMAGE_LENGTH,
+  MAX_FRAME_IMAGE_SIZE,
   MAX_FRAME_WIDTH,
 } from '../lib/limits';
 
-// Frames agents ask to see. The backend can't draw a frame: the scenes and
-// items are drawn by the editor, in a browser. So a request is a `frame` job
-// that any editor the person has open picks up, draws with the stored items
-// of the project it names, and answers with the picture. The agent's tool
-// waits for it, reads it, and the picture is dropped from the job.
+const FRAME_TYPES = new Set(['image/jpeg', 'image/png']);
 
-/** Asks the person's open editors for a frame, and returns the job. */
 export const requestForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -34,18 +31,14 @@ export const requestForUser = internalMutation({
     if (!Number.isFinite(frame) || frame < 0) {
       throw new ConvexError('`frame` is a frame of the scene, from 0.');
     }
-    const id = await ctx.db.insert('jobs', {
+    const id = await ctx.db.insert('frames', {
       owner: userId,
       project,
-      kind: 'frame',
+      ...(scene === undefined ? {} : { scene }),
+      ...(item === undefined ? {} : { item }),
+      frame: Math.round(frame),
+      width: Math.round(Math.min(Math.max(width, 64), MAX_FRAME_WIDTH)),
       status: 'running',
-      still: {
-        ...(scene === undefined ? {} : { scene }),
-        ...(item === undefined ? {} : { item }),
-        frame: Math.round(frame),
-        width: Math.round(Math.min(Math.max(width, 64), MAX_FRAME_WIDTH)),
-      },
-      updatedAt: Date.now(),
     });
     await ctx.scheduler.runAfter(
       FRAME_REQUEST_AGE,
@@ -56,123 +49,111 @@ export const requestForUser = internalMutation({
   },
 });
 
-/** How a frame request went, with the picture once an editor drew it. */
 export const resultForUser = internalQuery({
-  args: { userId: v.id('users'), id: v.id('jobs') },
+  args: { userId: v.id('users'), id: v.id('frames') },
   handler: async (ctx, { userId, id }) => {
-    const job = await ctx.db.get('jobs', id);
-    if (!job || job.owner !== userId || job.kind !== 'frame') return null;
-    return {
-      status: job.status,
-      ...(job.still?.image === undefined ? {} : { image: job.still.image }),
-      ...(job.still?.note === undefined ? {} : { note: job.still.note }),
-      ...(job.error === undefined ? {} : { error: job.error }),
-    };
+    const row = await ctx.db.get('frames', id);
+    if (!row || row.owner !== userId) return null;
+    const { status, image, note, error } = row;
+    const file = image && (await ctx.db.system.get('_storage', image));
+    return { status, image, type: file?.contentType, note, error };
   },
 });
 
-/**
- * Ends a frame request once the agent has its answer: drops the picture, or
- * fails the request when no editor answered in time.
- */
+async function dropImage(ctx: MutationCtx, image?: Id<'_storage'>) {
+  if (image && (await ctx.db.system.get('_storage', image))) {
+    await ctx.storage.delete(image);
+  }
+}
+
 export const closeForUser = internalMutation({
   args: {
     userId: v.id('users'),
-    id: v.id('jobs'),
+    id: v.id('frames'),
     error: v.optional(v.string()),
   },
   handler: async (ctx, { userId, id, error }) => {
-    const job = await ctx.db.get('jobs', id);
-    if (!job || job.owner !== userId || job.kind !== 'frame' || !job.still) {
+    const row = await ctx.db.get('frames', id);
+    if (!row || row.owner !== userId) return;
+    if (row.status === 'running' && error !== undefined) {
+      await ctx.db.patch('frames', id, { status: 'failed', error });
       return;
     }
-    const { image: _image, note: _note, ...still } = job.still;
-    await ctx.db.patch('jobs', id, {
-      still,
-      ...(job.status === 'running' && error !== undefined
-        ? { status: 'failed' as const, error }
-        : {}),
-      updatedAt: Date.now(),
-    });
+    await dropImage(ctx, row.image);
+    await ctx.db.delete('frames', id);
   },
 });
 
-/** The frames waiting for an editor to draw them, newest last. */
 const pending = query({
   args: {},
   handler: async ctx => {
     const owner = await requireUser(ctx);
-    const jobs = await ctx.db
-      .query('jobs')
-      .withIndex('by_owner_kind_status', q =>
-        q.eq('owner', owner).eq('kind', 'frame').eq('status', 'running'),
+    const rows = await ctx.db
+      .query('frames')
+      .withIndex('by_owner_status', q =>
+        q.eq('owner', owner).eq('status', 'running'),
       )
       .take(20);
-    return jobs
-      .filter(job => job.still)
-      .map(job => ({
-        id: job._id,
-        project: job.project,
-        ...(job.still!.scene === undefined ? {} : { scene: job.still!.scene }),
-        ...(job.still!.item === undefined ? {} : { item: job.still!.item }),
-        frame: job.still!.frame,
-        width: job.still!.width,
-      }));
+    return rows.map(({ _id, project, scene, item, frame, width }) => ({
+      id: _id,
+      project,
+      ...(scene === undefined ? {} : { scene }),
+      ...(item === undefined ? {} : { item }),
+      frame,
+      width,
+    }));
   },
 });
 
-/**
- * An editor's answer to a frame request: the picture as a data URL, or why
- * it couldn't draw it. The first answer wins.
- */
+const uploadUrl = mutation({
+  args: {},
+  handler: async ctx => {
+    await requireUser(ctx);
+    return ctx.storage.generateUploadUrl();
+  },
+});
+
 const finish = mutation({
   args: {
-    id: v.id('jobs'),
-    image: v.optional(v.string()),
+    id: v.id('frames'),
+    image: v.optional(v.id('_storage')),
     note: v.optional(v.string()),
     error: v.optional(v.string()),
   },
   handler: async (ctx, { id, image, note, error }) => {
     const owner = await requireUser(ctx);
-    const job = await ctx.db.get('jobs', id);
-    if (
-      !job ||
-      job.owner !== owner ||
-      job.kind !== 'frame' ||
-      job.status !== 'running' ||
-      !job.still
-    ) {
+    const row = await ctx.db.get('frames', id);
+    if (!row || row.owner !== owner || row.status !== 'running') {
+      await dropImage(ctx, image);
       return;
     }
     if (image !== undefined) {
+      const file = await ctx.db.system.get('_storage', image);
       if (
-        !/^data:image\/(jpeg|png);base64,/.test(image) ||
-        image.length > MAX_FRAME_IMAGE_LENGTH
+        !file ||
+        !FRAME_TYPES.has(file.contentType ?? '') ||
+        file.size > MAX_FRAME_IMAGE_SIZE
       ) {
-        throw new ConvexError('The frame must be a JPEG or PNG data URL.');
+        await dropImage(ctx, image);
+        throw new ConvexError('The frame must be a JPEG or PNG.');
       }
-      await ctx.db.patch('jobs', id, {
+      await ctx.db.patch('frames', id, {
         status: 'done',
-        still: {
-          ...job.still,
-          image,
-          ...(note === undefined ? {} : { note: note.slice(0, 1000) }),
-        },
-        updatedAt: Date.now(),
+        image,
+        ...(note === undefined ? {} : { note: note.slice(0, 1000) }),
       });
       return;
     }
     logFailure('frame.failed', {
-      job: id,
-      project: job.project,
+      frame: id,
+      project: row.project,
       reason: error,
     });
-    await ctx.db.patch('jobs', id, {
+    await ctx.db.patch('frames', id, {
       status: 'failed',
       error: error?.slice(0, 500) ?? 'The editor couldn’t draw the frame.',
-      updatedAt: Date.now(),
     });
   },
 });
 
-export const framesApi = { pending, finish };
+export const framesApi = { pending, uploadUrl, finish };

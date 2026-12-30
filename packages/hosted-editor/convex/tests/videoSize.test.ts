@@ -6,7 +6,6 @@ describe('video size', () => {
   test('is saved with the project, made even and kept in range', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
-    // A project that doesn't exist yet is made.
     expect(
       await alice.as.mutation(api.api.projects.setSize, {
         name: 'demo',

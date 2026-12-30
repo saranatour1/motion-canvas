@@ -6,14 +6,9 @@ import {
 } from '@motion-canvas/editor-react';
 import { type ConvexReactClient, useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
+import type { Id } from '../../convex/_generated/dataModel';
 import { api } from '../lib/api';
 
-/**
- * Draws the frames agents ask to see, one at a time, while the editor is
- * open. Each comes from the stored items of the project the agent named, so
- * an agent can look at any of the person's projects, not only the open one,
- * and the preview doesn't move.
- */
 export function useDrawFrames(
   client: ConvexReactClient,
   project: Project,
@@ -48,7 +43,7 @@ export function useDrawFrames(
           fps: project.meta.getFullPreviewSettings().fps,
           width: next.width,
         });
-        return { image: await dataUrl(image), note };
+        return { image: await upload(client, image), note };
       }
       const { image, note } = await renderStill({
         project,
@@ -59,7 +54,7 @@ export function useDrawFrames(
         frame: next.frame,
         width: next.width,
       });
-      return { image: await dataUrl(image), note };
+      return { image: await upload(client, image), note };
     };
     draw()
       .then(
@@ -75,11 +70,15 @@ export function useDrawFrames(
   }, [client, project, library, requests, busy]);
 }
 
-function dataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(blob);
+async function upload(client: ConvexReactClient, image: Blob) {
+  const response = await fetch(await client.mutation(api.frames.uploadUrl), {
+    method: 'POST',
+    headers: { 'Content-Type': image.type },
+    body: image,
   });
+  if (!response.ok) throw new Error('Could not upload the frame.');
+  const { storageId } = (await response.json()) as {
+    storageId: Id<'_storage'>;
+  };
+  return storageId;
 }

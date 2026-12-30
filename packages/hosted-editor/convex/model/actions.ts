@@ -5,9 +5,6 @@ import { requireUser } from '../lib/access';
 import { vVia } from '../lib/changes';
 import { type ServedAction, actions, runAction, served } from '../lib/actions';
 
-// One mutation per editor action, so Convex checks each one's arguments and
-// lists them with their types. `project` names the project to change.
-
 function actionMutation<Args extends PropertyValidators>({
   action,
   args: validators,
@@ -37,10 +34,6 @@ const keyframes = actionMutation(served.setKeyframes);
 const unkey = actionMutation(served.removeKeyframes);
 const animate = actionMutation(served.animate);
 
-/**
- * `item.add`, `item.update`, `item.remove`, `clip.set`, `video.trim` and
- * `captions.set`, `keyframes.set`, `keyframes.remove` and `animation.add`.
- */
 export const actionsApi = {
   add,
   update,
@@ -53,10 +46,6 @@ export const actionsApi = {
   animate,
 };
 
-/**
- * Runs any action by name for a user that an agent acts for. The caller
- * checks the arguments, as an MCP tool does with the action's validators.
- */
 export const runForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -64,8 +53,7 @@ export const runForUser = internalMutation({
     name: v.string(),
     args: v.any(),
     by: v.optional(v.string()),
-    // Limits the change to what a shard covers.
-    shard: v.optional(v.id('jobs')),
+    shard: v.optional(v.id('shards')),
     via: v.optional(vVia),
   },
   handler: async (ctx, { userId, project, name, args, by, shard, via }) => {

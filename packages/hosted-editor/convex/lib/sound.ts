@@ -1,10 +1,6 @@
 import { v } from 'convex/values';
 import type { Source } from './transcribe';
 
-// What the editor heard in a video or audio file (`SoundAnalysis` from
-// `@motion-canvas/editor-react/sound`), and its times moved from the file
-// to the part a video item plays, in seconds of the item's scene.
-
 export const vSound = v.object({
   bpm: v.number(),
   beats: v.array(v.number()),
@@ -65,7 +61,6 @@ export const isPacked = (sound: Sound | PackedSound): sound is PackedSound =>
 export const packedSize = (packed: PackedSound) =>
   packed.beats.byteLength + packed.onsets.byteLength + packed.levels.byteLength;
 
-/** The sound of the part of the file an item plays, timed to its scene. */
 export function soundInScene(
   sound: Sound,
   source: Pick<Source, 'from' | 'to' | 'at'>,

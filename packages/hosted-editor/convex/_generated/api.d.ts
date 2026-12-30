@@ -59,6 +59,7 @@ import type * as lib_steps from "../lib/steps.js";
 import type * as lib_transcribe from "../lib/transcribe.js";
 import type * as lib_transcript from "../lib/transcript.js";
 import type * as lib_usernames from "../lib/usernames.js";
+import type * as migrations from "../migrations.js";
 import type * as model_actions from "../model/actions.js";
 import type * as model_batches from "../model/batches.js";
 import type * as model_board from "../model/board.js";
@@ -144,6 +145,7 @@ declare const fullApi: ApiFromModules<{
   "lib/transcribe": typeof lib_transcribe;
   "lib/transcript": typeof lib_transcript;
   "lib/usernames": typeof lib_usernames;
+  migrations: typeof migrations;
   "model/actions": typeof model_actions;
   "model/batches": typeof model_batches;
   "model/board": typeof model_board;
@@ -209,4 +211,5 @@ export declare const components: {
   workflow: import("@convex-dev/workflow/_generated/component.js").ComponentApi<"workflow">;
   rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
   board: import("../components/board/_generated/component.js").ComponentApi<"board">;
+  migrations: import("@convex-dev/migrations/_generated/component.js").ComponentApi<"migrations">;
 };

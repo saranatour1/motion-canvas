@@ -2,20 +2,10 @@ import { ConvexError } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../_generated/server';
 
-// What a shard lets an agent change. A coordinating agent splits a job into
-// shards by scene or by items; an agent that claims one may only change
-// items in its scene, and only its items when it lists some. Items it adds
-// itself are its own. `from` and `to` are guidance for the agent: seconds of
-// the scene its work is about.
-
-export type Shard = NonNullable<Doc<'jobs'>['shard']>;
+export type Shard = Doc<'shards'>;
 
 type Item = { id: string; scene?: unknown };
 
-/**
- * Why changing `before` into `after` goes outside the shard, or `null` when
- * it stays inside.
- */
 export function outsideShard(
   shard: Shard,
   before: readonly Item[],
@@ -38,32 +28,29 @@ export function outsideShard(
   return null;
 }
 
-/** A user's shard that is still being worked on, or an error. */
 export async function openShard(
   ctx: QueryCtx,
   owner: Id<'users'>,
   project: string,
-  id: Id<'jobs'>,
+  id: Id<'shards'>,
 ) {
-  const job = await ctx.db.get('jobs', id);
-  if (!job || job.owner !== owner || !job.shard) {
+  const shard = await ctx.db.get('shards', id);
+  if (!shard || shard.owner !== owner) {
     throw new ConvexError(`There is no shard with the id ${id}.`);
   }
-  if (job.project !== project) {
+  if (shard.project !== project) {
     throw new ConvexError(
-      `Shard ${job.shard.name} is for the project ${job.project}.`,
+      `Shard ${shard.name} is for the project ${shard.project}.`,
     );
   }
-  if (job.status !== 'running') {
-    throw new ConvexError(`Shard ${job.shard.name} is already finished.`);
+  if (shard.status !== 'running') {
+    throw new ConvexError(`Shard ${shard.name} is already finished.`);
   }
-  return job.shard;
+  return shard;
 }
 
-export async function keepClaimed(ctx: MutationCtx, id: Id<'jobs'>) {
-  const job = await ctx.db.get('jobs', id);
-  if (job?.shard?.claimedBy === undefined) return;
-  await ctx.db.patch('jobs', id, {
-    shard: { ...job.shard, claimedAt: Date.now() },
-  });
+export async function keepClaimed(ctx: MutationCtx, id: Id<'shards'>) {
+  const shard = await ctx.db.get('shards', id);
+  if (shard?.claimedBy === undefined) return;
+  await ctx.db.patch('shards', id, { claimedAt: Date.now() });
 }

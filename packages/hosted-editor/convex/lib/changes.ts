@@ -13,11 +13,6 @@ import {
 import type { vItemOperation } from './projects';
 import { isCheckpoint, readSnapshot, releaseSnapshot } from './snapshots';
 
-// Each project's recent history, in `changes`: a row per revision with the
-// operations it applied and the items they replaced. Agents read it as a
-// change feed, and a project goes back to a checkpoint by undoing the rows
-// after it, newest first.
-
 type Operation = Infer<typeof vItemOperation>;
 type Item = { id: string };
 export const vBefore = v.array(
@@ -25,11 +20,6 @@ export const vBefore = v.array(
 );
 type Before = Infer<typeof vBefore>;
 
-/**
- * Which AI app made a change, and with which of its tools: the name the
- * connection has (what the app calls itself when it connects, or the API
- * key's name) and the MCP tool or action, for the activity log.
- */
 export const vVia = v.object({
   app: v.string(),
   tool: v.string(),
@@ -37,10 +27,8 @@ export const vVia = v.object({
 });
 export type Via = Infer<typeof vVia>;
 
-/** Who changed a project from the editor. */
 export const EDITOR = 'editor';
 
-/** The items the operations replace, where they were, before they apply. */
 function replaced(items: readonly Item[], operations: Operation[]): Before {
   const before: Before = [];
   const seen = new Set<string>();
@@ -61,7 +49,6 @@ function replaced(items: readonly Item[], operations: Operation[]): Before {
   return before;
 }
 
-/** Writes down a change, and forgets the oldest ones past the limit. */
 export async function recordChange(
   ctx: MutationCtx,
   change: {
@@ -94,7 +81,6 @@ export async function recordChange(
       : {}),
     items: idsOf(change.operations),
     ...(detailsId ? { detailsId } : {}),
-    at: Date.now(),
   });
   const old = await ctx.db
     .query('changes')
@@ -131,7 +117,6 @@ export async function withDetails(
     : change;
 }
 
-/** A project's changes after a revision, oldest first. */
 export function changesSince(
   ctx: QueryCtx,
   project: Id<'projects'>,
@@ -160,7 +145,6 @@ export async function detailedSince(
   return rows;
 }
 
-/** The items a checkpoint at a revision kept, when one did. */
 export async function snapshotAt(
   ctx: QueryCtx,
   project: Doc<'projects'>,
@@ -187,10 +171,6 @@ export async function snapshotAt(
   return null;
 }
 
-/**
- * The items as they were at a revision, from the items now and the changes
- * since, or an error message when some change can't be undone.
- */
 export function itemsAt(
   items: readonly Item[],
   since: DetailedChange[],
@@ -212,7 +192,6 @@ export function itemsAt(
   return current;
 }
 
-/** The ids of the items a change touched. */
 export function touched(change: Doc<'changes'>): string[] {
   return change.items ?? [];
 }
@@ -227,24 +206,20 @@ function idsOf(operations: Operation[]) {
   ];
 }
 
-/** What a change did to one item, for a diff. */
 export const vItemDiff = v.object({
   id: v.string(),
-  /** The item's name after the change, or before it when it was removed. */
   name: v.string(),
   change: v.union(
     v.literal('added'),
     v.literal('removed'),
     v.literal('changed'),
   ),
-  /** The fields that changed, such as `clip` or `values.text`. */
   fields: v.array(v.string()),
 });
 export type ItemDiff = Infer<typeof vItemDiff>;
 
 type Fields = Record<string, unknown>;
 
-/** The top-level fields, and each of `values`, that differ. */
 function changedFields(before: Fields, after: Fields): string[] {
   const fields: string[] = [];
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
@@ -265,10 +240,6 @@ function changedFields(before: Fields, after: Fields): string[] {
   return fields;
 }
 
-/**
- * What a change did to each item it touched: added, removed, or which fields
- * changed. Empty for a checkpoint, or a change too large to keep.
- */
 export function diffOf(change: DetailedChange): ItemDiff[] {
   const after = new Map<string, Fields | undefined>();
   const moved = new Map<string, number>();
@@ -292,7 +263,6 @@ export function diffOf(change: DetailedChange): ItemDiff[] {
       diffs.push({ id, name, change: 'removed', fields: [] });
     } else {
       const fields = changedFields(old, now);
-      // Only moved up or down the layers.
       if (fields.length === 0 && moved.get(id) !== index) fields.push('order');
       if (fields.length > 0) {
         diffs.push({ id, name, change: 'changed', fields });

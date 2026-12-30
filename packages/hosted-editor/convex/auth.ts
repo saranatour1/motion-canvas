@@ -4,10 +4,6 @@ import { setupConvexAuth } from '@convex-dev/auth/server';
 import { components, internal } from './_generated/api';
 import { appOrigins, passkeyDomain } from './lib/appUrl';
 
-// Sign-in, with GitHub or with a username and a passkey. The app reaches these
-// as `authApi`, from src/lib/api.ts. The users they create are made in
-// model/users.ts.
-
 const auth = setupConvexAuth({
   component: components.auth,
   accessTokenTtlSeconds: 60 * 60,

@@ -6,9 +6,6 @@ import {
   toSrt,
 } from '@motion-canvas/editor-react/captions';
 
-// The captions helpers are pure, and the server runs them in captions.set, so
-// they are tested here with the Convex functions.
-
 describe('captions', () => {
   test('reads SubRip', () => {
     const cues = parseSubtitles(

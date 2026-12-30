@@ -52,7 +52,7 @@ export const vAgentStep = v.object({
   person: v.optional(v.id('users')),
   app: v.string(),
   status: vAgentStepStatus,
-  shard: v.optional(v.id('jobs')),
+  shard: v.optional(v.union(v.id('jobs'), v.id('shards'))),
   scene: v.optional(v.string()),
   frame: v.optional(v.number()),
   items: v.optional(v.array(v.string())),

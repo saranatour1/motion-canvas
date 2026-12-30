@@ -3,12 +3,7 @@ import type { ItemValues } from '@motion-canvas/editor-react';
 import { v, type Infer } from 'convex/values';
 import { keyFromSrc } from './media';
 
-// The check an agent runs before it hands back: what the person would
-// otherwise catch in review, found from the items alone, without drawing a
-// frame. get_frame is for what only the picture shows.
-
 export const vProblem = v.object({
-  /** `<kind>:<item id>`, to pass in hand_back's `accept` when it's fine. */
   id: v.string(),
   kind: v.union(
     v.literal('off-canvas'),
@@ -42,15 +37,9 @@ const types = new Map(defaultItemTypes.map(type => [type.type, type]));
 const number = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 
-/** Whether any keyframe moves the field, so its value isn't fixed. */
 const keyed = (item: CheckedItem, key: string) =>
   (item.keyframes ?? []).some(frame => frame.values && key in frame.values);
 
-/**
- * The problems in a project's items. `media` holds the keys of the files the
- * person uploaded, so a link to one that is gone shows up; `size` is the
- * canvas, with (0, 0) at its center as in the scenes.
- */
 export function checkItems(
   items: CheckedItem[],
   media: ReadonlySet<string>,
@@ -141,7 +130,6 @@ export function checkItems(
       }
     }
 
-    // Off the canvas: only for items that stay put and know their size.
     if (
       type?.bounds &&
       !['x', 'y', 'scale', 'rotation'].some(key => keyed(item, key))
@@ -149,7 +137,6 @@ export function checkItems(
       const bounds = type.bounds({ ...type.defaults, ...values } as ItemValues);
       const scale = Math.abs(number(values.scale, 1));
       const rotated = number(values.rotation, 0) % 180 !== 0;
-      // A rotated item stays inside the circle around it.
       const reach = rotated
         ? Math.hypot(bounds.width, bounds.height) / 2
         : undefined;

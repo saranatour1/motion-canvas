@@ -3,7 +3,6 @@ import { api, components } from '../_generated/api';
 import { temporaryUsername } from '../lib/usernames';
 import { setup, signIn, type Test } from './test.setup';
 
-/** A passkey account that hasn't picked its username yet. */
 async function newPasskeyAccount(t: Test) {
   const account = await signIn(t, '');
   await t.run(async ctx => {

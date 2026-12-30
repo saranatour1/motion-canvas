@@ -37,7 +37,7 @@ function Render() {
       setError('This export link isn’t complete.');
       return;
     }
-    renderExport(convex, { id: job as Id<'jobs'>, token, session }).then(
+    renderExport(convex, { id: job as Id<'exports'>, token, session }).then(
       setState,
       failure => {
         setState('failed');

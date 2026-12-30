@@ -9,8 +9,6 @@ import {
 import { packSound, unpackSound } from '../lib/sound';
 import { setup, signIn } from './test.setup';
 
-// R2 isn't reachable in tests: a map of keys to what R2 would report stands
-// in for the bucket.
 const bucket = vi.hoisted(
   () => new Map<string, { size: number; contentType: string }>(),
 );
@@ -41,7 +39,6 @@ vi.mock('../lib/media', async original => ({
 
 beforeEach(() => bucket.clear());
 
-/** Puts a file in the stand-in bucket, as the browser would. */
 const put = (key: string, size = 10, contentType = 'image/png') =>
   bucket.set(key, { size, contentType });
 
@@ -56,7 +53,6 @@ describe('media', () => {
       type: 'image/png',
       size: 10,
     });
-    // Reserving the same file again keeps one record.
     await alice.as.mutation(api.api.media.reserve, {
       hash,
       type: 'image/png',
@@ -66,7 +62,6 @@ describe('media', () => {
     expect(await alice.as.action(api.api.media.confirm, { hash })).toBe(
       `/api/media/${alice.userId}/${hash}`,
     );
-    // Once stored, reserving it again needs no upload.
     expect(
       await alice.as.mutation(api.api.media.reserve, {
         hash,
@@ -79,7 +74,6 @@ describe('media', () => {
     expect(rows[0].owner).toBe(alice.userId);
     expect(rows[0].confirmedAt).toBeTypeOf('number');
 
-    // A confirmed upload isn't released.
     await alice.as.mutation(api.api.media.release, { hash });
     rows = await t.run(ctx => ctx.db.query('media').collect());
     expect(rows).toHaveLength(1);
@@ -284,7 +278,6 @@ describe('media', () => {
     };
     await upload(alice, 'a'.repeat(64), 'first.png');
     await upload(alice, 'b'.repeat(64), '  second.png  ');
-    // Not stored yet, so not listed.
     await upload(alice, 'c'.repeat(64), 'pending.png', false);
     await upload(bob, 'd'.repeat(64), 'bob.png');
 
@@ -408,7 +401,6 @@ describe('media', () => {
     expect(response.headers.get('location')).toBe(
       `https://r2.test/signed/user1/${hash}`,
     );
-    // Files from before keys had an owner.
     expect((await t.fetch(`/media/${hash}`)).headers.get('location')).toBe(
       `https://r2.test/signed/${hash}`,
     );
@@ -434,7 +426,6 @@ describe('media', () => {
         size: png.byteLength,
         name: 'Logo',
       });
-      // The same file again is stored once.
       await t.action(internal.model.media.importForUser, {
         userId: alice.userId,
         data: base64,

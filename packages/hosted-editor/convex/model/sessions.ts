@@ -23,11 +23,6 @@ import { allows, projectRoleOf } from '../lib/permissions';
 import { MAX_LOOK_LENGTH, MAX_MEMBERS } from '../lib/limits';
 import { findProject, forgetPeople } from '../lib/projects';
 
-// A session opens one project to other people: its owner copies an edit or
-// a view link, people who open it join, and their agents work on the project
-// with the same access. Ending the session takes everyone out.
-
-/** A code for an invite link, hard to guess. */
 export function newCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
   return btoa(String.fromCharCode(...bytes))
@@ -35,7 +30,6 @@ export function newCode() {
     .replaceAll('/', '_');
 }
 
-/** How the editor and agents name a person. */
 export async function nameOf(ctx: QueryCtx, userId: Id<'users'>) {
   const user = await ctx.db.get('users', userId);
   const username = user?.githubLogin
@@ -55,7 +49,6 @@ export async function personOf(ctx: QueryCtx, userId: Id<'users'>) {
   };
 }
 
-/** The signed-in person's own project, not a draft or a clip. */
 async function ownedProject(ctx: QueryCtx, ref: string) {
   const access = await requireProject(ctx, ref, 'view');
   const project = await findProject(ctx, access.owner, access.name);
@@ -88,11 +81,6 @@ async function memberRow(
     .unique();
 }
 
-/**
- * A project's session as the signed-in person sees it: their role, the
- * owner, the people in it, the name agents use for it, and for the owner,
- * the codes of its two links. `null` for a project they can't open.
- */
 const forProject = query({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
@@ -130,7 +118,7 @@ const forProject = query({
           ...(await personOf(ctx, member.user)),
           ...hereOf(member.user),
           role: member.role,
-          joinedAt: member.joinedAt,
+          joinedAt: member._creationTime,
         })),
       ),
       ...(access.role === 'owner' && root?.session
@@ -145,7 +133,6 @@ const forProject = query({
   },
 });
 
-/** The organization a project is shared with, and who in it is here. */
 async function orgOf(
   ctx: QueryCtx,
   orgId: Id<'organizations'>,
@@ -172,7 +159,6 @@ async function orgOf(
   };
 }
 
-/** The organizations a person can share their projects with. */
 async function orgChoices(ctx: QueryCtx, person: Id<'users'>) {
   const rows = await orgsOf(ctx, person);
   const orgs = await Promise.all(
@@ -192,11 +178,6 @@ export const presenceOf = (ctx: QueryCtx, project: Id<'projects'>) =>
     .withIndex('by_project_user', q => q.eq('project', project))
     .take(MAX_MEMBERS + 1);
 
-/**
- * Says the signed-in person has a project open, and which scene and item
- * they are looking at, while it is in a session. The editor sends it again
- * every little while, and the Share panel shows who is here.
- */
 const here = mutation({
   args: {
     project: v.string(),
@@ -232,7 +213,6 @@ const here = mutation({
   },
 });
 
-/** Starts a session on the signed-in person's project, keeping its links. */
 const start = mutation({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
@@ -251,7 +231,6 @@ async function endSession(ctx: MutationCtx, project: Doc<'projects'>) {
   await ctx.db.patch('projects', project._id, { session: undefined });
 }
 
-/** Ends a session: its links stop working and everyone in it is taken out. */
 const end = mutation({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
@@ -260,7 +239,6 @@ const end = mutation({
   },
 });
 
-/** New links for a session, so the old ones stop working. */
 const newLinks = mutation({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
@@ -272,7 +250,6 @@ const newLinks = mutation({
   },
 });
 
-/** Lets someone in the session edit, or only watch. */
 const setRole = mutation({
   args: { project: v.string(), person: v.id('users'), role: vRole },
   handler: async (ctx, { project: ref, person, role }) => {
@@ -284,10 +261,6 @@ const setRole = mutation({
   },
 });
 
-/**
- * Takes someone out of a session: the owner can take out anyone, and
- * anyone can leave.
- */
 const remove = mutation({
   args: { project: v.string(), person: v.id('users') },
   handler: async (ctx, { project: ref, person }) => {
@@ -305,10 +278,6 @@ const remove = mutation({
   },
 });
 
-/**
- * Joins the session a link is for, and returns the name to open the
- * project by. An edit link lets someone who joined to watch edit too.
- */
 const join = mutation({
   args: { code: v.string() },
   handler: async (ctx, { code }) => {
@@ -339,14 +308,12 @@ const join = mutation({
         project: project._id,
         user: me,
         role,
-        joinedAt: Date.now(),
       });
     }
     return sharedName(project.owner, project.name);
   },
 });
 
-/** The projects shared with a person, newest join first. */
 async function joinedBy(ctx: QueryCtx, userId: Id<'users'>) {
   const rows = await ctx.db
     .query('members')
@@ -395,7 +362,6 @@ async function joinedBy(ctx: QueryCtx, userId: Id<'users'>) {
   return [...joined.flat(), ...fromOrgs];
 }
 
-/** The projects shared with the signed-in person. */
 const joined = query({
   args: {},
   handler: async ctx => joinedBy(ctx, await requireUser(ctx)),
@@ -413,38 +379,35 @@ export const sessionsApi = {
   here,
 };
 
-/** The projects shared with a user an agent acts for. */
 export const joinedForUser = internalQuery({
   args: { userId: v.id('users') },
   handler: (ctx, { userId }) => joinedBy(ctx, userId),
 });
 
-/** What a user an agent acts for may do with a project, by its name. */
 export const accessForUser = internalQuery({
   args: { userId: v.id('users'), project: v.string(), need: vRole },
   handler: (ctx, { userId, project, need }) =>
     accessTo(ctx, userId, project, need),
 });
 
-/**
- * The owner of a job's project when it is shared with the user an agent
- * acts for, or `null` for their own job or one that is gone.
- */
+async function jobOf(ctx: QueryCtx, raw: string) {
+  for (const table of ['jobs', 'shards', 'exports'] as const) {
+    const id = ctx.db.normalizeId(table, raw);
+    if (id) return await ctx.db.get(table, id);
+  }
+  return null;
+}
+
 export const jobOwnerForUser = internalQuery({
   args: { userId: v.id('users'), job: v.string(), need: vRole },
   handler: async (ctx, { userId, job: raw, need }) => {
-    const id = ctx.db.normalizeId('jobs', raw);
-    const job = id && (await ctx.db.get('jobs', id));
+    const job = await jobOf(ctx, raw);
     if (!job || job.owner === userId) return null;
     await accessTo(ctx, userId, sharedName(job.owner, job.project), need);
     return job.owner;
   },
 });
 
-/**
- * Names people for a viewer: `null` for the viewer themselves, otherwise
- * their name, looked up once each.
- */
 export function namesFor(ctx: QueryCtx, viewer: Id<'users'>) {
   const names = new Map<Id<'users'>, Promise<string>>();
   return (person: Id<'users'>) => {
@@ -454,6 +417,5 @@ export function namesFor(ctx: QueryCtx, viewer: Id<'users'>) {
   };
 }
 
-/** An agent named with the person it works for, when that isn't the viewer. */
 export const agentFor = (agent: string, person: string | null) =>
   person === null ? agent : `${agent} (${person})`;

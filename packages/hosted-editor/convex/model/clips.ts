@@ -27,16 +27,8 @@ import {
   insertProject,
 } from '../lib/projects';
 
-// Clips that agents suggest from a project, such as a hook, a highlight or a
-// vertical teaser cut from one long video. Each is a copy of the project,
-// cut down by the agent's edits, kept as a project of its own under it. The
-// person approves, rejects (with feedback for the next round) or opens and
-// edits each one; agents can only suggest, never decide.
-
-/** The longest a clip's title can be. */
 const MAX_TITLE = 80;
 
-/** A clip as the editor and agents see it. */
 export const vClip = v.object({
   project: v.string(),
   title: v.string(),
@@ -49,7 +41,6 @@ export const vClip = v.object({
   feedback: v.optional(v.string()),
   at: v.number(),
   reviewedAt: v.optional(v.number()),
-  // The clip's own revision, and the parent's when the clip was cut from it.
   rev: v.number(),
   baseRev: v.number(),
 });
@@ -57,9 +48,11 @@ export const vClip = v.object({
 function clipView(clip: Doc<'projects'>) {
   const { suggestion } = clip;
   if (!suggestion) throw new Error(`${clip.name} isn't a clip.`);
+  const { at: _at, ...rest } = suggestion;
   return {
     project: clip.name,
-    ...suggestion,
+    ...rest,
+    at: clip._creationTime,
     rev: clip.rev ?? 0,
     baseRev: clip.baseRev ?? 0,
   };
@@ -79,7 +72,6 @@ async function requireClip(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   return clip;
 }
 
-/** A project's clips, newest first. */
 async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
   const clips = await ctx.db
     .query('projects')
@@ -87,11 +79,10 @@ async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
     .collect();
   return clips
     .filter(clip => clip.suggestion)
-    .sort((a, b) => b.suggestion!.at - a.suggestion!.at)
+    .sort((a, b) => b._creationTime - a._creationTime)
     .map(clipView);
 }
 
-/** What an agent sends to suggest a clip. */
 export const vSuggestArgs = {
   project: v.string(),
   title: v.string(),
@@ -102,11 +93,6 @@ export const vSuggestArgs = {
   actions: v.optional(v.array(v.object({ name: v.string(), args: v.any() }))),
 };
 
-/**
- * Copies a project into a new clip under it, applies the agent's edits to
- * the copy as its first change, and returns the clip's project name and
- * revision. Nothing is made when an edit fails.
- */
 export const suggestForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -210,7 +196,6 @@ async function suggestClip(
         status: 'pending',
         by,
         ...(via ? { via } : {}),
-        at: Date.now(),
       },
     },
     await documentOf(ctx, parent),
@@ -229,7 +214,6 @@ async function suggestClip(
   return { project: clip, rev, changed };
 }
 
-/** A project's clips, for agents. */
 export const listForUser = internalQuery({
   args: { userId: v.id('users'), project: v.string() },
   handler: async (ctx, { userId, project }) => {
@@ -238,11 +222,6 @@ export const listForUser = internalQuery({
   },
 });
 
-/**
- * What the editor shows in the Clips tab: for a project, the clips agents
- * suggested from it; for a clip, its own suggestion and the project it was
- * cut from. `null` for a project that doesn't exist yet.
- */
 const forProject = query({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {
@@ -272,10 +251,6 @@ const forProject = query({
   },
 });
 
-/**
- * Approves or rejects a clip, or takes it back to waiting, with what the
- * person said about it for the agent's next round.
- */
 const review = mutation({
   args: {
     project: v.string(),
@@ -304,7 +279,6 @@ const review = mutation({
   },
 });
 
-/** Deletes a clip and its history. Its project is left as it is. */
 const remove = mutation({
   args: { project: v.string() },
   handler: async (ctx, { project: ref }) => {

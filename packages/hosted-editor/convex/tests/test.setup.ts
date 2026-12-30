@@ -5,6 +5,7 @@ import passkey from '@convex-dev/auth/components/passkey/test';
 import username from '@convex-dev/auth/components/username/test';
 import batchWorker from '@convex-dev/batch-worker/test';
 import mcpTest from '@convex-dev/mcp/test';
+import migrationsTest from '@convex-dev/migrations/test';
 import rateLimiterTest from '@convex-dev/rate-limiter/test';
 import workflowTest from '@convex-dev/workflow/test';
 import { convexTest } from 'convex-test';
@@ -21,7 +22,6 @@ export const modules = import.meta.glob([
 
 const boardModules = import.meta.glob('../components/board/**/*.ts');
 
-/** A test deployment with the app and the sign-in components. */
 export function setup() {
   const t = convexTest(schema, modules);
   core.registerCore(t);
@@ -32,16 +32,13 @@ export function setup() {
   batchWorker.register(t);
   workflowTest.register(t);
   rateLimiterTest.register(t);
+  migrationsTest.register(t);
   t.registerComponent('board', boardSchema, boardModules);
   return t;
 }
 
 export type Test = ReturnType<typeof setup>;
 
-/**
- * Makes a user with a live session, and the test client calling as them, the
- * way a signed-in browser would.
- */
 export async function signIn(t: Test, name: string) {
   const userId = await t.run(ctx => ctx.db.insert('users', { name }));
   const tokens = await t.run(ctx =>
@@ -68,7 +65,6 @@ export async function projectList(
   return page;
 }
 
-/** An API key for the user, as an agent in a terminal would use. */
 export async function keyFor(t: Test, userId: string) {
   const { apiKey } = await t.action(internal.model.mcp.createApiKeyForUser, {
     userId,
@@ -76,7 +72,6 @@ export async function keyFor(t: Test, userId: string) {
   return apiKey;
 }
 
-/** One MCP tool call, as an agent sends it. */
 export async function tool(
   t: Test,
   key: string,

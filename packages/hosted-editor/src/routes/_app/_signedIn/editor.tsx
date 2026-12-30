@@ -299,7 +299,7 @@ function SignedInEditor({
   const checkpoints = useMemo<AgentCheckpoints>(
     () => ({
       list: checkpointList,
-      retry: id => withMessage(retryCheckpoint({ id: id as Id<'jobs'> })),
+      retry: id => withMessage(retryCheckpoint({ id: id as Id<'shards'> })),
     }),
     [checkpointList, retryCheckpoint],
   );

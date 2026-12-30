@@ -54,12 +54,12 @@ async function start(t: Test) {
   });
   const key = await keyFor(t, alice.userId);
   const { job } = (await tool(t, key, 'export_video', { project: 'demo' }))
-    .structuredContent as { job: Id<'jobs'> };
+    .structuredContent as { job: Id<'exports'> };
   const [pending] = await alice.as.query(api.api.exports.pending, {});
   return { alice, key, job, token: pending.token };
 }
 
-const jobOf = (t: Test, key: string, job: Id<'jobs'>) =>
+const jobOf = (t: Test, key: string, job: Id<'exports'>) =>
   tool(t, key, 'get_job', { job }).then(
     result =>
       (result.structuredContent as { job: Record<string, unknown> | null }).job,
@@ -250,8 +250,8 @@ describe('exports', () => {
       await t.mutation(api.api.exports.claim, { id: job, token });
       await settle(t);
       expect(calls.map(call => call.method)).toEqual(['POST', 'PUT', 'DELETE']);
-      const row = await t.run(ctx => ctx.db.get('jobs', job));
-      expect(row?.render?.session).toBeUndefined();
+      const row = await t.run(ctx => ctx.db.get('exports', job));
+      expect(row?.session).toBeUndefined();
     });
 
     test('starts no browser when an editor claims it first', async () => {

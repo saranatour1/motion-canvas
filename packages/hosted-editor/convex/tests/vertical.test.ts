@@ -29,13 +29,11 @@ const captions: EditorItem = {
   values: { x: -300, y: 380, cues: '[]' },
 };
 
-// The speakers' cameras of a stream, left of a chat that takes the right third.
 const speakers = { x: 5, y: 20, width: 55, height: 45 };
 
 let ids = 0;
 const context = { newId: () => `new-${++ids}`, fps: 60 };
 
-/** The shape a crop leaves of a 16:9 picture, width over height in pixels. */
 const shapeOf = (crop: {
   cropTop: number;
   cropRight: number;
@@ -66,7 +64,6 @@ describe('making a video vertical', () => {
       expect(piece.width).toBe(1080);
       expect(shapeOf(piece.crop)).toBeCloseTo(1080 / 960);
     }
-    // The left speaker on top, the right one below, none of the chat.
     expect(top.crop.cropLeft).toBeLessThan(bottom.crop.cropLeft);
     expect(1 - bottom.crop.cropRight).toBeLessThanOrEqual(0.66);
     expect(frame.captions).toEqual({ x: 0, y: 0, maxWidth: 929 });
@@ -83,7 +80,6 @@ describe('making a video vertical', () => {
     const [piece] = frame.pieces;
     expect(shapeOf(piece.crop)).toBeCloseTo(9 / 16);
     expect(piece.height).toBeCloseTo(1920);
-    // Centered on the part: as much cut off the left as off the right.
     expect(piece.crop.cropLeft).toBeCloseTo(piece.crop.cropRight);
     expect(frame.captions.x).toBe(0);
   });
@@ -121,7 +117,6 @@ describe('making a video vertical', () => {
     expect(bottom.id).not.toBe('stream');
     expect(bottom.name).toBe('Stream (2)');
     expect(bottom.values).toMatchObject({ y: 480, muted: true });
-    // Keyframes on what reframing sets are dropped, others stay.
     expect(top.keyframes).toEqual([
       { id: 'k1', frame: 0, easing: 'linear', values: { opacity: 0 } },
     ]);

@@ -12,7 +12,7 @@ const vStarted = v.object({
   app: v.string(),
   person: v.optional(v.id('users')),
   agent: v.optional(v.string()),
-  shard: v.optional(v.id('jobs')),
+  shard: v.optional(v.id('shards')),
   scene: v.optional(v.string()),
   frame: v.optional(v.number()),
   items: v.optional(v.array(v.string())),
@@ -23,10 +23,10 @@ export const start = internalMutation({
   args: { userId: v.id('users'), project: v.string(), step: vStarted },
   returns: v.id('logs'),
   handler: async (ctx, { userId, project, step }) => {
-    const shard = step.shard && (await ctx.db.get('jobs', step.shard));
+    const shard = step.shard && (await ctx.db.get('shards', step.shard));
     const agent =
       step.agent ??
-      (shard?.owner === userId ? shard.shard?.claimedBy : undefined) ??
+      (shard?.owner === userId ? shard.claimedBy : undefined) ??
       step.app;
     return await ctx.db.insert('logs', {
       level: 'info',

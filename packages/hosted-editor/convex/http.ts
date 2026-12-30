@@ -4,15 +4,9 @@ import { LINK_LIFETIME, isMediaKey, r2 } from './lib/media';
 import { preflight, receive } from './model/logs';
 import { mcp } from './model/mcp';
 
-// The MCP endpoint (`/mcp`), its OAuth routes and `/.well-known` discovery,
-// and `/media/<key>` for uploaded files. Sign-in's own routes come from its
-// components.
 const http = httpRouter();
 mcp.registerRoutes(http);
 
-// An uploaded file, by its key: a redirect to a signed R2 link. Files are
-// readable by anyone with the key, so images and videos load in the canvas
-// without a token. The Worker forwards `/api/media/<key>` here.
 http.route({
   pathPrefix: '/media/',
   method: 'GET',
@@ -24,7 +18,6 @@ http.route({
       status: 302,
       headers: {
         location: url,
-        // Shorter than the link lasts, so a cached redirect still works.
         'cache-control': 'public, max-age=3600',
         'access-control-allow-origin': '*',
       },

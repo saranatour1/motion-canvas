@@ -19,7 +19,8 @@ import {
 } from '../lib/limits';
 import { type SkillVersion, skillName, vSkillVersion } from '../lib/skills';
 
-/** A skill as agents list it, without its playbook. */
+type Version = Omit<SkillVersion, 'at'>;
+
 export const vSkillSummary = v.object({
   name: v.string(),
   description: v.string(),
@@ -29,7 +30,6 @@ export const vSkillSummary = v.object({
   at: v.number(),
 });
 
-/** A skill as agents read it: the playbook, and what its past versions changed. */
 export const vSkill = v.object({
   name: v.string(),
   description: v.string(),
@@ -46,7 +46,6 @@ export const vSkill = v.object({
   ),
 });
 
-/** What saving a skill takes, from an agent or the editor. */
 export const vSaveArgs = {
   name: v.string(),
   description: v.optional(v.string()),
@@ -99,21 +98,41 @@ async function requireSkill(ctx: QueryCtx, owner: Id<'users'>, name: string) {
   return skill;
 }
 
-const current = (skill: Doc<'skills'>) => skill.versions[0];
+async function versionsOf(
+  ctx: QueryCtx,
+  skill: Doc<'skills'>,
+): Promise<SkillVersion[]> {
+  const rows = await ctx.db
+    .query('skillVersions')
+    .withIndex('by_skill_version', q => q.eq('skill', skill._id))
+    .order('desc')
+    .take(MAX_SKILL_VERSIONS);
+  if (rows.length === 0) return skill.versions ?? [];
+  return rows.map(({ _id, _creationTime, skill: _skill, ...row }) => ({
+    ...row,
+    at: _creationTime,
+  }));
+}
 
-function summary(skill: Doc<'skills'>) {
-  const { description, version, change, by, at } = current(skill);
+async function current(ctx: QueryCtx, skill: Doc<'skills'>) {
+  const [latest] = await versionsOf(ctx, skill);
+  return latest;
+}
+
+async function summary(ctx: QueryCtx, skill: Doc<'skills'>) {
+  const { description, version, change, by, at } = await current(ctx, skill);
   return { name: skill.name, description, version, change, by, at };
 }
 
-function full(skill: Doc<'skills'>) {
-  const { description, body, version } = current(skill);
+async function full(ctx: QueryCtx, skill: Doc<'skills'>) {
+  const versions = await versionsOf(ctx, skill);
+  const { description, body, version } = versions[0];
   return {
     name: skill.name,
     description,
     body,
     version,
-    history: skill.versions.map(({ version, change, by, project, at }) => ({
+    history: versions.map(({ version, change, by, project, at }) => ({
       version,
       change,
       by,
@@ -123,7 +142,6 @@ function full(skill: Doc<'skills'>) {
   };
 }
 
-/** The person's skills, most recently improved first. */
 async function listOf(ctx: QueryCtx, owner: Id<'users'>) {
   const skills = await ctx.db
     .query('skills')
@@ -132,11 +150,29 @@ async function listOf(ctx: QueryCtx, owner: Id<'users'>) {
   return skills.sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-/**
- * Writes a new version of a skill, or starts one. `version` is the one the
- * writer read; a skill that moved on since is refused, so two agents don't
- * write over each other.
- */
+async function insertVersion(
+  ctx: MutationCtx,
+  skill: Id<'skills'>,
+  version: Version,
+) {
+  await ctx.db.insert('skillVersions', { skill, ...version });
+  const old = await ctx.db
+    .query('skillVersions')
+    .withIndex('by_skill_version', q =>
+      q.eq('skill', skill).lte('version', version.version - MAX_SKILL_VERSIONS),
+    )
+    .take(MAX_SKILL_VERSIONS);
+  for (const row of old) await ctx.db.delete('skillVersions', row._id);
+}
+
+export async function moveVersions(ctx: MutationCtx, skill: Doc<'skills'>) {
+  if (!skill.versions) return;
+  for (const { at: _at, ...version } of [...skill.versions].reverse()) {
+    await ctx.db.insert('skillVersions', { skill: skill._id, ...version });
+  }
+  await ctx.db.patch('skills', skill._id, { versions: undefined });
+}
+
 async function save(
   ctx: MutationCtx,
   owner: Id<'users'>,
@@ -169,11 +205,12 @@ async function save(
     );
   }
   const existing = await find(ctx, owner, stored);
-  if (existing && version !== current(existing).version) {
+  const latest = existing && (await current(ctx, existing));
+  if (latest && version !== latest.version) {
     throw new ConvexError(
       version === undefined
         ? `${stored} already exists. Read it with get_skill, then pass its \`version\` to rewrite it.`
-        : `${stored} is at version ${current(existing).version} now. Read it again with get_skill and fold your changes into it.`,
+        : `${stored} is at version ${latest.version} now. Read it again with get_skill and fold your changes into it.`,
     );
   }
   if (!existing && version !== undefined) {
@@ -184,46 +221,42 @@ async function save(
       `You have ${MAX_SKILLS} skills, the most there can be. Improve one of them instead.`,
     );
   }
-  const next: SkillVersion = {
-    version: existing ? current(existing).version + 1 : 1,
+  const next: Version = {
+    version: latest ? latest.version + 1 : 1,
     description:
-      description === undefined && existing
-        ? current(existing).description
+      description === undefined && latest
+        ? latest.description
         : note(description ?? '', 'a description'),
     body: playbook,
     change: note(change, 'a note on what changed'),
     by,
     ...(via ? { via } : {}),
     ...(project?.trim() ? { project: project.trim() } : {}),
-    at: Date.now(),
   };
+  const updatedAt = Date.now();
+  let skill = existing?._id;
   if (existing) {
-    await ctx.db.patch('skills', existing._id, {
-      versions: [next, ...existing.versions].slice(0, MAX_SKILL_VERSIONS),
-      updatedAt: next.at,
-    });
+    await moveVersions(ctx, existing);
+    await ctx.db.patch('skills', existing._id, { updatedAt });
   } else {
-    await ctx.db.insert('skills', {
-      owner,
-      name: stored,
-      versions: [next],
-      updatedAt: next.at,
-    });
+    skill = await ctx.db.insert('skills', { owner, name: stored, updatedAt });
   }
+  await insertVersion(ctx, skill!, next);
   return { name: stored, version: next.version };
 }
 
 export const listForUser = internalQuery({
   args: { userId: v.id('users') },
   returns: v.array(vSkillSummary),
-  handler: async (ctx, { userId }) => (await listOf(ctx, userId)).map(summary),
+  handler: async (ctx, { userId }) =>
+    Promise.all((await listOf(ctx, userId)).map(skill => summary(ctx, skill))),
 });
 
 export const getForUser = internalQuery({
   args: { userId: v.id('users'), name: v.string() },
   returns: vSkill,
   handler: async (ctx, { userId, name }) =>
-    full(await requireSkill(ctx, userId, name)),
+    full(ctx, await requireSkill(ctx, userId, name)),
 });
 
 export const saveForUser = internalMutation({
@@ -237,7 +270,6 @@ export const saveForUser = internalMutation({
   handler: (ctx, { userId, ...args }) => save(ctx, userId, args),
 });
 
-/** The person's skills with every kept version, for the editor. */
 const list = query({
   args: {},
   returns: v.array(
@@ -248,14 +280,15 @@ const list = query({
   ),
   handler: async ctx => {
     const owner = await requireUser(ctx);
-    return (await listOf(ctx, owner)).map(({ name, versions }) => ({
-      name,
-      versions,
-    }));
+    return Promise.all(
+      (await listOf(ctx, owner)).map(async skill => ({
+        name: skill.name,
+        versions: await versionsOf(ctx, skill),
+      })),
+    );
   },
 });
 
-/** The person's own edit to a skill, or a new one they write. */
 const write = mutation({
   args: vSaveArgs,
   returns: v.object({ name: v.string(), version: v.number() }),
@@ -263,21 +296,21 @@ const write = mutation({
     save(ctx, await requireUser(ctx), { ...args, by: 'editor' }),
 });
 
-/** Makes a kept version the skill's newest, undoing the rewrites after it. */
 const restore = mutation({
   args: { name: v.string(), version: v.number() },
   returns: v.object({ name: v.string(), version: v.number() }),
   handler: async (ctx, { name, version }) => {
     const owner = await requireUser(ctx);
     const skill = await requireSkill(ctx, owner, name);
-    const kept = skill.versions.find(past => past.version === version);
+    const versions = await versionsOf(ctx, skill);
+    const kept = versions.find(past => past.version === version);
     if (!kept) throw new ConvexError(`Version ${version} isn't kept anymore.`);
     return save(ctx, owner, {
       name,
       description: kept.description,
       body: kept.body,
       change: `Went back to version ${version}.`,
-      version: current(skill).version,
+      version: versions[0].version,
       by: 'editor',
     });
   },
@@ -288,7 +321,13 @@ const remove = mutation({
   returns: v.null(),
   handler: async (ctx, { name }) => {
     const owner = await requireUser(ctx);
-    await ctx.db.delete('skills', (await requireSkill(ctx, owner, name))._id);
+    const skill = await requireSkill(ctx, owner, name);
+    const rows = await ctx.db
+      .query('skillVersions')
+      .withIndex('by_skill_version', q => q.eq('skill', skill._id))
+      .take(MAX_SKILL_VERSIONS);
+    for (const row of rows) await ctx.db.delete('skillVersions', row._id);
+    await ctx.db.delete('skills', skill._id);
     return null;
   },
 });

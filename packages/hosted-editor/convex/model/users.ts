@@ -6,10 +6,6 @@ import { internalMutation, mutation, query } from '../_generated/server';
 import { requireUser } from '../lib/access';
 import { isTemporaryUsername } from '../lib/usernames';
 
-/**
- * The signed-in person, or `null`. A passkey account is named by its
- * username, and `needsUsername` is true until its owner picks one.
- */
 const me = query({
   args: {},
   handler: async ctx => {
@@ -31,10 +27,6 @@ const me = query({
   },
 });
 
-/**
- * Sets the signed-in person's username, the name their passkey account signs
- * in with. Fails with a `userError` when it is taken or not allowed.
- */
 const setUsername = mutation({
   args: { username: v.string() },
   handler: async (ctx, { username }) => {
@@ -60,7 +52,6 @@ const setUsername = mutation({
 
 export const usersApi = { me, setUsername };
 
-/** Makes the user for a new GitHub account. */
 export const createGithubUser = internalMutation({
   args: {
     method: v.object({ name: v.literal('github'), profile: vGithubProfile }),
@@ -74,7 +65,6 @@ export const createGithubUser = internalMutation({
     }),
 });
 
-/** Makes the user for a new passkey account. Its name is its username. */
 export const createPasskeyUser = internalMutation({
   args: {
     method: v.object({

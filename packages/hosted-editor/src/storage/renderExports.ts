@@ -10,7 +10,7 @@ import { hex } from './uploadMedia';
 const HEARTBEAT = 10_000;
 
 export interface ExportRequest {
-  id: Id<'jobs'>;
+  id: Id<'exports'>;
   token: string;
   session?: string;
 }

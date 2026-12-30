@@ -11,8 +11,6 @@ import type { Id } from '../_generated/dataModel';
 import { UPLOAD_EXPIRY } from '../lib/limits';
 import { setup, signIn, type Test } from './test.setup';
 
-// R2 isn't reachable in tests. Stand-ins keep each multipart upload's parts,
-// and the bucket's objects with what R2 would report about them.
 const r2 = vi.hoisted(() => ({
   objects: new Map<string, { size: number; contentType: string }>(),
   uploads: new Map<
@@ -76,7 +74,6 @@ const MiB = 1024 * 1024;
 const PART = 16 * MiB;
 const hash = 'b'.repeat(64);
 
-/** Puts parts to R2, as the browser would with the links. */
 function put(size: number, parts: number[]) {
   const upload = [...r2.uploads.values()].at(-1)!;
   for (const part of parts) {
@@ -84,7 +81,6 @@ function put(size: number, parts: number[]) {
   }
 }
 
-/** Lets the workflow run for a while: an hour by default, short of expiry. */
 async function settle(t: Test, ms = 60 * 60 * 1000) {
   for (let passed = 0; passed < ms; passed += ms / 60) {
     vi.advanceTimersByTime(ms / 60);
@@ -120,7 +116,6 @@ describe('uploads in parts', () => {
     });
     expect(links.map(link => link.part)).toEqual([1, 2, 3]);
 
-    // Two parts go up, then the tab closes. Beginning again lists them.
     put(size, [1, 2]);
     const again = await alice.as.action(api.api.uploadParts.begin, file);
     expect(again).toMatchObject({ stored: false, uploaded: [1, 2] });
@@ -145,7 +140,6 @@ describe('uploads in parts', () => {
     const listed = await alice.as.query(api.api.media.list, {});
     expect(listed.map(entry => entry.name)).toEqual(['talk.mp4']);
 
-    // The same file again needs no upload.
     expect(await alice.as.action(api.api.uploadParts.begin, file)).toEqual({
       src: `/api/media/${alice.userId}/${hash}`,
       stored: true,
@@ -201,7 +195,6 @@ describe('uploads in parts', () => {
       error: "The upload wasn't finished in time. Upload the file again.",
     });
     await settle(t, UPLOAD_EXPIRY);
-    // R2 drops the parts, and the record goes once a failed upload expires too.
     expect(r2.uploads.size).toBe(0);
     expect(await t.run(ctx => ctx.db.query('media').collect())).toEqual([]);
     expect(await alice.as.query(api.api.uploads.state, { hash })).toBeNull();
@@ -230,7 +223,6 @@ describe('uploads in parts', () => {
       type: 'video/mp4',
       size: 40 * MiB,
     });
-    // Bob has no upload of that file.
     await expect(
       bob.as.action(api.api.uploadParts.parts, { hash, parts: [1] }),
     ).rejects.toThrow(/Start the upload first/);

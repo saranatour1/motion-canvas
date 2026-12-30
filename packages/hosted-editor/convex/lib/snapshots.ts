@@ -85,10 +85,6 @@ export function dropSnapshot(
   });
 }
 
-/**
- * Makes the snapshot at `rev` the project's latest, and drops the one before
- * it unless a checkpoint keeps it.
- */
 export async function takeSnapshot(
   ctx: MutationCtx,
   project: Doc<'projects'>,
@@ -107,7 +103,6 @@ export async function takeSnapshot(
   }
 }
 
-/** Lets go of a checkpoint's snapshot, once nothing else keeps it. */
 export async function releaseSnapshot(
   ctx: MutationCtx,
   project: Id<'projects'>,

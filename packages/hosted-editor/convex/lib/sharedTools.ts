@@ -4,12 +4,6 @@ import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
 import { type Role, isShared, sharedName } from './access';
 
-// Agents reach a project shared with their person by its shared name. Each
-// tool call checks the person's access, then runs as the project's owner, so
-// jobs, shards and drafts are the same for every agent in the session. The
-// person stays on what their agents change (`actorOf`), and names in results
-// come back shared, so the agent can pass them on as they are.
-
 type Tool = ToolDefinition<any, any, Id<'users'>>;
 type Args = Record<string, unknown>;
 
@@ -25,7 +19,6 @@ const OWN = new Set([
 
 const actors = new WeakMap<object, Id<'users'>>();
 
-/** The person an agent acts for, also on a project shared with them. */
 export const actorOf = (user: McpUser<Id<'users'>>) =>
   actors.get(user) ?? user.userId;
 
@@ -128,7 +121,6 @@ function shareable(name: string, tool: Tool): Tool {
   };
 }
 
-/** The MCP tools, each open to projects shared with the agent's person. */
 export function shared<T extends Record<string, Tool>>(tools: T): T {
   return Object.fromEntries(
     Object.entries(tools).map(([name, tool]) => [name, shareable(name, tool)]),

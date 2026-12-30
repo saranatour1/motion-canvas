@@ -37,10 +37,6 @@ import {
   insertProject,
 } from '../lib/projects';
 
-// A project's history for agents: the change feed, checkpoints to go back
-// to, and drafts, which are copies an agent works on and then merges back or
-// discards. All of it reads the `changes` rows that every edit writes.
-
 type Item = { id: string };
 
 async function requireProject(
@@ -53,7 +49,6 @@ async function requireProject(
   return project;
 }
 
-/** What changed in a project after a revision, oldest first. */
 export const changesForUser = internalQuery({
   args: {
     userId: v.id('users'),
@@ -72,13 +67,12 @@ export const changesForUser = internalQuery({
       .first();
     return {
       rev: project.rev ?? 0,
-      // Changes before this one are forgotten.
       ...(oldest ? { oldest: oldest.rev } : {}),
       changes: rows.map(row => ({
         rev: row.rev,
         by: row.by,
         ...(row.via ? { via: row.via } : {}),
-        at: row.at,
+        at: row._creationTime,
         ...(row.checkpoint === undefined
           ? { items: [...new Set(touched(row))] }
           : { checkpoint: row.checkpoint }),
@@ -87,7 +81,6 @@ export const changesForUser = internalQuery({
   },
 });
 
-/** Marks a project's revision now with a name, to go back to later. */
 export const checkpointForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -111,7 +104,6 @@ export const checkpointForUser = internalMutation({
       rev,
       by: by ?? 'agent',
       checkpoint: name,
-      at: Date.now(),
     });
     const current = await requireProject(ctx, userId, projectName);
     await takeSnapshot(ctx, current, rev, items);
@@ -135,10 +127,6 @@ async function requireKept(
   }
 }
 
-/**
- * Undoes only the changes `only` made after a revision, as a new change.
- * Items someone else also changed since stay as they are, listed as `kept`.
- */
 async function undoOnly(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -182,10 +170,6 @@ async function undoOnly(
   return { rev, undone, kept };
 }
 
-/**
- * Takes a project back to how it was right after a revision, as a new
- * change, and returns the revision after it.
- */
 async function restoreTo(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -205,7 +189,6 @@ async function restoreTo(
   return applyToProject(ctx, userId, project.name, operations, by, via);
 }
 
-/** Takes a project back to a checkpoint or a revision, as a new change. */
 export const restoreForUser = internalMutation({
   args: {
     userId: v.id('users'),
@@ -243,10 +226,8 @@ export const restoreForUser = internalMutation({
   },
 });
 
-/** The name of a project's draft. */
 const draftName = (project: string, draft: string) => `${project}~${draft}`;
 
-/** Copies a project into a draft, which tools edit by its name. */
 export const draftForUser = internalMutation({
   args: { userId: v.id('users'), project: v.string(), draft: v.string() },
   handler: async (ctx, { userId, project: name, draft }) => {
@@ -285,11 +266,6 @@ async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
   await deleteProject(ctx, draft);
 }
 
-/**
- * Applies a draft's changes to its project, as one change, and deletes the
- * draft. An item changed in both keeps the draft's version; those are listed
- * as conflicts.
- */
 export async function mergeDraft(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -342,7 +318,6 @@ export const mergeDraftForUser = internalMutation({
     mergeDraft(ctx, userId, draft, by, via),
 });
 
-/** Deletes a draft without changing its project. */
 export const discardDraftForUser = internalMutation({
   args: { userId: v.id('users'), draft: v.string() },
   handler: async (ctx, { userId, draft: name }) => {
@@ -352,10 +327,6 @@ export const discardDraftForUser = internalMutation({
   },
 });
 
-/**
- * A project's activity log for the editor, newest first: who made each
- * change, through which AI app and tool, when, and the items it touched.
- */
 const activity = query({
   args: { project: v.string(), limit: v.optional(v.number()) },
   handler: async (ctx, { project: ref, limit }) => {
@@ -379,7 +350,7 @@ const activity = query({
               : agentFor(row.by, person),
           ...(person === null ? {} : { person }),
           ...(row.via ? { via: { app: row.via.app, tool: row.via.tool } } : {}),
-          at: row.at,
+          at: row._creationTime,
           ...(row.checkpoint === undefined
             ? { items: [...new Set(touched(row))] }
             : { checkpoint: row.checkpoint }),
@@ -389,7 +360,6 @@ const activity = query({
   },
 });
 
-/** What one change did to each item, or `null` when it isn't kept. */
 async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
   const rows = await ctx.db
     .query('changes')
@@ -403,7 +373,6 @@ async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
   return { rev, kept: row.operations !== undefined, items: diffOf(row) };
 }
 
-/** What a revision changed, for agents. */
 export const diffForUser = internalQuery({
   args: { userId: v.id('users'), project: v.string(), rev: v.number() },
   handler: async (ctx, { userId, project: name, rev }) => {
@@ -418,7 +387,6 @@ export const diffForUser = internalQuery({
   },
 });
 
-/** What a revision changed, for the activity log. */
 const diff = query({
   args: { project: v.string(), rev: v.number() },
   handler: async (ctx, { project: ref, rev }) => {
@@ -428,7 +396,6 @@ const diff = query({
   },
 });
 
-/** Takes the project back to right after a revision, from the editor. */
 const restore = mutation({
   args: { project: v.string(), rev: v.number() },
   handler: async (ctx, { project: ref, rev }) => {
