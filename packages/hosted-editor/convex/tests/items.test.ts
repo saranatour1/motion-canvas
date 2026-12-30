@@ -160,4 +160,69 @@ describe('items', () => {
     expect(left.snapshots).toEqual([]);
     expect((await rowsOf(t)).map(row => row.key)).toEqual(['a', 'b', 'c']);
   });
+  test('a project saved as snapshots restores its checkpoint before and after it moves', async () => {
+    vi.useFakeTimers();
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    await t.run(async ctx => {
+      const id = await ctx.db.insert('projects', {
+        owner: alice.userId,
+        name: 'old',
+        rev: 3,
+        snapshotRev: 3,
+        updatedAt: 1,
+      });
+      for (const [rev, width] of [
+        [1, 0],
+        [3, 2],
+      ]) {
+        await ctx.db.insert('snapshots', {
+          project: id,
+          rev,
+          part: 0,
+          items: [put('a', { width }).item],
+        });
+      }
+      await ctx.db.insert('changes', {
+        project: id,
+        rev: 1,
+        by: 'editor',
+        checkpoint: 'start',
+      });
+      for (const rev of [2, 3]) {
+        await ctx.db.insert('changes', {
+          project: id,
+          rev,
+          by: 'editor',
+          items: ['a'],
+        });
+      }
+    });
+    const restore = () =>
+      alice.as.action(api.api.history.restore, { project: 'old', rev: 1 });
+    const items = async () =>
+      (await alice.as.query(api.api.projects.load, { name: 'old' }))?.document
+        .items;
+    await restore();
+    expect(await items()).toEqual([put('a', { width: 0 }).item]);
+    await alice.as.mutation(api.api.projects.apply, {
+      name: 'old',
+      operations: [put('a', { width: 5 })],
+    });
+    await settle(t);
+    await t.mutation(internal.migrations.projectItems, {});
+    await settle(t);
+    const left = await t.run(async ctx => ({
+      snapshots: await ctx.db.query('snapshots').collect(),
+      marker: (await ctx.db.query('changes').collect()).find(
+        row => row.checkpoint,
+      ),
+    }));
+    expect(left.snapshots).toEqual([]);
+    expect(left.marker?.file).toBeDefined();
+    expect(await items()).toEqual([put('a', { width: 5 }).item]);
+    await restore();
+    expect(await items()).toEqual([put('a', { width: 0 }).item]);
+    vi.useRealTimers();
+  });
 });

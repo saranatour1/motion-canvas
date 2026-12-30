@@ -28,6 +28,7 @@ import {
   withDetails,
 } from '../lib/changes';
 import { MAX_KEPT_CHANGES } from '../lib/limits';
+import { legacyItemsAt } from '../lib/snapshots';
 import {
   applyToProject,
   deleteProject,
@@ -179,6 +180,21 @@ async function keptItemsAt(
   return itemsAt(items, await detailedSince(ctx, project._id, target));
 }
 
+async function legacyCheckpointAt(
+  ctx: QueryCtx,
+  project: Doc<'projects'>,
+  target: number,
+) {
+  const rows = await ctx.db
+    .query('changes')
+    .withIndex('by_project_rev', q =>
+      q.eq('project', project._id).eq('rev', target),
+    )
+    .take(MAX_KEPT_CHANGES);
+  const marker = rows.find(row => row.checkpoint !== undefined);
+  return marker ? legacyItemsAt(ctx, marker) : null;
+}
+
 async function restoreTo(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -189,7 +205,10 @@ async function restoreTo(
   saved?: Item[],
 ) {
   const items = (await documentOf(ctx, project)).items as Item[];
-  const before = saved ?? (await keptItemsAt(ctx, project, items, target));
+  const before =
+    saved ??
+    (await legacyCheckpointAt(ctx, project, target)) ??
+    (await keptItemsAt(ctx, project, items, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
   if (operations.length === 0) return { rev: project.rev ?? 0 };
