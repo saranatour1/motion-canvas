@@ -25,6 +25,7 @@ import {
   purgeProject,
   documentOf,
   insertProject,
+  revOf,
 } from '../lib/projects';
 
 const MAX_TITLE = 80;
@@ -45,7 +46,7 @@ export const vClip = v.object({
   baseRev: v.number(),
 });
 
-function clipView(clip: Doc<'projects'>) {
+async function clipView(ctx: QueryCtx, clip: Doc<'projects'>) {
   const { suggestion } = clip;
   if (!suggestion) throw new Error(`${clip.name} isn't a clip.`);
   const { at: _at, ...rest } = suggestion;
@@ -53,7 +54,7 @@ function clipView(clip: Doc<'projects'>) {
     project: clip.name,
     ...rest,
     at: clip._creationTime,
-    rev: clip.rev ?? 0,
+    rev: await revOf(ctx, clip),
     baseRev: clip.baseRev ?? 0,
   };
 }
@@ -77,10 +78,12 @@ async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
     .query('projects')
     .withIndex('by_clip_of', q => q.eq('clipOf', parent._id))
     .collect();
-  return clips
-    .filter(clip => clip.suggestion)
-    .sort((a, b) => b._creationTime - a._creationTime)
-    .map(clipView);
+  return Promise.all(
+    clips
+      .filter(clip => clip.suggestion)
+      .sort((a, b) => b._creationTime - a._creationTime)
+      .map(clip => clipView(ctx, clip)),
+  );
 }
 
 export const vSuggestArgs = {
@@ -187,7 +190,7 @@ async function suggestClip(
       rev: 0,
       updatedAt: Date.now(),
       clipOf: parent._id,
-      baseRev: parent.rev ?? 0,
+      baseRev: await revOf(ctx, parent),
       suggestion: {
         title,
         pitch: pitch.trim(),
@@ -218,7 +221,7 @@ export const listForUser = internalQuery({
   args: { userId: v.id('users'), project: v.string() },
   handler: async (ctx, { userId, project }) => {
     const parent = await requireProject(ctx, userId, project);
-    return { rev: parent.rev ?? 0, clips: await clipsOf(ctx, parent) };
+    return { rev: await revOf(ctx, parent), clips: await clipsOf(ctx, parent) };
   },
 });
 
@@ -235,10 +238,10 @@ const forProject = query({
     if (project.clipOf && project.suggestion) {
       const parent = await ctx.db.get('projects', project.clipOf);
       return {
-        clip: named(clipView(project)),
+        clip: named(await clipView(ctx, project)),
         parent: parent && {
           name: asRef(ref, owner, parent.name),
-          rev: parent.rev ?? 0,
+          rev: await revOf(ctx, parent),
         },
         clips: [],
       };

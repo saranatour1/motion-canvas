@@ -10,6 +10,7 @@ import {
   findProject,
   insertProject,
   purgeProject,
+  revOf,
 } from '../lib/projects';
 
 const MAX_TITLE = 80;
@@ -112,7 +113,7 @@ const create = mutation({
         rev: 0,
         updatedAt: Date.now(),
         clipOf: original._id,
-        baseRev: source.rev ?? 0,
+        baseRev: await revOf(ctx, source),
         version: { title },
         ...(source.size ? { size: source.size } : {}),
         ...(source.poster ? { poster: source.poster } : {}),
