@@ -8,7 +8,7 @@ import {
   internalQuery,
 } from '../_generated/server';
 import { detailedSince, itemsAt } from '../lib/changes';
-import { documentOf } from '../lib/projects';
+import { documentOf, revOf } from '../lib/projects';
 import { dropSnapshot, legacyItemsAt } from '../lib/snapshots';
 
 type Item = { id: string };
@@ -20,7 +20,7 @@ async function itemsAtChange(ctx: QueryCtx, id: Id<'changes'>) {
   const legacy = await legacyItemsAt(ctx, change);
   if (legacy) return legacy;
   const items = (await documentOf(ctx, project)).items as Item[];
-  if (change.rev === (project.rev ?? 0)) return items;
+  if (change.rev === (await revOf(ctx, project))) return items;
   const at = itemsAt(items, await detailedSince(ctx, project._id, change.rev));
   return typeof at === 'string' ? null : at;
 }

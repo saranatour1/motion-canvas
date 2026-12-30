@@ -6,6 +6,8 @@ export const MAX_SNAPSHOT_PARTS = 64;
 
 export const SYNC_MAX_CHANGES = 100;
 
+export const UPDATED_AT_STEP = 60_000;
+
 export const SNAPSHOT_DROP_BATCH = 4;
 
 export const ITEM_DROP_BATCH = 1000;

@@ -69,6 +69,7 @@ import {
   type ProjectDocument,
   documentOf,
   findProject,
+  revOf,
 } from './projects';
 import { type Via, changesSince, touched } from './changes';
 import { MAX_KEPT_CHANGES } from './limits';
@@ -510,7 +511,7 @@ export async function checkFresh(
   changed: { id: string }[],
   removed: string[],
 ) {
-  const rev = stored?.rev ?? 0;
+  const rev = stored ? await revOf(ctx, stored) : 0;
   if (rev === expectedRev) return;
   if (!stored || expectedRev > rev) {
     throw new ConvexError(staleMessage(expectedRev, rev));

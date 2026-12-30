@@ -9,7 +9,7 @@ import {
 } from '../_generated/server';
 import { requireProject, requireUser } from '../lib/access';
 import { MAX_SHARDS, SHARD_CLAIM_TIMEOUT } from '../lib/limits';
-import { findProject } from '../lib/projects';
+import { findProject, revOf } from '../lib/projects';
 
 const vShardInput = v.object({
   name: v.string(),
@@ -139,7 +139,7 @@ export const finishForUser = internalMutation({
     await ctx.db.patch('shards', id, {
       status: failed ? 'failed' : 'done',
       result,
-      rev: project?.rev ?? 0,
+      rev: project ? await revOf(ctx, project) : 0,
       updatedAt: Date.now(),
     });
     return shard.project;
