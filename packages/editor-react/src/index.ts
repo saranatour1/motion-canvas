@@ -103,4 +103,9 @@ export {
   type SessionPerson,
   type SessionRole,
   type SessionState,
+  type SharedOrg,
 } from './components/editor/ShareButton';
+export {
+  type LiveCursor,
+  type LiveCursors,
+} from './components/editor/liveCursors';

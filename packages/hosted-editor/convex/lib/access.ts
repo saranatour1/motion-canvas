@@ -2,6 +2,7 @@ import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
+import { type OrgRole, projectRoleOf } from './permissions';
 
 /** The signed-in person, or an error for anyone else. */
 export async function requireUser(ctx: QueryCtx) {
@@ -45,7 +46,24 @@ export async function rootOf(ctx: QueryCtx, project: Doc<'projects'>) {
   return root;
 }
 
-/** The person's role in a project's session, or `null` outside one. */
+/** The person's role in an organization, or `null` outside it. */
+export async function orgRoleOf(
+  ctx: QueryCtx,
+  org: Id<'organizations'>,
+  person: Id<'users'>,
+): Promise<OrgRole | null> {
+  const row = await ctx.db
+    .query('orgMembers')
+    .withIndex('by_org_user', q => q.eq('org', org).eq('user', person))
+    .unique();
+  return row?.role ?? null;
+}
+
+/** Whether other people can be in a project: shared in a session or an organization. */
+export const isLive = (root: Doc<'projects'>) =>
+  root.session !== undefined || root.org !== undefined;
+
+/** The person's role in a project through its session or organization, or `null`. */
 export async function roleIn(
   ctx: QueryCtx,
   project: Doc<'projects'>,
@@ -53,14 +71,18 @@ export async function roleIn(
 ): Promise<'owner' | Role | null> {
   if (project.owner === person) return 'owner';
   const root = await rootOf(ctx, project);
-  if (!root.session) return null;
-  const member = await ctx.db
-    .query('members')
-    .withIndex('by_project_user', q =>
-      q.eq('project', root._id).eq('user', person),
-    )
-    .unique();
-  return member?.role ?? null;
+  const member = root.session
+    ? await ctx.db
+        .query('members')
+        .withIndex('by_project_user', q =>
+          q.eq('project', root._id).eq('user', person),
+        )
+        .unique()
+    : null;
+  const orgRole = root.org ? await orgRoleOf(ctx, root.org, person) : null;
+  const roles = [member?.role, orgRole && projectRoleOf(orgRole)];
+  if (roles.includes('edit')) return 'edit';
+  return roles.includes('view') ? 'view' : null;
 }
 
 /**
@@ -92,7 +114,7 @@ export async function accessTo(
   const role = project && owner ? await roleIn(ctx, project, person) : null;
   if (!project || !owner || !role || project.deletedAt !== undefined) {
     throw new ConvexError(
-      `You aren't in a session for ${name}. Ask its owner for a link.`,
+      `You aren't in a session or organization for ${name}. Ask its owner for a link.`,
     );
   }
   if (need === 'edit' && role === 'view') {

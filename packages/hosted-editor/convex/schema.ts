@@ -8,6 +8,7 @@ import { vPoster, vSuggestion, vVersion } from './lib/clips';
 import { vLog } from './lib/log';
 import { vSkillVersion } from './lib/skills';
 import { vRole } from './lib/access';
+import { vOrgRole } from './lib/permissions';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
@@ -57,7 +58,9 @@ export default defineSchema({
     // 30 days later, unless they restore it.
     deletedAt: v.optional(v.number()),
     session: v.optional(v.object({ edit: v.string(), view: v.string() })),
+    org: v.optional(v.id('organizations')),
   })
+    .index('by_org', ['org', 'deletedAt', 'updatedAt'])
     .index('by_owner_name', ['owner', 'name'])
     .index('by_edit_link', ['session.edit'])
     .index('by_view_link', ['session.view'])
@@ -250,6 +253,37 @@ export default defineSchema({
     view: v.string(),
     scene: v.optional(v.string()),
     item: v.optional(v.string()),
+  }).index('by_project_user', ['project', 'user']),
+
+  organizations: defineTable({
+    name: v.string(),
+    invites: v.object({
+      admin: v.string(),
+      member: v.string(),
+      viewer: v.string(),
+    }),
+    createdAt: v.number(),
+  })
+    .index('by_admin_invite', ['invites.admin'])
+    .index('by_member_invite', ['invites.member'])
+    .index('by_viewer_invite', ['invites.viewer']),
+
+  orgMembers: defineTable({
+    org: v.id('organizations'),
+    user: v.id('users'),
+    role: vOrgRole,
+    joinedAt: v.number(),
+  })
+    .index('by_org_user', ['org', 'user'])
+    .index('by_user', ['user']),
+
+  cursors: defineTable({
+    project: v.id('projects'),
+    user: v.id('users'),
+    x: v.number(),
+    y: v.number(),
+    item: v.optional(v.string()),
+    at: v.number(),
   }).index('by_project_user', ['project', 'user']),
 
   logs: defineTable(vLog)

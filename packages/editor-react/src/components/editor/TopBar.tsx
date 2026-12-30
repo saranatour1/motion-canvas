@@ -27,6 +27,7 @@ import {
   RedoIcon,
   RightPanelIcon,
   SettingsIcon,
+  UsersIcon,
   SignOutIcon,
   UndoIcon,
   SearchIcon,
@@ -41,6 +42,8 @@ export interface Account {
   /** The link to their picture. Without it, the menu shows an initial. */
   image?: string;
   onSignOut: () => void;
+  /** Opens the person's organizations: their people, roles and invites. */
+  onOpenOrganizations?: () => void;
 }
 
 /**
@@ -477,6 +480,12 @@ function AccountMenu({
           <SettingsIcon />
           Editor settings
         </MenuItem>
+        {account.onOpenOrganizations && (
+          <MenuItem onClick={account.onOpenOrganizations}>
+            <UsersIcon />
+            Organizations
+          </MenuItem>
+        )}
         <MenuItem onClick={account.onSignOut}>
           <SignOutIcon />
           Sign out

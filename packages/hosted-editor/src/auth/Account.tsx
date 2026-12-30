@@ -1,5 +1,6 @@
 import { useAuthActions } from '@convex-dev/auth/react';
 import type { Account as EditorAccount } from '@motion-canvas/editor-react';
+import { useNavigate } from '@tanstack/react-router';
 import { useQuery } from 'convex/react';
 import { useMemo } from 'react';
 import { api } from '../lib/api';
@@ -27,11 +28,13 @@ function forgetLocalProjects() {
 export function useAccount(): EditorAccount {
   const me = useQuery(api.users.me);
   const { signOut } = useAuthActions();
+  const navigate = useNavigate();
   return useMemo(
     () => ({
       name: me?.name ?? undefined,
       detail: me?.githubLogin ? `@${me.githubLogin}` : undefined,
       image: me?.image ?? undefined,
+      onOpenOrganizations: () => void navigate({ to: '/org' }),
       onSignOut: () => {
         void signOut().then(() => {
           forgetLocalProjects();
@@ -39,6 +42,6 @@ export function useAccount(): EditorAccount {
         });
       },
     }),
-    [me, signOut],
+    [me, signOut, navigate],
   );
 }

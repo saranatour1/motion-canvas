@@ -123,6 +123,25 @@ export async function insertProject(
   return id;
 }
 
+/** Forgets who is here and their cursors on a project: everyone's, or one person's. */
+export async function forgetPeople(
+  ctx: MutationCtx,
+  project: Id<'projects'>,
+  user?: Id<'users'>,
+) {
+  for (const table of ['presence', 'cursors'] as const) {
+    const rows = await ctx.db
+      .query(table)
+      .withIndex('by_project_user', q => q.eq('project', project))
+      .take(MAX_MEMBERS + 1);
+    for (const row of rows) {
+      if (user === undefined || row.user === user) {
+        await ctx.db.delete(table, row._id);
+      }
+    }
+  }
+}
+
 export async function deleteProject(
   ctx: MutationCtx,
   project: Doc<'projects'>,
@@ -135,11 +154,7 @@ export async function deleteProject(
     .withIndex('by_project_user', q => q.eq('project', project._id))
     .take(MAX_MEMBERS);
   for (const member of members) await ctx.db.delete('members', member._id);
-  const present = await ctx.db
-    .query('presence')
-    .withIndex('by_project_user', q => q.eq('project', project._id))
-    .take(MAX_MEMBERS + 1);
-  for (const row of present) await ctx.db.delete('presence', row._id);
+  await forgetPeople(ctx, project._id);
   await ctx.db.delete('projects', project._id);
 }
 

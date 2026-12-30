@@ -48,6 +48,7 @@ import { createUploadMedia } from '../../../storage/uploadMedia';
 import { useBoard } from '../../../storage/board';
 import {
   joinLink,
+  useCursors,
   useLook,
   useProjectSession,
 } from '../../../sessions/useProjectSession';
@@ -192,10 +193,10 @@ function SignedInEditor({
   const projects = useMemo<ProjectsMenu>(
     () => ({
       list: open.list,
-      shared: joined?.map(({ project, name, owner }) => ({
+      shared: joined?.map(({ project, name, owner, ...rest }) => ({
         name: project,
         title: name,
-        owner,
+        owner: 'org' in rest ? `${owner} · ${rest.org}` : owner,
       })),
       deleted: deleted.list,
       loadMore: { list: open.more, deleted: deleted.more },
@@ -387,15 +388,15 @@ function SignedInEditor({
   );
   const session = useProjectSession(name, leave);
   const role = session.state?.role;
-  const onLook = useLook(
-    name,
-    role !== undefined && (role !== 'owner' || !!session.state?.links),
-  );
+  const live = session.state?.live ?? false;
+  const onLook = useLook(name, live);
+  const cursors = useCursors(name, live);
 
   return (
     <Editor
       key={name}
       account={account}
+      cursors={live ? cursors : undefined}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
       agentSteps={agentSteps}
