@@ -290,7 +290,7 @@ function SignedInEditor({
     () => ({
       diff: rev => client.query(api.history.diff, { project: name, rev }),
       restore: rev =>
-        client.mutation(api.history.restore, { project: name, rev }),
+        client.action(api.history.restore, { project: name, rev }),
     }),
     [client, name],
   );

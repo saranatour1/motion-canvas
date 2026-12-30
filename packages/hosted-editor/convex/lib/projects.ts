@@ -15,20 +15,14 @@ import {
   recordChange,
   withDetails,
 } from './changes';
-import {
-  dropSnapshot,
-  insertSnapshot,
-  readSnapshot,
-  takeSnapshot,
-} from './snapshots';
+import { dropSnapshot, isCheckpoint, readSnapshot } from './snapshots';
+import { dropItems, itemRows, writeItems } from './items';
 import {
   MAX_ITEM_LENGTH,
   MAX_KEPT_CHANGES,
   MAX_MEMBERS,
   MAX_PROJECT_ITEMS,
   MAX_PROJECT_LENGTH,
-  SNAPSHOT_CHANGES_LENGTH,
-  SNAPSHOT_EVERY,
 } from './limits';
 
 export const PROJECT_SCHEMA_VERSION = 1;
@@ -54,42 +48,38 @@ const emptyDocument = (): ProjectDocument => ({
   items: [],
 });
 
-async function stateOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
-  if (!project || project.snapshotRev === undefined) {
-    return { document: emptyDocument(), changes: 0, length: 0 };
-  }
+async function legacyItems(ctx: QueryCtx, project: Doc<'projects'>) {
+  const rev = project.snapshotRev!;
   const [snapshot, rows] = await Promise.all([
-    readSnapshot(ctx, project._id, project.snapshotRev),
-    changesSince(ctx, project._id, project.snapshotRev).take(MAX_KEPT_CHANGES),
+    readSnapshot(ctx, project._id, rev),
+    changesSince(ctx, project._id, rev).take(MAX_KEPT_CHANGES),
   ]);
-  const detailed = await Promise.all(
-    rows
-      .filter(row => row.checkpoint === undefined)
-      .map(row => withDetails(ctx, row)),
-  );
-  let items = snapshot?.items ?? [];
-  let changes = 0;
-  let length = 0;
-  for (const { rev, operations } of detailed) {
+  let items = snapshot ?? [];
+  for (const row of rows) {
+    if (row.checkpoint !== undefined) continue;
+    const { operations } = await withDetails(ctx, row);
     if (!operations) {
-      throw new ConvexError(`Change ${rev} of this project is missing.`);
+      throw new ConvexError(`Change ${row.rev} of this project is missing.`);
     }
     items = applyOperations(items, operations as ItemOperation<Item>[]);
-    changes += 1;
-    length += JSON.stringify(operations).length;
   }
-  return {
-    document: { schemaVersion: PROJECT_SCHEMA_VERSION, items },
-    changes,
-    length,
-  };
+  return items;
+}
+
+async function itemsOf(ctx: QueryCtx, project: Doc<'projects'> | null) {
+  if (!project) return [];
+  if (project.snapshotRev !== undefined) return legacyItems(ctx, project);
+  return (await itemRows(ctx, project._id)).map(row => row.item as Item);
 }
 
 export async function documentOf(
   ctx: QueryCtx,
   project: Doc<'projects'> | null,
 ): Promise<ProjectDocument> {
-  return (await stateOf(ctx, project)).document;
+  return {
+    schemaVersion: PROJECT_SCHEMA_VERSION,
+    items: await itemsOf(ctx, project),
+  };
 }
 
 type ProjectFields = Omit<WithoutSystemFields<Doc<'projects'>>, 'snapshotRev'>;
@@ -99,10 +89,32 @@ export async function insertProject(
   fields: ProjectFields,
   document: ProjectDocument,
 ) {
-  const rev = fields.rev ?? 0;
-  const id = await ctx.db.insert('projects', { ...fields, snapshotRev: rev });
-  await insertSnapshot(ctx, id, rev, document.items);
+  const id = await ctx.db.insert('projects', fields);
+  await writeItems(ctx, id, [], document.items);
   return id;
+}
+
+export async function moveToItems(ctx: MutationCtx, project: Doc<'projects'>) {
+  const rev = project.snapshotRev;
+  if (rev === undefined) return project;
+  const items = await legacyItems(ctx, project);
+  await writeItems(ctx, project._id, await itemRows(ctx, project._id), items);
+  await ctx.db.patch('projects', project._id, { snapshotRev: undefined });
+  if (!(await isCheckpoint(ctx, project._id, rev))) {
+    await dropSnapshot(ctx, project._id, rev);
+  }
+  const markers = await ctx.db
+    .query('changes')
+    .withIndex('by_project_checkpoint', q =>
+      q.eq('project', project._id).gte('checkpoint', ''),
+    )
+    .take(MAX_KEPT_CHANGES);
+  for (const marker of markers) {
+    await ctx.scheduler.runAfter(0, internal.model.checkpoints.save, {
+      change: marker._id,
+    });
+  }
+  return { ...project, snapshotRev: undefined };
 }
 
 export async function forgetPeople(
@@ -130,6 +142,7 @@ export async function deleteProject(
   if (project.snapshotRev !== undefined) {
     await dropSnapshot(ctx, project._id, project.snapshotRev);
   }
+  await dropItems(ctx, project._id);
   const members = await ctx.db
     .query('members')
     .withIndex('by_project_user', q => q.eq('project', project._id))
@@ -257,13 +270,16 @@ export async function applyToProject(
   via?: Via,
   person: Id<'users'> = owner,
 ) {
-  const project = await findProject(ctx, owner, name);
-  const state = await stateOf(ctx, project);
-  const items = state.document.items as Item[];
-  const document = applyToDocument(state.document, operations);
-  if (project && diffItems(items, document.items as Item[]).length === 0) {
-    return { rev: project.rev ?? 0 };
-  }
+  const found = await findProject(ctx, owner, name);
+  const project = found && (await moveToItems(ctx, found));
+  const rows = project ? await itemRows(ctx, project._id) : [];
+  const items = rows.map(row => row.item as Item);
+  const document = applyToDocument(
+    { schemaVersion: PROJECT_SCHEMA_VERSION, items },
+    operations,
+  );
+  const diff = diffItems(items, document.items as Item[]);
+  if (project && diff.length === 0) return { rev: project.rev ?? 0 };
   const rev = (project?.rev ?? 0) + 1;
   const updatedAt = Date.now();
   if (project) await ctx.db.patch('projects', project._id, { rev, updatedAt });
@@ -274,7 +290,15 @@ export async function applyToProject(
       { owner, name: await newProjectName(ctx, owner, name), rev, updatedAt },
       document,
     ));
-  const kept = await recordChange(ctx, {
+  if (project) {
+    const changed = new Set(
+      diff.map(operation =>
+        operation.op === 'put' ? operation.item.id : operation.id,
+      ),
+    );
+    await writeItems(ctx, project._id, rows, document.items, changed);
+  }
+  await recordChange(ctx, {
     project: id,
     rev,
     by,
@@ -283,16 +307,6 @@ export async function applyToProject(
     items,
     operations,
   });
-  if (
-    project &&
-    (!kept ||
-      project.snapshotRev === undefined ||
-      state.changes + 1 >= SNAPSHOT_EVERY ||
-      state.length + JSON.stringify(operations).length >=
-        SNAPSHOT_CHANGES_LENGTH)
-  ) {
-    await takeSnapshot(ctx, project, rev, document.items);
-  }
   return { rev };
 }
 

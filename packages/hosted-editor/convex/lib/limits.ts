@@ -2,15 +2,13 @@ export const MAX_PROJECT_LENGTH = 8 * 1024 * 1024;
 
 export const MAX_ITEM_LENGTH = 800_000;
 
-export const SNAPSHOT_PART_LENGTH = 800_000;
-
 export const MAX_SNAPSHOT_PARTS = 64;
 
-export const SNAPSHOT_EVERY = 100;
-
-export const SNAPSHOT_CHANGES_LENGTH = 256 * 1024;
+export const SYNC_MAX_CHANGES = 100;
 
 export const SNAPSHOT_DROP_BATCH = 4;
+
+export const ITEM_DROP_BATCH = 1000;
 
 export const SYNC_READ_BUDGET = 4 * 1024 * 1024;
 

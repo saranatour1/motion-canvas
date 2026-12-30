@@ -1,7 +1,5 @@
-import { describe, expect, test } from 'vite-plus/test';
+import { describe, expect, test, vi } from 'vite-plus/test';
 import { api, internal } from '../_generated/api';
-import { documentOf } from '../lib/projects';
-import { takeSnapshot } from '../lib/snapshots';
 import { setup, signIn } from './test.setup';
 
 const put = (id: string, values: Record<string, unknown> = {}) => ({
@@ -26,17 +24,15 @@ async function dropDetails(t: ReturnType<typeof setup>, rev: number) {
   await t.run(async ctx => {
     for (const row of await ctx.db.query('changes').collect()) {
       if (row.rev !== rev || !row.detailsId || row.checkpoint) continue;
-      const project = await ctx.db.get('projects', row.project);
-      const { items } = await documentOf(ctx, project);
       await ctx.db.delete('changeDetails', row.detailsId);
       await ctx.db.patch('changes', row._id, { detailsId: undefined });
-      if (project) await takeSnapshot(ctx, project, rev, items);
     }
   });
 }
 
 describe('history', () => {
-  test('goes back to a checkpoint from its snapshot, past a change not kept', async () => {
+  test('goes back to a checkpoint from its file, past a change not kept', async () => {
+    vi.useFakeTimers();
     const t = setup();
     const alice = await signIn(t, 'Alice');
     await alice.as.mutation(api.api.projects.apply, {
@@ -48,13 +44,15 @@ describe('history', () => {
       project: 'demo',
       name: 'start',
     });
+    await t.finishAllScheduledFunctions(vi.runAllTimers);
+    vi.useRealTimers();
     await alice.as.mutation(api.api.projects.apply, {
       name: 'demo',
       operations: [put('b'), put('a', { width: 5 })],
     });
     await dropDetails(t, 2);
     await expect(
-      alice.as.mutation(api.api.history.restore, { project: 'demo', rev: 1 }),
+      alice.as.action(api.api.history.restore, { project: 'demo', rev: 1 }),
     ).resolves.toEqual({ rev: 3 });
     const items = await itemsOf(t, alice.userId, 'demo');
     expect(items.map(item => item.id)).toEqual(['a']);
@@ -65,11 +63,7 @@ describe('history', () => {
       operations: [put('c')],
     });
     await expect(
-      t.mutation(internal.model.history.restoreForUser, {
-        userId: alice.userId,
-        project: 'demo',
-        checkpoint: 'start',
-      }),
+      alice.as.action(api.api.history.restore, { project: 'demo', rev: 1 }),
     ).resolves.toEqual({ rev: 5 });
     expect(
       (await itemsOf(t, alice.userId, 'demo')).map(item => item.id),
@@ -91,7 +85,7 @@ describe('history', () => {
       });
     }
     await expect(
-      alice.as.mutation(api.api.history.restore, { project: 'demo', rev: 1 }),
+      alice.as.action(api.api.history.restore, { project: 'demo', rev: 1 }),
     ).rejects.toThrow('too large to go back over at once');
   });
 

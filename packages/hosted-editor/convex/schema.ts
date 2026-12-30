@@ -64,6 +64,7 @@ export default defineSchema({
     items: v.optional(v.array(v.string())),
     detailsId: v.optional(v.id('changeDetails')),
     checkpoint: v.optional(v.string()),
+    file: v.optional(v.id('_storage')),
     person: v.optional(v.id('users')),
     at: v.optional(v.number()),
   })
@@ -101,6 +102,13 @@ export default defineSchema({
   })
     .index('by_owner_hash', ['owner', 'hash'])
     .index('by_owner_confirmed', ['owner', 'confirmedAt']),
+
+  items: defineTable({
+    project: v.id('projects'),
+    key: v.string(),
+    order: v.number(),
+    item: v.any(),
+  }).index('by_project_order', ['project', 'order']),
 
   snapshots: defineTable({
     project: v.id('projects'),

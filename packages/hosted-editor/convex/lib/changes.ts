@@ -11,7 +11,7 @@ import {
   MAX_KEPT_CHANGES,
 } from './limits';
 import type { vItemOperation } from './projects';
-import { isCheckpoint, readSnapshot, releaseSnapshot } from './snapshots';
+import { dropSnapshot } from './snapshots';
 
 type Operation = Infer<typeof vItemOperation>;
 type Item = { id: string };
@@ -95,8 +95,12 @@ export async function recordChange(
 export async function deleteChange(ctx: MutationCtx, change: Doc<'changes'>) {
   if (change.detailsId) await ctx.db.delete('changeDetails', change.detailsId);
   await ctx.db.delete('changes', change._id);
+  if (change.file) await ctx.storage.delete(change.file);
   if (change.checkpoint !== undefined) {
-    await releaseSnapshot(ctx, change.project, change.rev);
+    const project = await ctx.db.get('projects', change.project);
+    if (project?.snapshotRev !== change.rev) {
+      await dropSnapshot(ctx, change.project, change.rev);
+    }
   }
 }
 
@@ -143,32 +147,6 @@ export async function detailedSince(
     }
   }
   return rows;
-}
-
-export async function snapshotAt(
-  ctx: QueryCtx,
-  project: Doc<'projects'>,
-  rev: number,
-) {
-  if (
-    rev === project.snapshotRev ||
-    (await isCheckpoint(ctx, project._id, rev))
-  ) {
-    const snapshot = await readSnapshot(ctx, project._id, rev);
-    if (snapshot) return snapshot.items;
-  }
-  const rows = await ctx.db
-    .query('changes')
-    .withIndex('by_project_rev', q =>
-      q.eq('project', project._id).eq('rev', rev),
-    )
-    .take(MAX_KEPT_CHANGES);
-  for (const row of rows) {
-    if (row.checkpoint === undefined || !row.detailsId) continue;
-    const details = await ctx.db.get('changeDetails', row.detailsId);
-    if (details?.document) return details.document.items as Item[];
-  }
-  return null;
 }
 
 export function itemsAt(

@@ -17,7 +17,8 @@ import {
   PROJECT_LIST_LIMIT,
   PURGE_BATCH,
   SNAPSHOT_DROP_BATCH,
-  SNAPSHOT_EVERY,
+  SYNC_MAX_CHANGES,
+  ITEM_DROP_BATCH,
   SYNC_READ_BUDGET,
 } from '../lib/limits';
 import {
@@ -285,7 +286,7 @@ const since = query({
       ...(project.size ? { size: project.size } : {}),
     };
     const reload = { ...head, reload: true as const };
-    if (head.rev - rev > SNAPSHOT_EVERY) return reload;
+    if (head.rev - rev > SYNC_MAX_CHANGES) return reload;
     const changes: { rev: number; operations: unknown[] }[] = [];
     for await (const row of changesSince(ctx, project._id, rev)) {
       if (row.checkpoint !== undefined) continue;
@@ -372,6 +373,24 @@ export const dropSnapshot = internalMutation({
       await ctx.scheduler.runAfter(0, internal.model.projects.dropSnapshot, {
         project,
         rev,
+      });
+    }
+    return null;
+  },
+});
+
+export const dropItems = internalMutation({
+  args: { project: v.id('projects') },
+  returns: v.null(),
+  handler: async (ctx, { project }): Promise<null> => {
+    const rows = await ctx.db
+      .query('items')
+      .withIndex('by_project_order', q => q.eq('project', project))
+      .take(ITEM_DROP_BATCH);
+    for (const row of rows) await ctx.db.delete('items', row._id);
+    if (rows.length === ITEM_DROP_BATCH) {
+      await ctx.scheduler.runAfter(0, internal.model.projects.dropItems, {
+        project,
       });
     }
     return null;

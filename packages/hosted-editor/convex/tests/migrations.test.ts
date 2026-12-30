@@ -69,3 +69,34 @@ describe('migrations', () => {
     expect(listed.versions.map(version => version.version)).toEqual([2, 1]);
   });
 });
+
+describe('project items migration', () => {
+  test('moves a project saved as snapshots to item rows', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const item = (id: string) => ({ id, type: 'rect', scene: 'example' });
+    await t.run(async ctx => {
+      const project = await ctx.db.insert('projects', {
+        owner: alice.userId,
+        name: 'old',
+        rev: 3,
+        snapshotRev: 3,
+        updatedAt: 1,
+      });
+      await ctx.db.insert('snapshots', {
+        project,
+        rev: 3,
+        part: 0,
+        items: [item('a'), item('b')],
+      });
+    });
+    await t.mutation(internal.migrations.projectItems, {});
+    const rows = await t.run(ctx =>
+      ctx.db.query('items').withIndex('by_project_order').collect(),
+    );
+    expect(rows.map(row => row.key)).toEqual(['a', 'b']);
+    const stored = await alice.as.query(api.api.projects.load, { name: 'old' });
+    expect(stored?.rev).toBe(3);
+    expect(stored?.document.items).toEqual([item('a'), item('b')]);
+  });
+});
