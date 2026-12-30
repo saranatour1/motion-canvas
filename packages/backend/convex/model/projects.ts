@@ -139,13 +139,12 @@ const rename = mutation({
     const project = await requireOwnProject(ctx, owner, name);
     const next = await newProjectName(ctx, owner, to);
     await ctx.db.patch('projects', project._id, { name: next });
-    const jobs = await ctx.db
+    const jobs = ctx.db
       .query('jobs')
       .withIndex('by_owner_project_kind', q =>
         q.eq('owner', owner).eq('project', name),
-      )
-      .collect();
-    for (const job of jobs) {
+      );
+    for await (const job of jobs) {
       await ctx.db.patch('jobs', job._id, { project: next });
     }
     await renameProject(ctx, owner, name, next);

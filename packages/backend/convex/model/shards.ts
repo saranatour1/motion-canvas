@@ -79,8 +79,20 @@ function shardsOf(
       group === undefined
         ? q.eq('owner', owner).eq('project', project)
         : q.eq('owner', owner).eq('project', project).eq('group', group),
-    )
-    .collect();
+    );
+}
+
+async function viewsOf(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  project: string,
+  group?: string,
+) {
+  const views = [];
+  for await (const shard of shardsOf(ctx, owner, project, group)) {
+    views.push(view(shard));
+  }
+  return views;
 }
 
 export const createForUser = internalMutation({
@@ -95,9 +107,10 @@ export const createForUser = internalMutation({
     if (shards.length > MAX_SHARDS) {
       throw new ConvexError(`A group takes at most ${MAX_SHARDS} shards.`);
     }
-    const taken = new Set(
-      (await shardsOf(ctx, userId, project, group)).map(shard => shard.name),
-    );
+    const taken = new Set<string>();
+    for await (const shard of shardsOf(ctx, userId, project, group)) {
+      taken.add(shard.name);
+    }
     const created = [];
     for (const shard of shards) {
       if (taken.has(shard.name)) {
@@ -128,13 +141,13 @@ export const claimForUser = internalMutation({
     agent: v.string(),
   },
   handler: async (ctx, { userId, project, group, agent }) => {
-    const running = (await shardsOf(ctx, userId, project, group)).filter(
-      shard => shard.status === 'running',
-    );
-    const held = running.find(shard => shard.claimedBy === agent);
-    if (held) return view(held);
     const now = Date.now();
-    const next = running.find(shard => isOpen(shard, now));
+    let next: Doc<'shards'> | undefined;
+    for await (const shard of shardsOf(ctx, userId, project, group)) {
+      if (shard.status !== 'running') continue;
+      if (shard.claimedBy === agent) return view(shard);
+      next ??= isOpen(shard, now) ? shard : undefined;
+    }
     if (!next) return null;
     const claim = { claimedBy: agent, claimedAt: now, updatedAt: now };
     await ctx.db.patch('shards', next._id, claim);
@@ -175,7 +188,7 @@ export const listForUser = internalQuery({
     group: v.optional(v.string()),
   },
   handler: async (ctx, { userId, project, group }) =>
-    (await shardsOf(ctx, userId, project, group)).map(view),
+    viewsOf(ctx, userId, project, group),
 });
 
 const forProject = query({
@@ -183,7 +196,7 @@ const forProject = query({
   returns: v.array(vShard),
   handler: async (ctx, { project: ref }) => {
     const { owner, name } = await requireProject(ctx, ref, 'view');
-    return (await shardsOf(ctx, owner, name)).map(view);
+    return viewsOf(ctx, owner, name);
   },
 });
 
