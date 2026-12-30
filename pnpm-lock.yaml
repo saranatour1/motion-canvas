@@ -293,6 +293,73 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.19.21)(@vitest/browser-playwright@5.1.2)(@vitest/browser-preview@5.1.2)(@vitest/ui@5.1.2)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))
 
+  packages/backend:
+    dependencies:
+      '@aws-sdk/client-s3':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@aws-sdk/s3-request-presigner':
+        specifier: 3.1187.0
+        version: 3.1187.0
+      '@convex-dev/auth':
+        specifier: 2.1.0
+        version: 2.1.0(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      '@convex-dev/batch-worker':
+        specifier: 0.3.7
+        version: 0.3.7(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      '@convex-dev/mcp':
+        specifier: 0.1.0-alpha.7
+        version: 0.1.0-alpha.7(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      '@convex-dev/migrations':
+        specifier: 0.3.9
+        version: 0.3.9(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))
+      '@convex-dev/r2':
+        specifier: 0.11.1
+        version: 0.11.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
+      '@convex-dev/rate-limiter':
+        specifier: 0.4.3
+        version: 0.4.3(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      '@convex-dev/workflow':
+        specifier: 0.5.1
+        version: 0.5.1(@convex-dev/workpool@0.5.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))
+      '@convex-dev/workpool':
+        specifier: 0.5.1
+        version: 0.5.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      '@motion-canvas/editor-react':
+        specifier: workspace:*
+        version: link:../editor-react
+      '@motion-canvas/shared':
+        specifier: workspace:*
+        version: link:../shared
+      convex:
+        specifier: 1.52.0
+        version: 1.52.0(react@19.3.1)
+      evlog:
+        specifier: 2.41.0
+        version: 2.41.0(@tanstack/start-client-core@1.170.40)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(express@4.22.3(supports-color@8.1.1))(react@19.3.1)
+    devDependencies:
+      '@convex-dev/eslint-plugin':
+        specifier: 6.0.1
+        version: 6.0.1(convex@1.52.0(react@19.3.1))(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      '@typescript-eslint/parser':
+        specifier: 8.58.2
+        version: 8.58.2(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      convex-test:
+        specifier: 0.0.76
+        version: 0.0.76(convex@1.52.0(react@19.3.1))
+      eslint:
+        specifier: 10.16.0
+        version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
+      typescript:
+        specifier: npm:@typescript/typescript6@6.0.2
+        version: '@typescript/typescript6@6.0.2'
+      vite:
+        specifier: 'catalog:'
+        version: '@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1)'
+      vite-plus:
+        specifier: 'catalog:'
+        version: 1.9.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@vitest/browser-playwright@5.1.2)(@vitest/ui@5.1.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(playwright@1.65.2)(sass@1.108.2)(terser@5.51.4)(yaml@2.9.1)
+
   packages/core:
     dependencies:
       chroma-js:
@@ -593,39 +660,15 @@ importers:
 
   packages/hosted-editor:
     dependencies:
-      '@aws-sdk/client-s3':
-        specifier: 3.1187.0
-        version: 3.1187.0
-      '@aws-sdk/s3-request-presigner':
-        specifier: 3.1187.0
-        version: 3.1187.0
       '@convex-dev/auth':
         specifier: 2.1.0
         version: 2.1.0(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
-      '@convex-dev/batch-worker':
-        specifier: 0.3.7
-        version: 0.3.7(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
-      '@convex-dev/mcp':
-        specifier: 0.1.0-alpha.7
-        version: 0.1.0-alpha.7(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
-      '@convex-dev/migrations':
-        specifier: 0.3.9
-        version: 0.3.9(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))
-      '@convex-dev/r2':
-        specifier: 0.11.1
-        version: 0.11.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
-      '@convex-dev/rate-limiter':
-        specifier: 0.4.3
-        version: 0.4.3(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
-      '@convex-dev/workflow':
-        specifier: 0.5.1
-        version: 0.5.1(@convex-dev/workpool@0.5.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))
-      '@convex-dev/workpool':
-        specifier: 0.5.1
-        version: 0.5.1(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex-helpers@0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7))(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
       '@motion-canvas/editor-react':
         specifier: workspace:*
         version: link:../editor-react
+      '@motion-canvas/shared':
+        specifier: workspace:*
+        version: link:../shared
       '@saranatour1/core':
         specifier: workspace:*
         version: link:../core
@@ -644,9 +687,6 @@ importers:
       convex:
         specifier: 1.52.0
         version: 1.52.0(react@19.3.1)
-      evlog:
-        specifier: 2.41.0
-        version: 2.41.0(@tanstack/start-client-core@1.170.40)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(express@4.22.3(supports-color@8.1.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -660,9 +700,9 @@ importers:
       '@cloudflare/vite-plugin':
         specifier: 2.0.1
         version: 2.0.1(@types/node@22.19.21)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(workerd@1.20261207.1)
-      '@convex-dev/eslint-plugin':
-        specifier: 6.0.1
-        version: 6.0.1(convex@1.52.0(react@19.3.1))(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
+      '@convex-dev/mcp':
+        specifier: 0.1.0-alpha.7
+        version: 0.1.0-alpha.7(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
       '@motion-canvas/template':
         specifier: workspace:*
         version: link:../template
@@ -681,21 +721,18 @@ importers:
       '@types/react':
         specifier: 19.3.3
         version: 19.3.3
-      '@typescript-eslint/parser':
-        specifier: 8.58.2
-        version: 8.58.2(@typescript/typescript6@6.0.2)(eslint@10.16.0(jiti@2.7.0)(supports-color@8.1.1))(supports-color@8.1.1)
       '@vitejs/plugin-react':
         specifier: 6.3.1
         version: 6.3.1(@rolldown/plugin-babel@0.3.2(@babel/core@7.29.19(supports-color@8.1.1))(@babel/plugin-transform-runtime@7.29.17(@babel/core@7.29.19(supports-color@8.1.1))(supports-color@8.1.1))(@babel/runtime@7.29.17)(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(rolldown@1.5.0))(@voidzero-dev/vite-plus-core@8.4.0(@types/node@22.19.21)(@typescript/typescript6@6.0.2)(@volar/typescript@2.4.33(@typescript/typescript6@6.0.2))(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.51.4)(tsrs@7.1.0-beta.tsrs7)(yaml@2.9.1))(babel-plugin-react-compiler@1.0.0)
       babel-plugin-react-compiler:
         specifier: 1.0.0
         version: 1.0.0
-      convex-test:
-        specifier: 0.0.76
-        version: 0.0.76(convex@1.52.0(react@19.3.1))
-      eslint:
-        specifier: 10.16.0
-        version: 10.16.0(jiti@2.7.0)(supports-color@8.1.1)
+      convex-helpers:
+        specifier: 0.1.139
+        version: 0.1.139(@standard-schema/spec@1.1.0)(@typescript/typescript6@6.0.2)(convex@1.52.0(react@19.3.1))(prettier@3.10.2)(react@19.3.1)(zod@4.6.7)
+      prettier:
+        specifier: 3.10.2
+        version: 3.10.2
       tailwindcss:
         specifier: 4.3.5
         version: 4.3.5
@@ -736,6 +773,16 @@ importers:
       terser:
         specifier: ^5.16.1
         version: 5.51.4
+
+  packages/shared:
+    dependencies:
+      convex:
+        specifier: 1.52.0
+        version: 1.52.0(react@19.3.1)
+    devDependencies:
+      typescript:
+        specifier: npm:@typescript/typescript6@6.0.2
+        version: '@typescript/typescript6@6.0.2'
 
   packages/template:
     dependencies:

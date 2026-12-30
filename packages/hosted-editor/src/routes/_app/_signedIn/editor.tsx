@@ -31,7 +31,7 @@ import {
   SCENE_LENGTH_VARIABLE,
 } from '../../../bundle/projectBundle';
 import { Message } from '../../../components/Message';
-import type { Id } from '../../../../convex/_generated/dataModel';
+import type { Id } from '../../../lib/api';
 import { api } from '../../../lib/api';
 import {
   activityFor,

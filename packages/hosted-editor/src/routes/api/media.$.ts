@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { env } from 'cloudflare:workers';
-import { isMediaKey } from '../../../convex/lib/mediaKey';
+import { isMediaKey } from '@motion-canvas/shared/mediaKey';
 
 // Uploaded images, videos, audio and fonts, at `/api/media/<key>`. They are
 // in R2, read through the Worker's `MEDIA` bucket binding. A file the binding

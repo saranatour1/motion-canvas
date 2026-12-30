@@ -1,0 +1,21 @@
+{
+  "name": "@motion-canvas/shared",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Plain code the hosted editor and its Convex backend both use",
+  "author": "motion-canvas",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "convex": "1.52.0"
+  },
+  "devDependencies": {
+    "typescript": "npm:@typescript/typescript6@6.0.2"
+  }
+}

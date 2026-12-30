@@ -15,7 +15,6 @@
     "src",
     "project",
     "runner",
-    "convex",
     "vite.config.ts",
     "vite.project.ts",
     "vite.runner.ts"

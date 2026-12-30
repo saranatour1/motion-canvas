@@ -1,7 +1,19 @@
-import { api as generated } from '../../convex/_generated/api';
+import type { McpServer } from '@convex-dev/mcp';
+import type {
+  ApiFromModules,
+  FilterApi,
+  FunctionReference,
+} from 'convex/server';
+import type { GenericId } from 'convex/values';
+import { api as generated } from './convexApi';
 
-/** The public functions of convex/api/, so the app never spells the folder. */
-export const api = generated.api;
+type McpApi = FilterApi<
+  ApiFromModules<{ mcp: ReturnType<McpServer['api']> }>,
+  FunctionReference<'query' | 'mutation' | 'action', 'public'>
+>;
 
-/** Sign-in and sessions, from convex/auth.ts. */
+export const api = generated.api as Omit<typeof generated.api, 'mcp'> & McpApi;
+
 export const authApi = generated.auth;
+
+export type Id<Table extends string> = GenericId<Table>;

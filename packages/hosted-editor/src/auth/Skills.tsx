@@ -1,11 +1,11 @@
 import { useMutation, useQuery } from 'convex/react';
+import type { FunctionReturnType } from 'convex/server';
 import { useId, useState } from 'react';
-import type { SkillVersion } from '../../convex/lib/skills';
 import { dateTime, input, smallButton } from '../components/styles';
 import { api } from '../lib/api';
 import { messageOf } from '../lib/convex';
 
-type Skill = { name: string; versions: SkillVersion[] };
+type Skill = FunctionReturnType<typeof api.skills.list>[number];
 
 const area = `${input} h-auto min-h-20 w-full py-2 font-mono text-xs leading-relaxed`;
 
