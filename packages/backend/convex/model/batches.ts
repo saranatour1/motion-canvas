@@ -1,7 +1,12 @@
 import { defineBatchWorkerValidators, ping } from '@convex-dev/batch-worker';
 import { ConvexError, v } from 'convex/values';
 import { components, internal } from '../_generated/api';
-import { internalMutation, internalQuery } from '../_generated/server';
+import type { Id } from '../_generated/dataModel';
+import {
+  type QueryCtx,
+  internalMutation,
+  internalQuery,
+} from '../_generated/server';
 import { checkFresh, planActions, runActions, stepsOf } from '../lib/actions';
 import { vVia } from '../lib/changes';
 import { documentOf, findProject, revOf } from '../lib/projects';
@@ -10,6 +15,20 @@ import { logFailure } from '../lib/log';
 import { keepClaimed, openShard } from '../lib/shards';
 
 const BATCH_SIZE = 10;
+
+async function batchRunning(
+  ctx: QueryCtx,
+  owner: Id<'users'>,
+  project: string,
+) {
+  const running = ctx.db
+    .query('jobs')
+    .withIndex('by_owner_kind_status', q =>
+      q.eq('owner', owner).eq('kind', 'batch').eq('status', 'running'),
+    );
+  for await (const job of running) if (job.project === project) return true;
+  return false;
+}
 
 const WORKER = 'edits';
 
@@ -49,15 +68,7 @@ export const enqueueForUser = internalMutation({
       ...(via === undefined ? {} : { via }),
       updatedAt: Date.now(),
     };
-    const waiting = (
-      await ctx.db
-        .query('jobs')
-        .withIndex('by_owner_kind_status', q =>
-          q.eq('owner', userId).eq('kind', 'batch').eq('status', 'running'),
-        )
-        .collect()
-    ).some(job => job.project === project);
-    if (!waiting) {
+    if (!(await batchRunning(ctx, userId, project))) {
       const { rev } = await runActions(
         ctx,
         userId,

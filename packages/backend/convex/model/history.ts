@@ -24,6 +24,7 @@ import {
   diffOf,
   itemsAt,
   touched,
+  touchedSince,
   vVia,
   withDetails,
 } from '../lib/changes';
@@ -91,13 +92,12 @@ export const checkpointForUser = internalMutation({
   },
   handler: async (ctx, { userId, project: projectName, name, by }) => {
     const project = await requireProject(ctx, userId, projectName);
-    const old = await ctx.db
+    const old = ctx.db
       .query('changes')
       .withIndex('by_project_checkpoint', q =>
         q.eq('project', project._id).eq('checkpoint', name),
-      )
-      .collect();
-    for (const row of old) await deleteChange(ctx, row);
+      );
+    for await (const row of old) await deleteChange(ctx, row);
     const rev = await revOf(ctx, project);
     const change = await ctx.db.insert('changes', {
       project: project._id,
@@ -292,8 +292,9 @@ async function requireDraft(ctx: QueryCtx, owner: Id<'users'>, name: string) {
 }
 
 async function drop(ctx: MutationCtx, draft: Doc<'projects'>) {
-  const rows = await changesSince(ctx, draft._id, -1).collect();
-  for (const row of rows) await deleteChange(ctx, row);
+  for await (const row of changesSince(ctx, draft._id, -1)) {
+    await deleteChange(ctx, row);
+  }
   await deleteProject(ctx, draft);
 }
 
@@ -305,12 +306,9 @@ export async function mergeDraft(
   via?: Infer<typeof vVia>,
 ) {
   const { draft, base } = await requireDraft(ctx, userId, name);
-  const edits = (await changesSince(ctx, draft._id, 0).collect()).filter(
-    change => change.checkpoint === undefined,
-  );
   const items = (await documentOf(ctx, base)).items as Item[];
   const drafted = (await documentOf(ctx, draft)).items as Item[];
-  const ids = new Set(edits.flatMap(touched));
+  const ids = await touchedSince(ctx, draft._id, 0);
   const kept = new Set(drafted.map(item => item.id));
   const merged = applyOperations(items, [
     ...[...ids]
@@ -320,11 +318,7 @@ export async function mergeDraft(
       ids.has(item.id) ? [{ op: 'put' as const, item, index }] : [],
     ),
   ]);
-  const theirs = new Set(
-    (await changesSince(ctx, base._id, draft.baseRev ?? 0).collect()).flatMap(
-      touched,
-    ),
-  );
+  const theirs = await touchedSince(ctx, base._id, draft.baseRev ?? 0);
   const conflicts = [...ids].filter(id => theirs.has(id));
   const { rev } = await applyToProject(
     ctx,
@@ -406,13 +400,18 @@ const activity = query({
 });
 
 async function diffAt(ctx: QueryCtx, project: Doc<'projects'>, rev: number) {
-  const rows = await ctx.db
+  const rows = ctx.db
     .query('changes')
     .withIndex('by_project_rev', q =>
       q.eq('project', project._id).eq('rev', rev),
-    )
-    .collect();
-  const found = rows.find(row => row.checkpoint === undefined);
+    );
+  let found: Doc<'changes'> | undefined;
+  for await (const row of rows) {
+    if (row.checkpoint === undefined) {
+      found = row;
+      break;
+    }
+  }
   if (!found) return null;
   const row = await withDetails(ctx, found);
   return { rev, kept: row.operations !== undefined, items: diffOf(row) };

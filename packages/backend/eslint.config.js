@@ -14,4 +14,9 @@ export default [
     },
   },
   ...convexPlugin.configs.recommended,
+  {
+    files: ['convex/**/*.ts'],
+    ignores: ['convex/tests/**'],
+    rules: { '@convex-dev/no-collect-in-query': 'error' },
+  },
 ];
