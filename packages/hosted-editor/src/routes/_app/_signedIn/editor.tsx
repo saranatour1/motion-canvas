@@ -267,6 +267,17 @@ function SignedInEditor({
     [stored, mediaReady],
   );
 
+  const deleteMedia = useCallback(
+    (file: MediaFile) => {
+      const row = stored.find(each => each.src === file.url);
+      if (!row) {
+        return Promise.reject(new Error("That file isn't in your media."));
+      }
+      return client.mutation(api.media.remove, { hash: row.hash });
+    },
+    [client, stored],
+  );
+
   const name = projectName ?? project.name;
   const { data: activityRows, isReady: activityReady } = useLiveQuery(q =>
     q
@@ -406,6 +417,7 @@ function SignedInEditor({
       history={history}
       library={library}
       media={media}
+      deleteMedia={deleteMedia}
       onLook={onLook}
       project={project}
       projectName={projectName}

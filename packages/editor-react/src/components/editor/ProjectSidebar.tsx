@@ -125,6 +125,7 @@ export function ProjectSidebar({
   onAdd,
   mediaFiles,
   onAddMedia,
+  onDeleteMedia,
   onAddDiagramShape,
   onScribbleWipe,
   addMenuOpen,
@@ -161,6 +162,7 @@ export function ProjectSidebar({
   /** The media library's files, or `undefined` without a host list. */
   mediaFiles: MediaFile[] | undefined;
   onAddMedia: (file: MediaFile) => void;
+  onDeleteMedia?: (file: MediaFile) => Promise<unknown>;
   /** Adds a diagram shape, after the selected item when there is one. */
   onAddDiagramShape?: (shape: DiagramShapeKind, next: NextStep) => void;
   onScribbleWipe?: () => void;
@@ -361,7 +363,9 @@ export function ProjectSidebar({
       current={projectName}
       files={mediaFiles}
       onAdd={onAddMedia}
+      onDelete={onDeleteMedia}
       upload={uploadMedia}
+      items={store.items}
       versions={versions}
     />
   );

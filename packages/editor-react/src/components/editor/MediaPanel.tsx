@@ -1,4 +1,5 @@
-import { useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { EditorItem } from '../../items/types';
 import {
   type MediaFile,
   type ProjectVersion,
@@ -8,7 +9,14 @@ import {
 } from '../../project/store';
 import { cn } from '../../lib/utils';
 import { Button } from '../ui/button';
-import { ExportIcon, ImageIcon, PlusIcon, SoundIcon, VideoIcon } from './icons';
+import {
+  ExportIcon,
+  ImageIcon,
+  PlusIcon,
+  SoundIcon,
+  TrashIcon,
+  VideoIcon,
+} from './icons';
 import { isPlaceable } from './QuickMedia';
 import { Thumbnail } from './Thumbnail';
 import { UploadList, useUploads } from './Uploads';
@@ -19,6 +27,9 @@ const ACCEPT = 'image/*,video/*,audio/*';
 
 /** How many files show before "Show more". */
 const PAGE = 24;
+
+/** How long a delete button waits for its second click, in milliseconds. */
+const ARMED_FOR = 3000;
 
 /**
  * The media library: uploads images, videos and sound, lists them, and adds one to
@@ -34,6 +45,8 @@ export function MediaPanel({
   upload,
   canAdd,
   onAdd,
+  onDelete,
+  items,
   versions,
   current,
 }: {
@@ -43,6 +56,10 @@ export function MediaPanel({
   /** Why files can't be added to the scene, or `true` when they can. */
   canAdd: true | string;
   onAdd: (file: MediaFile) => void;
+  /** Deletes a file for good. Without it, tiles have no delete button. */
+  onDelete?: (file: MediaFile) => Promise<unknown>;
+  /** The project's items, to tell which files it plays. */
+  items: EditorItem[];
   /** The versions of this video, shown first, each opening where it was left. */
   versions?: ProjectVersions;
   /** The open project's name. */
@@ -51,6 +68,7 @@ export function MediaPanel({
   const input = useRef<HTMLInputElement>(null);
   const hintId = useId();
   const [recent, setRecent] = useState<MediaFile[]>([]);
+  const [deleted, setDeleted] = useState<ReadonlySet<string>>(new Set());
   const [dragging, setDragging] = useState(false);
   const uploads = useUploads(upload, file => {
     setRecent(list => [file, ...list]);
@@ -60,11 +78,31 @@ export function MediaPanel({
   const shown = useMemo(() => {
     const seen = new Set<string>();
     return [...recent, ...(files ?? [])].filter(file => {
-      if (!isPlaceable(file.type) || seen.has(file.url)) return false;
+      if (
+        !isPlaceable(file.type) ||
+        seen.has(file.url) ||
+        deleted.has(file.url)
+      ) {
+        return false;
+      }
       seen.add(file.url);
       return true;
     });
-  }, [recent, files]);
+  }, [recent, files, deleted]);
+  const uses = useMemo(() => {
+    const count = new Map<string, number>();
+    for (const item of items) {
+      const src = item.values.src;
+      if (typeof src === 'string') count.set(src, (count.get(src) ?? 0) + 1);
+    }
+    return count;
+  }, [items]);
+  const remove =
+    onDelete &&
+    (async (file: MediaFile) => {
+      await onDelete(file);
+      setDeleted(list => new Set(list).add(file.url));
+    });
   const [limit, setLimit] = useState(PAGE);
 
   const sendAll = (list: FileList | null | undefined) =>
@@ -155,6 +193,8 @@ export function MediaPanel({
                   canAdd={canAdd === true}
                   file={file}
                   onAdd={() => onAdd(file)}
+                  onDelete={remove && (() => remove(file))}
+                  uses={uses.get(file.url) ?? 0}
                 />
               </li>
             ))}
@@ -194,21 +234,126 @@ function MediaTile({
   file,
   canAdd,
   onAdd,
+  onDelete,
+  uses,
 }: {
   file: MediaFile;
   canAdd: boolean;
   onAdd: () => void;
+  onDelete?: () => Promise<unknown>;
+  /** How many of the project's items play the file. */
+  uses: number;
 }) {
   const kind = kindOf(file.type);
   const name =
     file.name ??
     (kind === 'video' ? 'Video' : kind === 'sound' ? 'Audio' : 'Image');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
+  const remove = async () => {
+    if (!onDelete || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await onDelete();
+    } catch (failure) {
+      setError(
+        failure instanceof Error ? failure.message : "Couldn't delete it.",
+      );
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className={cn('group/tile relative', busy && 'opacity-50')}>
+      <TileButton
+        canAdd={canAdd}
+        kind={kind}
+        name={name}
+        onAdd={onAdd}
+        url={file.url}
+      />
+      {onDelete && (
+        <DeleteButton busy={busy} name={name} onDelete={remove} uses={uses} />
+      )}
+      {error && <p className="text-destructive-foreground text-xs">{error}</p>}
+    </div>
+  );
+}
+
+/**
+ * Deletes a file for good on a double click. A single click only says so,
+ * and from the keyboard a second press within a few seconds deletes it.
+ */
+function DeleteButton({
+  name,
+  uses,
+  busy,
+  onDelete,
+}: {
+  name: string;
+  uses: number;
+  busy: boolean;
+  onDelete: () => void;
+}) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const timer = setTimeout(() => setArmed(false), ARMED_FOR);
+    return () => clearTimeout(timer);
+  }, [armed]);
+
+  const used =
+    uses === 0
+      ? ''
+      : ` It is used ${uses === 1 ? 'once' : `${uses} times`} in this project, and ${uses === 1 ? 'that part' : 'those parts'} will show nothing.`;
+  const hint = armed
+    ? `Double-click to delete ${name} forever.${used}`
+    : `Delete ${name} forever (double-click).${used}`;
+
+  return (
+    <button
+      aria-busy={busy}
+      aria-label={hint}
+      className={cn(
+        'absolute top-1 right-1 flex h-6 items-center gap-1 rounded-md px-1.5 text-xs outline-none transition-opacity hover:bg-destructive hover:text-white focus-visible:ring-2 focus-visible:ring-ring',
+        armed
+          ? 'bg-destructive text-white'
+          : 'bg-background/80 opacity-0 group-focus-within/tile:opacity-100 group-hover/tile:opacity-100',
+      )}
+      onClick={event => {
+        if (event.detail === 0 && armed) onDelete();
+        else setArmed(true);
+      }}
+      onDoubleClick={onDelete}
+      title={hint}
+      type="button"
+    >
+      <TrashIcon className="size-3.5" />
+      {armed && <span>Double-click</span>}
+    </button>
+  );
+}
+
+function TileButton({
+  name,
+  kind,
+  url,
+  canAdd,
+  onAdd,
+}: {
+  name: string;
+  kind: PreviewKind;
+  url: string;
+  canAdd: boolean;
+  onAdd: () => void;
+}) {
   return (
     <button
       aria-label={`Add ${name} to the scene`}
       className={cn(
-        'group/tile flex w-full flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex w-full flex-col gap-1 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring',
         !canAdd && 'cursor-default',
       )}
       onClick={canAdd ? onAdd : undefined}
@@ -216,9 +361,9 @@ function MediaTile({
       type="button"
     >
       <span className="relative block aspect-video w-full overflow-hidden rounded-md border bg-muted">
-        <Preview kind={kind} url={file.url} />
+        <Preview kind={kind} url={url} />
         {canAdd && (
-          <span className="absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-visible/tile:opacity-100">
+          <span className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/60 opacity-0 transition-opacity group-hover/tile:opacity-100 group-focus-within/tile:opacity-100">
             <PlusIcon />
           </span>
         )}

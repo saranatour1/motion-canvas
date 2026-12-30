@@ -218,6 +218,8 @@ export interface EditorProps {
    * uploaded in the library are shown either way.
    */
   media?: MediaFile[];
+  /** Deletes a file from the media library for good. Without it, files can't be deleted. */
+  deleteMedia?: (file: MediaFile) => Promise<unknown>;
   /**
    * The project's saved changes for the Activity tab, newest first, with the
    * AI app and tool behind each agent's change. `null` while they load;
@@ -289,6 +291,7 @@ export function Editor({
   onLook,
   actions,
   media,
+  deleteMedia,
   projectName,
   projects,
   activity,
@@ -978,6 +981,7 @@ export function Editor({
       currentScene={current}
       itemTypes={itemTypes}
       mediaFiles={media}
+      onDeleteMedia={deleteMedia}
       onAdd={type => addItem(type)}
       onAddMedia={addMedia}
       onAddDiagramShape={shapeType ? addDiagramShape : undefined}

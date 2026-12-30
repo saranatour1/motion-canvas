@@ -300,6 +300,42 @@ describe('media', () => {
     );
   });
 
+  test('deletes a stored file for good, and frees its space', async () => {
+    const t = setup();
+    const alice = await signIn(t, 'Alice');
+    const bob = await signIn(t, 'Bob');
+    const key = `${alice.userId}/${hash}`;
+    await alice.as.mutation(api.api.media.reserve, {
+      hash,
+      type: 'video/mp4',
+      size: 10,
+    });
+    put(key, 10, 'video/mp4');
+    await alice.as.action(api.api.media.confirm, { hash });
+    await alice.as.mutation(api.api.media.listen, {
+      hash,
+      sound: {
+        bpm: 120,
+        beats: [0.5],
+        onsets: [],
+        levels: [],
+        rate: 20,
+        duration: 1,
+      },
+    });
+
+    await expect(
+      bob.as.mutation(api.api.media.remove, { hash }),
+    ).rejects.toThrow("isn't one of your uploads");
+    await alice.as.mutation(api.api.media.remove, { hash });
+
+    expect(bucket.has(key)).toBe(false);
+    expect(await alice.as.query(api.api.media.list, {})).toEqual([]);
+    expect(await t.run(ctx => ctx.db.query('sounds').collect())).toEqual([]);
+    const user = await t.run(ctx => ctx.db.get('users', alice.userId));
+    expect(user?.uploadedBytes).toBe(0);
+  });
+
   test('refuses a stored file that breaks the rules, and deletes it', async () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
