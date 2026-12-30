@@ -33,6 +33,7 @@ import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
 import { vRole } from '../lib/access';
+import { sha256 } from '../lib/hash';
 import { actorOf, shared } from '../lib/sharedTools';
 import { soundInScene, unpackSound } from '../lib/sound';
 import { appName, vAgent, withSteps } from '../lib/steps';
@@ -390,7 +391,37 @@ const editHints = {
   openWorldHint: false,
 } as const;
 
-export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
+const TOKEN_CHECK_STEP = 60_000;
+
+class CachedMcpServer extends McpServer<Id<'users'>> {
+  public override async authenticate(
+    ctx: ToolCtx,
+    request: Request,
+  ): Promise<McpUser<Id<'users'>> | null> {
+    const match = request.headers
+      .get('Authorization')
+      ?.match(/^Bearer\s+(\S+)$/i);
+    if (!match) return null;
+    const info = await ctx.runQuery(this.component.tokens.verify, {
+      hash: await sha256(match[1]),
+      now: Math.ceil(Date.now() / TOKEN_CHECK_STEP) * TOKEN_CHECK_STEP,
+    });
+    if (!info || info.resource !== this.resource) return null;
+    if (info.stale) {
+      await ctx.runMutation(this.component.tokens.touch, {
+        grantId: info.grantId,
+      });
+    }
+    return {
+      userId: info.userId as Id<'users'>,
+      scopes: info.scopes,
+      clientId: info.clientId,
+      connectionId: info.grantId,
+    };
+  }
+}
+
+export const mcp: McpServer<Id<'users'>> = new CachedMcpServer(components.mcp, {
   name: 'motion-canvas',
   title: 'Motion Canvas',
   version: '1.0.0',
