@@ -5,6 +5,7 @@ import {
   type ProjectSession,
   type SessionState,
   ShareButton,
+  someoneWithYou,
 } from './ShareButton';
 
 declare global {
@@ -137,5 +138,25 @@ describe('ShareButton', () => {
       'Here now · Teaser · Intro · Logo',
     );
     expect(document.body.textContent?.match(/Here now/g)).toHaveLength(1);
+  });
+
+  it('counts someone as with you only while they have the same video open', () => {
+    const now = 100_000;
+    const state = (bobView?: string): SessionState => ({
+      role: 'owner',
+      you: 'alice',
+      owner: { ...alice, here: { at: now } },
+      people: [
+        {
+          ...bob,
+          here: { at: now, ...(bobView ? { view: bobView } : {}) },
+        },
+      ],
+      shared: '~alice/Launch',
+    });
+    expect(someoneWithYou(state(), now)).toBe(true);
+    expect(someoneWithYou(state('Teaser'), now)).toBe(false);
+    expect(someoneWithYou(state(), now + 60_000)).toBe(false);
+    expect(someoneWithYou({ ...state(), people: [] }, now)).toBe(false);
   });
 });

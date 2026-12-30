@@ -80,7 +80,27 @@ const HERE_FOR = 45_000;
 const isHere = (person: SessionPerson, now: number) =>
   (person.here?.at ?? 0) >= now - HERE_FOR;
 
-function useNow(every: number) {
+/** The other people who have the project open now, each once. */
+export function othersHere(state: SessionState, now: number) {
+  return [state.owner, ...state.people, ...(state.org?.people ?? [])].filter(
+    (person, index, all) =>
+      person.id !== state.you &&
+      isHere(person, now) &&
+      all.findIndex(other => other.id === person.id) === index,
+  );
+}
+
+/** Whether someone else has the same video open: the original, or the same version or clip. */
+export function someoneWithYou(state: SessionState, now: number) {
+  const mine = [
+    state.owner,
+    ...state.people,
+    ...(state.org?.people ?? []),
+  ].find(person => person.id === state.you)?.here?.view;
+  return othersHere(state, now).some(person => person.here?.view === mine);
+}
+
+export function useNow(every: number) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), every);
@@ -250,14 +270,7 @@ export function ShareButton({
   const live =
     state?.live ?? (owner ? state.links !== undefined : state !== undefined);
   const count = (state?.people.length ?? 0) + (state?.org?.people.length ?? 0);
-  const present = state
-    ? [state.owner, ...state.people, ...(state.org?.people ?? [])].filter(
-        (person, index, all) =>
-          person.id !== state.you &&
-          isHere(person, now) &&
-          all.findIndex(other => other.id === person.id) === index,
-      )
-    : [];
+  const present = state ? othersHere(state, now) : [];
   const onSetOrg = session.onSetOrg;
   const shareWithOrg =
     owner && !state.org && onSetOrg && state.orgs?.length ? (

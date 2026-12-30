@@ -99,6 +99,8 @@ export { canRenderVideo } from './export/support';
 export {
   ShareButton,
   agentBrief,
+  someoneWithYou,
+  useNow,
   type ProjectSession,
   type SessionPerson,
   type SessionRole,

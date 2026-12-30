@@ -1,4 +1,8 @@
-import type { LiveCursors, ProjectSession } from '@motion-canvas/editor-react';
+import {
+  type LiveCursors,
+  type ProjectSession,
+  useNow,
+} from '@motion-canvas/editor-react';
 import { useMutation, useQuery } from 'convex/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id } from '../../convex/_generated/dataModel';
@@ -137,13 +141,4 @@ export function useCursors(project: string, live: boolean): LiveCursors {
     [rows, now],
   );
   return useMemo(() => ({ others, onMove }), [others, onMove]);
-}
-
-function useNow(every: number) {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    const timer = setInterval(() => setNow(Date.now()), every);
-    return () => clearInterval(timer);
-  }, [every]);
-  return now;
 }
