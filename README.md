@@ -83,7 +83,14 @@ in the browser and nobody signs in. To save projects, sign in, upload media and
 connect AI agents, run `npx convex dev` once in `packages/hosted-editor`: it
 links a Convex deployment and writes its URL to `.env.local`. Then set the
 deployment's environment variables, listed in
-`packages/hosted-editor/convex/README.md`, with `npx convex env set`.
+`packages/backend/convex/README.md`, with `npx convex env set`.
+
+The Convex functions live in `packages/backend`, and `convex.json` in
+`packages/hosted-editor` points the Convex CLI at them. The editor never imports
+that package: it reads the functions' types from `src/lib/convexApi.ts`, which
+`vp run --filter @motion-canvas/hosted-editor api` writes from the running
+deployment with convex-helpers. Run it after changing a public function, while
+`npx convex dev` runs. Code both sides use lives in `packages/shared`.
 
 ### Developing Player
 

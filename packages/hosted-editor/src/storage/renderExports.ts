@@ -1,7 +1,7 @@
 import { type EditorItem, defaultItemTypes } from '@motion-canvas/editor-react';
 import { type ConvexReactClient, useQuery } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../lib/api';
 import { loadRenderBundle } from '../bundle/projectBundle';
 import { api } from '../lib/api';
 import { messageOf } from '../lib/convex';
