@@ -4,7 +4,7 @@ import {
 } from '@convex-dev/auth/methods/github/react';
 import { useSignInWithUsernamePasskey } from '@convex-dev/auth/methods/username-passkey/react';
 import { useState } from 'react';
-import { temporaryUsername } from '../../convex/lib/usernames';
+import { temporaryUsername } from '@motion-canvas/shared/usernames';
 import { authApi } from '../lib/api';
 import { button, input } from '../components/styles';
 

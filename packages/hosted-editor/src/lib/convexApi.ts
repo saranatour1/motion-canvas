@@ -1,0 +1,1253 @@
+import { type FunctionReference, anyApi } from 'convex/server';
+import { type GenericId as Id } from 'convex/values';
+
+export const api: PublicApiType = anyApi as unknown as PublicApiType;
+export const internal: InternalApiType = anyApi as unknown as InternalApiType;
+
+export type PublicApiType = {
+  api: {
+    actions: {
+      add: FunctionReference<
+        'mutation',
+        'public',
+        {
+          code?: string;
+          id?: string;
+          layer?: 'front' | 'back';
+          name?: string;
+          project: string;
+          scene: string;
+          type: string;
+          values?: Record<string, string | number | boolean>;
+        },
+        any
+      >;
+      animate: FunctionReference<
+        'mutation',
+        'public',
+        {
+          amount?: number;
+          beats?: number;
+          bpm?: number;
+          duration?: number;
+          fps?: number;
+          ids: Array<string>;
+          order?: 'together' | 'sequence';
+          preset: 'bounce' | 'pulse' | 'shake' | 'sway' | 'spin';
+          project: string;
+          stagger?: number;
+          start?: number;
+          times?: Array<number>;
+        },
+        any
+      >;
+      captions: FunctionReference<
+        'mutation',
+        'public',
+        {
+          cues: Array<{
+            end: number;
+            start: number;
+            text: string;
+            words?: Array<{ end: number; start: number; text: string }>;
+          }>;
+          id?: string;
+          project: string;
+          scene?: string;
+        },
+        any
+      >;
+      clip: FunctionReference<
+        'mutation',
+        'public',
+        { end?: number; id: string; project: string; start?: number },
+        any
+      >;
+      keyframes: FunctionReference<
+        'mutation',
+        'public',
+        {
+          fps?: number;
+          id: string;
+          keyframes: Array<{
+            easing?:
+              | 'easeInOutCubic'
+              | 'linear'
+              | 'easeInCubic'
+              | 'easeOutCubic'
+              | 'easeInOutSine'
+              | 'easeInOutBack'
+              | 'easeOutBack'
+              | 'easeOutElastic'
+              | 'easeOutBounce'
+              | 'hold';
+            time: number;
+            values: Record<string, string | number | boolean>;
+          }>;
+          project: string;
+        },
+        any
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { id: string; project: string },
+        any
+      >;
+      trim: FunctionReference<
+        'mutation',
+        'public',
+        { fps?: number; from: number; id: string; project: string; to: number },
+        any
+      >;
+      unkey: FunctionReference<
+        'mutation',
+        'public',
+        {
+          fields?: Array<string>;
+          id: string;
+          keyframes?: Array<string>;
+          project: string;
+        },
+        any
+      >;
+      update: FunctionReference<
+        'mutation',
+        'public',
+        {
+          code?: string;
+          hidden?: boolean;
+          id: string;
+          name?: string;
+          project: string;
+          values?: Record<string, string | number | boolean>;
+        },
+        any
+      >;
+    };
+    board: {
+      add: FunctionReference<
+        'mutation',
+        'public',
+        {
+          issues: Array<{
+            assignee?: { id?: string; kind: 'person' | 'agent'; name: string };
+            draft?: string;
+            notes?: string;
+            parent?: string;
+            project?: string;
+            review?: 'needed' | 'reviewing' | 'approved' | 'changes';
+            status?: 'todo' | 'in_progress' | 'done' | 'cancelled' | 'failed';
+            title: string;
+          }>;
+          project?: string;
+        },
+        any
+      >;
+      change: FunctionReference<
+        'mutation',
+        'public',
+        {
+          changes: Array<{
+            assignee?: {
+              id?: string;
+              kind: 'person' | 'agent';
+              name: string;
+            } | null;
+            draft?: string | null;
+            id: string;
+            note?: string;
+            notes?: string | null;
+            parent?: string | null;
+            project?: string | null;
+            result?: string;
+            review?: 'needed' | 'reviewing' | 'approved' | 'changes' | null;
+            status?: 'todo' | 'in_progress' | 'done' | 'cancelled' | 'failed';
+            title?: string;
+          }>;
+          project?: string;
+        },
+        any
+      >;
+      issue: FunctionReference<
+        'query',
+        'public',
+        { id: string; project?: string },
+        {
+          children: Array<{
+            _creationTime: number;
+            _id: string;
+            assignee?: { id?: string; kind: 'person' | 'agent'; name: string };
+            board: string;
+            by: { id?: string; kind: 'person' | 'agent'; name: string };
+            draft?: string;
+            notes?: string;
+            number: number;
+            parent?: string;
+            project?: string;
+            result?: string;
+            review?: 'needed' | 'reviewing' | 'approved' | 'changes';
+            reviewer?: { id?: string; kind: 'person' | 'agent'; name: string };
+            rounds?: number;
+            status: 'todo' | 'in_progress' | 'done' | 'cancelled' | 'failed';
+            title: string;
+            updatedAt: number;
+          }>;
+          events: Array<{
+            _creationTime: number;
+            _id: string;
+            at: number;
+            board: string;
+            by: { id?: string; kind: 'person' | 'agent'; name: string };
+            from?: string;
+            issue: string;
+            kind:
+              | 'created'
+              | 'title'
+              | 'notes'
+              | 'status'
+              | 'review'
+              | 'assignee'
+              | 'project'
+              | 'parent'
+              | 'draft'
+              | 'result'
+              | 'comment';
+            note?: string;
+            to?: string;
+          }>;
+          issue: {
+            _creationTime: number;
+            _id: string;
+            assignee?: { id?: string; kind: 'person' | 'agent'; name: string };
+            board: string;
+            by: { id?: string; kind: 'person' | 'agent'; name: string };
+            draft?: string;
+            notes?: string;
+            number: number;
+            parent?: string;
+            project?: string;
+            result?: string;
+            review?: 'needed' | 'reviewing' | 'approved' | 'changes';
+            reviewer?: { id?: string; kind: 'person' | 'agent'; name: string };
+            rounds?: number;
+            status: 'todo' | 'in_progress' | 'done' | 'cancelled' | 'failed';
+            title: string;
+            updatedAt: number;
+          };
+        }
+      >;
+      list: FunctionReference<
+        'query',
+        'public',
+        { project?: string },
+        Array<{
+          _creationTime: number;
+          _id: string;
+          assignee?: { id?: string; kind: 'person' | 'agent'; name: string };
+          board: string;
+          by: { id?: string; kind: 'person' | 'agent'; name: string };
+          draft?: string;
+          notes?: string;
+          number: number;
+          parent?: string;
+          project?: string;
+          result?: string;
+          review?: 'needed' | 'reviewing' | 'approved' | 'changes';
+          reviewer?: { id?: string; kind: 'person' | 'agent'; name: string };
+          rounds?: number;
+          status: 'todo' | 'in_progress' | 'done' | 'cancelled' | 'failed';
+          title: string;
+          updatedAt: number;
+        }>
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { ids: Array<string>; project?: string },
+        any
+      >;
+      team: FunctionReference<
+        'query',
+        'public',
+        { project?: string },
+        Array<{ id?: string; kind: 'person' | 'agent'; name: string }>
+      >;
+    };
+    captions: {
+      job: FunctionReference<'query', 'public', { id: string }, any>;
+      transcribe: FunctionReference<
+        'mutation',
+        'public',
+        {
+          fps?: number;
+          into?: string;
+          item: string;
+          language?: string;
+          project: string;
+        },
+        any
+      >;
+    };
+    clips: {
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        {
+          clip: {
+            at: number;
+            baseRev: number;
+            by: string;
+            feedback?: string;
+            kind?: string;
+            pitch: string;
+            project: string;
+            rev: number;
+            reviewedAt?: number;
+            size?: { height: number; width: number };
+            status: 'pending' | 'approved' | 'rejected';
+            title: string;
+            via?: { app: string; person?: Id<'users'>; tool: string };
+          } | null;
+          clips: Array<{
+            at: number;
+            baseRev: number;
+            by: string;
+            feedback?: string;
+            kind?: string;
+            pitch: string;
+            project: string;
+            rev: number;
+            reviewedAt?: number;
+            size?: { height: number; width: number };
+            status: 'pending' | 'approved' | 'rejected';
+            title: string;
+            via?: { app: string; person?: Id<'users'>; tool: string };
+          }>;
+          parent: { name: string; rev: number } | null;
+        } | null
+      >;
+      remove: FunctionReference<'mutation', 'public', { project: string }, any>;
+      review: FunctionReference<
+        'mutation',
+        'public',
+        {
+          feedback?: string;
+          project: string;
+          status: 'pending' | 'approved' | 'rejected';
+        },
+        any
+      >;
+    };
+    cursors: {
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        Array<{
+          at: number;
+          id: Id<'users'>;
+          image?: string;
+          item?: string;
+          name: string;
+          x: number;
+          y: number;
+        }>
+      >;
+      move: FunctionReference<
+        'mutation',
+        'public',
+        { item?: string; project: string; x?: number; y?: number },
+        any
+      >;
+    };
+    exports: {
+      claim: FunctionReference<
+        'mutation',
+        'public',
+        { id: Id<'exports'>; session?: string; token: string },
+        any
+      >;
+      finish: FunctionReference<
+        'action',
+        'public',
+        { claim: number; error?: string; id: Id<'exports'>; token: string },
+        any
+      >;
+      pending: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{ id: Id<'exports'>; token: string }>
+      >;
+      progress: FunctionReference<
+        'mutation',
+        'public',
+        { claim: number; done: number; id: Id<'exports'>; token: string },
+        any
+      >;
+      reserve: FunctionReference<
+        'mutation',
+        'public',
+        {
+          claim: number;
+          hash: string;
+          id: Id<'exports'>;
+          size: number;
+          token: string;
+        },
+        any
+      >;
+    };
+    frames: {
+      finish: FunctionReference<
+        'mutation',
+        'public',
+        {
+          error?: string;
+          id: Id<'frames'>;
+          image?: Id<'_storage'>;
+          note?: string;
+        },
+        any
+      >;
+      pending: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{
+          frame: number;
+          id: Id<'frames'>;
+          item?: string;
+          project: string;
+          scene?: string;
+          width: number;
+        }>
+      >;
+      uploadUrl: FunctionReference<
+        'mutation',
+        'public',
+        Record<string, never>,
+        any
+      >;
+    };
+    history: {
+      activity: FunctionReference<
+        'query',
+        'public',
+        { limit?: number; project: string },
+        Array<
+          | {
+              at: number;
+              by: string;
+              items: Array<string>;
+              person?: string;
+              rev: number;
+              via?: { app: string; tool: string };
+            }
+          | {
+              at: number;
+              by: string;
+              checkpoint: string;
+              person?: string;
+              rev: number;
+              via?: { app: string; tool: string };
+            }
+        >
+      >;
+      diff: FunctionReference<
+        'query',
+        'public',
+        { project: string; rev: number },
+        any
+      >;
+      restore: FunctionReference<
+        'action',
+        'public',
+        { project: string; rev: number },
+        any
+      >;
+    };
+    mcp: {
+      authorize: FunctionReference<
+        'action',
+        'public',
+        { approve: boolean; requestId: string; userCode?: string },
+        any
+      >;
+      createApiKey: FunctionReference<
+        'action',
+        'public',
+        { name: string; scopes?: Array<string> },
+        any
+      >;
+      getAuthRequest: FunctionReference<
+        'query',
+        'public',
+        { requestId: string },
+        any
+      >;
+      listConnections: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        any
+      >;
+      revokeConnection: FunctionReference<
+        'mutation',
+        'public',
+        { id: string },
+        any
+      >;
+    };
+    media: {
+      confirm: FunctionReference<'action', 'public', { hash: string }, any>;
+      link: FunctionReference<'action', 'public', { hash: string }, any>;
+      list: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{
+          hash: string;
+          listened: boolean;
+          name: string | null;
+          size: number;
+          src: string;
+          transcribed: boolean;
+          type: string;
+          uploadedAt: number;
+        }>
+      >;
+      listen: FunctionReference<
+        'mutation',
+        'public',
+        {
+          hash: string;
+          sound:
+            | {
+                beats: ArrayBuffer;
+                bpm: number;
+                duration: number;
+                levels: ArrayBuffer;
+                onsets: ArrayBuffer;
+                rate: number;
+              }
+            | {
+                beats: Array<number>;
+                bpm: number;
+                duration: number;
+                levels: Array<number>;
+                onsets: Array<number>;
+                rate: number;
+              };
+        },
+        any
+      >;
+      release: FunctionReference<'mutation', 'public', { hash: string }, any>;
+      remove: FunctionReference<'mutation', 'public', { hash: string }, null>;
+      reserve: FunctionReference<
+        'mutation',
+        'public',
+        { hash: string; name?: string; size: number; type: string },
+        any
+      >;
+    };
+    orgs: {
+      create: FunctionReference<'mutation', 'public', { name: string }, any>;
+      emailSender: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        any
+      >;
+      get: FunctionReference<
+        'query',
+        'public',
+        { org: Id<'organizations'> },
+        {
+          abilities: Array<
+            | 'projects.view'
+            | 'projects.edit'
+            | 'projects.add'
+            | 'projects.remove'
+            | 'members.invite'
+            | 'members.manage'
+            | 'org.rename'
+            | 'org.delete'
+          >;
+          id: Id<'organizations'>;
+          invites?: { admin: string; member: string; viewer: string };
+          members: Array<{
+            here?: { at: number; project: string };
+            id: Id<'users'>;
+            image?: string;
+            joinedAt: number;
+            name: string;
+            role: 'owner' | 'admin' | 'member' | 'viewer';
+          }>;
+          name: string;
+          projects: Array<{
+            here: Array<{ at: number; user: Id<'users'> }>;
+            mine: boolean;
+            name: string;
+            owner: string;
+            project: string;
+            updatedAt: number;
+          }>;
+          role: 'owner' | 'admin' | 'member' | 'viewer';
+          you: Id<'users'>;
+        } | null
+      >;
+      inviteByEmail: FunctionReference<
+        'action',
+        'public',
+        {
+          email: string;
+          org: Id<'organizations'>;
+          role: 'admin' | 'member' | 'viewer';
+        },
+        any
+      >;
+      join: FunctionReference<'mutation', 'public', { code: string }, any>;
+      mine: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{
+          abilities: Array<
+            | 'projects.view'
+            | 'projects.edit'
+            | 'projects.add'
+            | 'projects.remove'
+            | 'members.invite'
+            | 'members.manage'
+            | 'org.rename'
+            | 'org.delete'
+          >;
+          id: Id<'organizations'>;
+          name: string;
+          role: 'owner' | 'admin' | 'member' | 'viewer';
+        }>
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { org: Id<'organizations'> },
+        any
+      >;
+      removeMember: FunctionReference<
+        'mutation',
+        'public',
+        { org: Id<'organizations'>; person: Id<'users'> },
+        any
+      >;
+      rename: FunctionReference<
+        'mutation',
+        'public',
+        { name: string; org: Id<'organizations'> },
+        any
+      >;
+      resetInvites: FunctionReference<
+        'mutation',
+        'public',
+        { org: Id<'organizations'> },
+        any
+      >;
+      setProject: FunctionReference<
+        'mutation',
+        'public',
+        { org?: Id<'organizations'>; project: string },
+        any
+      >;
+      setRole: FunctionReference<
+        'mutation',
+        'public',
+        {
+          org: Id<'organizations'>;
+          person: Id<'users'>;
+          role: 'owner' | 'admin' | 'member' | 'viewer';
+        },
+        any
+      >;
+    };
+    projects: {
+      apply: FunctionReference<
+        'mutation',
+        'public',
+        {
+          name: string;
+          operations: Array<
+            | { index: number; item: any; op: 'put' }
+            | { id: string; op: 'remove' }
+          >;
+        },
+        any
+      >;
+      create: FunctionReference<'mutation', 'public', { name: string }, any>;
+      duplicate: FunctionReference<'mutation', 'public', { name: string }, any>;
+      head: FunctionReference<
+        'query',
+        'public',
+        { name: string },
+        { rev: number; size?: { height: number; width: number } } | null
+      >;
+      list: FunctionReference<
+        'query',
+        'public',
+        {
+          deleted?: boolean;
+          paginationOpts: {
+            cursor: string | null;
+            endCursor?: string | null;
+            id?: number;
+            maximumBytesRead?: number;
+            maximumRowsRead?: number;
+            numItems: number;
+          };
+        },
+        {
+          continueCursor: string;
+          isDone: boolean;
+          page: Array<{
+            deletedAt?: number;
+            name: string;
+            poster?: { kind: 'video' | 'image'; src: string };
+            size?: { height: number; width: number };
+            updatedAt: number;
+          }>;
+          pageStatus?: 'SplitRecommended' | 'SplitRequired' | null;
+          splitCursor?: string | null;
+        }
+      >;
+      load: FunctionReference<
+        'query',
+        'public',
+        { name: string },
+        {
+          document: { items: Array<any>; schemaVersion: number };
+          rev: number;
+          size?: { height: number; width: number };
+        } | null
+      >;
+      purge: FunctionReference<
+        'mutation',
+        'public',
+        { names: Array<string> },
+        any
+      >;
+      rename: FunctionReference<
+        'mutation',
+        'public',
+        { name: string; to: string },
+        any
+      >;
+      setDeleted: FunctionReference<
+        'mutation',
+        'public',
+        { deleted: boolean; name: string },
+        any
+      >;
+      setSize: FunctionReference<
+        'mutation',
+        'public',
+        { height: number; name: string; width: number },
+        any
+      >;
+      since: FunctionReference<
+        'query',
+        'public',
+        { name: string; rev: number },
+        | {
+            reload: true;
+            rev: number;
+            size?: { height: number; width: number };
+          }
+        | {
+            changes: Array<{ operations: Array<any>; rev: number }>;
+            rev: number;
+            size?: { height: number; width: number };
+          }
+        | null
+      >;
+    };
+    sessions: {
+      end: FunctionReference<'mutation', 'public', { project: string }, any>;
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        {
+          links?: { edit: string; view: string };
+          live: boolean;
+          org?: {
+            canRemove: boolean;
+            id: Id<'organizations'>;
+            name: string;
+            people: Array<{
+              here?: {
+                at: number;
+                item?: string;
+                scene?: string;
+                view?: string;
+              };
+              id: Id<'users'>;
+              image?: string;
+              name: string;
+              role: 'owner' | 'admin' | 'member' | 'viewer';
+            }>;
+          };
+          orgs?: Array<{ id: Id<'organizations'>; name: string }>;
+          owner: {
+            here?: { at: number; item?: string; scene?: string; view?: string };
+            id: Id<'users'>;
+            image?: string;
+            name: string;
+          };
+          people: Array<{
+            here?: { at: number; item?: string; scene?: string; view?: string };
+            id: Id<'users'>;
+            image?: string;
+            joinedAt: number;
+            name: string;
+            role: 'edit' | 'view';
+          }>;
+          role: 'owner' | 'edit' | 'view';
+          shared: string;
+          you: Id<'users'>;
+        } | null
+      >;
+      here: FunctionReference<
+        'mutation',
+        'public',
+        { item?: string; project: string; scene?: string },
+        any
+      >;
+      join: FunctionReference<'mutation', 'public', { code: string }, any>;
+      joined: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{
+          name: string;
+          org?: string;
+          owner: string;
+          project: string;
+          role: 'edit' | 'view';
+          updatedAt: number;
+        }>
+      >;
+      newLinks: FunctionReference<
+        'mutation',
+        'public',
+        { project: string },
+        any
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { person: Id<'users'>; project: string },
+        any
+      >;
+      setRole: FunctionReference<
+        'mutation',
+        'public',
+        { person: Id<'users'>; project: string; role: 'edit' | 'view' },
+        any
+      >;
+      start: FunctionReference<'mutation', 'public', { project: string }, any>;
+    };
+    shards: {
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        any
+      >;
+      retry: FunctionReference<'mutation', 'public', { id: Id<'shards'> }, any>;
+    };
+    skills: {
+      list: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{
+          name: string;
+          versions: Array<{
+            at: number;
+            body: string;
+            by: string;
+            change: string;
+            description: string;
+            project?: string;
+            version: number;
+            via?: { app: string; person?: Id<'users'>; tool: string };
+          }>;
+        }>
+      >;
+      remove: FunctionReference<'mutation', 'public', { name: string }, null>;
+      restore: FunctionReference<
+        'mutation',
+        'public',
+        { name: string; version: number },
+        { name: string; version: number }
+      >;
+      write: FunctionReference<
+        'mutation',
+        'public',
+        {
+          body: string;
+          change: string;
+          description?: string;
+          name: string;
+          project?: string;
+          version?: number;
+        },
+        { name: string; version: number }
+      >;
+    };
+    steps: {
+      details: FunctionReference<
+        'query',
+        'public',
+        { id: Id<'logs'>; project: string },
+        string | null
+      >;
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        Array<{
+          agent: string;
+          app: string;
+          at: number;
+          durationMs?: number;
+          frame?: number;
+          id: Id<'logs'>;
+          items?: Array<string>;
+          kind: 'read' | 'edit' | 'coordinate';
+          level: 'info' | 'warn' | 'error';
+          message?: string;
+          person?: Id<'users'>;
+          rev?: number;
+          scene?: string;
+          shard?: Id<'jobs'> | Id<'shards'>;
+          status: 'running' | 'done' | 'failed';
+          steps?: number;
+          tool: string;
+        }>
+      >;
+    };
+    transcripts: {
+      forFile: FunctionReference<
+        'query',
+        'public',
+        { src: string },
+        {
+          lines: Array<number>;
+          words: Array<{
+            end: number;
+            filler?: boolean;
+            speaker?: number;
+            start: number;
+            text: string;
+          }>;
+        } | null
+      >;
+    };
+    uploadParts: {
+      begin: FunctionReference<
+        'action',
+        'public',
+        { hash: string; name?: string; size: number; type: string },
+        | { src: string; stored: true }
+        | {
+            finishing: boolean;
+            partSize: number;
+            src: string;
+            stored: false;
+            uploaded: Array<number>;
+          }
+      >;
+      parts: FunctionReference<
+        'action',
+        'public',
+        { hash: string; parts: Array<number> },
+        Array<{ part: number; url: string }>
+      >;
+    };
+    uploads: {
+      finish: FunctionReference<'mutation', 'public', { hash: string }, any>;
+      state: FunctionReference<
+        'query',
+        'public',
+        { hash: string },
+        | { src: string; state: 'stored' }
+        | { error: string | null; state: 'uploading' | 'finishing' | 'failed' }
+        | null
+      >;
+    };
+    users: {
+      me: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        {
+          _creationTime: number;
+          _id: Id<'users'>;
+          githubId?: string;
+          githubLogin?: string;
+          image?: string;
+          name?: string;
+          needsUsername: boolean;
+          uploadedBytes?: number;
+        } | null
+      >;
+      setUsername: FunctionReference<
+        'mutation',
+        'public',
+        { username: string },
+        any
+      >;
+    };
+    versions: {
+      create: FunctionReference<
+        'mutation',
+        'public',
+        { project: string },
+        string
+      >;
+      forProject: FunctionReference<
+        'query',
+        'public',
+        { project: string },
+        null | {
+          original: {
+            poster?: { kind: 'video' | 'image'; src: string };
+            project: string;
+            title: string;
+            updatedAt: number;
+          };
+          versions: Array<{
+            poster?: { kind: 'video' | 'image'; src: string };
+            project: string;
+            title: string;
+            updatedAt: number;
+          }>;
+        }
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { project: string },
+        null
+      >;
+      rename: FunctionReference<
+        'mutation',
+        'public',
+        { project: string; title: string },
+        null
+      >;
+      setPoster: FunctionReference<
+        'mutation',
+        'public',
+        { poster?: { kind: 'video' | 'image'; src: string }; project: string },
+        null
+      >;
+    };
+  };
+  auth: {
+    completeSignInWithGithub: FunctionReference<
+      'mutation',
+      'public',
+      { code: string; state: string },
+      | {
+          status: 'complete';
+          tokens: {
+            accessToken: string;
+            refreshToken: string;
+            refreshTokenExpiresAt: number;
+            userId: string;
+          };
+        }
+      | { status: 'error'; userError: { error: 'INVALID_CODE' } }
+    >;
+    finishSignInWithUsernamePasskey: FunctionReference<
+      'mutation',
+      'public',
+      {
+        response: {
+          clientExtensionResults: Record<string, never>;
+          id: string;
+          rawId: string;
+          response: {
+            authenticatorData: string;
+            clientDataJSON: string;
+            signature: string;
+            userHandle?: string;
+          };
+          type: 'public-key';
+        };
+      },
+      | {
+          status: 'complete';
+          tokens: {
+            accessToken: string;
+            refreshToken: string;
+            refreshTokenExpiresAt: number;
+            userId: string;
+          };
+          username: string | null;
+        }
+      | {
+          status: 'error';
+          userError:
+            | { error: 'UNKNOWN_CREDENTIAL' }
+            | { error: 'CHALLENGE_EXPIRED' }
+            | { error: 'PROTOCOL_ERROR' };
+        }
+    >;
+    finishSignUpWithUsernamePasskey: FunctionReference<
+      'mutation',
+      'public',
+      {
+        response: {
+          clientExtensionResults: Record<string, never>;
+          id: string;
+          rawId: string;
+          response: {
+            attestationObject: string;
+            clientDataJSON: string;
+            transports?: Array<string>;
+          };
+          type: 'public-key';
+        };
+        username: string;
+      },
+      | {
+          status: 'complete';
+          tokens: {
+            accessToken: string;
+            refreshToken: string;
+            refreshTokenExpiresAt: number;
+            userId: string;
+          };
+        }
+      | {
+          status: 'error';
+          userError:
+            | { error: 'CHALLENGE_EXPIRED' }
+            | { error: 'PROTOCOL_ERROR' }
+            | { error: 'USERNAME_TOO_SHORT'; minimumLength: number }
+            | { error: 'USERNAME_TOO_LONG'; maximumLength: number }
+            | { error: 'USERNAME_HAS_SURROUNDING_WHITESPACE' }
+            | { error: 'USERNAME_HAS_INVALID_CHARACTERS' }
+            | { error: 'USERNAME_TAKEN' };
+        }
+    >;
+    isAuthenticated: FunctionReference<
+      'query',
+      'public',
+      Record<string, never>,
+      boolean
+    >;
+    refreshSession: FunctionReference<
+      'mutation',
+      'public',
+      { refreshToken: string },
+      | {
+          kind: 'rotated';
+          tokens: {
+            accessToken: string;
+            refreshToken: string;
+            refreshTokenExpiresAt: number;
+            userId: string;
+          };
+        }
+      | { kind: 'noSession' }
+    >;
+    signOut: FunctionReference<
+      'mutation',
+      'public',
+      { refreshToken: string },
+      null
+    >;
+    startSignInWithGithub: FunctionReference<
+      'mutation',
+      'public',
+      { redirectTo: string },
+      { redirect: string; state: string }
+    >;
+    startSignInWithUsernamePasskey: FunctionReference<
+      'mutation',
+      'public',
+      { username: string },
+      | {
+          options: {
+            allowCredentials: Array<{
+              id: string;
+              transports?: Array<string>;
+              type: 'public-key';
+            }>;
+            challenge: string;
+            rpId: string;
+            timeout: number;
+            userVerification: 'required';
+          };
+          step: 'authenticate';
+          success: true;
+        }
+      | {
+          options: {
+            attestation: 'none';
+            authenticatorSelection: {
+              requireResidentKey: true;
+              residentKey: 'required';
+              userVerification: 'required';
+            };
+            challenge: string;
+            excludeCredentials: Array<{
+              id: string;
+              transports?: Array<string>;
+              type: 'public-key';
+            }>;
+            extensions: Record<string, never>;
+            pubKeyCredParams: Array<{ alg: number; type: 'public-key' }>;
+            rp: { id: string; name: string };
+            timeout: number;
+            user: { displayName: string; id: string; name: string };
+          };
+          step: 'register';
+          success: true;
+        }
+      | {
+          success: false;
+          userError:
+            | { error: 'USERNAME_TOO_SHORT'; minimumLength: number }
+            | { error: 'USERNAME_TOO_LONG'; maximumLength: number }
+            | { error: 'USERNAME_HAS_SURROUNDING_WHITESPACE' }
+            | { error: 'USERNAME_HAS_INVALID_CHARACTERS' }
+            | { error: 'USERNAME_TAKEN' };
+        }
+    >;
+    startAutofillSignInWithUsernamePasskey: FunctionReference<
+      'mutation',
+      'public',
+      Record<string, never>,
+      {
+        options: {
+          allowCredentials: Array<{
+            id: string;
+            transports?: Array<string>;
+            type: 'public-key';
+          }>;
+          challenge: string;
+          rpId: string;
+          timeout: number;
+          userVerification: 'required';
+        };
+      }
+    >;
+  };
+};
+export type InternalApiType = {};

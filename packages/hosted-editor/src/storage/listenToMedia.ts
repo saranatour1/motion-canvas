@@ -5,7 +5,7 @@ import {
 } from '@motion-canvas/editor-react/sound';
 import type { ConvexReactClient } from 'convex/react';
 import { useEffect, useRef, useState } from 'react';
-import { packSound } from '../../convex/lib/sound';
+import { packSound } from '@motion-canvas/shared/sound';
 import { api } from '../lib/api';
 
 /** Decodes a file's sound in the browser and listens to it. */

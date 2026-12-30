@@ -2,7 +2,7 @@ import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { type FunctionReturnType } from 'convex/server';
 import { useAction, useMutation, useQuery } from 'convex/react';
 import { useEffect, useState } from 'react';
-import type { Id } from '../../../../convex/_generated/dataModel';
+import type { Id } from '../../../lib/api';
 import {
   ABILITIES,
   type Ability,
@@ -12,7 +12,7 @@ import {
   type OrgRole,
   ROLE_INFO,
   outranksOrEquals,
-} from '../../../../convex/lib/permissions';
+} from '@motion-canvas/shared/permissions';
 import { Message } from '../../../components/Message';
 import {
   buttonBase,

@@ -1,0 +1,39 @@
+{
+  "name": "@motion-canvas/backend",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The hosted editor's Convex backend",
+  "author": "motion-canvas",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint:convex": "eslint convex --max-warnings 0",
+    "test": "vp test"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "3.1187.0",
+    "@aws-sdk/s3-request-presigner": "3.1187.0",
+    "@convex-dev/auth": "2.1.0",
+    "@convex-dev/batch-worker": "0.3.7",
+    "@convex-dev/mcp": "0.1.0-alpha.7",
+    "@convex-dev/migrations": "0.3.9",
+    "@convex-dev/r2": "0.11.1",
+    "@convex-dev/rate-limiter": "0.4.3",
+    "@convex-dev/workflow": "0.5.1",
+    "@convex-dev/workpool": "0.5.1",
+    "@motion-canvas/editor-react": "workspace:*",
+    "@motion-canvas/shared": "workspace:*",
+    "convex": "1.52.0",
+    "evlog": "2.41.0"
+  },
+  "devDependencies": {
+    "@convex-dev/eslint-plugin": "6.0.1",
+    "@typescript-eslint/parser": "8.58.2",
+    "convex-test": "0.0.76",
+    "eslint": "10.16.0",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  }
+}

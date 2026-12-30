@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
-import type { Id } from '../../convex/_generated/dataModel';
+import type { Id } from '../lib/api';
 import { Message } from '../components/Message';
 import { convex, messageOf } from '../lib/convex';
 import { NOINDEX } from '../seo/site';

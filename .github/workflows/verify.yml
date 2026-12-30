@@ -24,7 +24,7 @@ jobs:
           fetch-depth: 0
       - id: docs
         run: |
-          if [ "${{ github.event_name }}" != pull_request ] || git diff --name-only ${{ github.event.pull_request.base.sha }}...HEAD | grep -qvE '^packages/(hosted-editor|editor-react)/'; then
+          if [ "${{ github.event_name }}" != pull_request ] || git diff --name-only ${{ github.event.pull_request.base.sha }}...HEAD | grep -qvE '^packages/(hosted-editor|editor-react|backend|shared)/'; then
             echo docs=true >> "$GITHUB_OUTPUT"
           else
             echo docs=false >> "$GITHUB_OUTPUT"
@@ -61,7 +61,7 @@ jobs:
           node-version: 26.15.1
           cache: true
       - run: vp run --filter "@saranatour1/*" build
-      - run: vp run --filter @motion-canvas/hosted-editor lint:convex
+      - run: vp run --filter @motion-canvas/backend lint:convex
   peer-pins:
     name: Vite+ peer pins
     runs-on: ubuntu-latest
@@ -157,6 +157,7 @@ jobs:
           cache: true
       - run: vp run --filter "@saranatour1/*" build
       - run: vp run --filter "@saranatour1/*" test
+      - run: vp run --filter @motion-canvas/backend test
       - run: vp run --filter @motion-canvas/hosted-editor test
       - run: vp run --filter "@motion-canvas/editor-react" test
   ffmpeg:
