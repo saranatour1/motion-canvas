@@ -29,6 +29,7 @@ const move = mutation({
     y: v.optional(v.number()),
     item: v.optional(v.string()),
   },
+  returns: v.null(),
   handler: async (ctx, { project: ref, x, y, item }) => {
     const live = await liveRoot(ctx, ref);
     if (!live) return null;

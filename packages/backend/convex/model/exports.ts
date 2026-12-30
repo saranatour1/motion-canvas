@@ -1,4 +1,5 @@
 import { ConvexError, v } from 'convex/values';
+import { vClipSize } from '../lib/clips';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
@@ -167,6 +168,16 @@ const claim = mutation({
     token: v.string(),
     session: v.optional(v.string()),
   },
+  returns: v.union(
+    v.object({
+      claim: v.number(),
+      project: v.string(),
+      items: v.array(v.any()),
+      scale: v.number(),
+      size: v.optional(vClipSize),
+    }),
+    v.null(),
+  ),
   handler: async (ctx, { id, token, session }) => {
     const job = await exportFor(ctx, id, token);
     if (job.claimedAt !== undefined) return null;
@@ -197,6 +208,7 @@ const claim = mutation({
 });
 const progress = mutation({
   args: { ...vClaim, done: v.number() },
+  returns: v.null(),
   handler: async (ctx, { id, token, claim, done }) => {
     await exportFor(ctx, id, token, claim);
     await ctx.db.patch('exports', id, {
@@ -207,6 +219,7 @@ const progress = mutation({
 });
 const reserve = mutation({
   args: { ...vClaim, hash: v.string(), size: v.number() },
+  returns: v.object({ uploadUrl: v.union(v.string(), v.null()) }),
   handler: async (ctx, { id, token, claim, hash, size }) => {
     const job = await exportFor(ctx, id, token, claim);
     const { key, stored } = await reserveFile(ctx, job.owner, {
@@ -266,6 +279,7 @@ export const end = internalMutation({
 });
 const finish = action({
   args: { ...vClaim, error: v.optional(v.string()) },
+  returns: v.null(),
   handler: async (ctx, { id, token, claim, error }) => {
     const file = await ctx.runQuery(internal.model.exports.upload, {
       id,

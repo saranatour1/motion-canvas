@@ -195,6 +195,7 @@ const team = query({
 
 const add = mutation({
   args: { project: v.optional(v.string()), issues: v.array(vNewIssue) },
+  returns: v.array(v.object({ id: v.string(), number: v.number() })),
   handler: async (ctx, { project, issues }) => {
     const scope = await scopeFor(ctx, await requireUser(ctx), project, 'edit');
     return create(ctx, scope, await personOf(ctx, scope.person), issues);
@@ -203,6 +204,7 @@ const add = mutation({
 
 const change = mutation({
   args: { project: v.optional(v.string()), changes: v.array(vChange) },
+  returns: v.null(),
   handler: async (ctx, { project, changes }) => {
     const scope = await scopeFor(ctx, await requireUser(ctx), project, 'edit');
     await update(ctx, scope, await personOf(ctx, scope.person), changes);
@@ -212,6 +214,7 @@ const change = mutation({
 
 const remove = mutation({
   args: { project: v.optional(v.string()), ids: v.array(v.string()) },
+  returns: v.null(),
   handler: async (ctx, { project, ids }) => {
     const scope = await scopeFor(ctx, await requireUser(ctx), project, 'edit');
     return ctx.runMutation(components.board.issues.remove, {

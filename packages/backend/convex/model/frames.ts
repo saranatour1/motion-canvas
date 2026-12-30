@@ -117,6 +117,7 @@ const pending = query({
 
 const uploadUrl = mutation({
   args: {},
+  returns: v.string(),
   handler: async ctx => {
     await requireUser(ctx);
     return ctx.storage.generateUploadUrl();
@@ -130,6 +131,7 @@ const finish = mutation({
     note: v.optional(v.string()),
     error: v.optional(v.string()),
   },
+  returns: v.null(),
   handler: async (ctx, { id, image, note, error }) => {
     const owner = await requireUser(ctx);
     const row = await ctx.db.get('frames', id);

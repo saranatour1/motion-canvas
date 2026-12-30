@@ -62,6 +62,7 @@ const load = query({
 
 const apply = mutation({
   args: vApplyArgs,
+  returns: v.object({ rev: v.number() }),
   handler: async (ctx, { name: ref, operations }) => {
     const { owner, name, person } = await requireProject(ctx, ref, 'edit');
     return applyToProject(
@@ -132,6 +133,7 @@ async function requireOwnProject(
 
 const rename = mutation({
   args: { name: v.string(), to: v.string() },
+  returns: v.string(),
   handler: async (ctx, { name, to }) => {
     const owner = await requireUser(ctx);
     const project = await requireOwnProject(ctx, owner, name);
@@ -153,6 +155,7 @@ const rename = mutation({
 
 const duplicate = mutation({
   args: { name: v.string() },
+  returns: v.string(),
   handler: async (ctx, { name }) => {
     const owner = await requireUser(ctx);
     await requireOwnProject(ctx, owner, name);
@@ -167,6 +170,7 @@ const duplicate = mutation({
 
 const setDeleted = mutation({
   args: { name: v.string(), deleted: v.boolean() },
+  returns: v.null(),
   handler: async (ctx, { name, deleted }) => {
     const owner = await requireUser(ctx);
     const project = await requireOwnProject(ctx, owner, name);
@@ -179,6 +183,7 @@ const setDeleted = mutation({
 
 const purge = mutation({
   args: { names: v.array(v.string()) },
+  returns: v.null(),
   handler: async (ctx, { names }) => {
     const owner = await requireUser(ctx);
     for (const name of names) {
@@ -268,6 +273,7 @@ export const purgeHistory = internalMutation({
 
 const create = mutation({
   args: { name: v.string() },
+  returns: v.string(),
   handler: async (ctx, { name }) =>
     createProject(ctx, await requireUser(ctx), name),
 });
@@ -276,6 +282,7 @@ const vSizeArgs = { name: v.string(), width: v.number(), height: v.number() };
 
 const setSize = mutation({
   args: vSizeArgs,
+  returns: vClipSize,
   handler: async (ctx, { name: ref, width, height }) => {
     const { owner, name } = await requireProject(ctx, ref, 'edit');
     return setProjectSize(ctx, owner, name, { width, height });

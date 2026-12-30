@@ -50,6 +50,7 @@ import { vExportScale } from './exports';
 import { vClip, vSuggestArgs } from './clips';
 import { importFile, vImported } from './media';
 import type { Begun } from './uploadParts';
+import { vShard } from './shards';
 import { vCanvas, vHandBackNote } from './reviews';
 import { vMember, vReview, vStatus } from '../components/board/validators';
 import { vSaveArgs, vSkill, vSkillSummary } from './skills';
@@ -298,28 +299,6 @@ const vStep = v.union(
     v.object({ name: v.literal(action.name), args: v.object(args) }),
   ),
 );
-
-const vShard = v.object({
-  id: v.id('shards'),
-  group: v.string(),
-  name: v.string(),
-  task: v.string(),
-  status: v.union(
-    v.literal('open'),
-    v.literal('claimed'),
-    v.literal('done'),
-    v.literal('failed'),
-  ),
-  scene: v.optional(v.string()),
-  items: v.optional(v.array(v.string())),
-  from: v.optional(v.number()),
-  to: v.optional(v.number()),
-  claimedBy: v.optional(v.string()),
-  claimedAt: v.optional(v.number()),
-  result: v.optional(v.string()),
-  rev: v.optional(v.number()),
-  ask: v.optional(v.boolean()),
-});
 
 const STEP_NAMES = Object.values(served)
   .map(({ action }) => action.name)

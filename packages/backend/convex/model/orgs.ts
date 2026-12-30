@@ -258,6 +258,7 @@ function cleanName(name: string) {
 
 const create = mutation({
   args: { name: vName },
+  returns: v.id('organizations'),
   handler: async (ctx, { name }) => {
     const me = await requireUser(ctx);
     if ((await orgsOf(ctx, me)).length >= MAX_ORGS) {
@@ -274,6 +275,7 @@ const create = mutation({
 
 const rename = mutation({
   args: { org: v.id('organizations'), name: vName },
+  returns: v.null(),
   handler: async (ctx, { org, name }) => {
     await acting(ctx, org, 'org.rename');
     await ctx.db.patch('organizations', org, { name: cleanName(name) });
@@ -283,6 +285,7 @@ const rename = mutation({
 
 const remove = mutation({
   args: { org: v.id('organizations') },
+  returns: v.null(),
   handler: async (ctx, { org }) => {
     await acting(ctx, org, 'org.delete');
     for (const project of await projectsOf(ctx, org)) {
@@ -300,6 +303,11 @@ const remove = mutation({
 
 const resetInvites = mutation({
   args: { org: v.id('organizations') },
+  returns: v.object({
+    admin: v.string(),
+    member: v.string(),
+    viewer: v.string(),
+  }),
   handler: async (ctx, { org }) => {
     await acting(ctx, org, 'members.invite');
     await ctx.db.patch('organizations', org, { invites: undefined });
@@ -326,6 +334,7 @@ async function byInvite(ctx: QueryCtx, code: string) {
 
 const join = mutation({
   args: { code: v.string() },
+  returns: v.id('organizations'),
   handler: async (ctx, { code }) => {
     const me = await requireUser(ctx);
     const found = await byInvite(ctx, code);
@@ -360,6 +369,7 @@ const setRole = mutation({
     person: v.id('users'),
     role: vOrgRole,
   },
+  returns: v.null(),
   handler: async (ctx, { org, person, role }) => {
     const { role: mine } = await acting(ctx, org, 'members.manage');
     const target = await memberRow(ctx, org, person);
@@ -387,6 +397,7 @@ async function dropFromOrgProjects(
 
 const removeMember = mutation({
   args: { org: v.id('organizations'), person: v.id('users') },
+  returns: v.null(),
   handler: async (ctx, { org, person }) => {
     const me = await requireUser(ctx);
     const target = await memberRow(ctx, org, person);
@@ -415,6 +426,7 @@ async function ownRoot(ctx: QueryCtx, ref: string) {
 
 const setProject = mutation({
   args: { project: v.string(), org: v.optional(v.id('organizations')) },
+  returns: v.null(),
   handler: async (ctx, { project: ref, org }) => {
     const { access, root } = await ownRoot(ctx, ref);
     if (org) {
@@ -475,6 +487,7 @@ export const prepareInvite = internalMutation({
 
 const inviteByEmail = action({
   args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
+  returns: v.object({ to: v.string(), from: v.string() }),
   handler: async (ctx, args): Promise<{ to: string; from: string }> => {
     const invite = await ctx.runMutation(
       internal.model.orgs.prepareInvite,
@@ -492,6 +505,7 @@ const inviteByEmail = action({
 
 const emailSender = query({
   args: {},
+  returns: v.object({ ready: v.boolean(), from: v.string() }),
   handler: () => ({ ready: emailReady(), from: emailFrom() }),
 });
 

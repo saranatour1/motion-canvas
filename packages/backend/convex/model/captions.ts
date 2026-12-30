@@ -157,11 +157,13 @@ async function read(ctx: QueryCtx, owner: Id<'users'>, id: string) {
 
 const transcribeVideo = mutation({
   args: vTranscribeArgs,
+  returns: v.id('jobs'),
   handler: async (ctx, args) => start(ctx, await requireUser(ctx), args),
 });
 
 const job = query({
   args: { id: v.string() },
+  returns: v.union(vJob, v.null()),
   handler: async (ctx, { id }) => read(ctx, await requireUser(ctx), id),
 });
 

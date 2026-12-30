@@ -271,6 +271,7 @@ const review = mutation({
     status: vClipStatus,
     feedback: v.optional(v.string()),
   },
+  returns: v.null(),
   handler: async (ctx, { project: ref, status, feedback }) => {
     const { owner, name } = await projectAccess(ctx, ref, 'edit');
     const clip = await requireClip(ctx, owner, name);
@@ -295,6 +296,7 @@ const review = mutation({
 
 const remove = mutation({
   args: { project: v.string() },
+  returns: v.null(),
   handler: async (ctx, { project: ref }) => {
     const { owner, name } = await projectAccess(ctx, ref, 'edit');
     await purgeProject(ctx, await requireClip(ctx, owner, name));

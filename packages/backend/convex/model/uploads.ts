@@ -120,6 +120,7 @@ async function finishFor(ctx: MutationCtx, owner: Id<'users'>, hash: string) {
 
 const finish = mutation({
   args: { hash: v.string() },
+  returns: v.null(),
   handler: async (ctx, { hash }) =>
     finishFor(ctx, await requireUser(ctx), hash),
 });

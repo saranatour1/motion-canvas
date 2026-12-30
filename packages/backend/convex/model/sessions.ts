@@ -234,6 +234,7 @@ const here = mutation({
     scene: v.optional(v.string()),
     item: v.optional(v.string()),
   },
+  returns: v.null(),
   handler: async (ctx, { project: ref, scene, item }) => {
     const access = await requireProject(ctx, ref, 'view');
     const project = await findProject(ctx, access.owner, access.name);
@@ -265,6 +266,7 @@ const here = mutation({
 
 const start = mutation({
   args: { project: v.string() },
+  returns: v.object({ edit: v.string(), view: v.string() }),
   handler: async (ctx, { project: ref }) => {
     const project = await ownedProject(ctx, ref);
     const session = project.session ?? { edit: newCode(), view: newCode() };
@@ -283,6 +285,7 @@ async function endSession(ctx: MutationCtx, project: Doc<'projects'>) {
 
 const end = mutation({
   args: { project: v.string() },
+  returns: v.null(),
   handler: async (ctx, { project: ref }) => {
     await endSession(ctx, await ownedProject(ctx, ref));
     return null;
@@ -291,6 +294,7 @@ const end = mutation({
 
 const newLinks = mutation({
   args: { project: v.string() },
+  returns: v.object({ edit: v.string(), view: v.string() }),
   handler: async (ctx, { project: ref }) => {
     const project = await ownedProject(ctx, ref);
     if (!project.session) throw new ConvexError('Start a session first.');
@@ -302,6 +306,7 @@ const newLinks = mutation({
 
 const setRole = mutation({
   args: { project: v.string(), person: v.id('users'), role: vRole },
+  returns: v.null(),
   handler: async (ctx, { project: ref, person, role }) => {
     const project = await ownedProject(ctx, ref);
     const member = await memberRow(ctx, project._id, person);
@@ -313,6 +318,7 @@ const setRole = mutation({
 
 const remove = mutation({
   args: { project: v.string(), person: v.id('users') },
+  returns: v.null(),
   handler: async (ctx, { project: ref, person }) => {
     const me = await requireUser(ctx);
     const access = await accessTo(ctx, me, ref, 'view');
@@ -330,6 +336,7 @@ const remove = mutation({
 
 const join = mutation({
   args: { code: v.string() },
+  returns: v.string(),
   handler: async (ctx, { code }) => {
     const me = await requireUser(ctx);
     const byEdit = await ctx.db
