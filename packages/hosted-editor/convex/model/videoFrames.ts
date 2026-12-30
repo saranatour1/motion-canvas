@@ -15,6 +15,7 @@ import {
 import { keyFromSrc, mediaKey, r2 } from '../lib/media';
 import { documentOf, findProject } from '../lib/projects';
 import { type Source, fileUrl, findSource, toBase64 } from '../lib/transcribe';
+import { sha256 } from '../lib/hash';
 import { ownSource } from './captions';
 
 const vWhich = {
@@ -139,16 +140,6 @@ function spread(from: number, to: number, count: number) {
     { length: count },
     (_, index) => from + ((to - from) * index) / (count - 1),
   );
-}
-
-async function sha256(text: string) {
-  const digest = await crypto.subtle.digest(
-    'SHA-256',
-    new TextEncoder().encode(text),
-  );
-  return Array.from(new Uint8Array(digest), byte =>
-    byte.toString(16).padStart(2, '0'),
-  ).join('');
 }
 
 async function transformFrame(key: string, at: number, width: number) {

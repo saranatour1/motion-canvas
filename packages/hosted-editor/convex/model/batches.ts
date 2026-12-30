@@ -111,7 +111,7 @@ export const next = internalQuery({
     const waiting = rows.filter(row => row.status === 'running');
     const last = rows.at(-1)?.queuedAt;
     if (waiting.length === 0 || last === undefined) {
-      return { kind: 'idle' as const };
+      return { kind: 'idle' as const, cooldownMs: 0 };
     }
     return {
       kind: 'work' as const,
