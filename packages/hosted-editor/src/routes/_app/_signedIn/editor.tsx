@@ -7,6 +7,8 @@ import {
   type ProjectVersions,
   type ProjectsMenu,
   ShareButton,
+  someoneWithYou,
+  useNow,
 } from '@motion-canvas/editor-react';
 import {
   type ErrorComponentProps,
@@ -401,13 +403,16 @@ function SignedInEditor({
   const role = session.state?.role;
   const live = session.state?.live ?? false;
   const onLook = useLook(name, live);
-  const cursors = useCursors(name, live);
+  const now = useNow(15_000);
+  const together =
+    live && !!session.state && someoneWithYou(session.state, now);
+  const cursors = useCursors(name, together);
 
   return (
     <Editor
       key={name}
       account={account}
-      cursors={live ? cursors : undefined}
+      cursors={together ? cursors : undefined}
       agents={mcpUrl ? <AgentSettings url={mcpUrl} /> : undefined}
       activity={activityReady ? activityRows : null}
       agentSteps={agentSteps}
