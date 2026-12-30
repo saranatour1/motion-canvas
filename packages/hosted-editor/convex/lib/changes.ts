@@ -131,6 +131,18 @@ export function changesSince(
     .withIndex('by_project_rev', q => q.eq('project', project).gt('rev', rev));
 }
 
+export async function touchedSince(
+  ctx: QueryCtx,
+  project: Id<'projects'>,
+  rev: number,
+) {
+  const ids = new Set<string>();
+  for await (const change of changesSince(ctx, project, rev)) {
+    for (const id of touched(change)) ids.add(id);
+  }
+  return ids;
+}
+
 export async function detailedSince(
   ctx: QueryCtx,
   project: Id<'projects'>,

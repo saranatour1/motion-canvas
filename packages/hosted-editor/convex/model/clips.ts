@@ -76,7 +76,7 @@ async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
   const clips = await ctx.db
     .query('projects')
     .withIndex('by_clip_of', q => q.eq('clipOf', parent._id))
-    .collect();
+    .take(MAX_CLIPS + MAX_VERSIONS);
   return clips
     .filter(clip => clip.suggestion)
     .sort((a, b) => b._creationTime - a._creationTime)
