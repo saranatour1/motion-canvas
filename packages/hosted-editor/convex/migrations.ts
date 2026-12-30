@@ -1,6 +1,8 @@
 import { Migrations } from '@convex-dev/migrations';
 import { components, internal } from './_generated/api';
 import type { DataModel } from './_generated/dataModel';
+import { moveToItems } from './lib/projects';
+import { inlineValues } from './model/inlineFiles';
 import { writeInvites } from './model/orgs';
 import { moveVersions } from './model/skills';
 
@@ -54,6 +56,23 @@ export const oldFrameJobs = migrations.define({
   },
 });
 
+export const projectItems = migrations.define({
+  table: 'projects',
+  migrateOne: async (ctx, project) => {
+    await moveToItems(ctx, project);
+  },
+});
+
+export const inlineFiles = migrations.define({
+  table: 'items',
+  migrateOne: async (ctx, row) => {
+    if (inlineValues(row.item).length === 0) return;
+    await ctx.scheduler.runAfter(0, internal.model.inlineFiles.convert, {
+      row: row._id,
+    });
+  },
+});
+
 export const run = migrations.runner();
 
 export const runAll = migrations.runner([
@@ -64,4 +83,6 @@ export const runAll = migrations.runner([
   internal.migrations.projectTimes,
   internal.migrations.skillVersions,
   internal.migrations.oldFrameJobs,
+  internal.migrations.projectItems,
+  internal.migrations.inlineFiles,
 ]);

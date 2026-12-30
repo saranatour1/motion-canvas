@@ -72,6 +72,7 @@ import type * as model_cursors from "../model/cursors.js";
 import type * as model_exports from "../model/exports.js";
 import type * as model_frames from "../model/frames.js";
 import type * as model_history from "../model/history.js";
+import type * as model_inlineFiles from "../model/inlineFiles.js";
 import type * as model_jobs from "../model/jobs.js";
 import type * as model_logs from "../model/logs.js";
 import type * as model_mcp from "../model/mcp.js";
@@ -161,6 +162,7 @@ declare const fullApi: ApiFromModules<{
   "model/exports": typeof model_exports;
   "model/frames": typeof model_frames;
   "model/history": typeof model_history;
+  "model/inlineFiles": typeof model_inlineFiles;
   "model/jobs": typeof model_jobs;
   "model/logs": typeof model_logs;
   "model/mcp": typeof model_mcp;
