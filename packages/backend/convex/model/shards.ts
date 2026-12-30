@@ -20,6 +20,28 @@ const vShardInput = v.object({
   to: v.optional(v.number()),
 });
 
+export const vShard = v.object({
+  id: v.id('shards'),
+  group: v.string(),
+  name: v.string(),
+  task: v.string(),
+  status: v.union(
+    v.literal('open'),
+    v.literal('claimed'),
+    v.literal('done'),
+    v.literal('failed'),
+  ),
+  scene: v.optional(v.string()),
+  items: v.optional(v.array(v.string())),
+  from: v.optional(v.number()),
+  to: v.optional(v.number()),
+  claimedBy: v.optional(v.string()),
+  claimedAt: v.optional(v.number()),
+  result: v.optional(v.string()),
+  rev: v.optional(v.number()),
+  ask: v.optional(v.boolean()),
+});
+
 const view = ({
   _id,
   _creationTime,
@@ -171,6 +193,7 @@ export const listForUser = internalQuery({
 
 const forProject = query({
   args: { project: v.string() },
+  returns: v.array(vShard),
   handler: async (ctx, { project: ref }) => {
     const { owner, name } = await requireProject(ctx, ref, 'view');
     return viewsOf(ctx, owner, name);
@@ -179,6 +202,7 @@ const forProject = query({
 
 const retry = mutation({
   args: { id: v.id('shards') },
+  returns: v.null(),
   handler: async (ctx, { id }) => {
     const owner = await requireUser(ctx);
     const shard = await ctx.db.get('shards', id);

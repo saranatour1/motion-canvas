@@ -24,6 +24,7 @@ import {
   diffOf,
   itemsAt,
   touched,
+  vItemDiff,
   touchedSince,
   vVia,
   withDetails,
@@ -433,6 +434,10 @@ export const diffForUser = internalQuery({
 
 const diff = query({
   args: { project: v.string(), rev: v.number() },
+  returns: v.union(
+    v.object({ rev: v.number(), kept: v.boolean(), items: v.array(vItemDiff) }),
+    v.null(),
+  ),
   handler: async (ctx, { project: ref, rev }) => {
     const { owner, name } = await projectAccess(ctx, ref, 'view');
     const project = await findProject(ctx, owner, name);
@@ -471,6 +476,7 @@ export const fileAt = internalQuery({
 
 const restore = action({
   args: { project: v.string(), rev: v.number() },
+  returns: v.object({ rev: v.number() }),
   handler: async (ctx, args): Promise<{ rev: number }> => {
     const file = await ctx.runQuery(internal.model.history.fileAt, args);
     const blob = file && (await ctx.storage.get(file));

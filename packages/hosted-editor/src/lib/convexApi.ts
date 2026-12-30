@@ -20,7 +20,7 @@ export type PublicApiType = {
           type: string;
           values?: Record<string, string | number | boolean>;
         },
-        any
+        { rev: number }
       >;
       animate: FunctionReference<
         'mutation',
@@ -39,7 +39,7 @@ export type PublicApiType = {
           start?: number;
           times?: Array<number>;
         },
-        any
+        { rev: number }
       >;
       captions: FunctionReference<
         'mutation',
@@ -55,13 +55,13 @@ export type PublicApiType = {
           project: string;
           scene?: string;
         },
-        any
+        { rev: number }
       >;
       clip: FunctionReference<
         'mutation',
         'public',
         { end?: number; id: string; project: string; start?: number },
-        any
+        { rev: number }
       >;
       keyframes: FunctionReference<
         'mutation',
@@ -86,19 +86,19 @@ export type PublicApiType = {
           }>;
           project: string;
         },
-        any
+        { rev: number }
       >;
       remove: FunctionReference<
         'mutation',
         'public',
         { id: string; project: string },
-        any
+        { rev: number }
       >;
       trim: FunctionReference<
         'mutation',
         'public',
         { fps?: number; from: number; id: string; project: string; to: number },
-        any
+        { rev: number }
       >;
       unkey: FunctionReference<
         'mutation',
@@ -109,7 +109,7 @@ export type PublicApiType = {
           keyframes?: Array<string>;
           project: string;
         },
-        any
+        { rev: number }
       >;
       update: FunctionReference<
         'mutation',
@@ -122,7 +122,7 @@ export type PublicApiType = {
           project: string;
           values?: Record<string, string | number | boolean>;
         },
-        any
+        { rev: number }
       >;
     };
     board: {
@@ -142,7 +142,7 @@ export type PublicApiType = {
           }>;
           project?: string;
         },
-        any
+        Array<{ id: string; number: number }>
       >;
       change: FunctionReference<
         'mutation',
@@ -167,7 +167,7 @@ export type PublicApiType = {
           }>;
           project?: string;
         },
-        any
+        null
       >;
       issue: FunctionReference<
         'query',
@@ -265,7 +265,7 @@ export type PublicApiType = {
         'mutation',
         'public',
         { ids: Array<string>; project?: string },
-        any
+        null
       >;
       team: FunctionReference<
         'query',
@@ -275,7 +275,24 @@ export type PublicApiType = {
       >;
     };
     captions: {
-      job: FunctionReference<'query', 'public', { id: string }, any>;
+      job: FunctionReference<
+        'query',
+        'public',
+        { id: string },
+        {
+          captions?: string;
+          cost?: number;
+          error?: string;
+          id: string;
+          item?: string;
+          progress?: number;
+          project: string;
+          startedAt: number;
+          status: 'running' | 'done' | 'failed';
+          updatedAt: number;
+          url?: string;
+        } | null
+      >;
       transcribe: FunctionReference<
         'mutation',
         'public',
@@ -286,7 +303,7 @@ export type PublicApiType = {
           language?: string;
           project: string;
         },
-        any
+        Id<'jobs'>
       >;
     };
     clips: {
@@ -328,7 +345,12 @@ export type PublicApiType = {
           parent: { name: string; rev: number } | null;
         } | null
       >;
-      remove: FunctionReference<'mutation', 'public', { project: string }, any>;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { project: string },
+        null
+      >;
       review: FunctionReference<
         'mutation',
         'public',
@@ -337,7 +359,7 @@ export type PublicApiType = {
           project: string;
           status: 'pending' | 'approved' | 'rejected';
         },
-        any
+        null
       >;
     };
     cursors: {
@@ -359,7 +381,7 @@ export type PublicApiType = {
         'mutation',
         'public',
         { item?: string; project: string; x?: number; y?: number },
-        any
+        null
       >;
     };
     exports: {
@@ -367,13 +389,19 @@ export type PublicApiType = {
         'mutation',
         'public',
         { id: Id<'exports'>; session?: string; token: string },
-        any
+        {
+          claim: number;
+          items: Array<any>;
+          project: string;
+          scale: number;
+          size?: { height: number; width: number };
+        } | null
       >;
       finish: FunctionReference<
         'action',
         'public',
         { claim: number; error?: string; id: Id<'exports'>; token: string },
-        any
+        null
       >;
       pending: FunctionReference<
         'query',
@@ -385,7 +413,7 @@ export type PublicApiType = {
         'mutation',
         'public',
         { claim: number; done: number; id: Id<'exports'>; token: string },
-        any
+        null
       >;
       reserve: FunctionReference<
         'mutation',
@@ -397,7 +425,7 @@ export type PublicApiType = {
           size: number;
           token: string;
         },
-        any
+        { uploadUrl: string | null }
       >;
     };
     frames: {
@@ -410,7 +438,7 @@ export type PublicApiType = {
           image?: Id<'_storage'>;
           note?: string;
         },
-        any
+        null
       >;
       pending: FunctionReference<
         'query',
@@ -429,7 +457,7 @@ export type PublicApiType = {
         'mutation',
         'public',
         Record<string, never>,
-        any
+        string
       >;
     };
     history: {
@@ -460,13 +488,22 @@ export type PublicApiType = {
         'query',
         'public',
         { project: string; rev: number },
-        any
+        {
+          items: Array<{
+            change: 'added' | 'removed' | 'changed';
+            fields: Array<string>;
+            id: string;
+            name: string;
+          }>;
+          kept: boolean;
+          rev: number;
+        } | null
       >;
       restore: FunctionReference<
         'action',
         'public',
         { project: string; rev: number },
-        any
+        { rev: number }
       >;
     };
     mcp: {
@@ -502,8 +539,8 @@ export type PublicApiType = {
       >;
     };
     media: {
-      confirm: FunctionReference<'action', 'public', { hash: string }, any>;
-      link: FunctionReference<'action', 'public', { hash: string }, any>;
+      confirm: FunctionReference<'action', 'public', { hash: string }, string>;
+      link: FunctionReference<'action', 'public', { hash: string }, string>;
       list: FunctionReference<
         'query',
         'public',
@@ -542,24 +579,29 @@ export type PublicApiType = {
                 rate: number;
               };
         },
-        any
+        null
       >;
-      release: FunctionReference<'mutation', 'public', { hash: string }, any>;
+      release: FunctionReference<'mutation', 'public', { hash: string }, null>;
       remove: FunctionReference<'mutation', 'public', { hash: string }, null>;
       reserve: FunctionReference<
         'mutation',
         'public',
         { hash: string; name?: string; size: number; type: string },
-        any
+        { src: string; uploadUrl: string | null }
       >;
     };
     orgs: {
-      create: FunctionReference<'mutation', 'public', { name: string }, any>;
+      create: FunctionReference<
+        'mutation',
+        'public',
+        { name: string },
+        Id<'organizations'>
+      >;
       emailSender: FunctionReference<
         'query',
         'public',
         Record<string, never>,
-        any
+        { from: string; ready: boolean }
       >;
       get: FunctionReference<
         'query',
@@ -607,9 +649,14 @@ export type PublicApiType = {
           org: Id<'organizations'>;
           role: 'admin' | 'member' | 'viewer';
         },
-        any
+        { from: string; to: string }
       >;
-      join: FunctionReference<'mutation', 'public', { code: string }, any>;
+      join: FunctionReference<
+        'mutation',
+        'public',
+        { code: string },
+        Id<'organizations'>
+      >;
       mine: FunctionReference<
         'query',
         'public',
@@ -634,31 +681,31 @@ export type PublicApiType = {
         'mutation',
         'public',
         { org: Id<'organizations'> },
-        any
+        null
       >;
       removeMember: FunctionReference<
         'mutation',
         'public',
         { org: Id<'organizations'>; person: Id<'users'> },
-        any
+        null
       >;
       rename: FunctionReference<
         'mutation',
         'public',
         { name: string; org: Id<'organizations'> },
-        any
+        null
       >;
       resetInvites: FunctionReference<
         'mutation',
         'public',
         { org: Id<'organizations'> },
-        any
+        { admin: string; member: string; viewer: string }
       >;
       setProject: FunctionReference<
         'mutation',
         'public',
         { org?: Id<'organizations'>; project: string },
-        any
+        null
       >;
       setRole: FunctionReference<
         'mutation',
@@ -668,7 +715,7 @@ export type PublicApiType = {
           person: Id<'users'>;
           role: 'owner' | 'admin' | 'member' | 'viewer';
         },
-        any
+        null
       >;
     };
     projects: {
@@ -682,10 +729,15 @@ export type PublicApiType = {
             | { id: string; op: 'remove' }
           >;
         },
-        any
+        { rev: number }
       >;
-      create: FunctionReference<'mutation', 'public', { name: string }, any>;
-      duplicate: FunctionReference<'mutation', 'public', { name: string }, any>;
+      create: FunctionReference<'mutation', 'public', { name: string }, string>;
+      duplicate: FunctionReference<
+        'mutation',
+        'public',
+        { name: string },
+        string
+      >;
       head: FunctionReference<
         'query',
         'public',
@@ -734,25 +786,25 @@ export type PublicApiType = {
         'mutation',
         'public',
         { names: Array<string> },
-        any
+        null
       >;
       rename: FunctionReference<
         'mutation',
         'public',
         { name: string; to: string },
-        any
+        string
       >;
       setDeleted: FunctionReference<
         'mutation',
         'public',
         { deleted: boolean; name: string },
-        any
+        null
       >;
       setSize: FunctionReference<
         'mutation',
         'public',
         { height: number; name: string; width: number },
-        any
+        { height: number; width: number }
       >;
       since: FunctionReference<
         'query',
@@ -772,7 +824,7 @@ export type PublicApiType = {
       >;
     };
     sessions: {
-      end: FunctionReference<'mutation', 'public', { project: string }, any>;
+      end: FunctionReference<'mutation', 'public', { project: string }, null>;
       forProject: FunctionReference<
         'query',
         'public',
@@ -821,9 +873,9 @@ export type PublicApiType = {
         'mutation',
         'public',
         { item?: string; project: string; scene?: string },
-        any
+        null
       >;
-      join: FunctionReference<'mutation', 'public', { code: string }, any>;
+      join: FunctionReference<'mutation', 'public', { code: string }, string>;
       joined: FunctionReference<
         'query',
         'public',
@@ -841,30 +893,55 @@ export type PublicApiType = {
         'mutation',
         'public',
         { project: string },
-        any
+        { edit: string; view: string }
       >;
       remove: FunctionReference<
         'mutation',
         'public',
         { person: Id<'users'>; project: string },
-        any
+        null
       >;
       setRole: FunctionReference<
         'mutation',
         'public',
         { person: Id<'users'>; project: string; role: 'edit' | 'view' },
-        any
+        null
       >;
-      start: FunctionReference<'mutation', 'public', { project: string }, any>;
+      start: FunctionReference<
+        'mutation',
+        'public',
+        { project: string },
+        { edit: string; view: string }
+      >;
     };
     shards: {
       forProject: FunctionReference<
         'query',
         'public',
         { project: string },
-        any
+        Array<{
+          ask?: boolean;
+          claimedAt?: number;
+          claimedBy?: string;
+          from?: number;
+          group: string;
+          id: Id<'shards'>;
+          items?: Array<string>;
+          name: string;
+          result?: string;
+          rev?: number;
+          scene?: string;
+          status: 'open' | 'claimed' | 'done' | 'failed';
+          task: string;
+          to?: number;
+        }>
       >;
-      retry: FunctionReference<'mutation', 'public', { id: Id<'shards'> }, any>;
+      retry: FunctionReference<
+        'mutation',
+        'public',
+        { id: Id<'shards'> },
+        null
+      >;
     };
     skills: {
       list: FunctionReference<
@@ -977,7 +1054,7 @@ export type PublicApiType = {
       >;
     };
     uploads: {
-      finish: FunctionReference<'mutation', 'public', { hash: string }, any>;
+      finish: FunctionReference<'mutation', 'public', { hash: string }, null>;
       state: FunctionReference<
         'query',
         'public',
@@ -1007,7 +1084,7 @@ export type PublicApiType = {
         'mutation',
         'public',
         { username: string },
-        any
+        { success: false; userError: { error: string } } | { success: true }
       >;
     };
     versions: {

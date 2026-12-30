@@ -11,6 +11,7 @@ function actionMutation<Args extends PropertyValidators>({
 }: ServedAction<Args>) {
   return mutation({
     args: { project: v.string(), ...validators },
+    returns: v.object({ rev: v.number() }),
     handler: async (ctx, { project, ...args }) => {
       const { rev } = await runAction(
         ctx,

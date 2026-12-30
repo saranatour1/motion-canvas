@@ -39,6 +39,13 @@ const me = query({
 
 const setUsername = mutation({
   args: { username: v.string() },
+  returns: v.union(
+    v.object({
+      success: v.literal(false),
+      userError: v.object({ error: v.string() }),
+    }),
+    v.object({ success: v.literal(true) }),
+  ),
   handler: async (ctx, { username }) => {
     const userId = await requireUser(ctx);
     if (isTemporaryUsername(username)) {

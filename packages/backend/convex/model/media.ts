@@ -175,6 +175,10 @@ const reserve = mutation({
     size: v.number(),
     name: v.optional(v.string()),
   },
+  returns: v.object({
+    src: v.string(),
+    uploadUrl: v.union(v.string(), v.null()),
+  }),
   handler: async (ctx, args) => {
     const owner = await requireUser(ctx);
     const { key, stored } = await reserveFile(ctx, owner, args);
@@ -283,6 +287,7 @@ export async function confirmFile(
 
 const confirm = action({
   args: { hash: v.string() },
+  returns: v.string(),
   handler: async (ctx, { hash }): Promise<string> => {
     const owner = await getAuthUserId(
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
@@ -388,6 +393,7 @@ export const importForUser = internalAction({
 
 const release = mutation({
   args: { hash: v.string() },
+  returns: v.null(),
   handler: async (ctx, { hash }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
@@ -467,6 +473,7 @@ export async function ownsKey(ctx: QueryCtx, owner: Id<'users'>, key: string) {
 
 const link = action({
   args: { hash: v.string() },
+  returns: v.string(),
   handler: async (ctx, { hash }): Promise<string> => {
     const owner = await getAuthUserId(
       ctx as unknown as Parameters<typeof getAuthUserId>[0],
@@ -485,6 +492,7 @@ const link = action({
 
 const listen = mutation({
   args: { hash: v.string(), sound: v.union(vPackedSound, vSound) },
+  returns: v.null(),
   handler: async (ctx, { hash, sound }) => {
     const owner = await requireUser(ctx);
     const file = await findUpload(ctx, owner, hash);
