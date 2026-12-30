@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from '@tanstack/react-router';
 import { type FunctionReturnType } from 'convex/server';
-import { useMutation, useQuery } from 'convex/react';
+import { useAction, useMutation, useQuery } from 'convex/react';
 import { useEffect, useState } from 'react';
 import type { Id } from '../../../../convex/_generated/dataModel';
 import {
@@ -499,7 +499,7 @@ function ProjectRow({
 
 function EmailInvite({ org }: { org: Org }) {
   const sender = useQuery(api.orgs.emailSender, {});
-  const invite = useMutation(api.orgs.inviteByEmail);
+  const invite = useAction(api.orgs.inviteByEmail);
   const roles = INVITE_ROLES.filter(role => outranksOrEquals(org.role, role));
   const [email, setEmail] = useState('');
   const [role, setRole] = useState<InviteRole>('member');

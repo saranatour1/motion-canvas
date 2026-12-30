@@ -1,7 +1,8 @@
+import { ConvexError } from 'convex/values';
 import { env } from '../_generated/server';
 
-/** The address invites come from, on 428.lol unless `EMAIL_FROM` says otherwise. */
-export const emailFrom = () => env.EMAIL_FROM ?? 'invites@428.lol';
+/** The address invites come from, on email-bro.428.lol unless `EMAIL_FROM` says otherwise. */
+export const emailFrom = () => env.EMAIL_FROM ?? 'invites@email-bro.428.lol';
 
 export const emailReady = () =>
   Boolean(env.EMAIL_ACCOUNT_ID && env.EMAIL_TOKEN);
@@ -58,9 +59,36 @@ export async function sendEmail(message: ReturnType<typeof inviteEmail>) {
       }),
     },
   );
-  if (!response.ok) {
-    throw new Error(
-      `Email Sending answered ${response.status}: ${(await response.text()).slice(0, 300)}`,
-    );
+  if (response.ok) return;
+  const body = await response.text();
+  const code = errorCode(body);
+  const reason = code === undefined ? undefined : SEND_ERRORS[code];
+  if (reason) throw new ConvexError(reason);
+  throw new Error(
+    `Email Sending answered ${response.status}: ${body.slice(0, 300)}`,
+  );
+}
+
+const SEND_ERRORS: Record<number, string> = {
+  10101: "The email token isn't valid. Check EMAIL_TOKEN in Convex.",
+  10102:
+    "The email token can't send. Give it the Email Sending: Edit permission.",
+  10204:
+    "The sending address's domain isn't set up in Cloudflare Email Sending. Onboard it, or fix EMAIL_FROM.",
+  10205: "That address has bounced before, so Cloudflare won't send to it.",
+  10206:
+    'Cloudflare is still setting up the sending domain. Try again in a few minutes.',
+  10208:
+    "On Cloudflare's free plan, emails only go to addresses verified in your Cloudflare account. Verify this address there, or copy a link instead.",
+  10004:
+    'Cloudflare is sending too many emails right now. Try again in a minute.',
+};
+
+function errorCode(body: string) {
+  try {
+    return (JSON.parse(body) as { errors?: { code?: number }[] }).errors?.[0]
+      ?.code;
+  } catch {
+    return undefined;
   }
 }
