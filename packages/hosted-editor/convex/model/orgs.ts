@@ -3,7 +3,8 @@ import { HOUR, RateLimiter } from '@convex-dev/rate-limiter';
 import { components, internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
 import {
-  internalAction,
+  action,
+  internalMutation,
   mutation,
   query,
   type MutationCtx,
@@ -35,6 +36,7 @@ import {
 } from '../lib/permissions';
 import { findProject, forgetPeople } from '../lib/projects';
 import { appOrigins } from '../lib/appUrl';
+import { logFailure } from '../lib/log';
 import {
   cleanEmail,
   emailFrom,
@@ -395,11 +397,8 @@ const emailLimits = new RateLimiter(components.rateLimiter, {
   },
 });
 
-/**
- * Emails someone the invite link for a role, from a 428.lol address. Admins
- * can invite up to their own role.
- */
-const inviteByEmail = mutation({
+/** Checks an email invite and gives what the email says. Admins can invite up to their own role. */
+export const prepareInvite = internalMutation({
   args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
   handler: async (ctx, { org: orgId, email, role }) => {
     const { me, org, role: mine } = await acting(ctx, orgId, 'members.invite');
@@ -419,28 +418,34 @@ const inviteByEmail = mutation({
         "You've sent a lot of invites. Try again in a little while.",
       );
     }
-    await ctx.scheduler.runAfter(0, internal.model.orgs.sendInvite, {
+    return {
       to,
       from: await nameOf(ctx, me),
       org: org.name,
       role: ROLE_INFO[role].label,
       link: `${appOrigins()[0]}/invite/${org.invites[role]}`,
-    });
-    return { to, from: emailFrom() };
+    };
   },
 });
 
-export const sendInvite = internalAction({
-  args: {
-    to: v.string(),
-    from: v.string(),
-    org: v.string(),
-    role: v.string(),
-    link: v.string(),
-  },
-  handler: async (_ctx, invite) => {
-    await sendEmail(inviteEmail(invite));
-    return null;
+/**
+ * Emails someone the invite link for a role, and says why when the email
+ * can't be sent.
+ */
+const inviteByEmail = action({
+  args: { org: v.id('organizations'), email: v.string(), role: vInviteRole },
+  handler: async (ctx, args): Promise<{ to: string; from: string }> => {
+    const invite = await ctx.runMutation(
+      internal.model.orgs.prepareInvite,
+      args,
+    );
+    try {
+      await sendEmail(inviteEmail(invite));
+    } catch (error) {
+      logFailure('org.invite_email', { org: args.org }, error);
+      throw error;
+    }
+    return { to: invite.to, from: emailFrom() };
   },
 });
 

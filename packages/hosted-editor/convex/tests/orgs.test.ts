@@ -192,26 +192,25 @@ describe('organizations', () => {
 
   describe('email invites', () => {
     afterEach(() => {
-      vi.useRealTimers();
       vi.unstubAllEnvs();
       vi.unstubAllGlobals();
     });
 
-    test('admins email the link for a role from a 428.lol address', async () => {
+    test('admins email the link for a role from email-bro.428.lol, and say why a send failed', async () => {
       const t = setup();
       const { alice, bob, org, invites } = await team(t);
       await expect(
-        alice.as.mutation(api.api.orgs.inviteByEmail, {
+        alice.as.action(api.api.orgs.inviteByEmail, {
           org,
           email: 'dana@example.com',
           role: 'member',
         }),
       ).rejects.toThrow("aren't set up yet");
 
-      vi.useFakeTimers();
       vi.stubEnv('EMAIL_ACCOUNT_ID', 'acct');
       vi.stubEnv('EMAIL_TOKEN', 'secret');
       const sent: { url: string; body: Record<string, unknown> }[] = [];
+      let answer = (): Response => Response.json({ success: true });
       const realFetch = globalThis.fetch;
       vi.stubGlobal(
         'fetch',
@@ -221,45 +220,55 @@ describe('organizations', () => {
             return realFetch(input, init);
           }
           sent.push({ url, body: JSON.parse(String(init?.body)) });
-          return Response.json({ success: true });
+          return answer();
         },
       );
 
       expect(await alice.as.query(api.api.orgs.emailSender, {})).toEqual({
         ready: true,
-        from: 'invites@428.lol',
+        from: 'invites@email-bro.428.lol',
       });
       await expect(
-        alice.as.mutation(api.api.orgs.inviteByEmail, {
+        alice.as.action(api.api.orgs.inviteByEmail, {
           org,
           email: 'not an email',
           role: 'member',
         }),
       ).rejects.toThrow("doesn't look like");
       expect(
-        await alice.as.mutation(api.api.orgs.inviteByEmail, {
+        await alice.as.action(api.api.orgs.inviteByEmail, {
           org,
           email: ' Dana@Example.com ',
           role: 'viewer',
         }),
-      ).toEqual({ to: 'dana@example.com', from: 'invites@428.lol' });
-      vi.advanceTimersByTime(1);
-      await t.finishInProgressScheduledFunctions();
-
+      ).toEqual({ to: 'dana@example.com', from: 'invites@email-bro.428.lol' });
       expect(sent).toHaveLength(1);
       expect(sent[0].url).toBe(
         'https://api.cloudflare.com/client/v4/accounts/acct/email/sending/send',
       );
       expect(sent[0].body).toMatchObject({
         to: 'dana@example.com',
-        from: { address: 'invites@428.lol', name: 'Motion Canvas' },
+        from: { address: 'invites@email-bro.428.lol', name: 'Motion Canvas' },
         subject: 'Alice invited you to Studio on Motion Canvas',
       });
       expect(String(sent[0].body.text)).toContain(`/invite/${invites.viewer}`);
 
+      answer = () =>
+        Response.json(
+          { success: false, errors: [{ code: 10208 }] },
+          { status: 403 },
+        );
+      await expect(
+        alice.as.action(api.api.orgs.inviteByEmail, {
+          org,
+          email: 'erin@example.com',
+          role: 'member',
+        }),
+      ).rejects.toThrow('verified in your Cloudflare account');
+
       await bob.as.mutation(api.api.orgs.join, { code: invites.member });
       await expect(
-        bob.as.mutation(api.api.orgs.inviteByEmail, {
+        bob.as.action(api.api.orgs.inviteByEmail, {
           org,
           email: 'erin@example.com',
           role: 'viewer',
