@@ -24,6 +24,20 @@ export interface SessionState {
   links?: Record<SessionRole, string>;
   /** What agents pass as the project, which they copy to their agents. */
   shared: string;
+  /** Whether other people can be in it, through a session or an organization. */
+  live?: boolean;
+  /** The organization the project is shared with, and its people. */
+  org?: SharedOrg;
+  /** For the owner, the organizations they can share it with. */
+  orgs?: { id: string; name: string }[];
+}
+
+export interface SharedOrg {
+  id: string;
+  name: string;
+  /** Whether the person can take the project out of it. */
+  canRemove: boolean;
+  people: (SessionPerson & { role: string })[];
 }
 
 /**
@@ -38,6 +52,8 @@ export interface ProjectSession {
   onSetRole: (person: string, role: SessionRole) => Promise<void>;
   /** Takes someone out, or the person themselves when they leave. */
   onRemove: (person: string) => Promise<void>;
+  /** Shares the project with an organization, or takes it out with `null`. */
+  onSetOrg?: (org: string | null) => Promise<void>;
 }
 
 const ROLE_LABEL: Record<SessionRole, string> = {
@@ -101,10 +117,115 @@ function useCopy() {
   return { copied, copy };
 }
 
+function Person({
+  person,
+  now,
+  you,
+  children,
+}: {
+  person: SessionPerson;
+  now: number;
+  you: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <li className="flex items-center gap-2">
+      <Avatar person={person} />
+      <span className="min-w-0 flex-1 truncate">
+        {person.name}
+        {you && ' (you)'}
+        <Here now={now} person={person} />
+      </span>
+      {children}
+    </li>
+  );
+}
+
+const roleName = (role: string) =>
+  role.slice(0, 1).toUpperCase() + role.slice(1);
+
+function OrgSection({
+  org,
+  now,
+  you,
+  onRemove,
+}: {
+  org: SharedOrg;
+  now: number;
+  you: string;
+  onRemove?: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md border bg-muted/40 p-2">
+      <div className="flex items-center gap-2">
+        <span className="min-w-0 flex-1 truncate text-xs">
+          Shared with <span className="font-medium">{org.name}</span>
+        </span>
+        {onRemove && (
+          <Button onClick={onRemove} size="xs" variant="ghost">
+            Take out
+          </Button>
+        )}
+      </div>
+      <p className="text-muted-foreground text-xs">
+        Owners, admins and members edit. Viewers watch. Everyone sees each
+        other’s cursor.
+      </p>
+      {org.people.length > 0 && (
+        <ul className="flex flex-col gap-1.5">
+          {org.people.map(person => (
+            <Person
+              key={person.id}
+              now={now}
+              person={person}
+              you={person.id === you}
+            >
+              <span className="text-muted-foreground text-xs">
+                {roleName(person.role)}
+              </span>
+            </Person>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function ShareWithOrg({
+  orgs,
+  onShare,
+}: {
+  orgs: { id: string; name: string }[];
+  onShare: (org: string) => void;
+}) {
+  const [picked, setPicked] = useState(orgs[0]?.id ?? '');
+  if (orgs.length === 0) return null;
+  return (
+    <div className="flex items-center gap-2">
+      <select
+        aria-label="Organization"
+        className="h-7 min-w-0 flex-1 rounded-md border border-input bg-background px-1.5 text-xs"
+        onChange={event => setPicked(event.target.value)}
+        value={picked}
+      >
+        {orgs.map(org => (
+          <option key={org.id} value={org.id}>
+            {org.name}
+          </option>
+        ))}
+      </select>
+      <Button onClick={() => onShare(picked)} size="xs" variant="outline">
+        Share with organization
+      </Button>
+    </div>
+  );
+}
+
 /**
  * The Share button in the top bar and its panel: start a session, copy its
- * edit or view link and the brief for agents, see who is in it, and for
- * the owner, change what each person can do, take them out or end it.
+ * edit or view link and the brief for agents, share the project with an
+ * organization, see who is in it, and for the owner, change what each
+ * person can do, take them out or end it.
  */
 export function ShareButton({
   session,
@@ -126,13 +247,23 @@ export function ShareButton({
   };
   if (state === null) return null;
   const owner = state?.role === 'owner';
-  const live = owner ? state.links !== undefined : state !== undefined;
-  const count = state?.people.length ?? 0;
+  const live =
+    state?.live ?? (owner ? state.links !== undefined : state !== undefined);
+  const count = (state?.people.length ?? 0) + (state?.org?.people.length ?? 0);
   const present = state
-    ? [state.owner, ...state.people].filter(
-        person => person.id !== state.you && isHere(person, now),
+    ? [state.owner, ...state.people, ...(state.org?.people ?? [])].filter(
+        (person, index, all) =>
+          person.id !== state.you &&
+          isHere(person, now) &&
+          all.findIndex(other => other.id === person.id) === index,
       )
     : [];
+  const onSetOrg = session.onSetOrg;
+  const shareWithOrg =
+    owner && !state.org && onSetOrg && state.orgs?.length ? (
+      <ShareWithOrg onShare={org => run(onSetOrg(org))} orgs={state.orgs} />
+    ) : null;
+  const inSession = state?.people.some(person => person.id === state.you);
 
   return (
     <Popover>
@@ -164,9 +295,30 @@ export function ShareButton({
             <Button onClick={() => run(session.onStart())} size="sm">
               Start a session
             </Button>
+            {shareWithOrg && (
+              <>
+                <p className="text-muted-foreground text-xs">
+                  Or share it with everyone in an organization, by their role.
+                </p>
+                {shareWithOrg}
+              </>
+            )}
           </>
         ) : (
           <>
+            {state.org && (
+              <OrgSection
+                now={now}
+                onRemove={
+                  state.org.canRemove && onSetOrg
+                    ? () => run(onSetOrg(null))
+                    : undefined
+                }
+                org={state.org}
+                you={state.you}
+              />
+            )}
+            {shareWithOrg}
             {state.links ? (
               <div className="flex flex-col gap-1.5">
                 {(['edit', 'view'] as const).map(role => (
@@ -185,6 +337,19 @@ export function ShareButton({
                     </Button>
                   </div>
                 ))}
+              </div>
+            ) : owner ? (
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-xs">
+                  Bring in someone outside the organization
+                </span>
+                <Button
+                  onClick={() => run(session.onStart())}
+                  size="xs"
+                  variant="outline"
+                >
+                  Start a session
+                </Button>
               </div>
             ) : (
               <p className="text-muted-foreground text-xs">
@@ -205,22 +370,20 @@ export function ShareButton({
               </Button>
             </div>
             <ul className="flex flex-col gap-1.5 border-t pt-2">
-              <li className="flex items-center gap-2">
-                <Avatar person={state.owner} />
-                <span className="min-w-0 flex-1 truncate">
-                  {state.owner.name}
-                  <Here now={now} person={state.owner} />
-                </span>
+              <Person
+                now={now}
+                person={state.owner}
+                you={state.owner.id === state.you}
+              >
                 <span className="text-muted-foreground text-xs">Owner</span>
-              </li>
+              </Person>
               {state.people.map(person => (
-                <li className="flex items-center gap-2" key={person.id}>
-                  <Avatar person={person} />
-                  <span className="min-w-0 flex-1 truncate">
-                    {person.name}
-                    {person.id === state.you && ' (you)'}
-                    <Here now={now} person={person} />
-                  </span>
+                <Person
+                  key={person.id}
+                  now={now}
+                  person={person}
+                  you={person.id === state.you}
+                >
                   {owner ? (
                     <>
                       <select
@@ -252,37 +415,39 @@ export function ShareButton({
                       {ROLE_LABEL[person.role]}
                     </span>
                   )}
-                </li>
+                </Person>
               ))}
             </ul>
-            <div className="flex justify-end gap-1.5 border-t pt-2">
-              {owner ? (
-                <>
+            {(state.links || inSession) && (
+              <div className="flex justify-end gap-1.5 border-t pt-2">
+                {owner ? (
+                  <>
+                    <Button
+                      onClick={() => run(session.onNewLinks())}
+                      size="xs"
+                      variant="ghost"
+                    >
+                      New links
+                    </Button>
+                    <Button
+                      onClick={() => run(session.onEnd())}
+                      size="xs"
+                      variant="destructive-outline"
+                    >
+                      End session
+                    </Button>
+                  </>
+                ) : (
                   <Button
-                    onClick={() => run(session.onNewLinks())}
-                    size="xs"
-                    variant="ghost"
-                  >
-                    New links
-                  </Button>
-                  <Button
-                    onClick={() => run(session.onEnd())}
+                    onClick={() => run(session.onRemove(state.you))}
                     size="xs"
                     variant="destructive-outline"
                   >
-                    End session
+                    Leave
                   </Button>
-                </>
-              ) : (
-                <Button
-                  onClick={() => run(session.onRemove(state.you))}
-                  size="xs"
-                  variant="destructive-outline"
-                >
-                  Leave
-                </Button>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </>
         )}
         {error && (

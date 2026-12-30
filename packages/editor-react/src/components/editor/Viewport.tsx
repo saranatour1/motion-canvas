@@ -73,6 +73,7 @@ import {
   SketchIcon,
   StraightLineIcon,
 } from './icons';
+import { CursorLayer, type LiveCursors } from './liveCursors';
 
 const backgrounds: Record<
   Exclude<EditorSettings['viewportBackground'], 'system'>,
@@ -325,9 +326,12 @@ export function Viewport({
   currentValues,
   settings,
   readOnly = false,
+  cursors,
 }: {
   /** Selecting only: nothing moves, resizes or is drawn. */
   readOnly?: boolean;
+  /** Other people's cursors, and where to send the person's own. */
+  cursors?: LiveCursors;
   stage: Stage;
   player: Player;
   sceneItems: SceneItems | null;
@@ -1526,6 +1530,15 @@ export function Viewport({
         background.className,
       )}
       data-slot="viewport"
+      onPointerLeave={() => cursors?.onMove(null)}
+      onPointerMove={event => {
+        const rect = frame.current?.getBoundingClientRect();
+        if (!cursors || !rect?.width || !rect.height) return;
+        cursors.onMove({
+          x: (event.clientX - rect.left) / rect.width,
+          y: (event.clientY - rect.top) / rect.height,
+        });
+      }}
       onPointerDown={event => {
         // Clicking around the canvas clears the selection.
         if (event.target === event.currentTarget) onSelect(null);
@@ -1703,6 +1716,7 @@ export function Viewport({
           className="pointer-events-none absolute inset-0 size-full"
           ref={overlay}
         />
+        {cursors && <CursorLayer cursors={cursors.others} />}
         {textEdit && editedItem && (
           <textarea
             aria-label="Text"

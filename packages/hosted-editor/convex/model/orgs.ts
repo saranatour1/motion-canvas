@@ -1,0 +1,392 @@
+import { ConvexError, v } from 'convex/values';
+import type { Doc, Id } from '../_generated/dataModel';
+import {
+  mutation,
+  query,
+  type MutationCtx,
+  type QueryCtx,
+} from '../_generated/server';
+import {
+  orgRoleOf,
+  requireProject,
+  requireUser,
+  rootOf,
+  sharedName,
+} from '../lib/access';
+import {
+  MAX_LOOK_LENGTH,
+  MAX_ORG_MEMBERS,
+  MAX_ORG_PROJECTS,
+  MAX_ORGS,
+} from '../lib/limits';
+import {
+  type Ability,
+  abilitiesOf,
+  authorize,
+  type OrgRole,
+  outranksOrEquals,
+  vOrgRole,
+} from '../lib/permissions';
+import { findProject, forgetPeople } from '../lib/projects';
+import {
+  orgMembersOf as membersOf,
+  orgProjectsOf as projectsOf,
+  orgsOf,
+} from '../lib/orgs';
+import { newCode, personOf, presenceOf } from './sessions';
+
+const INVITE_ROLES = ['admin', 'member', 'viewer'] as const;
+type InviteRole = (typeof INVITE_ROLES)[number];
+
+const newInvites = () => ({
+  admin: newCode(),
+  member: newCode(),
+  viewer: newCode(),
+});
+
+/** The signed-in person, the organization and their role in it, checked against an ability. */
+async function acting(
+  ctx: QueryCtx,
+  orgId: Id<'organizations'>,
+  ability: Ability,
+) {
+  const me = await requireUser(ctx);
+  const org = await ctx.db.get('organizations', orgId);
+  const role = org ? await orgRoleOf(ctx, org._id, me) : null;
+  authorize(role, ability);
+  return { me, org: org!, role: role! };
+}
+
+async function memberRow(
+  ctx: QueryCtx,
+  org: Id<'organizations'>,
+  user: Id<'users'>,
+) {
+  const row = await ctx.db
+    .query('orgMembers')
+    .withIndex('by_org_user', q => q.eq('org', org).eq('user', user))
+    .unique();
+  if (!row) throw new ConvexError("They aren't in this organization.");
+  return row;
+}
+
+async function keepAnOwner(
+  ctx: QueryCtx,
+  org: Id<'organizations'>,
+  leaving: Doc<'orgMembers'>,
+) {
+  if (leaving.role !== 'owner') return;
+  const owners = (await membersOf(ctx, org)).filter(m => m.role === 'owner');
+  if (owners.length <= 1) {
+    throw new ConvexError(
+      'An organization needs an owner. Make someone else an owner first.',
+    );
+  }
+}
+
+/** Where a person is now: the organization project they have open. */
+async function whereIs(ctx: QueryCtx, projects: Doc<'projects'>[]) {
+  const here = new Map<Id<'users'>, { at: number; project: string }>();
+  for (const project of projects) {
+    for (const row of await presenceOf(ctx, project._id)) {
+      const seen = here.get(row.user);
+      if (!seen || seen.at < row.at) {
+        here.set(row.user, { at: row.at, project: project.name });
+      }
+    }
+  }
+  return here;
+}
+
+/** The organizations the signed-in person is in. */
+const mine = query({
+  args: {},
+  handler: async ctx => {
+    const me = await requireUser(ctx);
+    const rows = await orgsOf(ctx, me);
+    const orgs = await Promise.all(
+      rows.map(async row => {
+        const org = await ctx.db.get('organizations', row.org);
+        return org
+          ? [
+              {
+                id: org._id,
+                name: org.name,
+                role: row.role,
+                abilities: abilitiesOf(row.role),
+              },
+            ]
+          : [];
+      }),
+    );
+    return orgs.flat();
+  },
+});
+
+/** An organization as one of its members sees it. */
+const get = query({
+  args: { org: v.id('organizations') },
+  handler: async (ctx, { org: orgId }) => {
+    const me = await requireUser(ctx);
+    const org = await ctx.db.get('organizations', orgId);
+    const role = org ? await orgRoleOf(ctx, org._id, me) : null;
+    if (!org || !role) return null;
+    const abilities = abilitiesOf(role);
+    const projects = await projectsOf(ctx, org._id);
+    const here = await whereIs(ctx, projects);
+    const members = await membersOf(ctx, org._id);
+    return {
+      id: org._id,
+      name: org.name,
+      you: me,
+      role,
+      abilities,
+      members: await Promise.all(
+        members.map(async member => ({
+          ...(await personOf(ctx, member.user)),
+          role: member.role,
+          joinedAt: member.joinedAt,
+          ...(here.has(member.user) ? { here: here.get(member.user) } : {}),
+        })),
+      ),
+      projects: await Promise.all(
+        projects.map(async project => ({
+          project:
+            project.owner === me
+              ? project.name
+              : sharedName(project.owner, project.name),
+          name: project.name,
+          owner: (await personOf(ctx, project.owner)).name,
+          mine: project.owner === me,
+          updatedAt: project.updatedAt,
+          here: [...here]
+            .filter(([, where]) => where.project === project.name)
+            .map(([user, where]) => ({ user, at: where.at })),
+        })),
+      ),
+      ...(abilities.includes('members.invite') ? { invites: org.invites } : {}),
+    };
+  },
+});
+
+const vName = v.string();
+
+function cleanName(name: string) {
+  const trimmed = name.trim().slice(0, MAX_LOOK_LENGTH);
+  if (!trimmed) throw new ConvexError('Give the organization a name.');
+  return trimmed;
+}
+
+/** Starts an organization with the signed-in person as its owner. */
+const create = mutation({
+  args: { name: vName },
+  handler: async (ctx, { name }) => {
+    const me = await requireUser(ctx);
+    if ((await orgsOf(ctx, me)).length >= MAX_ORGS) {
+      throw new ConvexError("You're in as many organizations as you can be.");
+    }
+    const now = Date.now();
+    const org = await ctx.db.insert('organizations', {
+      name: cleanName(name),
+      invites: newInvites(),
+      createdAt: now,
+    });
+    await ctx.db.insert('orgMembers', {
+      org,
+      user: me,
+      role: 'owner',
+      joinedAt: now,
+    });
+    return org;
+  },
+});
+
+const rename = mutation({
+  args: { org: v.id('organizations'), name: vName },
+  handler: async (ctx, { org, name }) => {
+    await acting(ctx, org, 'org.rename');
+    await ctx.db.patch('organizations', org, { name: cleanName(name) });
+    return null;
+  },
+});
+
+/** Deletes an organization: its projects go back to their owners alone. */
+const remove = mutation({
+  args: { org: v.id('organizations') },
+  handler: async (ctx, { org }) => {
+    await acting(ctx, org, 'org.delete');
+    for (const project of await projectsOf(ctx, org)) {
+      await ctx.db.patch('projects', project._id, { org: undefined });
+      if (!project.session) await forgetPeople(ctx, project._id);
+    }
+    for (const member of await membersOf(ctx, org)) {
+      await ctx.db.delete('orgMembers', member._id);
+    }
+    await ctx.db.delete('organizations', org);
+    return null;
+  },
+});
+
+/** New invite links, so the old ones stop working. */
+const resetInvites = mutation({
+  args: { org: v.id('organizations') },
+  handler: async (ctx, { org }) => {
+    await acting(ctx, org, 'members.invite');
+    const invites = newInvites();
+    await ctx.db.patch('organizations', org, { invites });
+    return invites;
+  },
+});
+
+async function byInvite(ctx: QueryCtx, code: string) {
+  for (const role of INVITE_ROLES) {
+    const org = await ctx.db
+      .query('organizations')
+      .withIndex(`by_${role}_invite`, q => q.eq(`invites.${role}`, code))
+      .unique();
+    if (org) return { org, role };
+  }
+  return null;
+}
+
+/** Joins the organization an invite link is for, with the link's role. */
+const join = mutation({
+  args: { code: v.string() },
+  handler: async (ctx, { code }) => {
+    const me = await requireUser(ctx);
+    const found = await byInvite(ctx, code);
+    if (!found) {
+      throw new ConvexError('This invite no longer works. Ask for a new one.');
+    }
+    const { org, role } = found;
+    const row = await ctx.db
+      .query('orgMembers')
+      .withIndex('by_org_user', q => q.eq('org', org._id).eq('user', me))
+      .unique();
+    if (row) {
+      if (!outranksOrEquals(row.role, role)) {
+        await ctx.db.patch('orgMembers', row._id, { role });
+      }
+      return org._id;
+    }
+    if ((await membersOf(ctx, org._id)).length >= MAX_ORG_MEMBERS) {
+      throw new ConvexError('This organization is full.');
+    }
+    if ((await orgsOf(ctx, me)).length >= MAX_ORGS) {
+      throw new ConvexError("You're in as many organizations as you can be.");
+    }
+    await ctx.db.insert('orgMembers', {
+      org: org._id,
+      user: me,
+      role,
+      joinedAt: Date.now(),
+    });
+    return org._id;
+  },
+});
+
+/** Changes what someone can do, never past the caller's own role. */
+const setRole = mutation({
+  args: {
+    org: v.id('organizations'),
+    person: v.id('users'),
+    role: vOrgRole,
+  },
+  handler: async (ctx, { org, person, role }) => {
+    const { role: mine } = await acting(ctx, org, 'members.manage');
+    const target = await memberRow(ctx, org, person);
+    if (!outranksOrEquals(mine, target.role) || !outranksOrEquals(mine, role)) {
+      throw new ConvexError("You can't change a role above your own.");
+    }
+    if (role !== 'owner') await keepAnOwner(ctx, org, target);
+    await ctx.db.patch('orgMembers', target._id, { role });
+    return null;
+  },
+});
+
+async function dropFromOrgProjects(
+  ctx: MutationCtx,
+  org: Id<'organizations'>,
+  person: Id<'users'>,
+) {
+  for (const project of await projectsOf(ctx, org)) {
+    if (project.owner === person) {
+      await ctx.db.patch('projects', project._id, { org: undefined });
+    }
+    if (!project.session) await forgetPeople(ctx, project._id, person);
+  }
+}
+
+/**
+ * Takes someone out: admins can take out people up to their own role, and
+ * anyone can leave. Projects they shared go back to them alone.
+ */
+const removeMember = mutation({
+  args: { org: v.id('organizations'), person: v.id('users') },
+  handler: async (ctx, { org, person }) => {
+    const me = await requireUser(ctx);
+    const target = await memberRow(ctx, org, person);
+    if (person !== me) {
+      const { role } = await acting(ctx, org, 'members.manage');
+      if (!outranksOrEquals(role, target.role)) {
+        throw new ConvexError("You can't remove someone above your role.");
+      }
+    }
+    await keepAnOwner(ctx, org, target);
+    await dropFromOrgProjects(ctx, org, person);
+    await ctx.db.delete('orgMembers', target._id);
+    return null;
+  },
+});
+
+/** The signed-in person's own saved project, by name. */
+async function ownRoot(ctx: QueryCtx, ref: string) {
+  const access = await requireProject(ctx, ref, 'view');
+  const project = await findProject(ctx, access.owner, access.name);
+  const root = project && (await rootOf(ctx, project));
+  if (!root || root.draftOf) {
+    throw new ConvexError('Save the project before you share it.');
+  }
+  return { access, root };
+}
+
+/**
+ * Puts a project in an organization, or takes it out with `org` left out.
+ * The owner shares their own; admins can take anyone's out.
+ */
+const setProject = mutation({
+  args: { project: v.string(), org: v.optional(v.id('organizations')) },
+  handler: async (ctx, { project: ref, org }) => {
+    const { access, root } = await ownRoot(ctx, ref);
+    if (org) {
+      if (access.role !== 'owner') {
+        throw new ConvexError("Only the project's owner can share it.");
+      }
+      await acting(ctx, org, 'projects.add');
+      if ((await projectsOf(ctx, org)).length >= MAX_ORG_PROJECTS) {
+        throw new ConvexError(
+          'This organization has as many projects as it can.',
+        );
+      }
+    } else if (access.role !== 'owner' && root.org) {
+      await acting(ctx, root.org, 'projects.remove');
+    }
+    await ctx.db.patch('projects', root._id, { org });
+    return null;
+  },
+});
+
+export const orgsApi = {
+  mine,
+  get,
+  create,
+  rename,
+  remove,
+  resetInvites,
+  join,
+  setRole,
+  removeMember,
+  setProject,
+};
+
+export type { InviteRole, OrgRole };

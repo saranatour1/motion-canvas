@@ -1,6 +1,6 @@
-import type { ProjectSession } from '@motion-canvas/editor-react';
+import type { LiveCursors, ProjectSession } from '@motion-canvas/editor-react';
 import { useMutation, useQuery } from 'convex/react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Id } from '../../convex/_generated/dataModel';
 import { api } from '../lib/api';
 import { messageOf } from '../lib/convex';
@@ -31,6 +31,7 @@ export function useProjectSession(
   const newLinks = useMutation(api.sessions.newLinks);
   const setRole = useMutation(api.sessions.setRole);
   const remove = useMutation(api.sessions.remove);
+  const setOrg = useMutation(api.orgs.setProject);
   return useMemo(
     () => ({
       state,
@@ -43,8 +44,15 @@ export function useProjectSession(
         await done(remove({ project, person: person as Id<'users'> }));
         if (person === state?.you) onLeave();
       },
+      onSetOrg: org =>
+        done(
+          setOrg({
+            project,
+            ...(org === null ? {} : { org: org as Id<'organizations'> }),
+          }),
+        ),
     }),
-    [state, project, start, end, newLinks, setRole, remove, onLeave],
+    [state, project, start, end, newLinks, setRole, remove, setOrg, onLeave],
   );
 }
 
@@ -78,4 +86,64 @@ export function useLook(project: string, live: boolean) {
       ),
     [],
   );
+}
+
+const CURSOR_EVERY = 80;
+const CURSOR_FOR = 30_000;
+
+type CursorAt = { x: number; y: number; item?: string } | null;
+
+/**
+ * Other people's cursors on a live project, and the person's own, sent at
+ * most every little while as it moves.
+ */
+export function useCursors(project: string, live: boolean): LiveCursors {
+  const rows = useQuery(api.cursors.forProject, live ? { project } : 'skip');
+  const move = useMutation(api.cursors.move);
+  const now = useNow(5_000);
+  const next = useRef<{ at: CursorAt } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const send = useCallback(() => {
+    timer.current = null;
+    const pending = next.current;
+    next.current = null;
+    if (pending) void move({ project, ...pending.at }).catch(() => {});
+  }, [move, project]);
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current);
+    },
+    [],
+  );
+  const onMove = useCallback(
+    (at: CursorAt) => {
+      if (!live) return;
+      next.current = { at };
+      timer.current ??= setTimeout(send, CURSOR_EVERY);
+    },
+    [live, send],
+  );
+  const others = useMemo(
+    () =>
+      (rows ?? [])
+        .filter(row => row.at >= now - CURSOR_FOR)
+        .map(row => ({
+          id: row.id,
+          name: row.name,
+          x: row.x,
+          y: row.y,
+          ...(row.item === undefined ? {} : { item: row.item }),
+        })),
+    [rows, now],
+  );
+  return useMemo(() => ({ others, onMove }), [others, onMove]);
+}
+
+function useNow(every: number) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), every);
+    return () => clearInterval(timer);
+  }, [every]);
+  return now;
 }

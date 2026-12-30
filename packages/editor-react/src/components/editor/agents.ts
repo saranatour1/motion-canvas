@@ -7,7 +7,7 @@ export interface AgentColor {
   hex: string;
 }
 
-const COLORS: AgentColor[] = [
+export const COLORS: AgentColor[] = [
   { dot: 'bg-sky-500', hex: '#0ea5e9' },
   { dot: 'bg-violet-500', hex: '#8b5cf6' },
   { dot: 'bg-amber-500', hex: '#f59e0b' },

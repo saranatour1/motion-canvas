@@ -196,6 +196,15 @@ export const MAX_SKILL_VERSIONS = 10;
 /** The most people a project's session holds, besides its owner. */
 export const MAX_MEMBERS = 50;
 
+/** The most people in an organization. */
+export const MAX_ORG_MEMBERS = 100;
+
+/** The most organizations a person can be in. */
+export const MAX_ORGS = 20;
+
+/** The most projects shared with one organization. */
+export const MAX_ORG_PROJECTS = 200;
+
 export const AGENT_STEPS_SHOWN = 300;
 
 export const MAX_STEP_ITEMS = 12;

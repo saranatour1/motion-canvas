@@ -10,21 +10,25 @@ import {
 } from '../_generated/server';
 import {
   accessTo,
+  isLive,
   rootOf,
   requireProject,
   requireUser,
   sharedName,
   vRole,
+  type ProjectAccess,
 } from '../lib/access';
+import { orgMembersOf, orgProjectsOf, orgsOf } from '../lib/orgs';
+import { allows, projectRoleOf } from '../lib/permissions';
 import { MAX_LOOK_LENGTH, MAX_MEMBERS } from '../lib/limits';
-import { findProject } from '../lib/projects';
+import { findProject, forgetPeople } from '../lib/projects';
 
 // A session opens one project to other people: its owner copies an edit or
 // a view link, people who open it join, and their agents work on the project
 // with the same access. Ending the session takes everyone out.
 
 /** A code for an invite link, hard to guess. */
-function newCode() {
+export function newCode() {
   const bytes = crypto.getRandomValues(new Uint8Array(18));
   return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
@@ -42,7 +46,7 @@ export async function nameOf(ctx: QueryCtx, userId: Id<'users'>) {
   return user?.name ?? user?.githubLogin ?? username ?? 'Someone';
 }
 
-async function personOf(ctx: QueryCtx, userId: Id<'users'>) {
+export async function personOf(ctx: QueryCtx, userId: Id<'users'>) {
   const user = await ctx.db.get('users', userId);
   return {
     id: userId,
@@ -97,7 +101,7 @@ const forProject = query({
     const project = await findProject(ctx, access.owner, access.name);
     const root = project && (await rootOf(ctx, project));
     const members = root?.session ? await membersOf(ctx, root._id) : [];
-    const here = root?.session ? await presenceOf(ctx, root._id) : [];
+    const here = root && isLive(root) ? await presenceOf(ctx, root._id) : [];
     const hereOf = (user: Id<'users'>) => {
       const row = here.find(entry => entry.user === user);
       return row
@@ -132,11 +136,57 @@ const forProject = query({
       ...(access.role === 'owner' && root?.session
         ? { links: root.session }
         : {}),
+      live: !!root && isLive(root),
+      ...(root?.org ? { org: await orgOf(ctx, root.org, access, hereOf) } : {}),
+      ...(access.role === 'owner'
+        ? { orgs: await orgChoices(ctx, access.person) }
+        : {}),
     };
   },
 });
 
-const presenceOf = (ctx: QueryCtx, project: Id<'projects'>) =>
+/** The organization a project is shared with, and who in it is here. */
+async function orgOf(
+  ctx: QueryCtx,
+  orgId: Id<'organizations'>,
+  access: ProjectAccess,
+  hereOf: (user: Id<'users'>) => object,
+) {
+  const org = await ctx.db.get('organizations', orgId);
+  const members = await orgMembersOf(ctx, orgId);
+  const mine = members.find(member => member.user === access.person)?.role;
+  return {
+    id: orgId,
+    name: org?.name ?? 'Organization',
+    canRemove:
+      access.role === 'owner' || allows(mine ?? null, 'projects.remove'),
+    people: await Promise.all(
+      members
+        .filter(member => member.user !== access.owner)
+        .map(async member => ({
+          ...(await personOf(ctx, member.user)),
+          ...hereOf(member.user),
+          role: member.role,
+        })),
+    ),
+  };
+}
+
+/** The organizations a person can share their projects with. */
+async function orgChoices(ctx: QueryCtx, person: Id<'users'>) {
+  const rows = await orgsOf(ctx, person);
+  const orgs = await Promise.all(
+    rows
+      .filter(row => allows(row.role, 'projects.add'))
+      .map(async row => {
+        const org = await ctx.db.get('organizations', row.org);
+        return org ? [{ id: org._id, name: org.name }] : [];
+      }),
+  );
+  return orgs.flat();
+}
+
+export const presenceOf = (ctx: QueryCtx, project: Id<'projects'>) =>
   ctx.db
     .query('presence')
     .withIndex('by_project_user', q => q.eq('project', project))
@@ -157,7 +207,7 @@ const here = mutation({
     const access = await requireProject(ctx, ref, 'view');
     const project = await findProject(ctx, access.owner, access.name);
     const root = project && (await rootOf(ctx, project));
-    if (!root?.session) return null;
+    if (!root || !isLive(root)) return null;
     const row = await ctx.db
       .query('presence')
       .withIndex('by_project_user', q =>
@@ -182,18 +232,6 @@ const here = mutation({
   },
 });
 
-async function forget(
-  ctx: MutationCtx,
-  project: Id<'projects'>,
-  user?: Id<'users'>,
-) {
-  for (const row of await presenceOf(ctx, project)) {
-    if (user === undefined || row.user === user) {
-      await ctx.db.delete('presence', row._id);
-    }
-  }
-}
-
 /** Starts a session on the signed-in person's project, keeping its links. */
 const start = mutation({
   args: { project: v.string() },
@@ -209,7 +247,7 @@ async function endSession(ctx: MutationCtx, project: Doc<'projects'>) {
   for (const member of await membersOf(ctx, project._id)) {
     await ctx.db.delete('members', member._id);
   }
-  await forget(ctx, project._id);
+  if (!project.org) await forgetPeople(ctx, project._id);
   await ctx.db.patch('projects', project._id, { session: undefined });
 }
 
@@ -262,7 +300,7 @@ const remove = mutation({
     const root = project && (await rootOf(ctx, project));
     const member = root && (await memberRow(ctx, root._id, person));
     if (member) await ctx.db.delete('members', member._id);
-    if (root) await forget(ctx, root._id, person);
+    if (root) await forgetPeople(ctx, root._id, person);
     return null;
   },
 });
@@ -330,7 +368,31 @@ async function joinedBy(ctx: QueryCtx, userId: Id<'users'>) {
       ];
     }),
   );
-  return joined.flat();
+  const seen = new Set(joined.flat().map(entry => entry.project));
+  const viaOrgs = await Promise.all(
+    (await orgsOf(ctx, userId)).map(async row => {
+      const org = await ctx.db.get('organizations', row.org);
+      const projects = org ? await orgProjectsOf(ctx, org._id) : [];
+      return Promise.all(
+        projects
+          .filter(project => project.owner !== userId)
+          .map(async project => ({
+            project: sharedName(project.owner, project.name),
+            name: project.name,
+            owner: await nameOf(ctx, project.owner),
+            role: projectRoleOf(row.role),
+            updatedAt: project.updatedAt,
+            org: org!.name,
+          })),
+      );
+    }),
+  );
+  const fromOrgs = viaOrgs.flat(2).filter(entry => {
+    if (seen.has(entry.project)) return false;
+    seen.add(entry.project);
+    return true;
+  });
+  return [...joined.flat(), ...fromOrgs];
 }
 
 /** The projects shared with the signed-in person. */

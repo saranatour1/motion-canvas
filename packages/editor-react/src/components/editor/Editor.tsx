@@ -134,6 +134,7 @@ import {
   useQuickMedia,
 } from './QuickMedia';
 import { useAgentMarks } from './agents';
+import { type LiveCursors, personColor } from './liveCursors';
 import { AgentsButton } from './AgentsButton';
 import { Timeline } from './Timeline';
 import { Viewport } from './Viewport';
@@ -191,6 +192,8 @@ export interface EditorProps {
    * watch. Edits are refused and the controls that make them are hidden.
    */
   readOnly?: boolean;
+  /** Other people's cursors on the canvas, and where to send the person's own. */
+  cursors?: LiveCursors;
   /** Called with the scene and the item the person is looking at, as they change. */
   onLook?: (look: { scene?: string; item?: string }) => void;
   /**
@@ -282,6 +285,7 @@ export function Editor({
   agents,
   share,
   readOnly = false,
+  cursors,
   onLook,
   actions,
   media,
@@ -372,7 +376,21 @@ export function Editor({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   /** The item the pointer is over in the layers list or the timeline. */
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const agentMarks = useAgentMarks(agentSteps, store.items, checkpoints?.list);
+  const stepMarks = useAgentMarks(agentSteps, store.items, checkpoints?.list);
+  const agentMarks = [
+    ...stepMarks,
+    ...(cursors?.others ?? []).flatMap(cursor =>
+      cursor.item && store.items.some(item => item.id === cursor.item)
+        ? [
+            {
+              id: cursor.item,
+              color: personColor(cursor.id).hex,
+              label: cursor.name,
+            },
+          ]
+        : [],
+    ),
+  ];
   const [tab, setTab] = useState<InspectorTab>('inspect');
   const [settingsSection, setSettingsSection] =
     useState<SettingsSection | null>(null);
@@ -1026,6 +1044,15 @@ export function Editor({
   const viewport = handle && (
     <Viewport
       currentValues={currentValues}
+      cursors={
+        cursors && {
+          others: cursors.others,
+          onMove: at =>
+            cursors.onMove(
+              at && (selectedId === null ? at : { ...at, item: selectedId }),
+            ),
+        }
+      }
       readOnly={readOnly}
       itemTypes={itemTypes}
       items={store.items}
