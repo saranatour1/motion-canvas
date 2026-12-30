@@ -4,7 +4,7 @@ import type { ConvexReactClient } from 'convex/react';
 import { describe, expect, test } from 'vite-plus/test';
 import { convexProjectStore } from '../../src/storage/convexProjectStore';
 import { api } from '../_generated/api';
-import { SNAPSHOT_EVERY } from '../lib/limits';
+import { SYNC_MAX_CHANGES } from '../lib/limits';
 import { setup, signIn } from './test.setup';
 
 const put = (id: string, values: Record<string, unknown> = {}, index = 0) => ({
@@ -99,11 +99,11 @@ describe('editor sync', () => {
     const seen: (StoredProject | null)[] = [];
     store.watch!('demo', project => seen.push(project));
     await refresh();
-    for (let width = 1; width <= SNAPSHOT_EVERY + 1; width++) {
+    for (let width = 1; width <= SYNC_MAX_CHANGES + 1; width++) {
       await apply(width);
     }
     await refresh();
-    expect(seen.at(-1)?.rev).toBe(SNAPSHOT_EVERY + 2);
+    expect(seen.at(-1)?.rev).toBe(SYNC_MAX_CHANGES + 2);
     expect(queries.filter(name => name.endsWith(':load'))).toHaveLength(2);
   });
 });

@@ -1829,7 +1829,7 @@ describe('mcp', () => {
       (await tool(t, key, 'get_diff', { project: 'demo', rev: 9 })).isError,
     ).toBe(true);
 
-    const { rev } = await alice.as.mutation(api.api.history.restore, {
+    const { rev } = await alice.as.action(api.api.history.restore, {
       project: 'demo',
       rev: 2,
     });

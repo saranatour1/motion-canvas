@@ -913,13 +913,24 @@ export const mcp: McpServer<Id<'users'>> = new CachedMcpServer(components.mcp, {
           destructiveHint: true,
         },
         scope: 'projects:edit',
-        handler: async (ctx, { agent, ...args }, user) =>
-          ctx.runMutation(internal.model.history.restoreForUser, {
+        handler: async (ctx, { agent, ...args }, user) => {
+          const file =
+            args.checkpoint === undefined || args.only !== undefined
+              ? null
+              : await ctx.runQuery(internal.model.checkpoints.fileFor, {
+                  userId: user.userId,
+                  project: args.project,
+                  checkpoint: args.checkpoint,
+                });
+          const blob = file && (await ctx.storage.get(file));
+          return ctx.runMutation(internal.model.history.restoreForUser, {
             userId: user.userId,
             ...args,
+            ...(blob ? { saved: JSON.parse(await blob.text()) } : {}),
             by: agent ?? 'agent',
             via: await viaFor(ctx, user, 'restore_checkpoint'),
-          }),
+          });
+        },
       }),
       suggest_clip: tool({
         description:

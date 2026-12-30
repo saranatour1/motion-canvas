@@ -4,12 +4,13 @@ import {
 } from '@motion-canvas/editor-react/operations';
 import { ConvexError, type Infer, v } from 'convex/values';
 import type { Doc, Id } from '../_generated/dataModel';
+import { internal } from '../_generated/api';
 import {
   type MutationCtx,
   type QueryCtx,
+  action,
   internalMutation,
   internalQuery,
-  mutation,
   query,
 } from '../_generated/server';
 import { requireProject as projectAccess } from '../lib/access';
@@ -22,13 +23,11 @@ import {
   detailedSince,
   diffOf,
   itemsAt,
-  snapshotAt,
   touched,
   vVia,
   withDetails,
 } from '../lib/changes';
 import { MAX_KEPT_CHANGES } from '../lib/limits';
-import { takeSnapshot } from '../lib/snapshots';
 import {
   applyToProject,
   deleteProject,
@@ -98,15 +97,15 @@ export const checkpointForUser = internalMutation({
       .collect();
     for (const row of old) await deleteChange(ctx, row);
     const rev = project.rev ?? 0;
-    const { items } = await documentOf(ctx, project);
-    await ctx.db.insert('changes', {
+    const change = await ctx.db.insert('changes', {
       project: project._id,
       rev,
       by: by ?? 'agent',
       checkpoint: name,
     });
-    const current = await requireProject(ctx, userId, projectName);
-    await takeSnapshot(ctx, current, rev, items);
+    await ctx.scheduler.runAfter(0, internal.model.checkpoints.save, {
+      change,
+    });
     return { rev };
   },
 });
@@ -170,6 +169,16 @@ async function undoOnly(
   return { rev, undone, kept };
 }
 
+async function keptItemsAt(
+  ctx: QueryCtx,
+  project: Doc<'projects'>,
+  items: Item[],
+  target: number,
+) {
+  await requireKept(ctx, project, target);
+  return itemsAt(items, await detailedSince(ctx, project._id, target));
+}
+
 async function restoreTo(
   ctx: MutationCtx,
   userId: Id<'users'>,
@@ -177,12 +186,10 @@ async function restoreTo(
   target: number,
   by: string,
   via?: Via,
+  saved?: Item[],
 ) {
   const items = (await documentOf(ctx, project)).items as Item[];
-  await requireKept(ctx, project, target);
-  const before =
-    (await snapshotAt(ctx, project, target)) ??
-    itemsAt(items, await detailedSince(ctx, project._id, target));
+  const before = saved ?? (await keptItemsAt(ctx, project, items, target));
   if (typeof before === 'string') throw new ConvexError(before);
   const operations = diffItems(items, before);
   if (operations.length === 0) return { rev: project.rev ?? 0 };
@@ -198,10 +205,11 @@ export const restoreForUser = internalMutation({
     only: v.optional(v.string()),
     by: v.optional(v.string()),
     via: v.optional(vVia),
+    saved: v.optional(v.array(v.any())),
   },
   handler: async (
     ctx,
-    { userId, project: name, checkpoint, rev, only, by, via },
+    { userId, project: name, checkpoint, rev, only, by, via, saved },
   ) => {
     const project = await requireProject(ctx, userId, name);
     let target = rev;
@@ -221,7 +229,7 @@ export const restoreForUser = internalMutation({
       throw new ConvexError('Give a checkpoint or a revision to go back to.');
     }
     return only === undefined
-      ? restoreTo(ctx, userId, project, target, by ?? 'agent', via)
+      ? restoreTo(ctx, userId, project, target, by ?? 'agent', via, saved)
       : undoOnly(ctx, userId, project, target, only, by ?? 'agent', via);
   },
 });
@@ -396,12 +404,44 @@ const diff = query({
   },
 });
 
-const restore = mutation({
+export const restoreAt = internalMutation({
+  args: {
+    project: v.string(),
+    rev: v.number(),
+    saved: v.optional(v.array(v.any())),
+  },
+  handler: async (ctx, { project: ref, rev, saved }) => {
+    const { owner, name } = await projectAccess(ctx, ref, 'edit');
+    const project = await requireProject(ctx, owner, name);
+    return restoreTo(ctx, owner, project, rev, EDITOR, undefined, saved);
+  },
+});
+
+export const fileAt = internalQuery({
   args: { project: v.string(), rev: v.number() },
   handler: async (ctx, { project: ref, rev }) => {
     const { owner, name } = await projectAccess(ctx, ref, 'edit');
-    const project = await requireProject(ctx, owner, name);
-    return restoreTo(ctx, owner, project, rev, EDITOR);
+    const project = await findProject(ctx, owner, name);
+    if (!project) return null;
+    const rows = await ctx.db
+      .query('changes')
+      .withIndex('by_project_rev', q =>
+        q.eq('project', project._id).eq('rev', rev),
+      )
+      .take(MAX_KEPT_CHANGES);
+    return rows.find(row => row.file)?.file ?? null;
+  },
+});
+
+const restore = action({
+  args: { project: v.string(), rev: v.number() },
+  handler: async (ctx, args): Promise<{ rev: number }> => {
+    const file = await ctx.runQuery(internal.model.history.fileAt, args);
+    const blob = file && (await ctx.storage.get(file));
+    return ctx.runMutation(internal.model.history.restoreAt, {
+      ...args,
+      ...(blob ? { saved: JSON.parse(await blob.text()) } : {}),
+    });
   },
 });
 
