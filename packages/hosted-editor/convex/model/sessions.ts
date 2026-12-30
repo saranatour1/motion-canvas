@@ -130,7 +130,7 @@ const forProject = query({
           ...(await personOf(ctx, member.user)),
           ...hereOf(member.user),
           role: member.role,
-          joinedAt: member.joinedAt,
+          joinedAt: member._creationTime,
         })),
       ),
       ...(access.role === 'owner' && root?.session
@@ -339,7 +339,6 @@ const join = mutation({
         project: project._id,
         user: me,
         role,
-        joinedAt: Date.now(),
       });
     }
     return sharedName(project.owner, project.name);
@@ -430,11 +429,18 @@ export const accessForUser = internalQuery({
  * The owner of a job's project when it is shared with the user an agent
  * acts for, or `null` for their own job or one that is gone.
  */
+async function jobOf(ctx: QueryCtx, raw: string) {
+  for (const table of ['jobs', 'shards', 'exports'] as const) {
+    const id = ctx.db.normalizeId(table, raw);
+    if (id) return await ctx.db.get(table, id);
+  }
+  return null;
+}
+
 export const jobOwnerForUser = internalQuery({
   args: { userId: v.id('users'), job: v.string(), need: vRole },
   handler: async (ctx, { userId, job: raw, need }) => {
-    const id = ctx.db.normalizeId('jobs', raw);
-    const job = id && (await ctx.db.get('jobs', id));
+    const job = await jobOf(ctx, raw);
     if (!job || job.owner === userId) return null;
     await accessTo(ctx, userId, sharedName(job.owner, job.project), need);
     return job.owner;

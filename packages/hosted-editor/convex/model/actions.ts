@@ -65,7 +65,7 @@ export const runForUser = internalMutation({
     args: v.any(),
     by: v.optional(v.string()),
     // Limits the change to what a shard covers.
-    shard: v.optional(v.id('jobs')),
+    shard: v.optional(v.id('shards')),
     via: v.optional(vVia),
   },
   handler: async (ctx, { userId, project, name, args, by, shard, via }) => {

@@ -4,6 +4,7 @@ import authPasskey from '@convex-dev/auth/components/passkey/convex.config.js';
 import authUsername from '@convex-dev/auth/components/username/convex.config.js';
 import batchWorker from '@convex-dev/batch-worker/convex.config.js';
 import mcp from '@convex-dev/mcp/convex.config.js';
+import migrations from '@convex-dev/migrations/convex.config.js';
 import r2 from '@convex-dev/r2/convex.config.js';
 import rateLimiter from '@convex-dev/rate-limiter/convex.config.js';
 import workflow from '@convex-dev/workflow/convex.config.js';
@@ -65,5 +66,6 @@ app.use(batchWorker);
 app.use(workflow);
 app.use(rateLimiter);
 app.use(board);
+app.use(migrations);
 
 export default app;

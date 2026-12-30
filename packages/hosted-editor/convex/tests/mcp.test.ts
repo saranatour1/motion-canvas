@@ -39,17 +39,27 @@ const tool = async (
 ) => (await call(t, key, 'tools/call', { name, arguments: args })).body.result;
 
 async function answerFrame(
+  t: Test,
   user: Awaited<ReturnType<typeof signIn>>,
   expected: Record<string, unknown>,
-  answer: { image?: string; note?: string; error?: string },
+  {
+    image,
+    ...answer
+  }: { image?: Uint8Array<ArrayBuffer>; note?: string; error?: string },
 ) {
   for (let tries = 0; tries < 100; tries++) {
     const pending = await user.as.query(api.api.frames.pending, {});
     if (pending.length > 0) {
       expect(pending[0]).toMatchObject(expected);
+      const stored =
+        image &&
+        (await t.run(ctx =>
+          ctx.storage.store(new Blob([image], { type: 'image/jpeg' })),
+        ));
       await user.as.mutation(api.api.frames.finish, {
         id: pending[0].id,
         ...answer,
+        ...(stored ? { image: stored } : {}),
       });
       return;
     }
@@ -1622,11 +1632,13 @@ describe('mcp', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     const key = await keyFor(t, alice.userId);
-    const image = 'data:image/jpeg;base64,AAEC';
+    const image = new Uint8Array([0, 1, 2]);
 
     const args = { project: 'demo', scene: 'example', frame: 30, width: 640 };
-    const editor = (answer: { image?: string; error?: string }) =>
-      answerFrame(alice, args, answer);
+    const editor = (answer: {
+      image?: Uint8Array<ArrayBuffer>;
+      error?: string;
+    }) => answerFrame(t, alice, args, answer);
 
     const [seen] = await Promise.all([
       tool(t, key, 'get_frame', args),
@@ -1638,8 +1650,13 @@ describe('mcp', () => {
       data: 'AAEC',
       mimeType: 'image/jpeg',
     });
-    // The picture isn't kept once the agent has it, and nothing waits.
     expect(await alice.as.query(api.api.frames.pending, {})).toEqual([]);
+    expect(
+      await t.run(async ctx => ({
+        frames: await ctx.db.query('frames').collect(),
+        files: await ctx.db.system.query('_storage').collect(),
+      })),
+    ).toEqual({ frames: [], files: [] });
 
     const [failed] = await Promise.all([
       tool(t, key, 'get_frame', args),
@@ -1656,9 +1673,10 @@ describe('mcp', () => {
     const [seen] = await Promise.all([
       tool(t, key, 'get_frame', { project: 'demo', item: 'Stream' }),
       answerFrame(
+        t,
         alice,
         { item: 'Stream', frame: 0 },
-        { image: 'data:image/jpeg;base64,AAEC', note },
+        { image: new Uint8Array([0, 1, 2]), note },
       ),
     ]);
     expect(seen.isError, JSON.stringify(seen)).toBeFalsy();

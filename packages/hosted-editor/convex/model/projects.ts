@@ -208,7 +208,7 @@ export const sweepDeleted = internalMutation({
   },
 });
 
-const JOB_KINDS = ['transcribe', 'batch', 'shard', 'frame'] as const;
+const JOB_KINDS = ['transcribe', 'batch'] as const;
 
 export const purgeHistory = internalMutation({
   args: {
@@ -242,6 +242,17 @@ export const purgeHistory = internalMutation({
           .take(PURGE_BATCH);
         for (const job of jobs) await ctx.db.delete('jobs', job._id);
         more ||= jobs.length === PURGE_BATCH;
+      }
+      const shards = await ctx.db
+        .query('shards')
+        .withIndex('by_owner_project_group', q =>
+          q.eq('owner', owner).eq('project', name),
+        )
+        .take(PURGE_BATCH);
+      for (const shard of shards) {
+        if (shard._creationTime < before + 1) {
+          await ctx.db.delete('shards', shard._id);
+        }
       }
     }
     if (more) {

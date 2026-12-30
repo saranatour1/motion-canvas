@@ -78,7 +78,7 @@ export const changesForUser = internalQuery({
         rev: row.rev,
         by: row.by,
         ...(row.via ? { via: row.via } : {}),
-        at: row.at,
+        at: row._creationTime,
         ...(row.checkpoint === undefined
           ? { items: [...new Set(touched(row))] }
           : { checkpoint: row.checkpoint }),
@@ -111,7 +111,6 @@ export const checkpointForUser = internalMutation({
       rev,
       by: by ?? 'agent',
       checkpoint: name,
-      at: Date.now(),
     });
     const current = await requireProject(ctx, userId, projectName);
     await takeSnapshot(ctx, current, rev, items);
@@ -379,7 +378,7 @@ const activity = query({
               : agentFor(row.by, person),
           ...(person === null ? {} : { person }),
           ...(row.via ? { via: { app: row.via.app, tool: row.via.tool } } : {}),
-          at: row.at,
+          at: row._creationTime,
           ...(row.checkpoint === undefined
             ? { items: [...new Set(touched(row))] }
             : { checkpoint: row.checkpoint }),

@@ -62,10 +62,10 @@ const vTranscribe = v.object(vTranscribeArgs);
 type TranscribeArgs = Infer<typeof vTranscribe>;
 
 export const vJob = v.object({
-  id: v.id('jobs'),
+  id: v.string(),
   status: v.union(v.literal('running'), v.literal('done'), v.literal('failed')),
   project: v.string(),
-  item: v.string(),
+  item: v.optional(v.string()),
   captions: v.optional(v.string()),
   error: v.optional(v.string()),
   cost: v.optional(v.number()),
@@ -83,10 +83,17 @@ const view = (job: Doc<'jobs'>): Infer<typeof vJob> => ({
   ...(job.captions === undefined ? {} : { captions: job.captions }),
   ...(job.error === undefined ? {} : { error: job.error }),
   ...(job.cost === undefined ? {} : { cost: job.cost }),
-  ...(job.render?.progress === undefined
-    ? {}
-    : { progress: job.render.progress }),
-  ...(job.render?.src === undefined ? {} : { url: mediaUrl(job.render.src) }),
+  startedAt: job._creationTime,
+  updatedAt: job.updatedAt,
+});
+
+const exportView = (job: Doc<'exports'>): Infer<typeof vJob> => ({
+  id: job._id,
+  status: job.status,
+  project: job.project,
+  ...(job.error === undefined ? {} : { error: job.error }),
+  ...(job.progress === undefined ? {} : { progress: job.progress }),
+  ...(job.src === undefined ? {} : { url: mediaUrl(job.src) }),
   startedAt: job._creationTime,
   updatedAt: job.updatedAt,
 });
@@ -154,9 +161,13 @@ export async function ownSource(
     : source;
 }
 
-async function read(ctx: QueryCtx, owner: Id<'users'>, id: Id<'jobs'>) {
-  const job = await ctx.db.get('jobs', id);
-  return job && job.owner === owner ? view(job) : null;
+async function read(ctx: QueryCtx, owner: Id<'users'>, id: string) {
+  const jobId = ctx.db.normalizeId('jobs', id);
+  const job = jobId && (await ctx.db.get('jobs', jobId));
+  if (job) return job.owner === owner ? view(job) : null;
+  const exportId = ctx.db.normalizeId('exports', id);
+  const exported = exportId && (await ctx.db.get('exports', exportId));
+  return exported?.owner === owner ? exportView(exported) : null;
 }
 
 /** Starts transcribing a video item, and returns the job's id. */
@@ -167,7 +178,7 @@ const transcribeVideo = mutation({
 
 /** A job of the signed-in person, or `null`. */
 const job = query({
-  args: { id: v.id('jobs') },
+  args: { id: v.string() },
   handler: async (ctx, { id }) => read(ctx, await requireUser(ctx), id),
 });
 
@@ -181,7 +192,7 @@ export const transcribeForUser = internalMutation({
 
 /** `job` for a user that an agent acts for. */
 export const jobForUser = internalQuery({
-  args: { userId: v.id('users'), id: v.id('jobs') },
+  args: { userId: v.id('users'), id: v.string() },
   handler: (ctx, { userId, id }) => read(ctx, userId, id),
 });
 

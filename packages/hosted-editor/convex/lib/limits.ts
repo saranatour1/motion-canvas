@@ -122,8 +122,7 @@ export const MAX_VIDEO_FRAMES = 12;
 
 export const FRAME_CUT_LIFETIME = 24 * 60 * 60 * 1000;
 
-/** The longest picture of a frame kept for an agent, as a data URL. */
-export const MAX_FRAME_IMAGE_LENGTH = 800_000;
+export const MAX_FRAME_IMAGE_SIZE = 600_000;
 
 /** How long a frame request waits for an editor before it's left out. */
 export const FRAME_REQUEST_AGE = 60 * 1000;

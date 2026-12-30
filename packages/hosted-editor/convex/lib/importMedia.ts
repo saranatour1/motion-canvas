@@ -105,16 +105,32 @@ async function readCapped(response: Response) {
  * Decodes base64 data, or a `data:` URL, which carries its type. A plain
  * base64 string needs the type given.
  */
-export function decodeData(data: string, type?: string): ImportedFile {
-  const match = data.match(/^data:([^;,]*)(;base64)?,/);
-  if (match && !match[2]) {
-    throw new ConvexError('Only base64 `data:` URLs can be added.');
+function textBytes(text: string) {
+  let decoded: string;
+  try {
+    decoded = decodeURIComponent(text);
+  } catch {
+    throw new ConvexError('The `data:` URL isn’t valid.');
   }
+  const bytes = new TextEncoder().encode(decoded);
+  if (bytes.byteLength > MAX_IMPORT_SIZE) throw tooLarge();
+  return bytes;
+}
+
+export function decodeData(data: string, type?: string): ImportedFile {
+  const match = data.match(/^data:([^;,]*)[^,]*?(;base64)?,/);
   const fileType = bareType(match ? match[1] : type);
   if (!fileType) {
     throw new ConvexError(
       'Give the file’s `type`, such as image/png, with base64 data.',
     );
+  }
+  if (match && !match[2]) {
+    return {
+      bytes: textBytes(data.slice(match[0].length)),
+      type: fileType,
+      name: null,
+    };
   }
   const base64 = (match ? data.slice(match[0].length) : data).replace(
     /\s/g,

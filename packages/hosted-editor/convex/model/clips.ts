@@ -57,9 +57,11 @@ export const vClip = v.object({
 function clipView(clip: Doc<'projects'>) {
   const { suggestion } = clip;
   if (!suggestion) throw new Error(`${clip.name} isn't a clip.`);
+  const { at: _at, ...rest } = suggestion;
   return {
     project: clip.name,
-    ...suggestion,
+    ...rest,
+    at: clip._creationTime,
     rev: clip.rev ?? 0,
     baseRev: clip.baseRev ?? 0,
   };
@@ -87,7 +89,7 @@ async function clipsOf(ctx: QueryCtx, parent: Doc<'projects'>) {
     .collect();
   return clips
     .filter(clip => clip.suggestion)
-    .sort((a, b) => b.suggestion!.at - a.suggestion!.at)
+    .sort((a, b) => b._creationTime - a._creationTime)
     .map(clipView);
 }
 
@@ -210,7 +212,6 @@ async function suggestClip(
         status: 'pending',
         by,
         ...(via ? { via } : {}),
-        at: Date.now(),
       },
     },
     await documentOf(ctx, parent),

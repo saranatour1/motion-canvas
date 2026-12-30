@@ -26,6 +26,7 @@ import {
 } from '../lib/limits';
 import {
   type Ability,
+  type InviteRole,
   abilitiesOf,
   INVITE_ROLES,
   vInviteRole,
@@ -51,11 +52,41 @@ import {
 } from '../lib/orgs';
 import { nameOf, newCode, personOf, presenceOf } from './sessions';
 
-const newInvites = () => ({
-  admin: newCode(),
-  member: newCode(),
-  viewer: newCode(),
-});
+type Invites = Record<InviteRole, string>;
+
+async function invitesOf(
+  ctx: QueryCtx,
+  org: Doc<'organizations'>,
+): Promise<Invites | undefined> {
+  const rows = await ctx.db
+    .query('orgInvites')
+    .withIndex('by_org', q => q.eq('org', org._id))
+    .take(INVITE_ROLES.length);
+  if (rows.length === 0) return org.invites;
+  return Object.fromEntries(rows.map(row => [row.role, row.code])) as Invites;
+}
+
+async function dropInvites(ctx: MutationCtx, org: Id<'organizations'>) {
+  const rows = await ctx.db
+    .query('orgInvites')
+    .withIndex('by_org', q => q.eq('org', org))
+    .take(INVITE_ROLES.length);
+  for (const row of rows) await ctx.db.delete('orgInvites', row._id);
+}
+
+export async function writeInvites(
+  ctx: MutationCtx,
+  org: Id<'organizations'>,
+  codes?: Invites,
+) {
+  await dropInvites(ctx, org);
+  const invites = {} as Invites;
+  for (const role of INVITE_ROLES) {
+    invites[role] = codes?.[role] ?? newCode();
+    await ctx.db.insert('orgInvites', { org, role, code: invites[role] });
+  }
+  return invites;
+}
 
 /** The signed-in person, the organization and their role in it, checked against an ability. */
 async function acting(
@@ -158,7 +189,7 @@ const get = query({
         members.map(async member => ({
           ...(await personOf(ctx, member.user)),
           role: member.role,
-          joinedAt: member.joinedAt,
+          joinedAt: member._creationTime,
           ...(here.has(member.user) ? { here: here.get(member.user) } : {}),
         })),
       ),
@@ -177,7 +208,9 @@ const get = query({
             .map(([user, where]) => ({ user, at: where.at })),
         })),
       ),
-      ...(abilities.includes('members.invite') ? { invites: org.invites } : {}),
+      ...(abilities.includes('members.invite')
+        ? { invites: await invitesOf(ctx, org) }
+        : {}),
     };
   },
 });
@@ -198,18 +231,11 @@ const create = mutation({
     if ((await orgsOf(ctx, me)).length >= MAX_ORGS) {
       throw new ConvexError("You're in as many organizations as you can be.");
     }
-    const now = Date.now();
     const org = await ctx.db.insert('organizations', {
       name: cleanName(name),
-      invites: newInvites(),
-      createdAt: now,
     });
-    await ctx.db.insert('orgMembers', {
-      org,
-      user: me,
-      role: 'owner',
-      joinedAt: now,
-    });
+    await writeInvites(ctx, org);
+    await ctx.db.insert('orgMembers', { org, user: me, role: 'owner' });
     return org;
   },
 });
@@ -235,6 +261,7 @@ const remove = mutation({
     for (const member of await membersOf(ctx, org)) {
       await ctx.db.delete('orgMembers', member._id);
     }
+    await dropInvites(ctx, org);
     await ctx.db.delete('organizations', org);
     return null;
   },
@@ -245,13 +272,18 @@ const resetInvites = mutation({
   args: { org: v.id('organizations') },
   handler: async (ctx, { org }) => {
     await acting(ctx, org, 'members.invite');
-    const invites = newInvites();
-    await ctx.db.patch('organizations', org, { invites });
-    return invites;
+    await ctx.db.patch('organizations', org, { invites: undefined });
+    return await writeInvites(ctx, org);
   },
 });
 
 async function byInvite(ctx: QueryCtx, code: string) {
+  const invite = await ctx.db
+    .query('orgInvites')
+    .withIndex('by_code', q => q.eq('code', code))
+    .unique();
+  const org = invite && (await ctx.db.get('organizations', invite.org));
+  if (invite && org) return { org, role: invite.role };
   for (const role of INVITE_ROLES) {
     const org = await ctx.db
       .query('organizations')
@@ -288,12 +320,7 @@ const join = mutation({
     if ((await orgsOf(ctx, me)).length >= MAX_ORGS) {
       throw new ConvexError("You're in as many organizations as you can be.");
     }
-    await ctx.db.insert('orgMembers', {
-      org: org._id,
-      user: me,
-      role,
-      joinedAt: Date.now(),
-    });
+    await ctx.db.insert('orgMembers', { org: org._id, user: me, role });
     return org._id;
   },
 });
@@ -423,7 +450,7 @@ export const prepareInvite = internalMutation({
       from: await nameOf(ctx, me),
       org: org.name,
       role: ROLE_INFO[role].label,
-      link: `${appOrigins()[0]}/invite/${org.invites[role]}`,
+      link: `${appOrigins()[0]}/invite/${(await invitesOf(ctx, org))?.[role]}`,
     };
   },
 });

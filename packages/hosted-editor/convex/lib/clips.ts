@@ -39,7 +39,7 @@ export const vSuggestion = v.object({
   via: v.optional(vVia),
   // What the person said when they decided, for the agent's next round.
   feedback: v.optional(v.string()),
-  at: v.number(),
+  at: v.optional(v.number()),
   reviewedAt: v.optional(v.number()),
 });
 export type Suggestion = Infer<typeof vSuggestion>;
@@ -48,7 +48,7 @@ export type Suggestion = Infer<typeof vSuggestion>;
 export const vVersion = v.object({
   // Shown on the version's tab, such as "Version 2" or "Shorter intro".
   title: v.string(),
-  at: v.number(),
+  at: v.optional(v.number()),
 });
 
 /** A project's first video or picture, for its tile in the media library. */

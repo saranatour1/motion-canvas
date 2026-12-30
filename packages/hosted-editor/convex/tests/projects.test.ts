@@ -356,18 +356,25 @@ describe('projects', () => {
     const t = setup();
     const alice = await signIn(t, 'Alice');
     await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
-    const job = (kind: 'shard' | 'batch') =>
+    const base = {
+      owner: alice.userId,
+      project: 'Demo',
+      status: 'running' as const,
+    };
+    const shard = () =>
       t.run(ctx =>
-        ctx.db.insert('jobs', {
-          owner: alice.userId,
-          project: 'Demo',
-          kind,
-          status: 'running',
+        ctx.db.insert('shards', {
+          ...base,
+          group: 'g',
+          name: 'one',
+          task: 'Do it',
           updatedAt: Date.now(),
         }),
       );
-    await job('shard');
-    await job('batch');
+    await shard();
+    await t.run(ctx =>
+      ctx.db.insert('jobs', { ...base, kind: 'batch', updatedAt: Date.now() }),
+    );
     await alice.as.mutation(api.api.projects.setDeleted, {
       name: 'Demo',
       deleted: true,
@@ -375,9 +382,12 @@ describe('projects', () => {
     await alice.as.mutation(api.api.projects.purge, { names: ['Demo'] });
     vi.advanceTimersByTime(1000);
     await alice.as.mutation(api.api.projects.create, { name: 'Demo' });
-    const kept = await job('shard');
+    const kept = await shard();
     await t.finishAllScheduledFunctions(vi.runAllTimers);
-    const left = await t.run(ctx => ctx.db.query('jobs').collect());
+    const left = await t.run(async ctx => [
+      ...(await ctx.db.query('jobs').collect()),
+      ...(await ctx.db.query('shards').collect()),
+    ]);
     expect(left.map(row => row._id)).toEqual([kept]);
     vi.useRealTimers();
   });

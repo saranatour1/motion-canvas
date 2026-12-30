@@ -80,7 +80,7 @@ function asked(args: Args) {
   const id = text(args.id);
   return {
     agent: text(args.agent),
-    shard: text(args.shard) as Id<'jobs'> | undefined,
+    shard: text(args.shard) as Id<'shards'> | undefined,
     scene: text(args.scene),
     frame: typeof args.frame === 'number' ? args.frame : undefined,
     items: capped([...(id ? [id] : []), ...names(args.items)]),

@@ -36,7 +36,7 @@ import { vRole } from '../lib/access';
 import { actorOf, shared } from '../lib/sharedTools';
 import { soundInScene, unpackSound } from '../lib/sound';
 import { appName, vAgent, withSteps } from '../lib/steps';
-import { DEFAULT_FPS, findSource } from '../lib/transcribe';
+import { DEFAULT_FPS, findSource, toBase64 } from '../lib/transcribe';
 import { vJob, vTranscribeArgs } from './captions';
 import {
   vSetTranscriptArgs,
@@ -214,7 +214,7 @@ function actionTool(
     args: {
       project: v.string(),
       agent: vAgent,
-      shard: v.optional(v.id('jobs')),
+      shard: v.optional(v.id('shards')),
       ...validators,
     },
     returns: v.object({ ...vEdited, ...vAsks }),
@@ -300,7 +300,7 @@ async function withAsks<T extends object>(
   user: McpUser<Id<'users'>>,
   project: string,
   result: T | Promise<T>,
-  shard?: Id<'jobs'>,
+  shard?: Id<'shards'>,
 ) {
   if (shard) return result;
   const [done, asks] = await Promise.all([result, asksFor(ctx, user, project)]);
@@ -321,7 +321,7 @@ const vStep = v.union(
 
 /** A shard, as the shard tools show it. */
 const vShard = v.object({
-  id: v.id('jobs'),
+  id: v.id('shards'),
   group: v.string(),
   name: v.string(),
   task: v.string(),
@@ -760,7 +760,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           project: v.string(),
           actions: v.array(vStep),
           agent: vAgent,
-          shard: v.optional(v.id('jobs')),
+          shard: v.optional(v.id('shards')),
           expectedRev: v.optional(v.number()),
           dryRun: v.optional(v.boolean()),
         },
@@ -1075,7 +1075,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           ),
         },
         returns: v.object({
-          shards: v.array(v.object({ id: v.id('jobs'), name: v.string() })),
+          shards: v.array(v.object({ id: v.id('shards'), name: v.string() })),
           brief: v.string(),
         }),
         annotations: { title: 'Create shards', ...editHints },
@@ -1107,7 +1107,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         description:
           "Finishes your shard with `result`, a short report for the coordinator of what you did, or why you couldn't with `failed: true`. The person sees it ticked off in the editor and can take the project back to how it was right then; `rev` in list_shards is that revision, for restore_checkpoint. Returns any `asks` the person is waiting on.",
         args: {
-          shard: v.id('jobs'),
+          shard: v.id('shards'),
           result: v.string(),
           failed: v.optional(v.boolean()),
         },
@@ -1319,7 +1319,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           softness: v.optional(v.number()),
           restore: v.optional(v.boolean()),
           agent: vAgent,
-          shard: v.optional(v.id('jobs')),
+          shard: v.optional(v.id('shards')),
         },
         returns: v.object(vEdited),
         annotations: { title: 'Remove background', ...editHints },
@@ -1547,19 +1547,20 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
               );
             }
             return result?.status === 'done' && result.image
-              ? { image: result.image, note: result.note }
+              ? { image: result.image, type: result.type, note: result.note }
               : undefined;
           });
           if (drawn) {
+            const blob = await ctx.storage.get(drawn.image);
             await ctx.runMutation(internal.model.frames.closeForUser, {
               userId: user.userId,
               id: job,
             });
-            const [head, data] = drawn.image.split(',', 2);
-            const mimeType = head.slice('data:'.length, head.indexOf(';'));
+            if (!blob) throw new ConvexError('The frame is gone. Try again.');
+            const data = toBase64(new Uint8Array(await blob.arrayBuffer()));
             return callToolResult({
               content: [
-                { type: 'image', data, mimeType },
+                { type: 'image', data, mimeType: drawn.type ?? blob.type },
                 {
                   type: 'text',
                   text:
@@ -1583,7 +1584,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
         description:
           "Renders a project to an MP4, with its sound, exactly as the editor's Export does, and stores it in the person's media library. Returns a job id: call get_job with it until its status is done or failed; a done export has `url`, a link to download the video that you can give the person, and `progress` from 0 to 1 while it renders. It renders in an editor the person has open in a browser (any project, even in a background tab), so if it stays at no progress, ask them to open the editor. Rendering takes a few times as long as the video plays. `scale` 0.5 renders it at half the video's size.",
         args: { project: v.string(), scale: v.optional(vExportScale) },
-        returns: v.object({ job: v.id('jobs') }),
+        returns: v.object({ job: v.id('exports') }),
         annotations: {
           title: 'Export the video',
           readOnlyHint: false,
@@ -1673,7 +1674,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
       get_job: tool({
         description:
           "A job's status: running, done or failed. A done transcription names the captions item it wrote, a done export has the `url` of its video, and a failed one says why. `cost` is what it cost, in US dollars.",
-        args: { job: v.id('jobs') },
+        args: { job: v.string() },
         returns: v.object({ job: v.union(vJob, v.null()) }),
         annotations: { readOnlyHint: true, openWorldHint: false },
         scope: 'projects:read',
@@ -1804,7 +1805,7 @@ export const mcp: McpServer<Id<'users'>> = new McpServer(components.mcp, {
           cut: v.optional(vWordRanges),
           restore: v.optional(vWordRanges),
           agent: vAgent,
-          shard: v.optional(v.id('jobs')),
+          shard: v.optional(v.id('shards')),
         },
         returns: v.object({ ...vEdited, ...vAsks }),
         annotations: {

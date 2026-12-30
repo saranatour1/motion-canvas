@@ -26,7 +26,7 @@ export const enqueueForUser = internalMutation({
     project: v.string(),
     actions: v.array(v.object({ name: v.string(), args: v.any() })),
     by: v.optional(v.string()),
-    shard: v.optional(v.id('jobs')),
+    shard: v.optional(v.id('shards')),
     expectedRev: v.optional(v.number()),
     via: v.optional(vVia),
   },
@@ -129,8 +129,10 @@ export const apply = internalMutation({
       const job = await ctx.db.get('jobs', id);
       if (!job || job.status !== 'running' || !job.actions) continue;
       try {
-        const scope = job.inShard
-          ? await openShard(ctx, job.owner, job.project, job.inShard)
+        const shard = job.inShard && ctx.db.normalizeId('shards', job.inShard);
+        if (job.inShard && !shard) throw new ConvexError('The shard is gone.');
+        const scope = shard
+          ? await openShard(ctx, job.owner, job.project, shard)
           : undefined;
         const { rev } = await runActions(
           ctx,
@@ -184,7 +186,7 @@ export const previewForUser = internalQuery({
     userId: v.id('users'),
     project: v.string(),
     actions: v.array(v.object({ name: v.string(), args: v.any() })),
-    shard: v.optional(v.id('jobs')),
+    shard: v.optional(v.id('shards')),
     expectedRev: v.optional(v.number()),
   },
   handler: async (ctx, { userId, project, actions, shard, expectedRev }) => {

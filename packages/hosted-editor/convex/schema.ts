@@ -6,14 +6,20 @@ import { vProjectDocument } from './lib/projects';
 import { vBefore, vVia } from './lib/changes';
 import { vPoster, vSuggestion, vVersion } from './lib/clips';
 import { vLog } from './lib/log';
-import { vSkillVersion } from './lib/skills';
+import { vSkillFields, vSkillVersion } from './lib/skills';
 import { vRole } from './lib/access';
-import { vOrgRole } from './lib/permissions';
+import { vInviteRole, vOrgRole } from './lib/permissions';
 
 // Sign-in keeps its sessions, accounts and passkeys in its own components;
 // these are the app's tables. Media files are in R2, and `media` records
 // who uploaded which. `jobs` tracks long work, such as transcriptions and
 // queued batches of edits. `changes` is each project's recent history.
+const vJobStatus = v.union(
+  v.literal('running'),
+  v.literal('done'),
+  v.literal('failed'),
+);
+
 export default defineSchema({
   users: defineTable({
     // Shown in the editor. From GitHub for GitHub accounts.
@@ -92,7 +98,7 @@ export default defineSchema({
     detailsId: v.optional(v.id('changeDetails')),
     checkpoint: v.optional(v.string()),
     person: v.optional(v.id('users')),
-    at: v.number(),
+    at: v.optional(v.number()),
   })
     .index('by_project_rev', ['project', 'rev'])
     .index('by_project_checkpoint', ['project', 'checkpoint']),
@@ -165,11 +171,7 @@ export default defineSchema({
       v.literal('frame'),
       v.literal('export'),
     ),
-    status: v.union(
-      v.literal('running'),
-      v.literal('done'),
-      v.literal('failed'),
-    ),
+    status: vJobStatus,
     // The item the job works from, such as the video to transcribe.
     item: v.optional(v.string()),
     // A batch's actions, applied together as one change, and who sent it.
@@ -197,7 +199,7 @@ export default defineSchema({
       }),
     ),
     // The shard a batch works for, which limits what it may change.
-    inShard: v.optional(v.id('jobs')),
+    inShard: v.optional(v.union(v.id('jobs'), v.id('shards'))),
     // A frame an agent asked to see, drawn by an open editor: which one,
     // how wide, and the picture as a data URL until the agent has read it.
     still: v.optional(
@@ -237,11 +239,62 @@ export default defineSchema({
     .index('by_owner_project_kind', ['owner', 'project', 'kind'])
     .index('by_owner_kind_status', ['owner', 'kind', 'status'])
     .index('by_status_updated', ['status', 'updatedAt']),
+  exports: defineTable({
+    owner: v.id('users'),
+    project: v.string(),
+    status: vJobStatus,
+    token: v.string(),
+    scale: v.number(),
+    claimedAt: v.optional(v.number()),
+    progress: v.optional(v.number()),
+    hash: v.optional(v.string()),
+    src: v.optional(v.string()),
+    session: v.optional(v.string()),
+    error: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index('by_owner_status', ['owner', 'status'])
+    .index('by_status_updated', ['status', 'updatedAt']),
+
+  shards: defineTable({
+    owner: v.id('users'),
+    project: v.string(),
+    group: v.string(),
+    name: v.string(),
+    task: v.string(),
+    scene: v.optional(v.string()),
+    items: v.optional(v.array(v.string())),
+    from: v.optional(v.number()),
+    to: v.optional(v.number()),
+    status: vJobStatus,
+    claimedBy: v.optional(v.string()),
+    claimedAt: v.optional(v.number()),
+    result: v.optional(v.string()),
+    rev: v.optional(v.number()),
+    error: v.optional(v.string()),
+    updatedAt: v.number(),
+  })
+    .index('by_owner_project_group', ['owner', 'project', 'group'])
+    .index('by_status_updated', ['status', 'updatedAt']),
+
+  frames: defineTable({
+    owner: v.id('users'),
+    project: v.string(),
+    scene: v.optional(v.string()),
+    item: v.optional(v.string()),
+    frame: v.number(),
+    width: v.number(),
+    status: vJobStatus,
+    image: v.optional(v.id('_storage')),
+    note: v.optional(v.string()),
+    error: v.optional(v.string()),
+  }).index('by_owner_status', ['owner', 'status']),
+
   members: defineTable({
     project: v.id('projects'),
     user: v.id('users'),
     role: vRole,
-    joinedAt: v.number(),
+    joinedAt: v.optional(v.number()),
   })
     .index('by_project_user', ['project', 'user'])
     .index('by_user', ['user']),
@@ -257,22 +310,32 @@ export default defineSchema({
 
   organizations: defineTable({
     name: v.string(),
-    invites: v.object({
-      admin: v.string(),
-      member: v.string(),
-      viewer: v.string(),
-    }),
-    createdAt: v.number(),
+    invites: v.optional(
+      v.object({
+        admin: v.string(),
+        member: v.string(),
+        viewer: v.string(),
+      }),
+    ),
+    createdAt: v.optional(v.number()),
   })
     .index('by_admin_invite', ['invites.admin'])
     .index('by_member_invite', ['invites.member'])
     .index('by_viewer_invite', ['invites.viewer']),
 
+  orgInvites: defineTable({
+    org: v.id('organizations'),
+    role: vInviteRole,
+    code: v.string(),
+  })
+    .index('by_code', ['code'])
+    .index('by_org', ['org']),
+
   orgMembers: defineTable({
     org: v.id('organizations'),
     user: v.id('users'),
     role: vOrgRole,
-    joinedAt: v.number(),
+    joinedAt: v.optional(v.number()),
   })
     .index('by_org_user', ['org', 'user'])
     .index('by_user', ['user']),
@@ -296,7 +359,12 @@ export default defineSchema({
   skills: defineTable({
     owner: v.id('users'),
     name: v.string(),
-    versions: v.array(vSkillVersion),
+    versions: v.optional(v.array(vSkillVersion)),
     updatedAt: v.number(),
   }).index('by_owner_name', ['owner', 'name']),
+
+  skillVersions: defineTable({ skill: v.id('skills'), ...vSkillFields }).index(
+    'by_skill_version',
+    ['skill', 'version'],
+  ),
 });

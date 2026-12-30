@@ -94,7 +94,6 @@ export async function recordChange(
       : {}),
     items: idsOf(change.operations),
     ...(detailsId ? { detailsId } : {}),
-    at: Date.now(),
   });
   const old = await ctx.db
     .query('changes')

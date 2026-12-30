@@ -162,6 +162,22 @@ export async function deleteProject(
  * Applies operations to a document. Refuses ones that would leave it
  * unreadable or too large, and documents from a newer editor.
  */
+type InlineItem = Item & { values?: Record<string, unknown> };
+
+function refuseInlineFiles(item: InlineItem, old?: InlineItem) {
+  for (const [key, value] of Object.entries(item.values ?? {})) {
+    if (
+      typeof value === 'string' &&
+      value.startsWith('data:') &&
+      old?.values?.[key] !== value
+    ) {
+      throw new ConvexError(
+        `Item ${item.id} has a file written into \`${key}\`. Add the file with add_media and use the src it returns.`,
+      );
+    }
+  }
+}
+
 export function applyToDocument(
   document: ProjectDocument,
   operations: Infer<typeof vItemOperation>[],
@@ -171,11 +187,15 @@ export function applyToDocument(
       'This project was saved by a newer editor. Reload to update.',
     );
   }
+  const before = new Map(
+    (document.items as Item[]).map(item => [item.id, item as InlineItem]),
+  );
   for (const operation of operations) {
     if (operation.op !== 'put') continue;
     if (typeof operation.item?.id !== 'string') {
       throw new ConvexError('Every item needs a string id.');
     }
+    refuseInlineFiles(operation.item, before.get(operation.item.id));
     if (JSON.stringify(operation.item).length > MAX_ITEM_LENGTH) {
       throw new ConvexError(
         `Item ${operation.item.id} is too large to save. Split it into smaller items.`,

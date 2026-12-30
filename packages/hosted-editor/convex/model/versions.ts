@@ -52,7 +52,7 @@ async function versionsOf(ctx: QueryCtx, original: Doc<'projects'>) {
     .take(MAX_CLIPS + MAX_VERSIONS);
   return children
     .filter(child => child.version)
-    .sort((a, b) => a.version!.at - b.version!.at);
+    .sort((a, b) => a._creationTime - b._creationTime);
 }
 
 const view = (ref: string, project: Doc<'projects'>, title: string) => ({
@@ -122,17 +122,16 @@ const create = mutation({
     }
     const title = freeTitle(versions);
     const copy = await childName(ctx, owner, original.name, title);
-    const now = Date.now();
     await insertProject(
       ctx,
       {
         owner,
         name: copy,
         rev: 0,
-        updatedAt: now,
+        updatedAt: Date.now(),
         clipOf: original._id,
         baseRev: source.rev ?? 0,
-        version: { title, at: now },
+        version: { title },
         ...(source.size ? { size: source.size } : {}),
         ...(source.poster ? { poster: source.poster } : {}),
       },
@@ -157,7 +156,7 @@ const rename = mutation({
       );
     }
     await ctx.db.patch('projects', version._id, {
-      version: { ...version.version!, title },
+      version: { title },
     });
     return null;
   },
