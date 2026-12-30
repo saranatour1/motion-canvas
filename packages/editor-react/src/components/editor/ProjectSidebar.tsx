@@ -138,6 +138,7 @@ export function ProjectSidebar({
   clips,
   versions,
   projectName,
+  onReadThrough,
 }: {
   side: SidebarSide;
   tab: LibraryTab;
@@ -186,6 +187,7 @@ export function ProjectSidebar({
   versions?: ProjectVersions;
   /** The open project's name. */
   projectName: string;
+  onReadThrough?: () => void;
 }) {
   const uploadMedia = useUploadMedia();
   const { collapsed } = useSidebarState();
@@ -377,6 +379,7 @@ export function ProjectSidebar({
         <NotesPanel
           canEdit={canAddItems === true}
           itemTypes={itemTypes}
+          onReadThrough={onReadThrough}
           onSelect={onSelect}
           player={player}
           scene={currentScene}

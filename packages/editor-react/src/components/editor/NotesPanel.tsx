@@ -24,6 +24,7 @@ export function NotesPanel({
   itemTypes,
   canEdit,
   onSelect,
+  onReadThrough,
 }: {
   scene: Scene | null;
   player: Player | null;
@@ -31,6 +32,7 @@ export function NotesPanel({
   itemTypes: ItemType[];
   canEdit: boolean;
   onSelect: (id: string | null) => void;
+  onReadThrough?: () => void;
 }) {
   const id = useId();
   const editor = useEditorActions();
@@ -141,6 +143,16 @@ export function NotesPanel({
             ? 'Shown as a teleprompter while you record.'
             : `${count} ${parts.select(count) === 'one' ? 'part' : 'parts'}, shown as a teleprompter while you record.`}
         </p>
+      )}
+      {count > 0 && onReadThrough && (
+        <Button
+          onClick={onReadThrough}
+          size="xs"
+          title="Shows the script over the canvas and moves on at reading pace"
+          variant="outline"
+        >
+          Read through
+        </Button>
       )}
     </div>
   );
