@@ -3,6 +3,38 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.30.0](https://github.com/saranatour1/motion-canvas/compare/v3.29.0...v3.30.0) (2026-12-30)
+
+
+### Features
+
+* **editor-react:** script notes move on by themselves while reading ([#387](https://github.com/saranatour1/motion-canvas/issues/387)) ([3ceaf1b](https://github.com/saranatour1/motion-canvas/commit/3ceaf1b820d7a69ae776793689ab2dff268040b7))
+* **hosted-editor:** delete media files forever with a double click ([#384](https://github.com/saranatour1/motion-canvas/issues/384)) ([37bf581](https://github.com/saranatour1/motion-canvas/commit/37bf58180ac3fce053f5c315816be7218abbf54d))
+* **hosted-editor:** email organization invites from invites@428.lol ([#385](https://github.com/saranatour1/motion-canvas/issues/385)) ([ecab64d](https://github.com/saranatour1/motion-canvas/commit/ecab64d4c82d6d99eb6ae6fea01a9931a734cbd5))
+* **hosted-editor:** organizations with roles, invite links and live cursors ([#383](https://github.com/saranatour1/motion-canvas/issues/383)) ([cf94a64](https://github.com/saranatour1/motion-canvas/commit/cf94a643da1b111257353734fd423eade8e91d9a))
+* **hosted-editor:** render exports on Cloudflare Browser Run when no editor takes them ([#382](https://github.com/saranatour1/motion-canvas/issues/382)) ([8211c77](https://github.com/saranatour1/motion-canvas/commit/8211c779ce5b0598ac963f95dcc2bc6f3c0fd57f))
+
+
+### Bug Fixes
+
+* **editor-react:** load voiceover pieces only near the playhead ([#378](https://github.com/saranatour1/motion-canvas/issues/378)) ([8a88364](https://github.com/saranatour1/motion-canvas/commit/8a883642e98e4c0278f847a00224936a0766245e))
+* **hosted-editor:** give transcriptions 31 minutes, matching Convex's 30-minute action limit ([#372](https://github.com/saranatour1/motion-canvas/issues/372)) ([63660d1](https://github.com/saranatour1/motion-canvas/commit/63660d1d918307c2483ab27f13e03190f6493793))
+* **hosted-editor:** say when the Access sign-in expired, send cookies with the manifest ([#380](https://github.com/saranatour1/motion-canvas/issues/380)) ([98978c9](https://github.com/saranatour1/motion-canvas/commit/98978c90e1d292b95323d29d59368363cf4ecdb7))
+* **hosted-editor:** send invites from email-bro.428.lol and say why a send failed ([#386](https://github.com/saranatour1/motion-canvas/issues/386)) ([efc1751](https://github.com/saranatour1/motion-canvas/commit/efc175195abd710b1559c0d23f5decf507772f01))
+
+
+### Performance Improvements
+
+* **editor-react:** build timeline rows only as they scroll into view ([#376](https://github.com/saranatour1/motion-canvas/issues/376)) ([0ee7a65](https://github.com/saranatour1/motion-canvas/commit/0ee7a656ecaeac56ada1082c231402e0b274c515))
+* **editor-react:** media tiles show kept stills, videos load near the playhead ([#377](https://github.com/saranatour1/motion-canvas/issues/377)) ([cd2aaca](https://github.com/saranatour1/motion-canvas/commit/cd2aacaadfc595d40130028be72d6240e00fd846))
+* **editor-react:** open long projects without loading every clip ([#374](https://github.com/saranatour1/motion-canvas/issues/374)) ([5e786c7](https://github.com/saranatour1/motion-canvas/commit/5e786c71e1797b11e0ec91c3fc3292281a874a46))
+* faster agent reads, edits and exports, item-aware batch checks, undo one agent's work ([#381](https://github.com/saranatour1/motion-canvas/issues/381)) ([3a289e1](https://github.com/saranatour1/motion-canvas/commit/3a289e1597db971b4be41a2a30de8904c1e2a749))
+* **hosted-editor:** cache MCP token checks and stop batch worker polling ([#389](https://github.com/saranatour1/motion-canvas/issues/389)) ([bbf7a07](https://github.com/saranatour1/motion-canvas/commit/bbf7a07008ab497e3ed8227d7c0d5291090fc3cb))
+* **hosted-editor:** keep the editor out of the landing page's download ([#375](https://github.com/saranatour1/motion-canvas/issues/375)) ([311aa47](https://github.com/saranatour1/motion-canvas/commit/311aa47c553c77307b16ffa7f026e2c2e33916df))
+* **hosted-editor:** send and watch cursors only while someone else has the same video open ([#388](https://github.com/saranatour1/motion-canvas/issues/388)) ([3376a34](https://github.com/saranatour1/motion-canvas/commit/3376a34482c0ace59d0e0095ea171990c21e44e1))
+* **hosted-editor:** serve media straight from R2 through a bucket binding ([#379](https://github.com/saranatour1/motion-canvas/issues/379)) ([f4b7770](https://github.com/saranatour1/motion-canvas/commit/f4b777065d502124817698c67912e0a93452091d))
+* **hosted-editor:** stop rewriting the project row on every save ([#392](https://github.com/saranatour1/motion-canvas/issues/392)) ([1c7547e](https://github.com/saranatour1/motion-canvas/commit/1c7547e83f75f32d3f5eeb4f9a558dbd5250f11c))
+
 ## [3.29.0](https://github.com/saranatour1/motion-canvas/compare/v3.28.0...v3.29.0) (2026-12-24)
 
 
