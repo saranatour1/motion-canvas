@@ -474,6 +474,14 @@ export const UsersIcon = (props: IconProps) => (
   </LineIcon>
 );
 
+export const KeyIcon = (props: IconProps) => (
+  <LineIcon {...props}>
+    <circle cx="7.5" cy="15.5" r="5.5" />
+    <path d="m21 2-9.6 9.6" />
+    <path d="m15.5 7.5 3 3L22 7l-3-3" />
+  </LineIcon>
+);
+
 export const FolderIcon = (props: IconProps) => (
   <LineIcon {...props}>
     <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.7-.9l-.8-1.2A2 2 0 0 0 7.9 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z" />

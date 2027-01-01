@@ -28,6 +28,7 @@ import {
   RightPanelIcon,
   SettingsIcon,
   UsersIcon,
+  KeyIcon,
   SignOutIcon,
   UndoIcon,
   SearchIcon,
@@ -44,6 +45,8 @@ export interface Account {
   onSignOut: () => void;
   /** Opens the person's organizations: their people, roles and invites. */
   onOpenOrganizations?: () => void;
+  /** Opens the passkeys the person confirms it's them with. */
+  onOpenPasskeys?: () => void;
 }
 
 /**
@@ -484,6 +487,12 @@ function AccountMenu({
           <MenuItem onClick={account.onOpenOrganizations}>
             <UsersIcon />
             Organizations
+          </MenuItem>
+        )}
+        {account.onOpenPasskeys && (
+          <MenuItem onClick={account.onOpenPasskeys}>
+            <KeyIcon />
+            Passkeys
           </MenuItem>
         )}
         <MenuItem onClick={account.onSignOut}>

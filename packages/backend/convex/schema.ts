@@ -23,7 +23,15 @@ export default defineSchema({
     githubId: v.optional(v.string()),
     githubLogin: v.optional(v.string()),
     uploadedBytes: v.optional(v.number()),
+    passkeys: v.optional(v.number()),
   }),
+
+  confirmedSessions: defineTable({
+    session: v.string(),
+    user: v.id('users'),
+  })
+    .index('by_session', ['session'])
+    .index('by_user', ['user']),
 
   projects: defineTable({
     owner: v.id('users'),

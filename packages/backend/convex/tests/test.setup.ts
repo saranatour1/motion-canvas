@@ -51,7 +51,8 @@ export async function signIn(t: Test, name: string) {
       sessionMaxLifetimeSeconds: 3600,
     }),
   );
-  return { userId, as: t.withIdentity(core.sessionIdentity(tokens)) };
+  const identity = core.sessionIdentity(tokens);
+  return { userId, as: t.withIdentity(identity), session: identity.subject };
 }
 
 export async function projectList(

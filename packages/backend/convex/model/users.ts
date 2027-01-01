@@ -1,10 +1,9 @@
 import { vGithubProfile } from '@convex-dev/auth/methods/github/server';
-import { v } from 'convex/values';
-import { getAuthUserId } from '@convex-dev/auth/server';
+import { ConvexError, v } from 'convex/values';
 import { components } from '../_generated/api';
 import { internalMutation, mutation, query } from '../_generated/server';
 import schema from '../schema';
-import { requireUser } from '../lib/access';
+import { requireUser, signedInUser } from '../lib/access';
 import { isTemporaryUsername } from '@motion-canvas/shared/usernames';
 
 const me = query({
@@ -15,15 +14,20 @@ const me = query({
       _creationTime: v.number(),
       ...schema.tables.users.validator.fields,
       needsUsername: v.boolean(),
+      needsPasskey: v.boolean(),
     }),
     v.null(),
   ),
   handler: async ctx => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) return null;
+    const signedIn = await signedInUser(ctx);
+    if (!signedIn) return null;
+    const { userId } = signedIn;
+    const needsPasskey = !signedIn.confirmed;
     const user = await ctx.db.get('users', userId);
     if (!user) return null;
-    if (user.githubLogin) return { ...user, needsUsername: false };
+    if (user.githubLogin) {
+      return { ...user, needsUsername: false, needsPasskey };
+    }
     const username = await ctx.runQuery(
       components.authUsername.public.getUsername,
       { userId },
@@ -33,6 +37,7 @@ const me = query({
       ...user,
       name: user.name ?? (needsUsername ? undefined : username),
       needsUsername,
+      needsPasskey,
     };
   },
 });
@@ -90,4 +95,22 @@ export const createPasskeyUser = internalMutation({
     }),
   },
   handler: async ctx => ctx.db.insert('users', {}),
+});
+
+export const passkeySignIn = internalMutation({
+  args: {
+    method: v.object({
+      name: v.literal('usernamePasskey'),
+      profile: v.object({}),
+    }),
+    userId: v.id('users'),
+  },
+  handler: async (ctx, { userId }) => {
+    const user = await ctx.db.get('users', userId);
+    if (user?.githubLogin) {
+      throw new ConvexError(
+        'Sign in with GitHub, then confirm it’s you with your passkey.',
+      );
+    }
+  },
 });

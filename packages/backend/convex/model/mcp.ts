@@ -1,4 +1,3 @@
-import { getAuthUserId } from '@convex-dev/auth/server';
 import {
   effectCatalog,
   findItem,
@@ -24,6 +23,7 @@ import {
 import { ConvexError, type PropertyValidators, v } from 'convex/values';
 import { components, internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
+import type { QueryCtx } from '../_generated/server';
 import { type ServedAction, served } from '../lib/actions';
 import { INSTRUCTIONS, ITEM_CODE, itemTypesForAgents } from '../lib/agentGuide';
 import { appOrigins } from '../lib/appUrl';
@@ -32,7 +32,7 @@ import { LINK_LIFETIME, isHash, keyFromSrc, r2 } from '../lib/media';
 import { vItemDiff, vVia } from '../lib/changes';
 import { vProblem } from '../lib/check';
 import { PROJECT_SCENES } from '../lib/projects';
-import { vRole } from '../lib/access';
+import { confirmedUserId, vRole } from '../lib/access';
 import { sha256 } from '../lib/hash';
 import { actorOf, shared } from '../lib/sharedTools';
 import { unpackSound } from '@motion-canvas/shared/sound';
@@ -1870,7 +1870,7 @@ export const mcp: McpServer<Id<'users'>> = new CachedMcpServer(components.mcp, {
 });
 
 export const mcpApi = mcp.api({
-  getUserId: ctx => getAuthUserId(ctx as Parameters<typeof getAuthUserId>[0]),
+  getUserId: ctx => confirmedUserId(ctx as unknown as QueryCtx),
 });
 
 export const { createApiKeyForUser } = mcp.internalApi();

@@ -4,10 +4,31 @@ import type { Doc, Id } from '../_generated/dataModel';
 import type { QueryCtx } from '../_generated/server';
 import { type OrgRole, projectRoleOf } from '@motion-canvas/shared/permissions';
 
+export const CONFIRM_PASSKEY = 'Confirm it’s you with your passkey.';
+
+export async function signedInUser(ctx: QueryCtx) {
+  const identity = await ctx.auth.getUserIdentity();
+  const userId = identity && (await getAuthUserId(ctx));
+  if (!identity || !userId) return null;
+  const user = await ctx.db.get('users', userId);
+  if (!user?.githubLogin || !user.passkeys) return { userId, confirmed: true };
+  const row = await ctx.db
+    .query('confirmedSessions')
+    .withIndex('by_session', q => q.eq('session', identity.subject))
+    .unique();
+  return { userId, confirmed: row?.user === userId, session: identity.subject };
+}
+
+export async function confirmedUserId(ctx: QueryCtx) {
+  const signedIn = await signedInUser(ctx);
+  return signedIn?.confirmed ? signedIn.userId : null;
+}
+
 export async function requireUser(ctx: QueryCtx) {
-  const userId = await getAuthUserId(ctx);
-  if (userId === null) throw new ConvexError('Sign in first.');
-  return userId;
+  const signedIn = await signedInUser(ctx);
+  if (!signedIn) throw new ConvexError('Sign in first.');
+  if (!signedIn.confirmed) throw new ConvexError(CONFIRM_PASSKEY);
+  return signedIn.userId;
 }
 
 export const vRole = v.union(v.literal('edit'), v.literal('view'));
