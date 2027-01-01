@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [3.31.0](https://github.com/saranatour1/motion-canvas/compare/v3.30.0...v3.31.0) (2027-01-01)
+
+
+### Features
+
+* **hosted-editor:** after GitHub, every sign-in confirms with a passkey ([#398](https://github.com/saranatour1/motion-canvas/issues/398)) ([abc2a40](https://github.com/saranatour1/motion-canvas/commit/abc2a406ff848e2e082e7d3e1ba2d427af0c6ec9))
+
+
+### Bug Fixes
+
+* **hosted-editor:** passkeys and GitHub sign-in work when APP_URLS names the editor over http ([#396](https://github.com/saranatour1/motion-canvas/issues/396)) ([5004aff](https://github.com/saranatour1/motion-canvas/commit/5004aff825a5f9da9683a1418f666434ed19a539))
+
 ## [3.30.0](https://github.com/saranatour1/motion-canvas/compare/v3.29.0...v3.30.0) (2026-12-30)
 
 
