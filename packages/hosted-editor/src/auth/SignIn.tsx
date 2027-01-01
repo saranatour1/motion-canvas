@@ -4,6 +4,7 @@ import {
 } from '@convex-dev/auth/methods/github/react';
 import { useSignInWithUsernamePasskey } from '@convex-dev/auth/methods/username-passkey/react';
 import { useState } from 'react';
+import { reportError } from '@motion-canvas/editor-react';
 import { temporaryUsername } from '@motion-canvas/shared/usernames';
 import { authApi } from '../lib/api';
 import { button, input } from '../components/styles';
@@ -20,10 +21,21 @@ const messages: Record<string, string> = {
   USERNAME_HAS_INVALID_CHARACTERS:
     'Use only letters, numbers, dots, dashes and underscores.',
   USERNAME_HAS_SURROUNDING_WHITESPACE: 'Remove the spaces around the username.',
+  GITHUB_UNAVAILABLE:
+    "GitHub sign-in couldn't start from this address. Try again, or open the editor from its usual link.",
 };
 
 export const describe = (error: string) =>
   messages[error] ?? `Signing in didn't work (${error}). Try again.`;
+
+const failed = (
+  event: string,
+  userError: { error: string; cause?: unknown },
+  shown = userError.error,
+) => {
+  if (userError.cause !== undefined) reportError(event, userError.cause);
+  return describe(shown);
+};
 
 /**
  * Sign in with GitHub, or with a passkey. A new passkey account is made
@@ -49,7 +61,9 @@ export function SignIn() {
     if (passkey.pending) return;
     setError(null);
     const result = await passkey.signIn({ username: name });
-    if (result.status === 'error') setError(describe(result.userError.error));
+    if (result.status === 'error') {
+      setError(failed('sign-in.passkey', result.userError));
+    }
   };
 
   return (
@@ -65,9 +79,18 @@ export function SignIn() {
         <div className="flex flex-col gap-2">
           <button
             className={`${button} bg-primary text-primary-foreground hover:bg-primary/90`}
-            onClick={() => {
+            onClick={async () => {
               setError(null);
-              void github.signIn();
+              const result = await github.signIn();
+              if (result.status === 'error') {
+                setError(
+                  failed(
+                    'sign-in.github',
+                    result.userError,
+                    'GITHUB_UNAVAILABLE',
+                  ),
+                );
+              }
             }}
             type="button"
           >
