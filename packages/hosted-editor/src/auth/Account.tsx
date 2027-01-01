@@ -35,6 +35,7 @@ export function useAccount(): EditorAccount {
       detail: me?.githubLogin ? `@${me.githubLogin}` : undefined,
       image: me?.image ?? undefined,
       onOpenOrganizations: () => void navigate({ to: '/org' }),
+      onOpenPasskeys: () => void navigate({ to: '/passkeys' }),
       onSignOut: () => {
         void signOut().then(() => {
           forgetLocalProjects();

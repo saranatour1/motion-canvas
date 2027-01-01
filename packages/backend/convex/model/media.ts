@@ -1,4 +1,3 @@
-import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, type Infer, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Doc, Id } from '../_generated/dataModel';
@@ -289,9 +288,7 @@ const confirm = action({
   args: { hash: v.string() },
   returns: v.string(),
   handler: async (ctx, { hash }): Promise<string> => {
-    const owner = await getAuthUserId(
-      ctx as unknown as Parameters<typeof getAuthUserId>[0],
-    );
+    const owner = await ctx.runQuery(internal.model.passkeys.confirmedUser);
     if (owner === null) throw new ConvexError('Sign in first.');
     const file = await ctx.runQuery(internal.model.media.upload, {
       owner,
@@ -475,9 +472,7 @@ const link = action({
   args: { hash: v.string() },
   returns: v.string(),
   handler: async (ctx, { hash }): Promise<string> => {
-    const owner = await getAuthUserId(
-      ctx as unknown as Parameters<typeof getAuthUserId>[0],
-    );
+    const owner = await ctx.runQuery(internal.model.passkeys.confirmedUser);
     if (owner === null) throw new ConvexError('Sign in first.');
     const file = await ctx.runQuery(internal.model.media.upload, {
       owner,

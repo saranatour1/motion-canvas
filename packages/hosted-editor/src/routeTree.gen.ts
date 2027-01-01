@@ -19,6 +19,7 @@ import { Route as AppConnectRouteImport } from './routes/_app/connect'
 import { Route as AppSignedInAgentsRouteImport } from './routes/_app/_signedIn/agents'
 import { Route as AppSignedInEditorRouteImport } from './routes/_app/_signedIn/editor'
 import { Route as AppSignedInOrgRouteImport } from './routes/_app/_signedIn/org'
+import { Route as AppSignedInPasskeysRouteImport } from './routes/_app/_signedIn/passkeys'
 import { Route as ApiMediaSplatRouteImport } from './routes/api/media.$'
 import { Route as AppSignedInInviteCodeRouteImport } from './routes/_app/_signedIn/invite.$code'
 import { Route as AppSignedInJoinCodeRouteImport } from './routes/_app/_signedIn/join.$code'
@@ -71,6 +72,11 @@ const AppSignedInOrgRoute = AppSignedInOrgRouteImport.update({
   path: '/org',
   getParentRoute: () => AppSignedInRoute,
 } as any)
+const AppSignedInPasskeysRoute = AppSignedInPasskeysRouteImport.update({
+  id: '/passkeys',
+  path: '/passkeys',
+  getParentRoute: () => AppSignedInRoute,
+} as any)
 const ApiMediaSplatRoute = ApiMediaSplatRouteImport.update({
   id: '/api/media/$',
   path: '/api/media/$',
@@ -96,6 +102,7 @@ export interface FileRoutesByFullPath {
   '/agents': typeof AppSignedInAgentsRoute
   '/editor': typeof AppSignedInEditorRoute
   '/org': typeof AppSignedInOrgRoute
+  '/passkeys': typeof AppSignedInPasskeysRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/invite/$code': typeof AppSignedInInviteCodeRoute
   '/join/$code': typeof AppSignedInJoinCodeRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/agents': typeof AppSignedInAgentsRoute
   '/editor': typeof AppSignedInEditorRoute
   '/org': typeof AppSignedInOrgRoute
+  '/passkeys': typeof AppSignedInPasskeysRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/invite/$code': typeof AppSignedInInviteCodeRoute
   '/join/$code': typeof AppSignedInJoinCodeRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/_app/_signedIn/agents': typeof AppSignedInAgentsRoute
   '/_app/_signedIn/editor': typeof AppSignedInEditorRoute
   '/_app/_signedIn/org': typeof AppSignedInOrgRoute
+  '/_app/_signedIn/passkeys': typeof AppSignedInPasskeysRoute
   '/api/media/$': typeof ApiMediaSplatRoute
   '/_app/_signedIn/invite/$code': typeof AppSignedInInviteCodeRoute
   '/_app/_signedIn/join/$code': typeof AppSignedInJoinCodeRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/editor'
     | '/org'
+    | '/passkeys'
     | '/api/media/$'
     | '/invite/$code'
     | '/join/$code'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
     | '/agents'
     | '/editor'
     | '/org'
+    | '/passkeys'
     | '/api/media/$'
     | '/invite/$code'
     | '/join/$code'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/_app/_signedIn/agents'
     | '/_app/_signedIn/editor'
     | '/_app/_signedIn/org'
+    | '/_app/_signedIn/passkeys'
     | '/api/media/$'
     | '/_app/_signedIn/invite/$code'
     | '/_app/_signedIn/join/$code'
@@ -254,6 +266,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSignedInOrgRouteImport
       parentRoute: typeof AppSignedInRoute
     }
+    '/_app/_signedIn/passkeys': {
+      id: '/_app/_signedIn/passkeys'
+      path: '/passkeys'
+      fullPath: '/passkeys'
+      preLoaderRoute: typeof AppSignedInPasskeysRouteImport
+      parentRoute: typeof AppSignedInRoute
+    }
     '/api/media/$': {
       id: '/api/media/$'
       path: '/api/media/$'
@@ -282,6 +301,7 @@ interface AppSignedInRouteChildren {
   AppSignedInAgentsRoute: typeof AppSignedInAgentsRoute
   AppSignedInEditorRoute: typeof AppSignedInEditorRoute
   AppSignedInOrgRoute: typeof AppSignedInOrgRoute
+  AppSignedInPasskeysRoute: typeof AppSignedInPasskeysRoute
   AppSignedInInviteCodeRoute: typeof AppSignedInInviteCodeRoute
   AppSignedInJoinCodeRoute: typeof AppSignedInJoinCodeRoute
 }
@@ -290,6 +310,7 @@ const AppSignedInRouteChildren: AppSignedInRouteChildren = {
   AppSignedInAgentsRoute: AppSignedInAgentsRoute,
   AppSignedInEditorRoute: AppSignedInEditorRoute,
   AppSignedInOrgRoute: AppSignedInOrgRoute,
+  AppSignedInPasskeysRoute: AppSignedInPasskeysRoute,
   AppSignedInInviteCodeRoute: AppSignedInInviteCodeRoute,
   AppSignedInJoinCodeRoute: AppSignedInJoinCodeRoute,
 }

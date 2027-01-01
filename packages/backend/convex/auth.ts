@@ -16,9 +16,7 @@ export const { startSignInWithGithub, completeSignInWithGithub } = setupGithub(
 ).attachUserCallbacks({ createUser: internal.model.users.createGithubUser });
 
 export const {
-  startSignInWithUsernamePasskey,
   startAutofillSignInWithUsernamePasskey,
-  finishSignUpWithUsernamePasskey,
   finishSignInWithUsernamePasskey,
 } = setupUsernamePasskey(auth, {
   component: components.authPasskey,
@@ -26,4 +24,7 @@ export const {
   rpId: passkeyDomain(),
   rpName: 'Motion Canvas',
   origin: appOrigins(),
-}).attachUserCallbacks({ createUser: internal.model.users.createPasskeyUser });
+}).attachUserCallbacks({
+  createUser: internal.model.users.createPasskeyUser,
+  onSignIn: internal.model.users.passkeySignIn,
+});

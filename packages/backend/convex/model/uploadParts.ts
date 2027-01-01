@@ -1,6 +1,5 @@
 'use node';
 
-import { getAuthUserId } from '@convex-dev/auth/server';
 import { ConvexError, type Infer, v } from 'convex/values';
 import { internal } from '../_generated/api';
 import type { Id } from '../_generated/dataModel';
@@ -17,9 +16,7 @@ import {
 } from '../lib/multipart';
 
 async function signedIn(ctx: ActionCtx) {
-  const owner = await getAuthUserId(
-    ctx as unknown as Parameters<typeof getAuthUserId>[0],
-  );
+  const owner = await ctx.runQuery(internal.model.passkeys.confirmedUser);
   if (owner === null) throw new ConvexError('Sign in first.');
   return owner;
 }

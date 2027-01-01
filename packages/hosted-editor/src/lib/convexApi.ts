@@ -718,6 +718,100 @@ export type PublicApiType = {
         null
       >;
     };
+    passkeys: {
+      finishAdd: FunctionReference<
+        'mutation',
+        'public',
+        {
+          response: {
+            clientExtensionResults: Record<string, never>;
+            id: string;
+            rawId: string;
+            response: {
+              attestationObject: string;
+              clientDataJSON: string;
+              transports?: Array<string>;
+            };
+            type: 'public-key';
+          };
+        },
+        { success: false; userError: { error: string } } | { success: true }
+      >;
+      list: FunctionReference<
+        'query',
+        'public',
+        Record<string, never>,
+        Array<{ createdAt: number; name?: string; passkeyId: string }>
+      >;
+      remove: FunctionReference<
+        'mutation',
+        'public',
+        { passkeyId: string },
+        { success: false; userError: { error: string } } | { success: true }
+      >;
+      finishConfirm: FunctionReference<
+        'mutation',
+        'public',
+        {
+          response: {
+            clientExtensionResults: Record<string, never>;
+            id: string;
+            rawId: string;
+            response: {
+              authenticatorData: string;
+              clientDataJSON: string;
+              signature: string;
+              userHandle?: string;
+            };
+            type: 'public-key';
+          };
+        },
+        { success: false; userError: { error: string } } | { success: true }
+      >;
+      startConfirm: FunctionReference<
+        'mutation',
+        'public',
+        Record<string, never>,
+        {
+          allowCredentials: Array<{
+            id: string;
+            transports?: Array<string>;
+            type: 'public-key';
+          }>;
+          challenge: string;
+          rpId: string;
+          timeout: number;
+          userVerification: 'required';
+        }
+      >;
+      startAdd: FunctionReference<
+        'mutation',
+        'public',
+        Record<string, never>,
+        | { success: false; userError: { error: string } }
+        | {
+            options: {
+              attestation: 'none';
+              authenticatorSelection: {
+                requireResidentKey: true;
+                residentKey: 'required';
+                userVerification: 'required';
+              };
+              challenge: string;
+              excludeCredentials: Array<{
+                id: string;
+                transports?: Array<string>;
+                type: 'public-key';
+              }>;
+              pubKeyCredParams: Array<{ alg: number; type: 'public-key' }>;
+              rp: { id: string; name: string };
+              timeout: number;
+              user: { displayName: string; id: string; name: string };
+            };
+            success: true;
+          }
+      >;
+    };
     projects: {
       apply: FunctionReference<
         'mutation',
@@ -1076,7 +1170,9 @@ export type PublicApiType = {
           githubLogin?: string;
           image?: string;
           name?: string;
+          needsPasskey: boolean;
           needsUsername: boolean;
+          passkeys?: number;
           uploadedBytes?: number;
         } | null
       >;
@@ -1184,44 +1280,6 @@ export type PublicApiType = {
             | { error: 'PROTOCOL_ERROR' };
         }
     >;
-    finishSignUpWithUsernamePasskey: FunctionReference<
-      'mutation',
-      'public',
-      {
-        response: {
-          clientExtensionResults: Record<string, never>;
-          id: string;
-          rawId: string;
-          response: {
-            attestationObject: string;
-            clientDataJSON: string;
-            transports?: Array<string>;
-          };
-          type: 'public-key';
-        };
-        username: string;
-      },
-      | {
-          status: 'complete';
-          tokens: {
-            accessToken: string;
-            refreshToken: string;
-            refreshTokenExpiresAt: number;
-            userId: string;
-          };
-        }
-      | {
-          status: 'error';
-          userError:
-            | { error: 'CHALLENGE_EXPIRED' }
-            | { error: 'PROTOCOL_ERROR' }
-            | { error: 'USERNAME_TOO_SHORT'; minimumLength: number }
-            | { error: 'USERNAME_TOO_LONG'; maximumLength: number }
-            | { error: 'USERNAME_HAS_SURROUNDING_WHITESPACE' }
-            | { error: 'USERNAME_HAS_INVALID_CHARACTERS' }
-            | { error: 'USERNAME_TAKEN' };
-        }
-    >;
     isAuthenticated: FunctionReference<
       'query',
       'public',
@@ -1254,58 +1312,6 @@ export type PublicApiType = {
       'public',
       { redirectTo: string },
       { redirect: string; state: string }
-    >;
-    startSignInWithUsernamePasskey: FunctionReference<
-      'mutation',
-      'public',
-      { username: string },
-      | {
-          options: {
-            allowCredentials: Array<{
-              id: string;
-              transports?: Array<string>;
-              type: 'public-key';
-            }>;
-            challenge: string;
-            rpId: string;
-            timeout: number;
-            userVerification: 'required';
-          };
-          step: 'authenticate';
-          success: true;
-        }
-      | {
-          options: {
-            attestation: 'none';
-            authenticatorSelection: {
-              requireResidentKey: true;
-              residentKey: 'required';
-              userVerification: 'required';
-            };
-            challenge: string;
-            excludeCredentials: Array<{
-              id: string;
-              transports?: Array<string>;
-              type: 'public-key';
-            }>;
-            extensions: Record<string, never>;
-            pubKeyCredParams: Array<{ alg: number; type: 'public-key' }>;
-            rp: { id: string; name: string };
-            timeout: number;
-            user: { displayName: string; id: string; name: string };
-          };
-          step: 'register';
-          success: true;
-        }
-      | {
-          success: false;
-          userError:
-            | { error: 'USERNAME_TOO_SHORT'; minimumLength: number }
-            | { error: 'USERNAME_TOO_LONG'; maximumLength: number }
-            | { error: 'USERNAME_HAS_SURROUNDING_WHITESPACE' }
-            | { error: 'USERNAME_HAS_INVALID_CHARACTERS' }
-            | { error: 'USERNAME_TAKEN' };
-        }
     >;
     startAutofillSignInWithUsernamePasskey: FunctionReference<
       'mutation',
