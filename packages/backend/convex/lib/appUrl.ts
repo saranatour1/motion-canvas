@@ -1,11 +1,20 @@
 import { env } from '../_generated/server';
 
+const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])$|\.localhost$/;
+
+export function appOrigin(value: string): string {
+  const url = new URL(value.trim());
+  if (url.protocol === 'http:' && !LOOPBACK.test(url.hostname)) {
+    url.protocol = 'https:';
+  }
+  return url.origin;
+}
+
 export function appOrigins(): string[] {
-  const origins = (env.APP_URLS ?? 'http://localhost:4173')
+  return (env.APP_URLS ?? 'http://localhost:4173')
     .split(',')
-    .map(origin => origin.trim())
-    .filter(Boolean);
-  return origins.map(origin => new URL(origin).origin);
+    .filter(origin => origin.trim())
+    .map(appOrigin);
 }
 
 export function passkeyDomain(): string {
